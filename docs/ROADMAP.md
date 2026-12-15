@@ -43,7 +43,7 @@ here; the detail lives in git history, the [README](../README.md) and
 | Statistics | ❌ | §7 |
 | Proper data tables (server paging, sort, filters, export), global search | ❌ | §8 |
 | Proper README, quick start and docs | ❌ | §9 |
-| Offers / staff leave / customer portal / smaller modules | ❌ | §10 |
+| Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, private storage, upload and delete guards done; rate limiting, audit, invitations open |
 | Administration: users, catalogue, reference data | 🟡 | Users: the Members screen (§6). Catalogue and reference data: §12 — today: SQL |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | ❌ | §13 |
@@ -453,6 +453,26 @@ Smaller than §11–§19 or dependent on them. Roughly in priority order.
   capacity) in the quote wizard, filtering units by `products.max_btu`; coefficients are data.
 - **Support error report** — a support-facing error report on top of the structured logs and
   Sentry, keyed by the correlation id the SPA already shows.
+- **Interactive in-app manual and helpers** — *low priority; after the screens it describes have
+  settled (§8, §12–§15), so it is not rewritten twice.* What the user sees, not the developer docs
+  of §9:
+  - A **help centre** in the shell (a `?` in the toolbar and a `/help` route): one page per feature
+    — clients, quote wizard and pricing, repairs, installations and calendar, F-Gas, settings and
+    administration — searchable, filtered by the signed-in user's role so nobody reads about
+    screens they cannot open.
+  - **Contextual helpers** on the screens themselves: a help icon on non-obvious fields (pricing
+    tiers, incentive kinds, VAT blends, F-Gas quantities) opening a short explanation in a tooltip
+    or side panel, and a "help for this page" link that deep-links to the matching manual section.
+  - **Guided tours**: a first-login walkthrough per role and an optional step-by-step tour of the
+    quote wizard, highlighting each control in turn; skippable, resumable, "don't show again"
+    remembered per user; replayable from the help centre.
+  - Useful **empty states** ("no quotes yet — create your first") and a "what's new" panel after a
+    release, fed from `CHANGELOG.md` (§9).
+  - Content as Markdown per language in the SPA's assets, translated like the rest of the UI
+    (Transloco), with screenshots from §9's Playwright script so they stay current; generic and
+    company-agnostic — a deployment's own procedures can be added as data later, not in code.
+  - Steps: help-centre shell and content format → contextual help icons on the quote wizard →
+    tours → remaining features → a CI check that every help key exists in every language.
 
 ## 11. Security and access hardening — do first
 
