@@ -156,6 +156,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    public DbSet<ScheduledJob> ScheduledJobs => Set<ScheduledJob>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
