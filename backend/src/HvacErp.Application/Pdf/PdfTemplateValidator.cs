@@ -35,7 +35,7 @@ public static partial class PdfTemplateValidator
         {
             throw new BusinessRuleException("Base font size must be between 7 and 14 points.");
         }
-        if (!PdfTemplateCatalog.FontFamilies.Contains(page.FontFamily))
+        if (PdfTemplateCatalog.CanonicalFontFamily(page.FontFamily) is null)
         {
             throw new BusinessRuleException($"Unknown font family '{page.FontFamily}'.");
         }

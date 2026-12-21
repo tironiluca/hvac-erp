@@ -15,11 +15,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # From 2026.9 QuestPDF no longer uses system fonts and stops on a missing font family. The PDF
-      # templates offer families that are not bundled (Calibri by default), so the upgrade waits for
-      # bundled fonts: https://github.com/tironiluca/hvac-erp/issues/42
-      - dependency-name: "QuestPDF"
-        versions: [">= 2026.9.0"]
 
   - package-ecosystem: npm
     directory: /frontend

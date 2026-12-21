@@ -143,6 +143,14 @@ A deployment whose companies do not use a part of the product switches it off wi
 
 ### Documents
 
+The PDF template editor offers Carlito (default), Liberation Sans, Liberation Serif, Lato and
+Liberation Mono. The API ships the fonts and their licences, so no OS fonts are needed. Stored
+templates using Calibri, Arial, Times New Roman or Courier New resolve to their respective
+layout-compatible alternatives; Verdana resolves to Liberation Sans (an approximation, not
+metric-compatible). The editor displays the actual family; existing JSON needs no migration.
+Previously generated PDFs are not rewritten; new or regenerated documents may paginate differently.
+
+
 Generated PDFs (quotes, repair and installation work orders) and the photos or PDFs attached to a quote (20 MB max) are private files. The database keeps each one's path in the documents bucket, not a URL; when someone opens a document, the API checks they can read the record it belongs to and issues a signed link that works for ten minutes (`GET /api/quotes/{id}/pdf-url`, `…/attachments/{attachmentId}/url`, and the same for repairs and installations). A link copied elsewhere stops working; nothing is reachable by guessing an address. What an uploaded file is comes from its first bytes, not from the content type the browser sends — anything but a photo or a PDF is refused. Deleting an attachment, or the quote, repair or installation a file belongs to, deletes the file. The branding images are the exception: the deployment's are shown on the login page before anyone signs in, and a company's are as public as its logo on a quote, so they live in the public bucket (a company's under `branding/tenants/{id}/`).
 
 ### Audit log

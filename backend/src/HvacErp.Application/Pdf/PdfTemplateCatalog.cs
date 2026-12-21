@@ -21,9 +21,36 @@ public static class PdfTemplateCatalog
         new("email", "pdfTemplates.clientField.email"),
     ];
 
-    /// <summary>Font families offered in the page-setup panel (all QuestPDF built-ins).</summary>
+    /// <summary>The default family for new templates and the fallback for invalid stored values.</summary>
+    public const string DefaultFontFamily = "Carlito";
+
+    /// <summary>Actual bundled families offered in the page-setup panel.</summary>
     public static readonly IReadOnlyList<string> FontFamilies =
-        ["Calibri", "Arial", "Times New Roman", "Lato", "Courier New", "Verdana"];
+        [DefaultFontFamily, "Liberation Sans", "Liberation Serif", "Lato", "Liberation Mono"];
+
+    private static readonly IReadOnlyDictionary<string, string> LegacyFontFamilies =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Calibri"] = DefaultFontFamily,
+            ["Arial"] = "Liberation Sans",
+            ["Times New Roman"] = "Liberation Serif",
+            ["Courier New"] = "Liberation Mono",
+            // Verdana has no metric-compatible replacement among our bundled fonts.
+            ["Verdana"] = "Liberation Sans",
+        };
+
+    /// <summary>Returns the canonical bundled name, or null for an unsupported value.</summary>
+    public static string? CanonicalFontFamily(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family))
+        {
+            return null;
+        }
+        var name = family.Trim();
+        return LegacyFontFamilies.TryGetValue(name, out var replacement)
+            ? replacement
+            : FontFamilies.FirstOrDefault(f => string.Equals(f, name, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>The section catalog for one document type.</summary>
     public static IReadOnlyList<PdfSectionCatalogEntry> For(PdfDocumentType documentType) => documentType switch

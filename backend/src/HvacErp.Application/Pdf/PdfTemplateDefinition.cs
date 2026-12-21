@@ -27,8 +27,8 @@ public sealed class PdfPageConfig
     /// <summary>Page margin in points (8–72).</summary>
     public int Margin { get; set; } = 30;
 
-    /// <summary>A QuestPDF built-in font family name (e.g. <c>Calibri</c>, <c>Arial</c>, <c>Times New Roman</c>, <c>Lato</c>).</summary>
-    public string FontFamily { get; set; } = "Calibri";
+    /// <summary>A bundled font family name (see <see cref="PdfTemplateCatalog.FontFamilies"/>).</summary>
+    public string FontFamily { get; set; } = PdfTemplateCatalog.DefaultFontFamily;
 
     /// <summary>Base text size in points (7–14); section headings scale off this.</summary>
     public double BaseFontSize { get; set; } = 10;

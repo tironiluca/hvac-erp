@@ -38,7 +38,7 @@ public static class PdfTemplateDefaults
             {
                 Size = "A4",
                 Margin = 30,
-                FontFamily = "Calibri",
+                FontFamily = PdfTemplateCatalog.DefaultFontFamily,
                 BaseFontSize = 10,
                 AccentColor = AccentBlue,
                 Language = lang,

@@ -18,14 +18,19 @@ internal static partial class PdfRenderSupport
 {
     static PdfRenderSupport() => Configure();
 
-    /// <summary>Idempotently registers the QuestPDF Community licence. Call from each generator's static ctor.</summary>
-    public static void Configure() => QuestPDF.Settings.License = LicenseType.Community;
+    /// <summary>Idempotently configures QuestPDF. Call from each generator's static ctor.</summary>
+    public static void Configure()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.UseSystemFonts = false;
+        QuestPDF.Settings.FontDiscoveryPath = Path.Combine(AppContext.BaseDirectory, "PdfFonts");
+    }
 
     public static PageSize ResolvePageSize(string? size) =>
         string.Equals(size, "Letter", StringComparison.OrdinalIgnoreCase) ? PageSizes.Letter : PageSizes.A4;
 
     public static string ResolveFontFamily(string? family) =>
-        string.IsNullOrWhiteSpace(family) ? Fonts.Calibri : family;
+        PdfTemplateCatalog.CanonicalFontFamily(family) ?? PdfTemplateCatalog.DefaultFontFamily;
 
     public static string SafeColor(string? hex, string fallback) =>
         hex is not null && HexColor().IsMatch(hex) ? hex : fallback;

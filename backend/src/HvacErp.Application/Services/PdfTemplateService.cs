@@ -225,7 +225,14 @@ public class PdfTemplateService(
         return trimmed;
     }
 
-    private static PdfTemplateDto ToDto(PdfTemplate row) => new(
-        row.Id, row.DocumentType, row.Name, row.IsActive, row.IsSystemDefault, row.UpdatedAt, row.UpdatedBy,
-        PdfJson.Deserialize(row.DefinitionJson));
+    private static PdfTemplateDto ToDto(PdfTemplate row)
+    {
+        // The editor only offers real bundled family names. Resolve legacy names on the wire,
+        // without changing the stored JSON merely by reading or duplicating a template.
+        var definition = PdfJson.Deserialize(row.DefinitionJson);
+        definition.Page.FontFamily = PdfTemplateCatalog.CanonicalFontFamily(definition.Page.FontFamily)
+            ?? PdfTemplateCatalog.DefaultFontFamily;
+        return new(row.Id, row.DocumentType, row.Name, row.IsActive, row.IsSystemDefault, row.UpdatedAt,
+            row.UpdatedBy, definition);
+    }
 }

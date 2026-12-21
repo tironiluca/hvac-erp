@@ -50,6 +50,10 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- PDF templates now offer bundled Carlito, Liberation Sans/Serif/Mono and Lato, with legacy
+  font names resolved automatically. QuestPDF 2026.9.2 renders without system fonts; Dependabot
+  may update it again ([#42](https://github.com/tironiluca/hvac-erp/issues/42)).
+  No migration or new setting; rebuild and redeploy the API.
 - **Welcome and Labeler** never ran on pull requests: their `pull_request_target` runs failed at
   startup. They now run from `main` through `workflow_run` after a new *Pull request intake* workflow,
   which runs on the pull request with no permissions and only records its number. Nothing to do for
