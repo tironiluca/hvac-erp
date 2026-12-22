@@ -80,6 +80,11 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- **Supabase secret keys** (`sb_secret_…`) are sent in the `apikey` header only, as Supabase requires; they
+  also went in the `Authorization` header, which refuses them. **Deployment:** Supabase retires the legacy
+  `service_role` and `anon` keys at the end of 2026. A deployment that still uses them creates the new
+  keys (Supabase *Settings → API Keys*), puts the secret one in `Supabase__ServiceRoleKey` and the
+  publishable one in `HVAC_SUPABASE_PUBLISHABLE_KEY` (rebuild the SPA), then deactivates the old ones.
 - A refused sign-in or sign-out was explained in Italian whatever the interface language. An
   unexpected answer from the sign-in service now has a translated message too.
 - Going from one quote straight to another (global search) changed the address but left the first quote

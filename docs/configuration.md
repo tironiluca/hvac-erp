@@ -8,7 +8,7 @@ Every deployment value is a setting or a database row; nothing customer-specific
 |---|---|---|
 | `ConnectionStrings:Postgres` | .NET user-secrets locally / env var in deployment | Supabase Postgres connection string (use the **session pooler** host, e.g. `aws-1-<region>.pooler.supabase.com:5432` — the direct `db.*.supabase.co` host is IPv6-only) |
 | `Supabase:Url` | .NET user-secrets / env var | Supabase project URL, e.g. `https://<project-ref>.supabase.co` — also used to derive the JWT issuer/JWKS endpoint for auth |
-| `Supabase:ServiceRoleKey` | .NET user-secrets / env var | Service-role key, used server-side only to call Supabase Storage's REST API |
+| `Supabase:ServiceRoleKey` | .NET user-secrets / env var | The server's key to Supabase Storage and to the invitations of Supabase Auth: a **secret key** (`sb_secret_…`, Supabase *Settings → API Keys*). A legacy `service_role` key works too, but Supabase retires those keys at the end of 2026. It bypasses row-level security: server only, never in the SPA |
 | `Supabase:StorageBucket` | `appsettings.json` | **Private** bucket for generated PDFs and attachments (default `documents`; override per deployment with `Supabase__StorageBucket`) |
 | `Supabase:PublicBucket` | `appsettings.json` | **Public** bucket for branding assets — logo, favicon, login background (default `public-assets`; override with `Supabase__PublicBucket`) |
 | `Cors:AllowedOrigins` | `appsettings.json` / env var | Origins allowed to call the API (the deployed frontend URL in production) |

@@ -14,7 +14,7 @@ Run the API and the SPA locally, seed data, run the tests. The rules every chang
 cd backend/src/HvacErp.Api
 dotnet user-secrets set "ConnectionStrings:Postgres" "Host=...;Database=...;Username=...;Password=..."
 dotnet user-secrets set "Supabase:Url" "https://<project-ref>.supabase.co"
-dotnet user-secrets set "Supabase:ServiceRoleKey" "<service-role-key>"
+dotnet user-secrets set "Supabase:ServiceRoleKey" "<secret key, sb_secret_…>"
 dotnet user-secrets set "Secrets:EncryptionKey" "<32+ random characters>"   # optional: to save ERP API keys
 dotnet run
 ```

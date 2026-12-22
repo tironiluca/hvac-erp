@@ -136,7 +136,12 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Missing 'Supabase:ServiceRoleKey' configuration value.");
 
         client.BaseAddress = new Uri(supabaseUrl.TrimEnd('/') + "/");
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceRoleKey);
         client.DefaultRequestHeaders.Add("apikey", serviceRoleKey);
+        // A legacy service_role key is a JWT, which Storage and Auth also read as the bearer token. A
+        // secret key (sb_secret_…) is not one: Supabase takes it in the apikey header only.
+        if (!serviceRoleKey.StartsWith("sb_", StringComparison.Ordinal))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceRoleKey);
+        }
     }
 }
