@@ -19,7 +19,7 @@ import {
 import { CompanyDetail, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
 import { PdfTemplate } from '../core/models/pdf-template.model';
 import { QuoteDetail, QuoteListItem, QuoteStatus, UpsertQuoteRequest } from '../core/models/quote.model';
-import { RepairDetail, RepairListItem, UpsertRepairRequest } from '../core/models/repair.model';
+import { AddRepairScheduleEntryRequest, RepairDetail, RepairListItem, UpsertRepairRequest } from '../core/models/repair.model';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 
@@ -255,13 +255,13 @@ export class DemoApi {
     );
     this.on('POST', '/repairs/{id}/schedule', (m, r) =>
       this.withRow(this.repairs, +m[1], (x) => {
-        const body = r.body as { installerId?: number; date: string; notes?: string };
+        const body = r.body as AddRepairScheduleEntryRequest;
         const entry = {
           id: this.id(),
-          installerId: body.installerId,
+          installerId: body.installerId ?? null,
           installerName: this.installerName(body.installerId),
           date: body.date,
-          notes: body.notes,
+          notes: body.notes ?? null,
         };
         x.scheduleEntries.push(entry);
         return ok(entry);
@@ -645,7 +645,7 @@ export class DemoApi {
     );
     const repairActivity: ActivityItem[] = [
       ...this.repairs.map((r) => ({
-        kind: 'Repair' as const, entityId: r.id, reference: `#${r.id}`, clientName: r.clientName, status: r.status, occurredAt: r.insertedAt,
+        kind: 'Repair' as const, entityId: r.id, reference: `#${r.id}`, clientName: r.clientName, status: r.status, occurredAt: r.insertedAt, changedBy: null,
       })),
       ...this.repairEvents,
     ];
@@ -670,7 +670,7 @@ export class DemoApi {
         .filter((i) => day(i.date) >= from && day(i.date) < to)
         .sort((a, b) => a.date.localeCompare(b.date) || (slotOrder.get(a.slot) ?? 0) - (slotOrder.get(b.slot) ?? 0))
         .map((i) => ({
-          id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName, city: i.city ?? undefined,
+          id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName, city: i.city,
           date: i.date, slot: i.slot, installers: i.installers.map((x) => x.name).sort(),
         })),
       recentActivity: [...quoteActivity, ...repairActivity]
@@ -761,7 +761,7 @@ export class DemoApi {
       ...before,
       ...body,
       id: id ?? this.id(),
-      sourceDescription: sources.find((s) => s.id === body.sourceId)?.description,
+      sourceDescription: sources.find((s) => s.id === body.sourceId)?.description ?? null,
     };
     if (before) {
       Object.assign(before, client);
@@ -917,7 +917,7 @@ export class DemoApi {
         serviceItems: source.serviceItems.map(({ serviceItemId, quantity }) => ({ serviceItemId, quantity })),
         extras: source.extras.map(({ extraTypeId, quantity }) => ({ extraTypeId, quantity })),
         incentives: source.incentives.map((i) => ({
-          incentiveSchemeId: i.incentiveSchemeId, mode: i.mode ?? undefined, value: i.value ?? undefined,
+          incentiveSchemeId: i.incentiveSchemeId, mode: i.mode, value: i.value,
         })),
       });
       if (kind !== 'duplicate') {
@@ -941,7 +941,7 @@ export class DemoApi {
       if (status === 'Recalled') Object.assign(q, { recalled: true, recalledDate: now, recallNotes: notes });
       if (status === 'Confirmed') Object.assign(q, { confirmed: true, confirmedDate: now });
       q.currentStatus = status;
-      q.statusEvents.push({ id: this.id(), status, occurredAt: now, notes, changedBy: DEMO_NAME });
+      q.statusEvents.push({ id: this.id(), status, occurredAt: now, notes: notes ?? null, changedBy: DEMO_NAME });
       this.log('Quote', q.id, 'Updated', { currentStatus: { new: status } });
       return noContent();
     });
@@ -1058,8 +1058,8 @@ export class DemoApi {
     return ids.map((id) => ({ id, name: installers.find((i) => i.id === id)?.name ?? `#${id}` }));
   }
 
-  private installerName(id: number | undefined): string | undefined {
-    return id === undefined ? undefined : this.installerSummaries([id])[0].name;
+  private installerName(id: number | null | undefined): string | null {
+    return id == null ? null : this.installerSummaries([id])[0].name;
   }
 
   private log(entity: string, key: number, action: AuditAction, changes: Record<string, AuditChange> = {}): void {

@@ -44,6 +44,8 @@ public record QuoteListItemDto(
     string StoreName);
 
 /// <summary>The full quote as shown in the wizard, including derived lifecycle flags.</summary>
+/// <param name="SurveyDone">Derived from <c>StatusEvents</c>, like the other workflow flags and dates: the event log is authoritative.</param>
+/// <param name="HasPdf">Whether a PDF has been generated; its short-lived link comes from its own endpoint.</param>
 public record QuoteDetailDto(
     int Id,
     int Number,

@@ -1,9 +1,8 @@
 import { Observable } from 'rxjs';
+import type { ApiSchemas } from '../api/api-types';
 
 /** A short-lived link to a private document (`GET …/pdf-url`, `GET …/attachments/{id}/url`). */
-export interface DocumentUrl {
-  url: string;
-}
+export type DocumentUrl = ApiSchemas['DocumentUrlDto'];
 
 /**
  * Opens a private document in a new tab. Stored PDFs and photos have no permanent address: the API

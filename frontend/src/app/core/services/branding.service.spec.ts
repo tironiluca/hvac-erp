@@ -17,8 +17,11 @@ const deployment: PortalBranding = {
   neutralSeed: '#5f5e62',
   portalTitle: 'HVAC Portal',
   logoUrl: 'https://storage.example/public/branding/logo.png',
+  logoDarkUrl: null,
+  faviconUrl: null,
   loginBackgroundUrl: 'https://storage.example/public/branding/bg.jpg',
   updatedAt: '2026-01-01T00:00:00Z',
+  company: false,
 };
 
 const companyLook: PortalBranding = {
@@ -27,6 +30,8 @@ const companyLook: PortalBranding = {
   neutralSeed: '#444444',
   portalTitle: 'Alfa Clima',
   logoUrl: 'https://storage.example/public/branding/tenants/1/logo.png',
+  logoDarkUrl: null,
+  faviconUrl: null,
   loginBackgroundUrl: deployment.loginBackgroundUrl,
   updatedAt: '2026-02-01T00:00:00Z',
   company: true,

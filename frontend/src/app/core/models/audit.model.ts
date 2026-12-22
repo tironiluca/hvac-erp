@@ -1,4 +1,4 @@
-import { PageQuery } from './paging.model';
+import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
 
 /** What happened to the record; `Exported` is a client's data export, which changes nothing. */
 export type AuditAction = 'Created' | 'Updated' | 'Deleted' | 'Exported';
@@ -44,19 +44,10 @@ export interface AuditChange {
 }
 
 /** One entry of the company's audit log (`GET /api/audit-entries`). */
-export interface AuditEntry {
-  id: number;
-  at: string;
-  userName: string | null;
-  entity: string;
-  entityKey: string;
-  action: AuditAction;
-  changes: Record<string, AuditChange>;
-}
+export type AuditEntry = Narrow<
+  ApiSchemas['AuditEntryDto'],
+  { action: AuditAction; changes: Record<string, AuditChange> }
+>;
 
 /** Filters of the audit log, beside paging, sort and search (who, or a record's key). */
-export interface AuditLogQuery extends PageQuery {
-  entity?: string;
-  entityKey?: string;
-  action?: AuditAction;
-}
+export type AuditLogQuery = Narrow<ApiQuery<'/api/audit-entries'>, { action?: AuditAction }>;

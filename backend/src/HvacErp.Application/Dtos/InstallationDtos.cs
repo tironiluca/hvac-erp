@@ -47,6 +47,9 @@ public record InstallerSummaryDto(int Id, string Name);
 public record CalendarPresenceDto(string Id, string Name);
 
 /// <summary>A scheduled installation as shown on the calendar; <c>RowVersion</c> is the optimistic-concurrency token.</summary>
+/// <param name="StoreId">The store the installation belongs to (its quote's store).</param>
+/// <param name="HasReportPdf">Whether a work order has been generated; its short-lived link comes from its own endpoint.</param>
+/// <param name="RowVersion">Sent back on a reschedule; a mismatch is a 409.</param>
 public record ScheduledInstallationDto(
     int Id,
     // The store the installation belongs to (its quote's store).

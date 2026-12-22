@@ -1,14 +1,15 @@
 <Project>
   <!--
     XML documentation for every src/ project: emitted next to each assembly so Swashbuckle can surface
-    the <summary> comments in Swagger (see Program.cs IncludeXmlComments).
+    the <summary> comments in Swagger (see HvacErp.Api/OpenApi/ApiDocument.cs).
 
     CS1591 is silenced because the compiler demands a comment on every property / enum value / record
     member. The project rule is narrower — every public *type* and *method* carries a <summary> — and
     is enforced by tests/HvacErp.Api.Tests/XmlDocumentationCoverageTests instead.
+    CS1573 likewise: a record documents the parameters that need words, not all or none of them.
   -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
   </PropertyGroup>
 </Project>

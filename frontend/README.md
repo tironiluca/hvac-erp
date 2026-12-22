@@ -19,7 +19,7 @@ The dev build expects the API on `http://localhost:5299` — see the root README
 
 | Folder | What lives there |
 |---|---|
-| `src/app/core/` | App-wide plumbing: `guards/` (auth, admin), `interceptors/` (Bearer token, correlation id, 403 snackbar), `services/` (one per API area + auth, theme, branding, realtime, error reporting), `models/` (API DTO mirrors), `utils/` (`date.util`, `m3-theme.util`), `shell/` (toolbar + nav rail), `pages/dashboard/`. |
+| `src/app/core/` | App-wide plumbing: `guards/` (auth, admin), `interceptors/` (Bearer token, correlation id, 403 snackbar), `services/` (one per API area + auth, theme, branding, realtime, error reporting), `models/` (names for the API's types, which `api/` holds generated; see [API types](../docs/development.md#api-types)), `utils/` (`date.util`, `m3-theme.util`), `shell/` (toolbar + nav rail), `pages/dashboard/`. |
 | `src/app/features/<module>/` | Lazy-loaded routed areas, each with its own `<module>.routes.ts`: `auth`, `clients`, `quotes`, `repairs`, `installations`, `settings`. |
 | `src/app/shared/` | Reusable components: the F-Gas records section and the floor-plan sketch (`ControlValueAccessor`). |
 | `public/i18n/` | `it.json` / `en.json`. Server-driven option sets are labelled by lookup `code` (e.g. `repairs.statuses.InProgress`), so they stay bilingual. |

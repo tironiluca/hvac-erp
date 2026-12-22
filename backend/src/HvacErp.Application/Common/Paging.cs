@@ -32,7 +32,7 @@ public class PageRequest
     public string? Search { get; set; }
 
     /// <summary>The search term trimmed, or null when blank.</summary>
-    public string? SearchTerm => string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+    internal string? SearchTerm => string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
 
     /// <summary>Refuses a page or size out of range with a <see cref="BusinessRuleException"/> (400).</summary>
     public void EnsureValid()

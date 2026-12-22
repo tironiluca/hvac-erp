@@ -55,6 +55,7 @@ public record RepairScheduleEntryDto(int Id, int? InstallerId, string? Installer
 public record RepairStatusEventDto(int Id, string Status, DateTime OccurredAt, string? Notes, string? ChangedBy);
 
 /// <summary>The full repair with lines, appointments and status history.</summary>
+/// <param name="HasPdf">Whether a work order has been generated; its short-lived link comes from its own endpoint.</param>
 public record RepairDetailDto(
     int Id,
     RepairType Type,

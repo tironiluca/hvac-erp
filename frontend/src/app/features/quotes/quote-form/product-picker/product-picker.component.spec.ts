@@ -6,20 +6,9 @@ import { of } from 'rxjs';
 import { Product } from '../../../../core/models/lookup.model';
 import { LookupsService } from '../../../../core/services/lookups.service';
 import { PICKER_PAGE, ProductPickerComponent, productLabel } from './product-picker.component';
+import { aProduct } from '../../../../testing/api-fixtures';
 
-const unit = (id: number, model: string): Product => ({
-  id,
-  priceListId: 1,
-  brand: 'Daikin',
-  model,
-  price: 100,
-  wifi: false,
-  active: true,
-  stock: 0,
-  discountTiers: [],
-  refrigerantGas: 'R32',
-  maxBtu: 9000,
-});
+const unit = (id: number, model: string) => aProduct({ id, model, price: 100, maxBtu: 9000 });
 
 @Component({
   imports: [ReactiveFormsModule, ProductPickerComponent],

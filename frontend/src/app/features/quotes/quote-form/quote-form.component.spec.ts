@@ -13,19 +13,19 @@ import { QuoteDetail } from '../../../core/models/quote.model';
 import { QuoteFormComponent } from './quote-form.component';
 import { AppModule } from '../../../core/models/app-module';
 import { CurrentUserService } from '../../../core/services/current-user.service';
+import { anIncentiveScheme, aProduct, aVatOption } from '../../../testing/api-fixtures';
 
-const external: Product = { id: 1, priceListId: 1, brand: 'Daikin', model: 'EXT', price: 1000, wifi: false, active: true, stock: 0, discountTiers: [], refrigerantGas: 'R32' };
+const external = aProduct({ id: 1, model: 'EXT', price: 1000 });
 const internal: Product = { ...external, id: 2, model: 'INT', price: 300, power: 2500 };
 const vatOptions: VatOptionLookup[] = [
-  { code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2, pdfLabel: '' },
-  { code: 'Exempt', label: 'Esente', sortOrder: 2, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1, pdfLabel: '' },
+  aVatOption({ code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2 }),
+  aVatOption({ code: 'Exempt', label: 'Esente', sortOrder: 2, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1 }),
 ];
 const client = { id: 9, code: 'CP0009', fullName: 'Mario Rossi' };
-const schemeBase = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false, active: true };
 const schemes: IncentiveScheme[] = [
-  { ...schemeBase, id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', defaultAmount: 120, sortOrder: 10 },
-  { ...schemeBase, id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50, threshold: 2000, rateBelowThreshold: 1.3, rateAboveThreshold: 1.2, roundingStep: 50, requiresVat: true, requiresConfirmation: true, sortOrder: 30 },
-  { ...schemeBase, id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true, sortOrder: 40 },
+  anIncentiveScheme({ id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', defaultAmount: 120, sortOrder: 10 }),
+  anIncentiveScheme({ id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50, threshold: 2000, rateBelowThreshold: 1.3, rateAboveThreshold: 1.2, roundingStep: 50, requiresVat: true, requiresConfirmation: true, sortOrder: 30 }),
+  anIncentiveScheme({ id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true, sortOrder: 40 }),
 ];
 
 function detail(overrides: Partial<QuoteDetail> = {}): QuoteDetail {
@@ -123,7 +123,7 @@ describe('QuoteFormComponent', () => {
     setup(
       { id: '5' },
       detail({
-        incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Fixed', value: 100, amount: 100, requiresConfirmation: false, confirmed: false }],
+        incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Fixed', value: 100, amount: 100, customerAmount: null, requiresConfirmation: false, confirmed: false }],
       }),
     );
     const fixture = TestBed.createComponent(QuoteFormComponent);
@@ -259,7 +259,7 @@ describe('QuoteFormComponent', () => {
       expect(saved['vatChoices']().map((v: { code: string }) => v.code)).toEqual(['Standard22', 'Exempt']);
       expect(saved['vatOptions']().length).toBe(2);
     } finally {
-      vatOptions[1] = { ...vatOptions[1], active: undefined };
+      vatOptions[1] = { ...vatOptions[1], active: true };
     }
   });
 
@@ -294,7 +294,7 @@ describe('QuoteFormComponent', () => {
     const component = setup(
       { id: '5' },
       detail({
-        incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Percent', value: 10, amount: 100, requiresConfirmation: false, confirmed: false }],
+        incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Percent', value: 10, amount: 100, customerAmount: null, requiresConfirmation: false, confirmed: false }],
       }),
     );
 
@@ -313,7 +313,7 @@ describe('QuoteFormComponent', () => {
       const saved = setup(
         { id: '5' },
         detail({
-          incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Percent', value: 10, amount: 100, requiresConfirmation: false, confirmed: false }],
+          incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Percent', value: 10, amount: 100, customerAmount: null, requiresConfirmation: false, confirmed: false }],
         }),
       );
       saved['clientControl'].setValue(client as never);

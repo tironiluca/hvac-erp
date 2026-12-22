@@ -19,6 +19,7 @@ const installation = (
   quoteId: id,
   quoteNumber: `${id}/1`,
   clientName: 'Verdi',
+  city: null,
   date: '2026-12-10T00:00:00Z',
   slot: 'Morning',
   hasReportPdf: false,

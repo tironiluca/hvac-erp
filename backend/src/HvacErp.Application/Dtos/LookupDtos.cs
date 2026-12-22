@@ -16,6 +16,7 @@ public record ProductTypeDto(int Id, string Name, string? Description);
 /// A labour / consumables price-list item. <paramref name="Code"/> marks a row the pricing engine
 /// reads; <paramref name="Active"/> false, a retired one, kept on the records that name it.
 /// </summary>
+/// <param name="Code">Stable key of the rows the pricing engine reads (<c>BASE_SYSTEM_n</c>, <c>DUCTED_*</c>); null on ordinary items.</param>
 public record ServiceItemDto(int Id, string? Code, string Name, string? Description, decimal Price, int? ProductTypeId, bool Active);
 
 /// <summary>An extra-work line type with its default price and pricing flags; <c>Active</c> false once retired.</summary>
@@ -36,6 +37,9 @@ public record ExtraTypeDto(
 /// these parameters. A retired one (<paramref name="Active"/> false) is listed so a quote that carries it
 /// can keep it; the wizard offers it only to those quotes.
 /// </summary>
+/// <param name="Percent"><c>QuoteAmount</c>: the % of the equipment list total proposed for a newly ticked scheme. <c>InvoiceDiscount</c>: the share the customer pays.</param>
+/// <param name="ChargeBeforeVat">A charged quote amount goes on the machines side, before VAT (else after VAT).</param>
+/// <param name="Active">False once retired: offered only to the quotes that already carry it.</param>
 public record IncentiveSchemeDto(
     int Id,
     string Code,
@@ -60,6 +64,7 @@ public record IncentiveSchemeDto(
 /// A row from one of the Phase 8c enum-replacement lookup tables. A retired row (<paramref name="Active"/> false) is
 /// listed so records that already use it can show it; pickers offer it only to those records.
 /// </summary>
+/// <param name="Active">False once a platform administrator retires the row: offered only to records that have it.</param>
 public record LookupItemDto(string Code, string Label, string? Description, string? Color, int SortOrder, bool Active = true);
 
 /// <summary>A VAT scheme with the blend shape and multipliers the pricing engine applies.</summary>
@@ -120,6 +125,7 @@ public record ProductLookupQuery
 }
 
 /// <summary>An HVAC unit with its price variants and discount ladder.</summary>
+/// <param name="IsHydronic">Hydronic unit: priced at <c>HydronicPrice</c>, exempt from the refrigerant-gas match.</param>
 public record ProductDto(
     int Id,
     int PriceListId,

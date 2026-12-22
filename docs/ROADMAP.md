@@ -65,7 +65,7 @@ pull request).
 | F-Gas compliance register | ❌ | §17 — records exist, the register does not; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
-| Platform and quality | 🟡 | §20 — telemetry and migrations on deploy done |
+| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types done |
 | Operations checklist for a deployment | — | §21 |
 | Open product questions | — | §22 |
 
@@ -1202,8 +1202,14 @@ Not features; they keep the features above cheap to build and safe to run.
   generators, notification sender, reorder). A small scheduler over one `jobs` table, claiming
   with `FOR UPDATE SKIP LOCKED` (as the ERP outbox already does, `ErpExportClaims`), last run and
   outcome visible to admins, safe on several instances. ([#122](https://github.com/tironiluca/hvac-erp/issues/122))
-- [ ] **Generated API client**: the SPA's `core/models/*.ts` are written by hand next to the C#
-  DTOs. Generate the TypeScript types from the OpenAPI document in CI and fail on drift. ([#35](https://github.com/tironiluca/hvac-erp/issues/35))
+- [x] **Generated API types**: the SPA's `core/models/*.ts` were written by hand next to the C#
+  DTOs. ([#35](https://github.com/tironiluca/hvac-erp/issues/35)) *Done:* the API's document is
+  committed (`backend/openapi.json`, `dotnet run -- openapi`) and says what is nullable, required and
+  optional; `openapi-typescript` turns it into `core/api/schema.ts`, and every model and list filter
+  is now an alias of it (`ApiSchemas`, `ApiQuery`, `Narrow` for lookup codes). `ApiDocumentTests` and
+  `npm run check:api` fail on drift, and the site's API reference reads the same file. Types only:
+  the services' URLs and methods are still written by hand
+  ([development.md](development.md#api-types)).
 - [ ] **End-to-end smoke suite** (Playwright, already in §8 and §9): sign in, create a quote
   through the wizard, generate the PDF, confirm, schedule by drag, complete on a phone viewport. ([#123](https://github.com/tironiluca/hvac-erp/issues/123))
 - [x] **Migrations on deploy**: `dotnet HvacErp.Api.dll migrate` (`DatabaseMigrator`; `--list`

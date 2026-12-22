@@ -105,6 +105,11 @@ jobs:
 
       - run: npm ci
 
+      - name: API types up to date
+        # The types generated from backend/openapi.json are the committed ones; the backend tests hold
+        # that file to the API itself.
+        run: npm run check:api
+
       - name: Build (production)
         run: npx ng build
 

@@ -6,6 +6,7 @@ import { CLIENT_PICKER_SIZE, ClientsService } from './clients.service';
 import { EVERY_STORE } from '../interceptors/tenant.interceptor';
 import { Client } from '../models/client.model';
 import { PagedResult } from '../models/paging.model';
+import { aClient } from '../../testing/api-fixtures';
 
 describe('ClientsService', () => {
   let service: ClientsService;
@@ -35,7 +36,7 @@ describe('ClientsService', () => {
 
   it('returns the page as the API sends it', () => {
     const page: PagedResult<Client> = {
-      items: [{ id: 1, code: 'C1', fullName: 'Anna' }],
+      items: [aClient({ code: 'C1', fullName: 'Anna' })],
       total: 31,
       page: 1,
       size: 25,

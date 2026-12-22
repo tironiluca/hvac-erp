@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { ExtraType, Operator, ServiceItem } from '../../../core/models/lookup.model';
+import { Operator } from '../../../core/models/lookup.model';
 import { IncentiveSchemeAdmin, PriceListAdmin } from '../../../core/models/catalogue.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ReferenceListsService } from '../../../core/services/reference-lists.service';
@@ -14,25 +14,11 @@ import {
   ReferenceEntryDialogData,
 } from './reference-entry-dialog.component';
 import { REFERENCE_LISTS } from './reference-lists';
+import { anExtraType, anIncentiveScheme, aServiceItem } from '../../../testing/api-fixtures';
 
-const operator: Operator = { id: 5, code: 'OP1', name: 'Anna', extension: 12, active: true };
-const engineRow: ServiceItem = {
-  id: 7,
-  code: 'BASE_SYSTEM_1',
-  name: 'Single split',
-  price: 400,
-  active: true,
-};
-const wiring: ExtraType = {
-  id: 3,
-  code: 'WIRING',
-  label: 'Wiring',
-  defaultPrice: 20,
-  quantityBased: true,
-  excludedFromVat: false,
-  sortOrder: 1,
-  active: true,
-};
+const operator: Operator = { id: 5, code: 'OP1', name: 'Anna', extension: 12, email: null, active: true };
+const engineRow = aServiceItem({ id: 7, code: 'BASE_SYSTEM_1', name: 'Single split', price: 400 });
+const wiring = anExtraType({ id: 3 });
 const retail: PriceListAdmin = {
   id: 4,
   description: 'Retail',
@@ -48,22 +34,22 @@ const retail: PriceListAdmin = {
 };
 
 const discount: IncentiveSchemeAdmin = {
-  id: 9,
-  code: 'DISCOUNT',
-  label: 'Invoice discount',
-  kind: 'InvoiceDiscount',
-  percent: 50,
-  addToPrice: false,
-  chargeBeforeVat: false,
-  includeInInvoiceDiscountBasis: false,
-  requiresVat: true,
-  requiresConfirmation: true,
-  threshold: 2000,
-  rateBelowThreshold: 1.3,
-  rateAboveThreshold: 1.2,
-  roundingStep: 50,
-  sortOrder: 1,
-  active: true,
+  ...anIncentiveScheme({
+    id: 9,
+    code: 'DISCOUNT',
+    label: 'Invoice discount',
+    kind: 'InvoiceDiscount',
+    percent: 50,
+    requiresVat: true,
+    requiresConfirmation: true,
+    threshold: 2000,
+    rateBelowThreshold: 1.3,
+    rateAboveThreshold: 1.2,
+    roundingStep: 50,
+    sortOrder: 1,
+  }),
+  pdfLabel: null,
+  pdfInvoiceDiscountNote: null,
   quotes: 0,
 };
 

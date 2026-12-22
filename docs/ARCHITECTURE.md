@@ -153,7 +153,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   `GlobalSearchIndexes`). Indexes EF cannot model (an expression with an operator class) are raw SQL
   in the migration, with a Postgres test showing the planner uses them.
 - **Every public type and member has a `<summary>`** — enforced by `XmlDocumentationCoverageTests`,
-  surfaced in Swagger.
+  surfaced in Swagger and in the SPA's types.
+- **The SPA's API types are generated**, from `backend/openapi.json`. A DTO is described once, in C#:
+  its nullability and defaults decide what TypeScript calls `null` or optional. Never retype a DTO in
+  `core/models/`; alias it, or `Narrow` a lookup code to its values. Commit both generated files with
+  the change ([development.md](development.md#api-types)).
 - **A list endpoint returns a page.** Its query derives from `PageRequest` (page, size ≤ 100, sort,
   search) and adds typed filters; the service filters, then calls `ToPageAsync` with a
   `ListSort<T>` whitelist (static, or one per service when a key reads a lookup through the

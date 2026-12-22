@@ -33,12 +33,14 @@ dotnet run                 # http://localhost:5299, Swagger at /swagger
 dotnet run -- seed         # lookup data
 dotnet run -- seed-demo    # large demo dataset
 dotnet run -- import clients clients.csv [--apply]   # legacy CSV import (docs/import.md); dry run without --apply
+dotnet run -- openapi ../../openapi.json   # after a DTO or endpoint change, then npm run generate:api
 dotnet run -- migrate      # apply pending EF migrations (--list: show only); the pre-deploy step
 
 # Frontend (from frontend/)
 npm install
 npm start                  # http://localhost:4200
 npx ng test --watch=false  # Vitest
+npm run generate:api       # the SPA's API types from backend/openapi.json (check:api: up to date, CI)
 npm run check:i18n         # every key in every language file (CI)
 npm run check:a11y         # accessible names in templates (CI); node scripts/a11y-audit.mjs: axe over the screens
 npm run build              # production build (needs the HVAC_* variables)
@@ -52,6 +54,8 @@ npm run build              # production build (needs the HVAC_* variables)
   then migration + tenant reference, composite keys and RLS policies (`TenancySql`) + coverage test
   entries. Never filter or stamp `TenantId` / `StoreId` by hand: `AppDbContext` does both. See
   *Tenancy* in `docs/ARCHITECTURE.md`.
+- A changed DTO, request or route: regenerate `backend/openapi.json` and the SPA's types (commands
+  above); never write an API type by hand in `core/models/`. See *API types* in `docs/development.md`.
 - A new mutating endpoint: a role policy, XML docs, an API test. Reach line tables through their
   parent so the store filter applies.
 - A stored file: keep its path on the row, say `HasX` in the DTO, and issue a signed link from an

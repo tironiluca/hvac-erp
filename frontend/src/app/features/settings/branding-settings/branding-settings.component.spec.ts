@@ -15,8 +15,11 @@ const deployment: PortalBranding = {
   neutralSeed: '#5f5e62',
   portalTitle: 'HVAC Portal',
   logoUrl: 'https://storage.example/public/branding/logo.png',
+  logoDarkUrl: null,
+  faviconUrl: null,
   loginBackgroundUrl: 'https://storage.example/public/branding/bg.jpg',
   updatedAt: '2026-01-01T00:00:00Z',
+  company: false,
 };
 
 /** A company that has not been customized yet: the deployment's colours and its own name. */

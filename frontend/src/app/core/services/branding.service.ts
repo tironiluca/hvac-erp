@@ -229,7 +229,12 @@ export class BrandingService {
       tertiarySeed: DEFAULT_BRAND_SEEDS.tertiary,
       neutralSeed: DEFAULT_BRAND_SEEDS.neutral,
       portalTitle: DEFAULT_TITLE,
+      logoUrl: null,
+      logoDarkUrl: null,
+      faviconUrl: null,
+      loginBackgroundUrl: null,
       updatedAt: '',
+      company: false,
     };
     const preview = this.previewSignal();
     return preview ? { ...base, ...preview } : base;

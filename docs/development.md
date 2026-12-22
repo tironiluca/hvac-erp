@@ -67,6 +67,9 @@ cd frontend && npx ng test --watch=false
 # Translations: every key, placeholder and language name in every language file
 cd frontend && npm run check:i18n
 
+# The SPA's API types are those of backend/openapi.json (see "API types" below)
+cd frontend && npm run check:api
+
 # Accessible names in templates (icon buttons, toggles, spinners, images)
 cd frontend && npm run check:a11y
 
@@ -78,9 +81,38 @@ cd frontend && node scripts/a11y-audit.mjs [--dark] [--phone]
 cd frontend && node scripts/screenshots.mjs [--out ../docs/screenshots]
 ```
 
+## API types
+
+The SPA does not write the API's types a second time. `backend/openapi.json` is the API's OpenAPI
+document, committed; `frontend/src/app/core/api/schema.ts` is generated from it with
+[openapi-typescript](https://openapi-ts.dev), and the names the SPA uses (`Client`, `QuoteDetail`…,
+in `core/models/`) are aliases of those types. After a change to a DTO, a request, a route or their
+XML docs, write both files again and commit them:
+
+```bash
+cd backend/src/HvacErp.Api && dotnet run -- openapi ../../openapi.json   # needs no database or secrets
+cd frontend && npm run generate:api
+```
+
+The compiler then points at every place in the SPA, demo and specs that the change breaks.
+
+- **`null` and optional** follow the C# type. A response carries every property, so a nullable one is
+  `string | null`, never absent. In a request, what is nullable or has a default may be left out.
+- **Lookup codes** are plain text in the document. Where the SPA knows the values, `Narrow` replaces
+  that property with a union of literals (`Narrow<ApiSchemas['RepairListItemDto'], { status: RepairStatus }>`)
+  and refuses a property or a type the API does not have.
+- **List filters** come from the endpoint: `ApiQuery<'/api/clients'>`.
+- **Specs** build rows with `src/app/testing/api-fixtures.ts`, so a new field is added in one place.
+
+CI fails when either file is stale: `ApiDocumentTests` compares the first with the running API, and
+`npm run check:api` the second with the first. The API reference on the project site is made from the
+same document.
+
 ## Guard-rail tests
 
 - `AuthorizationMatrixTests` fails when a mutating endpoint ships without a role policy.
+- `ApiDocumentTests` fails when `backend/openapi.json` is not the API's current document, and
+  `npm run check:api` (CI) when the SPA's types are not generated from it (see [API types](#api-types)).
 - `XmlDocumentationCoverageTests` fails when a public type or method has no `<summary>`.
 - `RowLevelSecurityCoverageTests` fails when a table exists without RLS.
 - `npm run check:i18n` (CI) fails when a language file lacks a key `en.json` has, carries one it

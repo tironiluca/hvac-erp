@@ -25,6 +25,7 @@ const member: CurrentUser = {
       ],
     },
   ],
+  modules: ['Erp', 'FGas'],
 };
 
 const noAccess: CurrentUser = { ...member, role: null, tenantId: null, storeId: null };

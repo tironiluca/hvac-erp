@@ -8,14 +8,10 @@ import { Client } from '../../../core/models/client.model';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ClientsListComponent } from './clients-list.component';
+import { aClient } from '../../../testing/api-fixtures';
 
-const client = (id: number, extra: Partial<Client> = {}): Client => ({
-  id,
-  code: `C${id}`,
-  fullName: `Client ${id}`,
-  city: 'Milano',
-  ...extra,
-});
+const client = (id: number, extra: Partial<Client> = {}): Client =>
+  aClient({ id, code: `C${id}`, fullName: `Client ${id}`, city: 'Milano', ...extra });
 
 describe('ClientsListComponent', () => {
   let list: ReturnType<typeof vi.fn>;

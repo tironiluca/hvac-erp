@@ -54,6 +54,12 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **The SPA's API types are generated** from the API's OpenAPI document, now committed as
+  `backend/openapi.json`; CI fails when either is stale ([#35](https://github.com/tironiluca/hvac-erp/issues/35),
+  [development.md](docs/development.md#api-types)). The document (Swagger, API reference) now says which
+  fields are nullable and required, names query parameters in camelCase and no longer lists
+  `searchTerm`, which never did anything. Requests and responses are unchanged. No migration or new
+  setting.
 - The docs describe the SPA on any static host rather than on Vercel. `write-env.mjs` now fails a
   build on a missing `HVAC_*` setting only with `HVAC_REQUIRE_ENV=1` (it no longer reacts to
   `VERCEL=1`): a deployment that relied on that sets `HVAC_REQUIRE_ENV=1` in its build settings.

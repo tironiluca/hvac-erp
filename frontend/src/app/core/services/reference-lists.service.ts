@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PagedResult, PageQuery, pageParams } from '../models/paging.model';
+import type { ApiQuery } from '../api/api-types';
+import { PagedResult, pageParams } from '../models/paging.model';
 
 /** The company's own lists an Admin keeps (`/api/admin/<list>`): reference lists and the catalogue. */
 export type ReferenceListKind =
@@ -27,9 +28,7 @@ const PATHS: Record<ReferenceListKind, string> = {
 };
 
 /** A page request of a reference list: `active` keeps only active (true) or retired (false) entries. */
-export interface ReferenceListQuery extends PageQuery {
-  active?: boolean;
-}
+export type ReferenceListQuery = ApiQuery<'/api/admin/installers'>;
 
 /** Any entry of those lists: retired ones carry `active` false (lists without retiring have none). */
 export interface ListEntry {

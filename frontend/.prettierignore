@@ -1,0 +1,2 @@
+# Generated from backend/openapi.json (npm run generate:api)
+src/app/core/api/schema.ts

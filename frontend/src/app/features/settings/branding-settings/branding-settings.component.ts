@@ -12,7 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Observable, debounceTime } from 'rxjs';
+import { Observable, debounceTime, tap } from 'rxjs';
 import { BrandingService } from '../../../core/services/branding.service';
 import { CalendarPrefsService, WeekStart } from '../../../core/services/calendar-prefs.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
@@ -21,6 +21,7 @@ import {
   CompanyAssetKind,
   CompanyBranding,
   PortalBranding,
+  UpdatePortalBrandingRequest,
 } from '../../../core/models/branding.model';
 import { DEFAULT_BRAND_SEEDS } from '../../../core/utils/m3-theme.util';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -195,7 +196,7 @@ export class BrandingSettingsComponent {
       });
   }
 
-  private patchFromStored(b: Pick<Look, 'primarySeed' | 'tertiarySeed' | 'neutralSeed' | 'portalTitle'>): void {
+  private patchFromStored(b: UpdatePortalBrandingRequest): void {
     this.form.reset(
       {
         primarySeed: b.primarySeed,
@@ -254,12 +255,11 @@ export class BrandingSettingsComponent {
     }
     this.saving.set(true);
     const request = this.form.getRawValue();
-    const saved: Observable<Look> = this.isCompany
-      ? this.branding.updateCompany(request)
+    const saved: Observable<UpdatePortalBrandingRequest> = this.isCompany
+      ? this.branding.updateCompany(request).pipe(tap((b) => this.company.set(b)))
       : this.branding.update(request);
     saved.subscribe({
       next: (b) => {
-        if (this.isCompany) this.company.set(b as CompanyBranding);
         this.patchFromStored(b);
         this.saving.set(false);
         this.snackbar.success(this.transloco.translate('settings.saved'));

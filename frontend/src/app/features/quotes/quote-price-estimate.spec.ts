@@ -10,28 +10,29 @@ import {
   estimateQuotePrice,
   invoiceDiscountTotal,
 } from './quote-price-estimate';
+import { anExtraType, anIncentiveScheme, aProduct, aServiceItem, aVatOption } from '../../testing/api-fixtures';
 
 // Cases mirror backend QuotePricingServiceTests so the preview and the server engine stay aligned.
 
 function product(id: number, price: number, extra: Partial<Product> = {}): Product {
-  return { id, priceListId: 1, brand: 'Daikin', model: `M${id}`, price, wifi: false, active: true, stock: 0, discountTiers: [], refrigerantGas: 'R32', ...extra };
+  return aProduct({ id, model: `M${id}`, price, ...extra });
 }
 
 const serviceItems: ServiceItem[] = [
-  { id: 1, code: 'BASE_SYSTEM_1', name: 'Single split', price: 400, active: true },
-  { id: 2, code: 'BASE_SYSTEM_2', name: 'Dual split', price: 600, active: true },
-  { id: 3, code: 'BASE_SYSTEM_3', name: 'Trial split', price: 800, active: true },
-  { id: 4, code: 'BASE_SYSTEM_4', name: 'Quad split', price: 1000, active: true },
-  { id: 5, code: 'BASE_SYSTEM_5', name: 'Penta split', price: 1200, active: true },
-  { id: 6, code: DUCTED_ACCESSORY_ITEMS.plenum, name: 'Ducted plenum', price: 120, active: true },
-  { id: 7, code: DUCTED_ACCESSORY_ITEMS.flexibleHose, name: 'Flexible hose (m)', price: 22, active: true },
-  { id: 8, name: 'Wall bracket', price: 40, active: true },
+  aServiceItem({ id: 1, code: 'BASE_SYSTEM_1', name: 'Single split', price: 400 }),
+  aServiceItem({ id: 2, code: 'BASE_SYSTEM_2', name: 'Dual split', price: 600 }),
+  aServiceItem({ id: 3, code: 'BASE_SYSTEM_3', name: 'Trial split', price: 800 }),
+  aServiceItem({ id: 4, code: 'BASE_SYSTEM_4', name: 'Quad split', price: 1000 }),
+  aServiceItem({ id: 5, code: 'BASE_SYSTEM_5', name: 'Penta split', price: 1200 }),
+  aServiceItem({ id: 6, code: DUCTED_ACCESSORY_ITEMS.plenum, name: 'Ducted plenum', price: 120 }),
+  aServiceItem({ id: 7, code: DUCTED_ACCESSORY_ITEMS.flexibleHose, name: 'Flexible hose (m)', price: 22 }),
+  aServiceItem({ id: 8, name: 'Wall bracket', price: 40 }),
 ];
 
 const vatOptions: VatOptionLookup[] = [
-  { code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2, pdfLabel: '' },
-  { code: 'Reduced10', label: '10%', sortOrder: 2, blendShape: 'Flat', machinesMultiplier: 1.1, installationMultiplier: 1, pdfLabel: '' },
-  { code: 'Exempt', label: 'Esente', sortOrder: 3, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1, pdfLabel: '' },
+  aVatOption({ code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2 }),
+  aVatOption({ code: 'Reduced10', label: '10%', sortOrder: 2, blendShape: 'Flat', machinesMultiplier: 1.1, installationMultiplier: 1 }),
+  aVatOption({ code: 'Exempt', label: 'Esente', sortOrder: 3, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1 }),
 ];
 
 const external = product(1, 1000, { maxBtu: 10000 });
@@ -125,9 +126,9 @@ describe('estimateQuotePrice', () => {
       }),
       catalog({
         extraTypes: [
-          { id: 10, code: 'WIRING', label: 'Wiring', defaultPrice: 20, quantityBased: true, excludedFromVat: false, sortOrder: 1, active: true },
-          { id: 11, code: 'WIFI', label: 'WiFi', defaultPrice: 50, quantityBased: false, excludedFromVat: true, sortOrder: 2, active: true },
-          { id: 12, code: 'LADDER', label: 'Ladder', defaultPrice: 999, quantityBased: false, excludedFromVat: false, sortOrder: 3, active: true },
+          anExtraType({ id: 10, code: 'WIRING', label: 'Wiring', defaultPrice: 20, quantityBased: true, excludedFromVat: false, sortOrder: 1 }),
+          anExtraType({ id: 11, code: 'WIFI', label: 'WiFi', defaultPrice: 50, quantityBased: false, excludedFromVat: true, sortOrder: 2 }),
+          anExtraType({ id: 12, code: 'LADDER', label: 'Ladder', defaultPrice: 999, quantityBased: false, excludedFromVat: false, sortOrder: 3 }),
         ],
       }),
     );
@@ -193,14 +194,13 @@ describe('pricing helpers', () => {
 
 // Mirrors the backend QuotePricingServiceTests incentive cases.
 describe('incentive schemes', () => {
-  const base = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false, sortOrder: 0, active: true };
-  const warranty: IncentiveScheme = { ...base, id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true };
-  const deduction: IncentiveScheme = { ...base, id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', includeInInvoiceDiscountBasis: true };
-  const fee: IncentiveScheme = { ...base, id: 20, code: 'FEE', label: 'Fee', kind: 'QuoteAmount', defaultAmount: 80, addToPrice: true };
-  const discount: IncentiveScheme = {
-    ...base, id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50,
+  const warranty = anIncentiveScheme({ id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true });
+  const deduction = anIncentiveScheme({ id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', includeInInvoiceDiscountBasis: true });
+  const fee = anIncentiveScheme({ id: 20, code: 'FEE', label: 'Fee', kind: 'QuoteAmount', defaultAmount: 80, addToPrice: true });
+  const discount = anIncentiveScheme({
+    id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50,
     threshold: 2000, rateBelowThreshold: 1.3, rateAboveThreshold: 1.2, roundingStep: 50, requiresVat: true, requiresConfirmation: true,
-  };
+  });
   const schemes = catalog({ incentiveSchemes: [warranty, deduction, fee, discount] });
   const pick = (id: number, value: number | null = null, mode: 'Fixed' | 'Percent' | null = null) => ({ incentiveSchemeId: id, selected: true, mode, value });
 

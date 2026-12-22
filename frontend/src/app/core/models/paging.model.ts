@@ -1,21 +1,13 @@
+import type { ApiQuery, ApiSchemas } from '../api/api-types';
+
 /** One page of a list, with the rows matching the request across every page (`PagedResult` in the API). */
-export interface PagedResult<T> {
-  items: T[];
-  total: number;
-  page: number;
-  size: number;
-}
+export type PagedResult<T> = Omit<ApiSchemas['ClientDtoPagedResult'], 'items'> & { items: T[] };
 
 /**
  * What a list asks the API for. `sort` is `field`, `field:asc` or `field:desc`, with the field one the
  * list allows (the API answers 400 otherwise); `size` is at most {@link MAX_PAGE_SIZE}.
  */
-export interface PageQuery {
-  page?: number;
-  size?: number;
-  sort?: string;
-  search?: string;
-}
+export type PageQuery = Pick<ApiQuery<'/api/clients'>, 'page' | 'size' | 'sort' | 'search'>;
 
 /** The largest page the API serves. */
 export const MAX_PAGE_SIZE = 100;

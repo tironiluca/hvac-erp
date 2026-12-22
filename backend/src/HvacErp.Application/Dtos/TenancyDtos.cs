@@ -37,6 +37,7 @@ public record TenantAccessDto(int Id, string Name, string Role, IReadOnlyList<St
 public record StoreSummaryDto(int Id, string Name, string? City);
 
 /// <summary>A store of the current tenant, as edited by its Admin.</summary>
+/// <param name="IsActive">False hides the store from the switcher; its records stay.</param>
 public record StoreDto(int Id, string Name, string? Address, string? City, string? Phone, string? Email, bool IsActive);
 
 /// <summary>Create / update payload for a store. Deactivating hides it from the switcher; its records stay.</summary>

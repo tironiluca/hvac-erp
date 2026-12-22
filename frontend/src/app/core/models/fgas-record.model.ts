@@ -1,19 +1,5 @@
-export interface FGasRecord {
-  id: number;
-  quoteId?: number;
-  repairId?: number;
-  gasType: string;
-  kilogramsOfGas: number;
-  isRefill: boolean;
-  hasExtraCharge: boolean;
-  recordedAt: string;
-}
+import type { ApiSchemas } from '../api/api-types';
 
-export interface UpsertFGasRecordRequest {
-  quoteId?: number;
-  repairId?: number;
-  gasType: string;
-  kilogramsOfGas: number;
-  isRefill: boolean;
-  hasExtraCharge: boolean;
-}
+export type FGasRecord = ApiSchemas['FGasRecordDto'];
+
+export type UpsertFGasRecordRequest = ApiSchemas['UpsertFGasRecordRequest'];

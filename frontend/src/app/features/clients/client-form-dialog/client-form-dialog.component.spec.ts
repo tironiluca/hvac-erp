@@ -11,8 +11,9 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { ClientFormDialogComponent } from './client-form-dialog.component';
+import { aClient } from '../../../testing/api-fixtures';
 
-const client: Client = { id: 7, code: 'C/01', fullName: 'Verdi' };
+const client = aClient({ id: 7, code: 'C/01', fullName: 'Verdi' });
 
 describe('ClientFormDialogComponent', () => {
   const originalCreate = URL.createObjectURL;

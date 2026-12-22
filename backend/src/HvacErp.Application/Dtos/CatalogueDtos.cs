@@ -42,6 +42,8 @@ public record UpsertExtraTypeRequest(
 /// An incentive scheme for its Admin: its calculation (<see cref="Domain.Entities.IncentiveScheme"/>),
 /// what the quote PDF prints for it, and how many quotes carry it.
 /// </summary>
+/// <param name="PdfLabel">Printed in the quote PDF's pricing summary; the block title of an invoice discount.</param>
+/// <param name="PdfInvoiceDiscountNote">Printed inside the invoice-discount block of a quote that has both.</param>
 public record IncentiveSchemeAdminDto(
     int Id,
     string Code,

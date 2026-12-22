@@ -8,6 +8,7 @@ using HvacErp.Api.Hubs;
 using HvacErp.Api.Hubs.Presence;
 using HvacErp.Api.Modules;
 using HvacErp.Api.Observability;
+using HvacErp.Api.OpenApi;
 using HvacErp.Application;
 using HvacErp.Application.Common;
 using HvacErp.Infrastructure;
@@ -37,6 +38,12 @@ if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.Ordinal
     builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 }
 
+// `openapi` starts nothing but the endpoint descriptions, so it runs on a fresh clone without secrets.
+if (args is ["openapi", ..])
+{
+    builder.Configuration.AddInMemoryCollection(ApiDocument.PlaceholderSettings);
+}
+
 // Error reporting: Sentry is wired only when a DSN is configured (Sentry__Dsn on Render), so local
 // runs and tests stay offline. No PII is sent — client data never leaves via error reports.
 var sentryDsn = builder.Configuration["Sentry:Dsn"];
@@ -59,15 +66,7 @@ builder.Services.AddControllers(options => options.Filters.Add<ModuleSwitchFilte
     // Enums as strings ("Standard22", "ExternalUnit") over the wire instead of raw ints —
     // self-documenting in Swagger and avoids the frontend needing to hardcode magic numbers.
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    // Surface the <summary> docs of every layer (controllers + DTOs + domain codes) in Swagger UI.
-    foreach (var xml in Directory.EnumerateFiles(AppContext.BaseDirectory, "HvacErp.*.xml"))
-    {
-        options.IncludeXmlComments(xml, includeControllerXmlComments: true);
-    }
-});
+builder.Services.AddApiDocument();
 
 // SignalR powers the shared real-time installation calendar (server → client fan-out of
 // ScheduledInstallation changes). Enum values go over the hub as strings too, to match the REST wire.
@@ -154,6 +153,15 @@ builder.Services.AddAuthorizationBuilder().AddAppPolicies();
 var edge = builder.Services.AddEdgeProtection(builder.Configuration);
 
 var app = builder.Build();
+
+// `openapi <file>` writes the API's OpenAPI document and exits: backend/openapi.json, which the SPA's
+// types are generated from. See docs/development.md, *API types*.
+if (args is ["openapi", var openApiFile])
+{
+    await File.WriteAllTextAsync(openApiFile, await ApiDocument.RenderAsync(app.Services));
+    Console.WriteLine($"Wrote {Path.GetFullPath(openApiFile)}");
+    return;
+}
 
 // One-off deployment step of the move to a private documents bucket: copies the branding assets
 // (logo, favicon, login background) to the public bucket. See docs/deployment.md.

@@ -156,6 +156,8 @@ describe('compareQuotes', () => {
       code: 'D',
       label: 'Discount',
       kind: 'InvoiceDiscount' as const,
+      mode: null,
+      value: null,
       amount: 3000,
       customerAmount: 1500,
       requiresConfirmation: true,
