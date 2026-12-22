@@ -10,19 +10,25 @@
       </button>
       @if (quote(); as q) {
         <h1>{{ 'quotes.detailTitle' | transloco }} — {{ quoteLabel(q) }}</h1>
-        <mat-chip [class]="'status-chip status-chip--' + statusKey(q)">
-          {{ 'quotes.statuses.' + statusKey(q) | transloco }}
+        <mat-chip [class]="'status-chip status-chip--' + statusKey(q.currentStatus)">
+          {{ 'quotes.statuses.' + statusKey(q.currentStatus) | transloco }}
         </mat-chip>
       } @else {
         <h1>{{ 'quotes.newTitle' | transloco }}</h1>
       }
     </div>
 
+    @if (quoteId(); as id) {
+      <hvac-quote-series [series]="series()" [currentId]="id" />
+    }
+
     @if (quote()?.confirmed) {
       <div class="quote-form__confirmed-banner">
         <mat-icon>lock</mat-icon>
         <span>{{ 'quotes.confirmedNotice' | transloco }}</span>
-        <button mat-stroked-button type="button" (click)="newRevisionForClient()">{{ 'quotes.newRevision' | transloco }}</button>
+        <button mat-stroked-button type="button" [disabled]="copying()" (click)="newRevision()">
+          {{ 'quotes.copy.revision' | transloco }}
+        </button>
       </div>
     }
 
@@ -45,6 +51,9 @@
               </mat-autocomplete>
               @if (clientControl.invalid && clientControl.touched) {
                 <mat-error>{{ 'quotes.clientRequired' | transloco }}</mat-error>
+              }
+              @if (quote() && !quote()!.confirmed) {
+                <mat-hint>{{ 'quotes.clientFixed' | transloco }}</mat-hint>
               }
             </mat-form-field>
 
@@ -461,6 +470,31 @@
               {{ 'quotes.viewPdf' | transloco }}
             </button>
           }
+          <button mat-stroked-button type="button" [matMenuTriggerFor]="copyMenu" [disabled]="copying()">
+            @if (copying()) {
+              <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
+            } @else {
+              <mat-icon>content_copy</mat-icon>
+            }
+            {{ 'quotes.copy.menu' | transloco }}
+          </button>
+          <mat-menu #copyMenu="matMenu" class="quote-copy-menu">
+            <button mat-menu-item type="button" (click)="newRevision()">
+              <mat-icon>edit_note</mat-icon>
+              {{ 'quotes.copy.revision' | transloco }}
+              <span class="quote-copy-menu__hint">{{ 'quotes.copy.revisionHint' | transloco }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="newVersion()">
+              <mat-icon>alt_route</mat-icon>
+              {{ 'quotes.copy.version' | transloco }}
+              <span class="quote-copy-menu__hint">{{ 'quotes.copy.versionHint' | transloco }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="duplicate()">
+              <mat-icon>content_copy</mat-icon>
+              {{ 'quotes.copy.duplicate' | transloco }}
+              <span class="quote-copy-menu__hint">{{ 'quotes.copy.duplicateItemHint' | transloco }}</span>
+            </button>
+          </mat-menu>
           <button mat-stroked-button color="warn" type="button" (click)="deleteQuote()">
             <mat-icon>delete</mat-icon>
             {{ 'common.delete' | transloco }}

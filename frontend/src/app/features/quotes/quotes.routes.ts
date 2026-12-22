@@ -10,6 +10,10 @@ export const QUOTES_ROUTES: Routes = [
     loadComponent: () => import('./quote-form/quote-form.component').then((m) => m.QuoteFormComponent),
   },
   {
+    path: ':left/compare/:right',
+    loadComponent: () => import('./quote-compare/quote-compare.component').then((m) => m.QuoteCompareComponent),
+  },
+  {
     path: ':id',
     loadComponent: () => import('./quote-form/quote-form.component').then((m) => m.QuoteFormComponent),
   },

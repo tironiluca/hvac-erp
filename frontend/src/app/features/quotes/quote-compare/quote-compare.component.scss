@@ -1,0 +1,115 @@
+.compare__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+  }
+}
+
+.compare__client,
+.compare__date,
+.compare__none {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.compare__toggle {
+  margin-inline-start: auto;
+}
+
+.compare__identical {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.compare__table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    font-weight: 400;
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  thead th,
+  thead td {
+    vertical-align: bottom;
+  }
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  tbody th[scope='row'] {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .compare__section th {
+    padding-top: 24px;
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.compare__quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}
+
+// A changed row: a bar and a bolder value, so it does not rest on the colour alone.
+.compare__row--changed {
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+
+  th[scope='row'] {
+    box-shadow: inset 3px 0 0 var(--mat-sys-primary);
+  }
+
+  td {
+    font-weight: 600;
+  }
+}
+
+.compare__name,
+.compare__delta {
+  display: block;
+}
+
+.compare__delta {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+@media (max-width: 599px) {
+  .compare__toggle {
+    margin-inline-start: 0;
+  }
+
+  .compare__table {
+    font-size: 0.85rem;
+
+    th,
+    td {
+      padding: 8px 6px;
+    }
+  }
+}

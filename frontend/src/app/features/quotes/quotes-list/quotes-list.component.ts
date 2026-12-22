@@ -25,6 +25,7 @@ import { StoreFilterComponent } from '../../../shared/data-table/store-filter.co
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
+import { quoteLabel, quoteStatusKey } from '../quote-display';
 
 /** The quote statuses, in workflow order. */
 export const QUOTE_STATUSES: readonly QuoteStatus[] = [
@@ -34,26 +35,6 @@ export const QUOTE_STATUSES: readonly QuoteStatus[] = [
   'Confirmed',
 ];
 const DEPARTMENTS: readonly QuoteDepartment[] = ['Store', 'Field'];
-
-/** The key under `quotes.statuses` (and the `status-chip--` modifier) of a status. */
-export function quoteStatusKey(status: QuoteStatus): string {
-  switch (status) {
-    case 'Confirmed':
-      return 'confirmed';
-    case 'Recalled':
-      return 'recalled';
-    case 'SurveyDone':
-      return 'surveyed';
-    default:
-      return 'draft';
-  }
-}
-
-/** The number as the office writes it: `12/1`, or `12/1.2` for a revision. */
-export function quoteLabel(quote: Pick<QuoteListItem, 'number' | 'version' | 'revision'>): string {
-  const label = `${quote.number}/${quote.version}`;
-  return quote.revision > 0 ? `${label}.${quote.revision}` : label;
-}
 
 const COLUMNS: DataTableColumn<QuoteListItem>[] = [
   { key: 'number', header: 'quotes.number', sort: 'number', value: quoteLabel },

@@ -379,3 +379,15 @@ body {
   text-align: left;
   max-width: 260px;
 }
+
+// "New from this quote": each item says what it does under its name. Global: a menu opens in the overlay.
+.quote-copy-menu.mat-mdc-menu-panel {
+  max-width: 340px;
+}
+
+.quote-copy-menu__hint {
+  display: block;
+  padding-bottom: 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

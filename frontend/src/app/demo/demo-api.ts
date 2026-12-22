@@ -178,6 +178,16 @@ export class DemoApi {
     this.on('GET', '/quotes/{id}', (m) => this.found(this.quotes.find((q) => q.id === +m[1])));
     this.on('POST', '/quotes', (_, r) => ok(this.saveQuote(null, r.body as UpsertQuoteRequest)));
     this.on('PUT', '/quotes/{id}', (m, r) => this.withRow(this.quotes, +m[1], () => ok(this.saveQuote(+m[1], r.body as UpsertQuoteRequest))));
+    this.on('GET', '/quotes/{id}/series', (m) =>
+      this.withRow(this.quotes, +m[1], (q) =>
+        ok(this.quotes.filter((x) => x.number === q.number && this.sameStore(x, q))
+          .sort((a, b) => a.version - b.version || a.revision - b.revision)
+          .map((x) => this.quoteListItem(x))),
+      ),
+    );
+    this.on('POST', '/quotes/{id}/revisions', (m) => this.copyQuote(+m[1], 'revision'));
+    this.on('POST', '/quotes/{id}/versions', (m) => this.copyQuote(+m[1], 'version'));
+    this.on('POST', '/quotes/{id}/duplicates', (m, r) => this.copyQuote(+m[1], 'duplicate', (r.body as { clientId?: number })?.clientId));
     this.on('POST', '/quotes/{id}/survey', (m) => this.moveQuote(+m[1], 'SurveyDone'));
     this.on('POST', '/quotes/{id}/recall', (m, r) => this.moveQuote(+m[1], 'Recalled', (r.body as { notes?: string })?.notes));
     this.on('POST', '/quotes/{id}/confirm', (m) => this.moveQuote(+m[1], 'Confirmed'));
@@ -190,6 +200,9 @@ export class DemoApi {
     );
     this.on('DELETE', '/quotes/{id}', (m) => {
       const id = +m[1];
+      if (this.quotes.some((q) => q.parentQuoteId === id)) {
+        return problem(400, 'Other versions or revisions were made from this quote — delete those first.');
+      }
       for (let i = this.installations.length - 1; i >= 0; i--) {
         if (this.installations[i].quoteId === id) this.installations.splice(i, 1);
       }
@@ -813,7 +826,7 @@ export class DemoApi {
       }),
       number,
       version,
-      parentQuoteId: body.parentQuoteId,
+      parentQuoteId: before ? before.parentQuoteId : body.parentQuoteId,
       clientId: body.clientId,
       clientName: client?.fullName ?? '',
       operatorId: body.operatorId,
@@ -872,6 +885,53 @@ export class DemoApi {
     this.quotes.push(quote);
     this.log('Quote', quote.id, 'Created');
     return quote;
+  }
+
+  private sameStore(a: QuoteDetail, b: QuoteDetail): boolean {
+    return (a as { storeId?: number }).storeId === (b as { storeId?: number }).storeId;
+  }
+
+  /** Mirrors `QuoteService`'s copies: the content at today's prices, numbered by kind, as a new draft. */
+  private copyQuote(id: number, kind: 'revision' | 'version' | 'duplicate', clientId?: number): DemoResponse {
+    return this.withRow(this.quotes, id, (source) => {
+      const forClient = clientId ?? source.clientId;
+      const sameClient = forClient === source.clientId;
+      const series = this.quotes.filter((q) => q.number === source.number && this.sameStore(q, source));
+      const copy = this.saveQuote(null, {
+        clientId: forClient,
+        operatorId: source.operatorId,
+        department: source.department,
+        predisposed: source.predisposed,
+        vat: source.vat,
+        manualDiscount: source.manualDiscount,
+        ...(sameClient
+          ? {
+              installationAddress: source.installationAddress,
+              installationCity: source.installationCity,
+              installationPositionNotes: source.installationPositionNotes,
+              floorPlanSketch: source.floorPlanSketch,
+            }
+          : {}),
+        products: source.products.map(({ productId, role, quantity }) => ({ productId, role, quantity })),
+        ductedUnits: source.ductedUnits,
+        serviceItems: source.serviceItems.map(({ serviceItemId, quantity }) => ({ serviceItemId, quantity })),
+        extras: source.extras.map(({ extraTypeId, quantity }) => ({ extraTypeId, quantity })),
+        incentives: source.incentives.map((i) => ({
+          incentiveSchemeId: i.incentiveSchemeId, mode: i.mode ?? undefined, value: i.value ?? undefined,
+        })),
+      });
+      if (kind !== 'duplicate') {
+        const revisions = series.filter((q) => q.version === source.version).map((q) => q.revision);
+        Object.assign(copy, {
+          number: source.number,
+          version: kind === 'revision' ? source.version : Math.max(...series.map((q) => q.version)) + 1,
+          revision: kind === 'revision' ? Math.max(...revisions) + 1 : 0,
+          parentQuoteId: source.parentQuoteId ?? source.id,
+        });
+      }
+      Object.assign(copy, { storeId: (source as { storeId?: number }).storeId });
+      return ok(copy);
+    });
   }
 
   private moveQuote(id: number, status: QuoteStatus, notes?: string): DemoResponse {

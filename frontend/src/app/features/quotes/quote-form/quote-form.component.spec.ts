@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
@@ -56,6 +57,11 @@ describe('QuoteFormComponent', () => {
     getErpExport: ReturnType<typeof vi.fn>;
     sendToErp: ReturnType<typeof vi.fn>;
     refreshErpStatus: ReturnType<typeof vi.fn>;
+    getSeries: ReturnType<typeof vi.fn>;
+    createRevision: ReturnType<typeof vi.fn>;
+    createVersion: ReturnType<typeof vi.fn>;
+    duplicate: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
   };
 
   function setup(
@@ -65,6 +71,11 @@ describe('QuoteFormComponent', () => {
   ) {
     quotes = {
       getById: vi.fn(() => of(loaded)),
+      getSeries: vi.fn(() => of([loaded])),
+      createRevision: vi.fn(() => of(detail({ id: 78, revision: 1 }))),
+      createVersion: vi.fn(() => of(detail({ id: 79, version: 2 }))),
+      duplicate: vi.fn(() => of(detail({ id: 80, number: 13 }))),
+      delete: vi.fn(() => of(undefined)),
       create: vi.fn(() => of(detail({ id: 77 }))),
       update: vi.fn(() => of(detail())),
       getErpExport: vi.fn(() => of(null)),
@@ -123,6 +134,71 @@ describe('QuoteFormComponent', () => {
     expect(warranty.querySelector('mat-select')).not.toBeNull();
     expect((warranty.querySelector('input[type=number]') as HTMLInputElement).value).toBe('100');
   });
+
+  describe('copies', () => {
+    function open(loaded = detail()) {
+      const component = setup({ id: '5' }, loaded);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      return { component, navigate };
+    }
+
+    it('opens the new revision, version or duplicate', () => {
+      const { component, navigate } = open(detail({ currentStatus: 'Confirmed', confirmed: true }));
+
+      component['newRevision']();
+      expect(navigate).toHaveBeenLastCalledWith(['/quotes', 78]);
+      component['newVersion']();
+      expect(navigate).toHaveBeenLastCalledWith(['/quotes', 79]);
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(4) } as never);
+      component['duplicate']();
+      expect(quotes.duplicate).toHaveBeenCalledWith(5, 4);
+      expect(navigate).toHaveBeenLastCalledWith(['/quotes', 80]);
+    });
+
+    it('makes no duplicate when the dialog is cancelled', () => {
+      const { component } = open();
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
+      component['duplicate']();
+      expect(quotes.duplicate).not.toHaveBeenCalled();
+    });
+
+    it('asks before leaving unsaved changes behind, until they are saved', () => {
+      const { component } = open();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      component['form'].markAsDirty();
+      component['newRevision']();
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(quotes.createRevision).not.toHaveBeenCalled();
+
+      component['submit']();
+      component['newRevision']();
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(quotes.createRevision).toHaveBeenCalledWith(5);
+    });
+
+    it('shows why a copy or a deletion was refused', () => {
+      const { component } = open();
+      const refusal = throwError(() => ({ status: 400, error: { detail: 'Not compatible.' } }));
+      quotes.createVersion.mockReturnValue(refusal);
+      quotes.delete.mockReturnValue(refusal);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      component['newVersion']();
+      component['deleteQuote']();
+
+      expect(TestBed.inject(SnackbarService).error).toHaveBeenCalledTimes(2);
+      expect(TestBed.inject(SnackbarService).error).toHaveBeenCalledWith('Not compatible.');
+      expect(component['copying']()).toBe(false);
+    });
+
+    it('keeps the client of a saved quote', () => {
+      const { component } = open();
+      expect(component['clientControl'].disabled).toBe(true);
+      component['submit']();
+      expect(quotes.update).toHaveBeenCalledWith(5, expect.objectContaining({ clientId: 9 }));
+    });
+  });
+
   it('previews the price live from the form and the server-provided lookups', () => {
     const component = setup();
     component['form'].controls.vat.setValue('Standard22');

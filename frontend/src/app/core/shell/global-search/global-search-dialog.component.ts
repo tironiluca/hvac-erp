@@ -8,10 +8,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { GlobalSearchResult } from '../../models/search.model';
 import { SearchService } from '../../services/search.service';
-import {
-  quoteLabel,
-  quoteStatusKey,
-} from '../../../features/quotes/quotes-list/quotes-list.component';
+import { quoteLabel, quoteStatusKey } from '../../../features/quotes/quote-display';
 
 /** Text shorter than this finds only numbers, as on the server (`SearchService.MinimumLength`). */
 export const MIN_TEXT_LENGTH = 2;

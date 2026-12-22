@@ -14,6 +14,17 @@ public interface IQuoteService
     Task<QuoteDetailDto> CreateAsync(UpsertQuoteRequest request, CancellationToken cancellationToken = default);
     /// <summary>Replaces the quote's content and re-prices it; refused once confirmed.</summary>
     Task<QuoteDetailDto> UpdateAsync(int id, UpsertQuoteRequest request, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Copies the quote as its next revision (same number and version) at current prices: how a confirmed
+    /// or outdated quote is reopened.
+    /// </summary>
+    Task<QuoteDetailDto> CreateRevisionAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>Copies the quote as the next version under its number: an alternative for the same client, at current prices.</summary>
+    Task<QuoteDetailDto> CreateVersionAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>Copies the quote under a number of its own, for the same client or another one, at current prices.</summary>
+    Task<QuoteDetailDto> DuplicateAsync(int id, DuplicateQuoteRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Every version and revision under the quote's number, the quote included, oldest first.</summary>
+    Task<IReadOnlyList<QuoteListItemDto>> GetSeriesAsync(int id, CancellationToken cancellationToken = default);
     /// <summary>Appends a SurveyDone event.</summary>
     Task MarkSurveyDoneAsync(int id, CancellationToken cancellationToken = default);
     /// <summary>Appends a Recalled event with optional notes.</summary>

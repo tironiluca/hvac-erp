@@ -1,0 +1,43 @@
+// The other versions and revisions of the quote's number, each a link.
+.series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+
+  ul {
+    display: flex;
+    flex: 1 1 320px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: block;
+    padding: 6px 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 8px;
+    color: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    &[aria-current] {
+      border-color: var(--mat-sys-primary);
+      box-shadow: inset 0 -2px 0 var(--mat-sys-primary);
+    }
+  }
+}
+
+.series__title {
+  flex-basis: 100%;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-title-small);
+}

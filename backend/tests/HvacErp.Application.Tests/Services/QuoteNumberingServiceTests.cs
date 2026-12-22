@@ -103,6 +103,22 @@ public class QuoteNumberingServiceTests
     }
 
     [Fact]
+    public async Task A_unit_quoted_under_several_numbers_and_versions_revises_the_latest()
+    {
+        var client = TestDb.AddClient(_db);
+        _db.SaveChanges();
+        Saved(client, 5, 1, 0, _unitA);
+        var duplicate = Saved(client, 9, 1, 0, _unitA);
+        Saved(client, 9, 2, 0, _unitA, duplicate.Id);
+
+        var quote = NewQuote(client, _unitA);
+        await _sut.AssignNumberingAsync(quote);
+
+        Assert.Equal((9, 2, 1), (quote.Number, quote.Version, quote.Revision));
+        Assert.Equal(duplicate.Id, quote.ParentQuoteId);
+    }
+
+    [Fact]
     public async Task Explicit_parent_quote_is_preserved()
     {
         var client = TestDb.AddClient(_db);

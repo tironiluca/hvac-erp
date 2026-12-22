@@ -1,0 +1,140 @@
+<div class="hvac-page compare">
+  <header class="compare__header">
+    <a
+      mat-icon-button
+      [routerLink]="pair() ? ['/quotes', pair()!.left.id] : ['/quotes']"
+      [matTooltip]="'common.back' | transloco"
+      [attr.aria-label]="'common.back' | transloco"
+    >
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h1>{{ 'quotes.compare.title' | transloco }}</h1>
+    @if (pair(); as p) {
+      <span class="compare__client">{{ p.left.clientName }}</span>
+      @if (!identical()) {
+        <mat-slide-toggle
+          class="compare__toggle"
+          [checked]="differencesOnly()"
+          (change)="differencesOnly.set($event.checked)"
+          >{{ 'quotes.compare.differencesOnly' | transloco }}</mat-slide-toggle
+        >
+      }
+    }
+  </header>
+
+  @if (pair(); as p) {
+    @if (identical()) {
+      <p class="compare__identical" role="status">{{ 'quotes.compare.identical' | transloco }}</p>
+    }
+    <table class="compare__table" [attr.aria-busy]="loading()">
+      <caption class="cdk-visually-hidden">
+        {{
+          'quotes.compare.caption'
+            | transloco: { left: quoteLabel(p.left), right: quoteLabel(p.right) }
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <td></td>
+          @for (side of sides; track side) {
+            <th scope="col">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'quotes.compare.' + side | transloco }}</mat-label>
+                <mat-select [value]="p[side].id" (selectionChange)="pick(side, $event.value)">
+                  <mat-select-trigger>{{ quoteLabel(p[side]) }}</mat-select-trigger>
+                  @for (choice of choices(); track choice.id) {
+                    <mat-option [value]="choice.id">
+                      {{ quoteLabel(choice) }} · {{ choice.createdAt | date: 'dd/MM/yyyy' }} ·
+                      {{ choice.finalPrice | number: '1.2-2' }} €
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="compare__quote">
+                <a [routerLink]="['/quotes', p[side].id]">{{
+                  'quotes.compare.open' | transloco: { number: quoteLabel(p[side]) }
+                }}</a>
+                <mat-chip
+                  [class]="'status-chip status-chip--' + statusKey(p[side].currentStatus)"
+                  >{{ 'quotes.statuses.' + statusKey(p[side].currentStatus) | transloco }}</mat-chip
+                >
+                <span class="compare__date">{{ p[side].createdAt | date: 'dd/MM/yyyy' }}</span>
+              </span>
+            </th>
+          }
+        </tr>
+      </thead>
+      @for (section of sections(); track $index) {
+        <tbody>
+          <tr class="compare__section">
+            <th colspan="3" scope="rowgroup">{{ section.title | transloco }}</th>
+          </tr>
+          @for (row of section.rows; track $index) {
+            <tr [class.compare__row--changed]="row.changed">
+              <th scope="row">
+                @if ('key' in row.label) {
+                  {{ row.label.key | transloco: row.label.params }}
+                } @else {
+                  {{ row.label.text }}
+                }
+                @if (row.changed) {
+                  <span class="cdk-visually-hidden"
+                    >({{ 'quotes.compare.changed' | transloco }})</span
+                  >
+                }
+              </th>
+              @for (side of sides; track side) {
+                <td>
+                  <ng-container *ngTemplateOutlet="cell; context: { $implicit: row[side] }" />
+                  @if (side === 'right' && row.delta !== undefined) {
+                    <span class="compare__delta"
+                      >{{ row.delta > 0 ? '+' : '−' }}{{ abs(row.delta) | number: '1.2-2' }} €</span
+                    >
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  } @else if (loading()) {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else {
+    <p class="hvac-empty" role="alert">{{ 'quotes.compare.failed' | transloco }}</p>
+  }
+</div>
+
+<ng-template #cell let-value>
+  @if (value) {
+    @switch (value.kind) {
+      @case ('money') {
+        {{ value.amount | number: '1.2-2' }} €
+      }
+      @case ('number') {
+        {{ value.value | number: '1.0-2' }}
+      }
+      @case ('key') {
+        {{ value.key | transloco }}
+      }
+      @case ('line') {
+        @if (value.name) {
+          <span class="compare__name">{{ value.name }}</span>
+        }
+        {{ value.quantity | number: '1.0-2' }} × {{ value.unitPrice | number: '1.2-2' }} €
+      }
+      @case ('outlet') {
+        {{ 'quotes.ductSystemTypes.' + value.systemType | transloco }} ·
+        {{ 'quotes.compare.vents' | transloco: { count: value.ventCount } }}
+      }
+      @default {
+        {{ value.text }}
+      }
+    }
+  } @else {
+    <span class="compare__none" aria-hidden="true">—</span>
+    <span class="cdk-visually-hidden">{{ 'quotes.compare.none' | transloco }}</span>
+  }
+</ng-template>

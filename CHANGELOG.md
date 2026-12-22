@@ -13,6 +13,12 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **New revision, new version and duplicate** of a quote, whatever its status, at today's prices, and a
+  **comparison** of two quotes side by side; a quote lists the other versions and revisions of its
+  number ([#80](https://github.com/tironiluca/hvac-erp/issues/80),
+  [features.md](docs/features.md#versions-revisions-and-duplicates)). A saved quote's client field is
+  now read-only: a change there was never stored. Deleting a quote that others were made from is
+  refused with the reason. No migration or new setting.
 - **Incentive schemes editor** (Settings → Company → Catalogue; `/api/admin/incentive-schemes`): add,
   edit, retire and delete schemes with only the parameters of their calculation and a live worked
   example, instead of SQL ([#76](https://github.com/tironiluca/hvac-erp/issues/76)).
@@ -59,6 +65,9 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- Going from one quote straight to another (global search) changed the address but left the first quote
+  on screen; the same for repairs.
+- Saving a later version or revision of a quote dropped its link to the first quote of its number.
 - The quote wizard's preview could show an invoice discount one rounding step below the saved quote when
   the amount was an exact multiple of the step (floating point, e.g. 100 € × 1.15 raised to the next
   5 €). Saved prices were right.

@@ -70,11 +70,45 @@ public class QuoteNumberingPostgresTests
         }
     }
 
+    [Fact]
+    public async Task Revisions_versions_and_duplicates_made_at_once_never_collide()
+    {
+        if (Server is null) return;
+
+        var database = await CreateDatabaseAsync(clients: 1);
+        try
+        {
+            var (clientIds, productId) = await ClientsAndUnitAsync(database);
+            var source = Assert.Single(await AllAtOnceAsync([(clientIds[0], productId)], database));
+
+            var copies = await AllAtOnceAsync(
+                Enumerable.Range(0, Concurrent * 3).Select<int, Func<QuoteService, Task<QuoteDetailDto>>>(i => (i % 3) switch
+                {
+                    0 => service => service.CreateRevisionAsync(source.Id),
+                    1 => service => service.CreateVersionAsync(source.Id),
+                    _ => service => service.DuplicateAsync(source.Id, new DuplicateQuoteRequest()),
+                }), database);
+
+            Assert.Equal(Enumerable.Range(1, Concurrent), copies.Where((_, i) => i % 3 == 0).Select(q => q.Revision).Order());
+            Assert.Equal(Enumerable.Range(2, Concurrent), copies.Where((_, i) => i % 3 == 1).Select(q => q.Version).Order());
+            Assert.Equal(Enumerable.Range(source.Number + 1, Concurrent), copies.Where((_, i) => i % 3 == 2).Select(q => q.Number).Order());
+        }
+        finally
+        {
+            await DropAsync(database);
+        }
+    }
+
+    private static Task<QuoteDetailDto[]> AllAtOnceAsync(IEnumerable<(int ClientId, int ProductId)> requests, string database) =>
+        AllAtOnceAsync(
+            requests.Select<(int ClientId, int ProductId), Func<QuoteService, Task<QuoteDetailDto>>>(
+                request => service => service.CreateAsync(Request(request.ClientId, request.ProductId))), database);
+
     /// <summary>
     /// Creates one quote per request, each through its own context (its own connection, as separate
     /// API requests would), all released together.
     /// </summary>
-    private static async Task<QuoteDetailDto[]> AllAtOnceAsync(IEnumerable<(int ClientId, int ProductId)> requests, string database)
+    private static async Task<QuoteDetailDto[]> AllAtOnceAsync(IEnumerable<Func<QuoteService, Task<QuoteDetailDto>>> requests, string database)
     {
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var running = requests.Select(async request =>
@@ -83,7 +117,7 @@ public class QuoteNumberingPostgresTests
             await db.Database.OpenConnectionAsync(); // connected before the start, so all race from the gate
             var service = new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), new FakeCurrentUser("sales@example.com"));
             await start.Task;
-            return await service.CreateAsync(Request(request.ClientId, request.ProductId));
+            return await request(service);
         }).ToList();
 
         start.SetResult();

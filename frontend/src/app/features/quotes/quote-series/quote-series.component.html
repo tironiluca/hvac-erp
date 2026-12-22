@@ -1,0 +1,23 @@
+@if (comparison(); as pair) {
+  <nav class="series" [attr.aria-label]="'quotes.series.title' | transloco">
+    <span class="series__title">{{ 'quotes.series.title' | transloco }}</span>
+    <ul>
+      @for (item of series(); track item.id) {
+        <li>
+          <a
+            [routerLink]="['/quotes', item.id]"
+            [attr.aria-current]="item.id === currentId() ? 'page' : null"
+          >
+            <strong>{{ quoteLabel(item) }}</strong>
+            {{ 'quotes.statuses.' + statusKey(item.currentStatus) | transloco }} ·
+            {{ item.finalPrice | number: '1.2-2' }} €
+          </a>
+        </li>
+      }
+    </ul>
+    <a mat-stroked-button [routerLink]="['/quotes', pair[0], 'compare', pair[1]]">
+      <mat-icon>compare_arrows</mat-icon>
+      {{ 'quotes.series.compare' | transloco }}
+    </a>
+  </nav>
+}

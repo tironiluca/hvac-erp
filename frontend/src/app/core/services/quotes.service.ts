@@ -40,6 +40,26 @@ export class QuotesService {
     return this.http.put<QuoteDetail>(`${this.baseUrl}/${id}`, request);
   }
 
+  /** Copies the quote as its next revision: same number and version, today's prices, a new draft. */
+  createRevision(id: number): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.baseUrl}/${id}/revisions`, {});
+  }
+
+  /** Copies the quote as the next version under its number: an alternative for the same client. */
+  createVersion(id: number): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.baseUrl}/${id}/versions`, {});
+  }
+
+  /** Copies the quote under a number of its own, for `clientId` (its own client or another). */
+  duplicate(id: number, clientId: number): Observable<QuoteDetail> {
+    return this.http.post<QuoteDetail>(`${this.baseUrl}/${id}/duplicates`, { clientId });
+  }
+
+  /** Every version and revision under the quote's number, the quote included, oldest first. */
+  getSeries(id: number): Observable<QuoteListItem[]> {
+    return this.http.get<QuoteListItem[]>(`${this.baseUrl}/${id}/series`);
+  }
+
   /** Records that the site survey happened. */
   markSurveyDone(id: number): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/${id}/survey`, {});

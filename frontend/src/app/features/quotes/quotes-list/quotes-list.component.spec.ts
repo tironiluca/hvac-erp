@@ -8,7 +8,8 @@ import { StoreSummary } from '../../../core/models/branding.model';
 import { QuoteListItem } from '../../../core/models/quote.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { QuotesService } from '../../../core/services/quotes.service';
-import { quoteLabel, QuotesListComponent } from './quotes-list.component';
+import { quoteLabel } from '../quote-display';
+import { QuotesListComponent } from './quotes-list.component';
 
 const quote = (id: number, extra: Partial<QuoteListItem> = {}): QuoteListItem => ({
   id,

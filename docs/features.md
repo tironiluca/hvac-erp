@@ -3,7 +3,7 @@
 What each part of HVAC ERP does, screen by screen. Configuration is in [configuration.md](configuration.md); the ERP connection has its own page, [erp-integration.md](erp-integration.md); companies, stores, roles and sign-in are in [tenancy-and-access.md](tenancy-and-access.md).
 
 - [Screenshots](#screenshots)
-- [Quotes](#quotes): [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
+- [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Installation calendar](#installation-calendar)
 - [Lists](#lists): [paging and filters](#paging-sorting-and-filters), [columns](#columns), [saved views](#saved-views), [exports](#table-exports), [bulk actions](#bulk-actions), [phones](#lists-on-phones)
 - [Global search](#global-search)
@@ -27,6 +27,22 @@ The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes
 ## Quotes
 
 A quote is priced by the server's pricing engine (`QuotePricingService`) from catalogue units, a price list with its discount ladder, ducted systems, extras, VAT and incentive schemes; the wizard's live preview (`quote-price-estimate.ts`) mirrors it, and a quote prints as a PDF.
+
+### Versions, revisions and duplicates
+
+A quote is numbered per store as number / version . revision: `12/1`, its correction `12/1.1`, an alternative `12/2`. **New from this quote** on a saved quote makes another one from it, whatever its status:
+
+| Action | Numbering | For |
+|---|---|---|
+| **New revision** (`POST /api/quotes/{id}/revisions`) | Same number and version, next revision | Correcting a quote, or reopening a confirmed one, which can no longer be edited |
+| **New version** (`…/versions`) | Same number, next version | An alternative for the same client |
+| **Duplicate** (`…/duplicates`, `clientId` optional) | The store's next number | The same offer again, for the same client or another |
+
+The copy is a new draft in the original's store, with its content at today's catalogue prices; service items, extras, schemes and lookup codes retired since stay on it. What happened to the original stays there: status history, the customer's acceptances, the PDF, attachments, appointments and the ERP order. A duplicate for another client also leaves out the installation address, position notes and floor plan. A saved quote keeps its client, so a duplicate is the way to quote someone else.
+
+A quote with other versions or revisions lists them under its title (`GET /api/quotes/{id}/series`), and **Compare** puts two side by side (`/quotes/{left}/compare/{right}`): prices with the difference, units, ducted system, work, incentives and site, with what changed marked and an *Only differences* switch. The first quote of a number cannot be deleted while others were made from it.
+
+A quote made from scratch with *New quote* for a client quoted before in the store is still numbered by its outdoor unit: the same unit makes a revision of the latest quote that has it, another unit a new version.
 
 ### Incentive schemes
 

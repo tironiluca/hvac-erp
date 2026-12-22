@@ -193,7 +193,10 @@ public record QuoteServiceItemInput(int ServiceItemId, decimal Quantity);
 /// <summary>One extra-work line on a quote. Price is resolved server-side from the <see cref="Domain.Entities.ExtraType"/>.</summary>
 public record QuoteExtraInput(int ExtraTypeId, decimal Quantity);
 
-/// <summary>Create / update payload for a quote. Prices are computed server-side, never taken from the client.</summary>
+/// <summary>
+/// Create / update payload for a quote. Prices are computed server-side, never taken from the client.
+/// An update leaves the quote's client and <see cref="ParentQuoteId"/> as they were at creation.
+/// </summary>
 public record UpsertQuoteRequest(
     int ClientId,
     int? OperatorId,
@@ -211,6 +214,9 @@ public record UpsertQuoteRequest(
     List<QuoteExtraInput> Extras,
     JsonElement? FloorPlanSketch = null,
     List<QuoteIncentiveInput>? Incentives = null);
+
+/// <summary>Who a duplicated quote is for: <see cref="ClientId"/>, or the same client when omitted.</summary>
+public record DuplicateQuoteRequest(int? ClientId = null);
 
 /// <summary>Notes for a quote recall.</summary>
 public record RecallQuoteRequest(string? Notes);

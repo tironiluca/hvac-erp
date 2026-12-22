@@ -27,19 +27,19 @@ public class QuoteNumberingService(IAppDbContext context) : IQuoteNumberingServi
 
         if (existingForClient.Count == 0)
         {
-            var maxNumber = await context.Quotes
-                .Where(q => q.StoreId == quote.StoreId)
-                .Select(q => (int?)q.Number)
-                .MaxAsync(cancellationToken) ?? 0;
-            quote.Number = maxNumber + 1;
-            quote.Version = 1;
-            quote.Revision = 0;
+            await AssignNewNumberAsync(quote, cancellationToken);
             return;
         }
 
+        // Several of the client's quotes can hold the unit (a version or a duplicate of another): the
+        // latest number and version is the one being revised.
         var sameExternalUnit = externalProductId is not null
-            ? existingForClient.FirstOrDefault(q =>
-                q.Products.Any(p => p.Role == ProductRole.ExternalUnit && p.ProductId == externalProductId))
+            ? existingForClient
+                .OrderByDescending(q => q.Number)
+                .ThenByDescending(q => q.Version)
+                .ThenByDescending(q => q.Revision)
+                .FirstOrDefault(q =>
+                    q.Products.Any(p => p.Role == ProductRole.ExternalUnit && p.ProductId == externalProductId))
             : null;
 
         if (sameExternalUnit is not null)
@@ -63,4 +63,35 @@ public class QuoteNumberingService(IAppDbContext context) : IQuoteNumberingServi
         quote.Revision = 0;
         quote.ParentQuoteId ??= latest.ParentQuoteId ?? latest.Id;
     }
+
+    public async Task AssignRevisionAsync(Quote copy, Quote source, CancellationToken cancellationToken = default)
+    {
+        copy.Number = source.Number;
+        copy.Version = source.Version;
+        copy.Revision = await Series(source).Where(q => q.Version == source.Version).MaxAsync(q => q.Revision, cancellationToken) + 1;
+        copy.ParentQuoteId = source.ParentQuoteId ?? source.Id;
+    }
+
+    public async Task AssignVersionAsync(Quote copy, Quote source, CancellationToken cancellationToken = default)
+    {
+        copy.Number = source.Number;
+        copy.Version = await Series(source).MaxAsync(q => q.Version, cancellationToken) + 1;
+        copy.Revision = 0;
+        copy.ParentQuoteId = source.ParentQuoteId ?? source.Id;
+    }
+
+    public async Task AssignNewNumberAsync(Quote quote, CancellationToken cancellationToken = default)
+    {
+        var maxNumber = await context.Quotes
+            .Where(q => q.StoreId == quote.StoreId)
+            .Select(q => (int?)q.Number)
+            .MaxAsync(cancellationToken) ?? 0;
+        quote.Number = maxNumber + 1;
+        quote.Version = 1;
+        quote.Revision = 0;
+    }
+
+    /// <summary>Every version and revision under the source's number, in its store.</summary>
+    private IQueryable<Quote> Series(Quote source) =>
+        context.Quotes.Where(q => q.StoreId == source.StoreId && q.Number == source.Number);
 }

@@ -146,6 +146,25 @@ describe('DemoApi edits', () => {
     expect(created.currentStatus).toBe('Draft');
   });
 
+  it('numbers a revision, a version and a duplicate as the API does', () => {
+    const demo = api();
+    const first = data.quotes.find((q) => q.confirmed && data.quotes.some((x) => x.parentQuoteId === q.id))!;
+    const other = data.clients.find((c) => c.id !== first.clientId)!;
+    const copy = (path: string, body = {}) => call(demo, 'POST', `/quotes/${first.id}/${path}`, body).body as QuoteDetail;
+
+    const revision = copy('revisions');
+    const version = copy('versions');
+    const duplicate = copy('duplicates', { clientId: other.id });
+
+    expect(revision).toMatchObject({ number: first.number, version: 1, revision: 1, currentStatus: 'Draft', parentQuoteId: first.id });
+    expect(revision.products.map((p) => p.productId)).toEqual(first.products.map((p) => p.productId));
+    expect(version).toMatchObject({ number: first.number, version: 3, revision: 0 });
+    expect(duplicate.number).toBe(Math.max(...data.quotes.map((x) => x.number)) + 1);
+    expect(duplicate).toMatchObject({ clientId: other.id, clientName: other.fullName });
+    expect(get<QuoteDetail[]>(demo, `/quotes/${version.id}/series`).map((q) => [q.version, q.revision])).toEqual([[1, 0], [1, 1], [2, 0], [3, 0]]);
+    expect(call(demo, 'DELETE', `/quotes/${first.id}`).status).toBe(400);
+  });
+
   it('moves a quote through its workflow and logs it', () => {
     const demo = api();
     const draft = data.quotes.find((q) => q.currentStatus === 'Draft')!;
