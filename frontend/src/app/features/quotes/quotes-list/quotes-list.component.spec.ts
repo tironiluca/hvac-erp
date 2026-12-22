@@ -1,9 +1,12 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
+import { StoreSummary } from '../../../core/models/branding.model';
 import { QuoteListItem } from '../../../core/models/quote.model';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import { quoteLabel, QuotesListComponent } from './quotes-list.component';
 
@@ -19,6 +22,8 @@ const quote = (id: number, extra: Partial<QuoteListItem> = {}): QuoteListItem =>
   createdAt: '2026-12-0' + id + 'T10:00:00Z',
   currentStatus: 'Draft',
   finalPrice: 1234.5,
+  storeId: 1,
+  storeName: 'Main',
   ...extra,
 });
 
@@ -26,7 +31,8 @@ describe('QuotesListComponent', () => {
   let list: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
 
-  function setup(params: Params = {}) {
+  /** `stores`: those the list mixes (`CurrentUserService.listStores`); none for one store in view. */
+  function setup(params: Params = {}, stores: StoreSummary[] = []) {
     list = vi.fn(() =>
       of({
         items: [quote(2, { revision: 1, currentStatus: 'Confirmed' }), quote(1)],
@@ -52,6 +58,7 @@ describe('QuotesListComponent', () => {
           useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
         },
         { provide: Router, useValue: { navigate } },
+        { provide: CurrentUserService, useValue: { listStores: signal(stores) } },
       ],
     });
     const fixture = TestBed.createComponent(QuotesListComponent);
@@ -103,6 +110,34 @@ describe('QuotesListComponent', () => {
 
     (el.querySelector('tr.mat-mdc-row') as HTMLElement).click();
     expect(navigate).toHaveBeenLastCalledWith(['/quotes', 2]);
+  });
+
+  it('has no store column or filter while every row is of the one store in view', () => {
+    const { el } = setup({ storeId: '2' });
+
+    expect(el.querySelector('hvac-store-filter')).toBeNull();
+    const headers = [...el.querySelectorAll('th')].map((th) => th.textContent!.trim());
+    expect(headers).not.toContain('workspace.store');
+    // The filter is still read from a link, and the API keeps it within the caller's stores.
+    expect(list).toHaveBeenCalledWith({ page: 1, size: 25, sort: 'createdAt:desc', storeId: 2 });
+  });
+
+  it('shows the store of each row after the client and filters by store while several are mixed', () => {
+    const stores = [
+      { id: 1, name: 'Main', city: null },
+      { id: 2, name: 'Branch', city: null },
+    ];
+    const { el, component } = setup({ sort: 'store' }, stores);
+
+    expect(list).toHaveBeenCalledWith({ page: 1, size: 25, sort: 'store:asc' });
+    expect(el.querySelector('hvac-store-filter')).not.toBeNull();
+    const first = [
+      ...el.querySelectorAll('tr.mat-mdc-row')[0].querySelectorAll('td:not(.data-table__select)'),
+    ].map((td) => td.textContent!.trim());
+    expect(first.slice(0, 3)).toEqual(['2/1.1', 'Rossi (C1)', 'Main']);
+
+    component.query.setFilter('storeId', 2);
+    expect(navigatedTo()).toMatchObject({ page: null, storeId: 2 });
   });
 
   it('writes numbers the way the office does', () => {

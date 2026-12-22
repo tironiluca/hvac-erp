@@ -22,6 +22,8 @@ const repair = (id: number, extra: Partial<RepairListItem> = {}): RepairListItem
   urgent: false,
   insertedAt: '2026-12-01T10:00:00Z',
   total: 80,
+  storeId: 1,
+  storeName: 'Main',
   ...extra,
 });
 
@@ -65,7 +67,7 @@ describe('RepairsListComponent', () => {
               ]),
           },
         },
-        { provide: CurrentUserService, useValue: { role: signal(role) } },
+        { provide: CurrentUserService, useValue: { role: signal(role), listStores: signal([]) } },
         { provide: SnackbarService, useValue: snackbar },
         {
           provide: ActivatedRoute,

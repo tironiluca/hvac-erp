@@ -44,6 +44,13 @@ export class CurrentUserService {
     const storeId = this.userSignal()?.storeId ?? null;
     return this.stores().find((s) => s.id === storeId) ?? null;
   });
+  /**
+   * The stores the lists mix, for their store column and filter: the user's stores while they work in
+   * several and none is selected; empty otherwise, when every row is of the one store in view.
+   */
+  readonly listStores = computed(() =>
+    this.stores().length > 1 && this.currentStore() === null ? this.stores() : [],
+  );
   /** The switchable modules that are on: every one until the profile says otherwise. */
   readonly modules = computed<ReadonlySet<AppModule>>(
     () => new Set(this.userSignal()?.modules ?? APP_MODULES),

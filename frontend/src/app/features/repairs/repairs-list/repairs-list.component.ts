@@ -26,6 +26,8 @@ import {
   DataTableSummary,
   sortFields,
 } from '../../../shared/data-table/data-table.model';
+import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
+import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
@@ -88,6 +90,7 @@ const SUMMARY: DataTableSummary<RepairListItem> = { header: 'repairs.client', so
     MatMenuModule,
     MatSelectModule,
     MatTooltipModule,
+    StoreFilterComponent,
     TranslocoModule,
   ],
   templateUrl: './repairs-list.component.html',
@@ -102,7 +105,11 @@ export class RepairsListComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly lookups = inject(LookupsService);
 
-  protected readonly columns = COLUMNS;
+  /** The stores the list mixes; the store column and filter show only when there are several. */
+  protected readonly stores = this.currentUser.listStores;
+  protected readonly columns = computed(() =>
+    withStoreColumn(COLUMNS, 'client', this.stores().length > 0),
+  );
   protected readonly summary = SUMMARY;
   protected readonly statuses = REPAIR_STATUSES;
   /** The statuses the bulk menu moves repairs to: every status but the retired ones. */
@@ -117,8 +124,8 @@ export class RepairsListComponent {
   protected readonly query = injectListQuery({
     viewId: 'repairs',
     sort: 'insertedAt:desc',
-    sortable: sortFields(COLUMNS, SUMMARY),
-    filters: { status: REPAIR_STATUSES, type: TYPES, urgent: 'bool' },
+    sortable: sortFields([...COLUMNS, storeColumn<RepairListItem>()], SUMMARY),
+    filters: { status: REPAIR_STATUSES, type: TYPES, urgent: 'bool', storeId: 'int' },
   });
   protected readonly repairs = injectPagedList(this.query.request, (request) =>
     this.repairsService.list(request),

@@ -56,9 +56,9 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | Endpoint | Sort (default first) | Filters | Search |
 | --- | --- | --- | --- |
 | `GET /api/clients` | `fullName`, `code`, `city`, `source` | `sourceId`, `city` | name, code, phone, mobile |
-| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice` | `clientId`, `status`, `department` | number, client name or code |
-| `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total` | `clientId`, `status`, `type`, `urgent` | number, client, brand, description |
-| `GET /api/installations` | `date` (latest first), `client` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf` | quote number, client name or code |
+| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId` | number, client name or code |
+| `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
+| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf`, `storeId` | quote number, client name or code |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |
 | `GET /api/admin/installers` | `name`, `crew`, `department` | `active` | name, e-mail, mobile |
 | `GET /api/admin/operators` | `name`, `code` | `active` | name, code, e-mail |
@@ -71,6 +71,8 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 The catalogue is not a list screen but is searched the same way: the quote wizard's outdoor and indoor unit fields are type-ahead pickers that ask `GET /api/lookups/products?category=&search=&limit=` for the first 20 matches (each word of the search must match the brand, the model or the EAN; active units only; `limit` 1–200, default 50, ordered by brand and model), and a saved quote loads just its own units with `?ids=…` (retired ones included).
 
 The installation calendar needs every appointment of the weeks it shows rather than a page: it reads `GET /api/installations/calendar?from=…&to=…` (both required, at most 93 days apart). In the app each list is an `hvac-data-table`: click a header to sort, page 25 / 50 / 100 rows at a time, search as you type, filter above the table (clients: source, and city as a whole name; quotes: status and department; repairs: status, type and priority; installations: from / to day and work order). Where you are is in the address (`/clients?page=2&sort=code:desc&sourceId=3`), so a view can be bookmarked, shared, reloaded and gone back to with the browser's Back button.
+
+Quote, repair and installation rows carry their store (`storeId`, `storeName`). Someone who works in several stores and has *All stores* selected in the switcher sees a **Store** column after the client, sortable by the store's name, and a store filter; with one store in view both stay hidden, since every row is of that store. `storeId` only narrows what the caller already sees: a store outside their stores matches nothing, it never widens the tenancy filter ([tenancy-and-access.md](tenancy-and-access.md)).
 
 ### Columns
 

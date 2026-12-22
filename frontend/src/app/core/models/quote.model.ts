@@ -11,12 +11,14 @@ export type QuoteStatus = 'Draft' | 'SurveyDone' | 'Recalled' | 'Confirmed';
 
 /**
  * A page of quotes: `search` matches the number or the client's name or code; sortable by `createdAt`
- * (the default, newest first), `number`, `client`, `department`, `status` and `finalPrice`.
+ * (the default, newest first), `number`, `client`, `department`, `status`, `finalPrice` and `store`;
+ * `storeId` narrows to one of the user's stores.
  */
 export interface QuoteListQuery extends PageQuery {
   clientId?: number;
   status?: QuoteStatus;
   department?: QuoteDepartment;
+  storeId?: number;
 }
 
 export interface QuoteListItem {
@@ -31,6 +33,8 @@ export interface QuoteListItem {
   createdAt: string;
   currentStatus: QuoteStatus;
   finalPrice: number;
+  storeId: number;
+  storeName: string;
 }
 
 export interface QuoteProduct {

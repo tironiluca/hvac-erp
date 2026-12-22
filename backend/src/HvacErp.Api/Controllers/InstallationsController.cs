@@ -16,10 +16,11 @@ public class InstallationsController(IInstallationService installations, IInstal
 {
     /// <summary>
     /// One page of scheduled installations: <c>page</c> (from 1), <c>size</c> (1–100, default 25),
-    /// <c>sort</c> (<c>date</c> or <c>client</c>, optionally <c>:asc</c> / <c>:desc</c>; default latest date
-    /// first), <c>search</c> (client name or code, case-insensitive, or the quote number), and the filters
-    /// <c>from</c> / <c>to</c> (days, inclusive) and <c>hasReportPdf</c>. Returns the rows with the total
-    /// matching across every page; 400 for a page or size out of range or a sort the list does not offer.
+    /// <c>sort</c> (<c>date</c>, <c>client</c> or <c>store</c>, optionally <c>:asc</c> / <c>:desc</c>; default
+    /// latest date first), <c>search</c> (client name or code, case-insensitive, or the quote number), and
+    /// the filters <c>from</c> / <c>to</c> (days, inclusive), <c>hasReportPdf</c> and <c>storeId</c> (within
+    /// the caller's stores). Returns the rows with the total matching across every page; 400 for a page
+    /// or size out of range or a sort the list does not offer.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<PagedResult<InstallationListItemDto>>> List(

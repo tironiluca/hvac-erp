@@ -135,6 +135,6 @@ public class RepairListTests
     {
         var error = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ListAsync(new RepairListQuery { Sort = "description" }));
 
-        Assert.Equal("Cannot sort by 'description'. Sortable fields: brand, client, insertedAt, status, total, type.", error.Message);
+        Assert.Equal("Cannot sort by 'description'. Sortable fields: brand, client, insertedAt, status, store, total, type.", error.Message);
     }
 }

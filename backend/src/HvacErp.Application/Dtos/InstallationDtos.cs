@@ -5,8 +5,8 @@ namespace HvacErp.Application.Dtos;
 
 /// <summary>
 /// A page of scheduled installations. <see cref="PageRequest.Search"/> matches the client's name or code,
-/// or the quote number when the term is a number; sortable by <c>date</c> (default, latest first) and
-/// <c>client</c>.
+/// or the quote number when the term is a number; sortable by <c>date</c> (default, latest first),
+/// <c>client</c> and <c>store</c>.
 /// </summary>
 public class InstallationListQuery : PageRequest
 {
@@ -18,12 +18,19 @@ public class InstallationListQuery : PageRequest
 
     /// <summary>Only installations whose work-order PDF exists (true) or does not yet (false).</summary>
     public bool? HasReportPdf { get; set; }
+
+    /// <summary>
+    /// Only this store's records. It narrows what the caller already sees and never widens it: a store
+    /// outside the caller's stores matches nothing.
+    /// </summary>
+    public int? StoreId { get; set; }
 }
 
-/// <summary>A scheduled installation as a row of the list: who, when, which crew, whether the work order exists.</summary>
+/// <summary>A scheduled installation as a row of the list: who, when, which crew, whether the work order exists, which store.</summary>
 public record InstallationListItemDto(
     int Id,
     int StoreId,
+    string StoreName,
     int QuoteId,
     string QuoteNumber,
     string ClientName,

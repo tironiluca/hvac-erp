@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoModule } from '@jsverse/transloco';
 import { InstallationListItem } from '../../../core/models/installation.model';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { fromLocalDateIso, toLocalDateIso } from '../../../core/utils/date.util';
 import {
@@ -23,6 +24,8 @@ import {
   DataTableSummary,
   sortFields,
 } from '../../../shared/data-table/data-table.model';
+import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
+import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
@@ -78,6 +81,7 @@ const SUMMARY: DataTableSummary<InstallationListItem> = {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    StoreFilterComponent,
     TranslocoModule,
   ],
   providers: [provideNativeDateAdapter()],
@@ -89,14 +93,18 @@ export class InstallationsListComponent {
   private readonly installationsService = inject(InstallationsService);
   private readonly router = inject(Router);
 
-  protected readonly columns = COLUMNS;
+  /** The stores the list mixes; the store column and filter show only when there are several. */
+  protected readonly stores = inject(CurrentUserService).listStores;
+  protected readonly columns = computed(() =>
+    withStoreColumn(COLUMNS, 'client', this.stores().length > 0),
+  );
   protected readonly summary = SUMMARY;
   protected readonly crewLabel = crewLabel;
   protected readonly query = injectListQuery({
     viewId: 'installations',
     sort: 'date:desc',
-    sortable: sortFields(COLUMNS, SUMMARY),
-    filters: { from: 'date', to: 'date', hasReportPdf: 'bool' },
+    sortable: sortFields([...COLUMNS, storeColumn<InstallationListItem>()], SUMMARY),
+    filters: { from: 'date', to: 'date', hasReportPdf: 'bool', storeId: 'int' },
   });
   protected readonly installations = injectPagedList(this.query.request, (request) =>
     this.installationsService.list(request),

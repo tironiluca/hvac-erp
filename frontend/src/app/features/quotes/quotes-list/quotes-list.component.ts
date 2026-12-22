@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { formatDate, DatePipe, DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoModule } from '@jsverse/transloco';
 import { QuoteDepartment, QuoteListItem, QuoteStatus } from '../../../core/models/quote.model';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import {
   DataTableCellDirective,
@@ -19,6 +20,8 @@ import {
   DataTableSummary,
   sortFields,
 } from '../../../shared/data-table/data-table.model';
+import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
+import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
@@ -91,7 +94,10 @@ const COLUMNS: DataTableColumn<QuoteListItem>[] = [
 
 const SUMMARY: DataTableSummary<QuoteListItem> = { header: 'quotes.client', sort: 'client' };
 
-/** The quotes: paged, sorted and searched on the server, filtered by status and department. */
+/**
+ * The quotes: paged, sorted and searched on the server, filtered by status and department, and by store
+ * while the user sees several.
+ */
 @Component({
   selector: 'hvac-quotes-list',
   imports: [
@@ -105,6 +111,7 @@ const SUMMARY: DataTableSummary<QuoteListItem> = { header: 'quotes.client', sort
     MatFormFieldModule,
     MatIconModule,
     MatSelectModule,
+    StoreFilterComponent,
     TranslocoModule,
   ],
   templateUrl: './quotes-list.component.html',
@@ -115,7 +122,11 @@ export class QuotesListComponent {
   private readonly quotesService = inject(QuotesService);
   private readonly router = inject(Router);
 
-  protected readonly columns = COLUMNS;
+  /** The stores the list mixes; the store column and filter show only when there are several. */
+  protected readonly stores = inject(CurrentUserService).listStores;
+  protected readonly columns = computed(() =>
+    withStoreColumn(COLUMNS, 'client', this.stores().length > 0),
+  );
   protected readonly summary = SUMMARY;
   protected readonly statuses = QUOTE_STATUSES;
   protected readonly departments = DEPARTMENTS;
@@ -124,8 +135,8 @@ export class QuotesListComponent {
   protected readonly query = injectListQuery({
     viewId: 'quotes',
     sort: 'createdAt:desc',
-    sortable: sortFields(COLUMNS, SUMMARY),
-    filters: { status: QUOTE_STATUSES, department: DEPARTMENTS },
+    sortable: sortFields([...COLUMNS, storeColumn<QuoteListItem>()], SUMMARY),
+    filters: { status: QUOTE_STATUSES, department: DEPARTMENTS, storeId: 'int' },
   });
   protected readonly quotes = injectPagedList(this.query.request, (request) =>
     this.quotesService.list(request),

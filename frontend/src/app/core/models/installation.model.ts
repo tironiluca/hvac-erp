@@ -16,18 +16,21 @@ export interface CalendarPresenceUser {
 
 /**
  * A page of installations: `search` matches the quote number or the client's name or code; `from` and
- * `to` are inclusive days (`yyyy-MM-dd`); sortable by `date` (the default, latest first) and `client`.
+ * `to` are inclusive days (`yyyy-MM-dd`); sortable by `date` (the default, latest first), `client` and
+ * `store`; `storeId` narrows to one of the user's stores.
  */
 export interface InstallationListQuery extends PageQuery {
   from?: string;
   to?: string;
   hasReportPdf?: boolean;
+  storeId?: number;
 }
 
 /** An installation row of the list. */
 export interface InstallationListItem {
   id: number;
   storeId: number;
+  storeName: string;
   quoteId: number;
   quoteNumber: string;
   clientName: string;

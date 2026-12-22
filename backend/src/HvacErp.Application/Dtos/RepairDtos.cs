@@ -7,7 +7,7 @@ namespace HvacErp.Application.Dtos;
 /// <summary>
 /// A page of repairs and revisions. <see cref="PageRequest.Search"/> matches the client's name or code, the
 /// brand or the description, or the repair id when the term is a number; sortable by <c>insertedAt</c>
-/// (default, newest first), <c>type</c>, <c>client</c>, <c>brand</c>, <c>status</c> and <c>total</c>.
+/// (default, newest first), <c>type</c>, <c>client</c>, <c>brand</c>, <c>status</c>, <c>total</c> and <c>store</c>.
 /// </summary>
 public class RepairListQuery : PageRequest
 {
@@ -22,9 +22,15 @@ public class RepairListQuery : PageRequest
 
     /// <summary>Only urgent repairs (true) or only the others (false).</summary>
     public bool? Urgent { get; set; }
+
+    /// <summary>
+    /// Only this store's records. It narrows what the caller already sees and never widens it: a store
+    /// outside the caller's stores matches nothing.
+    /// </summary>
+    public int? StoreId { get; set; }
 }
 
-/// <summary>A repair row in the list view.</summary>
+/// <summary>A repair row in the list view, with the store it belongs to.</summary>
 public record RepairListItemDto(
     int Id,
     RepairType Type,
@@ -35,7 +41,9 @@ public record RepairListItemDto(
     string Description,
     bool Urgent,
     DateTime InsertedAt,
-    decimal Total);
+    decimal Total,
+    int StoreId,
+    string StoreName);
 
 /// <summary>A labour / consumable line on a repair.</summary>
 public record RepairServiceItemDto(int Id, int ServiceItemId, string ServiceItemName, decimal Quantity, decimal UnitPrice);

@@ -27,11 +27,14 @@ public class QuoteService(
         .Add("client", q => q.Client.FullName)
         .Add("department", q => q.Department)
         .Add("status", q => context.QuoteStatuses.Where(s => s.Code == q.CurrentStatus).Select(s => s.SortOrder).FirstOrDefault())
-        .Add("finalPrice", q => q.FinalPrice);
+        .Add("finalPrice", q => q.FinalPrice)
+        .Add("store", q => context.Stores.Where(s => s.Id == q.StoreId).Select(s => s.Name).FirstOrDefault());
 
-    private static readonly System.Linq.Expressions.Expression<Func<Quote, QuoteListItemDto>> ToListItem = q => new QuoteListItemDto(
+    // Per instance too: the store name is read through this request's context.
+    private System.Linq.Expressions.Expression<Func<Quote, QuoteListItemDto>> ToListItem => q => new QuoteListItemDto(
         q.Id, q.Number, q.Version, q.Revision, q.ClientId, q.Client.FullName, q.Client.Code,
-        q.Department, q.CreatedAt, q.CurrentStatus, q.FinalPrice);
+        q.Department, q.CreatedAt, q.CurrentStatus, q.FinalPrice,
+        q.StoreId, context.Stores.Where(s => s.Id == q.StoreId).Select(s => s.Name).FirstOrDefault() ?? "");
 
     public async Task<PagedResult<QuoteListItemDto>> ListAsync(QuoteListQuery request, CancellationToken cancellationToken = default)
     {
@@ -60,6 +63,12 @@ public class QuoteService(
         if (!string.IsNullOrWhiteSpace(request.Department))
         {
             query = query.Where(q => q.Department == request.Department);
+        }
+
+        // Narrows within the stores the tenancy filter already allows; it can never reach another store.
+        if (request.StoreId is { } storeId)
+        {
+            query = query.Where(q => q.StoreId == storeId);
         }
 
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);

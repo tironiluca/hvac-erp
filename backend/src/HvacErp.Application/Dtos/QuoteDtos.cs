@@ -7,7 +7,7 @@ namespace HvacErp.Application.Dtos;
 /// <summary>
 /// A page of quotes. <see cref="PageRequest.Search"/> matches the client's name or code, or the quote
 /// number when the term is a number; sortable by <c>createdAt</c> (default, newest first), <c>number</c>,
-/// <c>client</c>, <c>department</c>, <c>status</c> and <c>finalPrice</c>.
+/// <c>client</c>, <c>department</c>, <c>status</c>, <c>finalPrice</c> and <c>store</c>.
 /// </summary>
 public class QuoteListQuery : PageRequest
 {
@@ -19,9 +19,15 @@ public class QuoteListQuery : PageRequest
 
     /// <summary>Only quotes of this department (a <see cref="QuoteDepartmentCodes"/> code).</summary>
     public string? Department { get; set; }
+
+    /// <summary>
+    /// Only this store's records. It narrows what the caller already sees and never widens it: a store
+    /// outside the caller's stores matches nothing.
+    /// </summary>
+    public int? StoreId { get; set; }
 }
 
-/// <summary>A quote row in the list view.</summary>
+/// <summary>A quote row in the list view, with the store it belongs to.</summary>
 public record QuoteListItemDto(
     int Id,
     int Number,
@@ -33,7 +39,9 @@ public record QuoteListItemDto(
     string Department,
     DateTime CreatedAt,
     string CurrentStatus,
-    decimal FinalPrice);
+    decimal FinalPrice,
+    int StoreId,
+    string StoreName);
 
 /// <summary>The full quote as shown in the wizard, including derived lifecycle flags.</summary>
 public record QuoteDetailDto(

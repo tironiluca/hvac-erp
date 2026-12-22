@@ -20,13 +20,14 @@ export type RepairStatus =
 /**
  * A page of repairs: `search` matches the number, the client's name or code, the brand or the
  * description; sortable by `insertedAt` (the default, newest first), `type`, `client`, `brand`,
- * `status` and `total`.
+ * `status`, `total` and `store`; `storeId` narrows to one of the user's stores.
  */
 export interface RepairListQuery extends PageQuery {
   clientId?: number;
   status?: RepairStatus;
   type?: RepairType;
   urgent?: boolean;
+  storeId?: number;
 }
 
 export interface RepairListItem {
@@ -40,6 +41,8 @@ export interface RepairListItem {
   urgent: boolean;
   insertedAt: string;
   total: number;
+  storeId: number;
+  storeName: string;
 }
 
 export interface RepairServiceItemLine {

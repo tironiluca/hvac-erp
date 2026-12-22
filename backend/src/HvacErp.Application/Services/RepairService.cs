@@ -16,11 +16,14 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         .Add("client", r => r.Client.FullName)
         .AddOptional("brand", r => r.Brand)
         .Add("status", r => context.RepairStatuses.Where(s => s.Code == r.Status).Select(s => s.SortOrder).FirstOrDefault())
-        .Add("total", r => r.ServiceItems.Sum(s => s.Quantity * s.UnitPrice) + r.Rounding);
+        .Add("total", r => r.ServiceItems.Sum(s => s.Quantity * s.UnitPrice) + r.Rounding)
+        .Add("store", r => context.Stores.Where(st => st.Id == r.StoreId).Select(st => st.Name).FirstOrDefault());
 
-    private static readonly System.Linq.Expressions.Expression<Func<Repair, RepairListItemDto>> ToListItem = r => new RepairListItemDto(
+    // Per instance too: the store name is read through this request's context.
+    private System.Linq.Expressions.Expression<Func<Repair, RepairListItemDto>> ToListItem => r => new RepairListItemDto(
         r.Id, r.Type, r.Status, r.ClientId, r.Client.FullName, r.Brand, r.Description, r.Urgent, r.InsertedAt,
-        r.ServiceItems.Sum(s => s.Quantity * s.UnitPrice) + r.Rounding);
+        r.ServiceItems.Sum(s => s.Quantity * s.UnitPrice) + r.Rounding,
+        r.StoreId, context.Stores.Where(st => st.Id == r.StoreId).Select(st => st.Name).FirstOrDefault() ?? "");
 
     public async Task<PagedResult<RepairListItemDto>> ListAsync(RepairListQuery request, CancellationToken cancellationToken = default)
     {
@@ -56,6 +59,12 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         if (request.Urgent is { } urgent)
         {
             query = query.Where(r => r.Urgent == urgent);
+        }
+
+        // Narrows within the stores the tenancy filter already allows; it can never reach another store.
+        if (request.StoreId is { } storeId)
+        {
+            query = query.Where(r => r.StoreId == storeId);
         }
 
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);

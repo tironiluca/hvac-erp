@@ -13,12 +13,14 @@ namespace HvacErp.Api.Tests;
 
 /// <summary>
 /// The quote, repair and installation lists' paging contract over HTTP (query binding, filters, the
-/// 400s), and the installation calendar's bounded window. Seeded in a company of their own.
+/// 400s), the store column and filter, and the installation calendar's bounded window. Seeded in a
+/// company of their own with a second store whose rows only a two-store caller sees.
 /// </summary>
 public class ListsApiTests : IClassFixture<ApiFactory>
 {
     private const int TenantId = 61;
     private const int StoreId = 71;
+    private const int BranchId = 72;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web) { Converters = { new JsonStringEnumConverter() } };
     private static DateTime On(int day) => new(2026, 12, day, 0, 0, 0, DateTimeKind.Utc);
 
@@ -40,7 +42,9 @@ public class ListsApiTests : IClassFixture<ApiFactory>
         {
             db.RepairStatuses.Add(new RepairStatus { Code = RepairStatusCodes.AwaitingPayment, Label = "Awaiting payment" });
         }
-        db.Stores.Add(new Store { Id = StoreId, TenantId = TenantId, Name = "Main" });
+        db.Stores.AddRange(
+            new Store { Id = StoreId, TenantId = TenantId, Name = "Main" },
+            new Store { Id = BranchId, TenantId = TenantId, Name = "Branch" });
         var client = new Client { TenantId = TenantId, Code = "L1", FullName = "Lista Srl", City = "Bergamo" };
         db.Clients.Add(client);
         Quote AddQuote(int number, string status) => db.Quotes.Add(new Quote
@@ -57,10 +61,53 @@ public class ListsApiTests : IClassFixture<ApiFactory>
         db.ScheduledInstallations.AddRange(
             new ScheduledInstallation { TenantId = TenantId, StoreId = StoreId, Quote = second, Date = On(4), ReportPdfPath = "installations/2.pdf" },
             new ScheduledInstallation { TenantId = TenantId, StoreId = StoreId, Quote = third, Date = On(20) });
+        // The branch: one of each, numbered in its own series.
+        var branchQuote = db.Quotes.Add(new Quote
+        {
+            TenantId = TenantId, StoreId = BranchId, Client = client, Number = 1, Version = 1,
+            CurrentStatus = QuoteStatusCodes.Confirmed, CreatedAt = On(5),
+        }).Entity;
+        db.Repairs.Add(new Repair { TenantId = TenantId, StoreId = BranchId, Client = client, Description = "Branch boiler", Type = RepairType.Repair });
+        db.ScheduledInstallations.Add(new ScheduledInstallation { TenantId = TenantId, StoreId = BranchId, Quote = branchQuote, Date = On(6) });
         db.SaveChanges();
     }
 
     private HttpClient Caller() => _factory.ClientAs("Warehouse", TenantId, StoreId.ToString());
+
+    /// <summary>A member of both stores with neither selected: the lists mix them.</summary>
+    private HttpClient BothStores() => _factory.ClientAs("Warehouse", TenantId, $"{StoreId},{BranchId}");
+
+    [Fact]
+    public async Task A_caller_in_two_stores_sees_each_row_s_store_and_filters_to_either()
+    {
+        var quotes = await BothStores().GetFromJsonAsync<PagedResult<QuoteListItemDto>>("/api/quotes?sort=store");
+        var branchQuotes = await BothStores().GetFromJsonAsync<PagedResult<QuoteListItemDto>>($"/api/quotes?storeId={BranchId}");
+        var mainRepairs = await BothStores().GetFromJsonAsync<PagedResult<RepairListItemDto>>($"/api/repairs?storeId={StoreId}", Json);
+        var branchRepairs = await BothStores().GetFromJsonAsync<PagedResult<RepairListItemDto>>($"/api/repairs?storeId={BranchId}", Json);
+        var branchInstallations = await BothStores().GetFromJsonAsync<PagedResult<InstallationListItemDto>>(
+            $"/api/installations?storeId={BranchId}");
+
+        Assert.Equal(["Branch", "Main", "Main", "Main"], quotes!.Items.Select(q => q.StoreName));
+        Assert.Equal(BranchId, quotes.Items[0].StoreId);
+        Assert.Equal([(BranchId, "Branch")], branchQuotes!.Items.Select(q => (q.StoreId, q.StoreName)));
+        Assert.Equal(2, mainRepairs!.Total);
+        Assert.All(mainRepairs.Items, r => Assert.Equal("Main", r.StoreName));
+        Assert.Equal(["Branch boiler"], branchRepairs!.Items.Select(r => r.Description));
+        Assert.Equal([(BranchId, "Branch", "1/1")], branchInstallations!.Items.Select(i => (i.StoreId, i.StoreName, i.QuoteNumber)));
+    }
+
+    [Fact]
+    public async Task A_caller_in_one_store_never_sees_the_other_even_when_filtering_for_it()
+    {
+        var quotes = await Caller().GetFromJsonAsync<PagedResult<QuoteListItemDto>>("/api/quotes");
+        var branchQuotes = await Caller().GetFromJsonAsync<PagedResult<QuoteListItemDto>>($"/api/quotes?storeId={BranchId}");
+        var branchRepairs = await Caller().GetFromJsonAsync<PagedResult<RepairListItemDto>>($"/api/repairs?storeId={BranchId}", Json);
+        var branchInstallations = await Caller().GetFromJsonAsync<PagedResult<InstallationListItemDto>>(
+            $"/api/installations?storeId={BranchId}");
+
+        Assert.All(quotes!.Items, q => Assert.Equal((StoreId, "Main"), (q.StoreId, q.StoreName)));
+        Assert.Equal((0, 0, 0), (branchQuotes!.Total, branchRepairs!.Total, branchInstallations!.Total));
+    }
 
     [Fact]
     public async Task Quotes_page_with_their_filters_and_sort()
@@ -117,10 +164,10 @@ public class ListsApiTests : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData("/api/quotes?sort=vat", "Sortable fields: client, createdAt, department, finalPrice, number, status.")]
-    [InlineData("/api/repairs?sort=description", "Sortable fields: brand, client, insertedAt, status, total, type.")]
+    [InlineData("/api/quotes?sort=vat", "Sortable fields: client, createdAt, department, finalPrice, number, status, store.")]
+    [InlineData("/api/repairs?sort=description", "Sortable fields: brand, client, insertedAt, status, store, total, type.")]
     [InlineData("/api/repairs?type=Sideways", "'Sideways' is not valid")]
-    [InlineData("/api/installations?sort=slot", "Sortable fields: client, date.")]
+    [InlineData("/api/installations?sort=slot", "Sortable fields: client, date, store.")]
     [InlineData("/api/installations?size=0", "Page size must be between 1 and 100.")]
     [InlineData("/api/installations?from=yesterday", "'yesterday' is not valid")]
     [InlineData("/api/installations/calendar?from=2026-12-01T00:00:00", "'to'")]

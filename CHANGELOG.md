@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Store column and filter in the lists**: quotes, repairs and installations show each row's store,
+  sortable, with a store filter, for someone who works in several stores with *All stores* selected.
+  The list APIs gained `sort=store`, `storeId` (within the caller's stores only) and `storeId` /
+  `storeName` on each row. Nothing to do for a deployment: no migration, no setting.
 - **Documentation split**: the README is a short front page (pitch, feature table, quick start,
   deploy your own) and the reference moved to topic pages indexed by [docs/README.md](docs/README.md):
   features, tenancy and access, ERP integration, configuration, development, import, deployment and

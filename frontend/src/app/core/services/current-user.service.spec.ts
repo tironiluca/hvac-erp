@@ -61,6 +61,16 @@ describe('CurrentUserService', () => {
     expect(service.stores().map((s) => s.name)).toEqual(['Centre', 'North']);
     expect(service.currentStore()).toBeNull(); // two stores, none selected
     expect(service.canSwitch()).toBe(true);
+    expect(service.listStores().map((s) => s.name)).toEqual(['Centre', 'North']); // the lists mix both
+  });
+
+  it('gives the lists no stores to tell apart once one of several is selected', async () => {
+    const loaded = service.ensureLoaded();
+    controller.expectOne(ME).flush({ ...member, storeId: 2 });
+    await loaded;
+
+    expect(service.currentStore()?.name).toBe('North');
+    expect(service.listStores()).toEqual([]);
   });
 
   it('turns modules off as the profile says, and keeps them on for an API that does not say', async () => {
@@ -90,6 +100,7 @@ describe('CurrentUserService', () => {
 
     expect(service.canSwitch()).toBe(false);
     expect(service.currentStore()?.name).toBe('Centre');
+    expect(service.listStores()).toEqual([]);
   });
 
   it('reports no access for a signed-in user who belongs to no company', async () => {

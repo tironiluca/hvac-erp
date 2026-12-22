@@ -1,9 +1,11 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { InstallationListItem } from '../../../core/models/installation.model';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { InstallationsListComponent } from './installations-list.component';
 
@@ -13,6 +15,7 @@ const installation = (
 ): InstallationListItem => ({
   id,
   storeId: 1,
+  storeName: 'Main',
   quoteId: id,
   quoteNumber: `${id}/1`,
   clientName: 'Verdi',
@@ -62,6 +65,7 @@ describe('InstallationsListComponent', () => {
           useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
         },
         { provide: Router, useValue: { navigate } },
+        { provide: CurrentUserService, useValue: { listStores: signal([]) } },
       ],
     });
     const fixture = TestBed.createComponent(InstallationsListComponent);

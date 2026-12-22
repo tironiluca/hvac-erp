@@ -17,7 +17,7 @@
     label="installations.title"
     searchLabel="installations.search"
     emptyText="installations.empty"
-    [columns]="columns"
+    [columns]="columns()"
     [summary]="summary"
     [query]="query"
     [list]="installations"
@@ -60,6 +60,14 @@
         <mat-option [value]="false">{{ 'installations.pdfMissing' | transloco }}</mat-option>
       </mat-select>
     </mat-form-field>
+
+    @if (stores().length > 0) {
+      <hvac-store-filter
+        hvacTableFilters
+        [value]="query.state().filters.storeId ?? null"
+        (valueChange)="query.setFilter('storeId', $event)"
+      />
+    }
 
     <ng-template hvacCell="date" let-installation>
       {{ installation.date | date: 'dd/MM/yyyy' }}

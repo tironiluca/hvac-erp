@@ -13,7 +13,7 @@
     label="quotes.title"
     searchLabel="quotes.search"
     emptyText="quotes.empty"
-    [columns]="columns"
+    [columns]="columns()"
     [summary]="summary"
     [query]="query"
     [list]="quotes"
@@ -49,6 +49,14 @@
         }
       </mat-select>
     </mat-form-field>
+
+    @if (stores().length > 0) {
+      <hvac-store-filter
+        hvacTableFilters
+        [value]="query.state().filters.storeId ?? null"
+        (valueChange)="query.setFilter('storeId', $event)"
+      />
+    }
 
     <ng-template hvacCell="department" let-quote>
       {{ 'quotes.departments.' + quote.department | transloco }}

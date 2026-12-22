@@ -51,7 +51,7 @@ pull request).
 | Company-agnostic product, English defaults | ✅ | §3 |
 | Incentive schemes as data | ✅ | §4 — admin screen in §12 |
 | Main-ERP integration + mock ERP | ✅ | §5 — real adapter open |
-| Multi-tenant and multi-store | 🟡 | §6 — model, isolation, switcher, admin screens (company, stores, members, companies, set password) as a deployment → company → store settings tree, per-tenant look and ERP connection done; per-store overrides, store column in lists, a second tenant open |
+| Multi-tenant and multi-store | 🟡 | §6 — model, isolation, switcher, admin screens (company, stores, members, companies, set password) as a deployment → company → store settings tree, per-tenant look and ERP connection done; store column and filter in lists done; per-store overrides, installers per store, a second tenant open |
 | Statistics | ❌ | §7 |
 | Proper data tables (server paging, sort, filters, export), global search | 🟡 | §8 — API paging contract, `hvac-data-table`, clients, quotes, repairs and installations, toolbar search, column chooser, saved views, CSV / Excel export and bulk actions done; search over unit serials waits for §16 |
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges and community files done; docker quick start, concepts, FAQ open |
@@ -77,8 +77,7 @@ pull request).
 2. **§5** end-to-end check — small, proves the outbox on a real deployment.
 3. **§6 multi-tenancy** — decided yes; the model, the switcher, the administration screens and the
    per-tenant look and ERP connection are done, so §13–§19 create their tables with `tenant_id` and
-   a tenant policy from the start. *Next: onboard a second tenant; the store column in lists comes
-   with §8.*
+   a tenant policy from the start. *Next: onboard a second tenant; installers and crews per store.*
 4. **§8 paging contract + §12 administration** — every later module needs real grids and in-app
    reference data; this also ends the "edit it in SQL" steps.
 5. **§18 notification outbox** — §13, §14, §16 and §17 all send reminders through it.
@@ -360,8 +359,12 @@ users, roles and store access, per-store numbering and overrides.
   appear on the store page.
 - [ ] Per-store overrides of the look and the PDF templates (on request). ([#64](https://github.com/tironiluca/hvac-erp/issues/64))
 - [ ] Per-tenant look on the login page by host name, if tenants ever get their own domains (§22). ([#65](https://github.com/tironiluca/hvac-erp/issues/65))
-- [ ] Store shown as a column / filter in the lists when the user works in several (§8); installers
-  and crews assignable to a store (today they are tenant-wide). ([#34](https://github.com/tironiluca/hvac-erp/issues/34), [#66](https://github.com/tironiluca/hvac-erp/issues/66))
+- [x] Store shown as a column / filter in the lists when the user works in several (§8): quote,
+  repair and installation rows carry `storeId` / `storeName`, the three lists sort by `store` and
+  take `storeId`, which narrows within the caller's stores and never widens them. The SPA shows the
+  column and the filter only while several stores are mixed (*All stores* selected);
+  `CurrentUserService.listStores`, `withStoreColumn`, `hvac-store-filter`. ([#34](https://github.com/tironiluca/hvac-erp/issues/34))
+- [ ] Installers and crews assignable to a store (today they are tenant-wide). ([#66](https://github.com/tironiluca/hvac-erp/issues/66))
 - [x] Cache sign-in resolution for a few seconds per user: `AccessCache` keyed by user, tenant and
   store (`Auth:AccessCacheSeconds`, default 5, 0 = off); `AccessChangeInterceptor` clears it on any
   save touching users, memberships, store access, stores or tenants, so revoking access is immediate
@@ -1249,7 +1252,7 @@ Not features; they keep the features above cheap to build and safe to run.
 
 ## 21. Operations checklist for a deployment
 
-Not code — settings each deployment should have. See the README's *Deployment*.
+Not code — settings each deployment should have. See [deployment.md](deployment.md).
 
 - [ ] **Apply the `MultiTenancy` migration together with the release that contains it** — the new
   code does not run against the old schema, nor the old code against the new. Postgres 15 or later.

@@ -17,13 +17,15 @@ public class InstallationService(
     /// <summary>The longest calendar window one request may load (a month grid is at most six weeks).</summary>
     public const int MaxCalendarDays = 93;
 
-    private static readonly ListSort<ScheduledInstallation> ListSort = new ListSort<ScheduledInstallation>(s => s.Id, "date", defaultDescending: true)
+    // Built per instance: the store name is read through this request's context.
+    private ListSort<ScheduledInstallation> listSort => new ListSort<ScheduledInstallation>(s => s.Id, "date", defaultDescending: true)
         .Add("date", s => s.Date)
-        .Add("client", s => s.Quote.Client.FullName);
+        .Add("client", s => s.Quote.Client.FullName)
+        .Add("store", s => context.Stores.Where(st => st.Id == s.StoreId).Select(st => st.Name).FirstOrDefault());
 
-    private static readonly System.Linq.Expressions.Expression<Func<ScheduledInstallation, InstallationListItemDto>> ToListItem = s =>
+    private System.Linq.Expressions.Expression<Func<ScheduledInstallation, InstallationListItemDto>> ToListItem => s =>
         new InstallationListItemDto(
-            s.Id, s.StoreId, s.QuoteId,
+            s.Id, s.StoreId, context.Stores.Where(st => st.Id == s.StoreId).Select(st => st.Name).FirstOrDefault() ?? "", s.QuoteId,
             QuoteMappingExtensions.DisplayNumber(s.Quote.Number, s.Quote.Version, s.Quote.Revision),
             s.Quote.Client.FullName,
             s.Quote.InstallationCity ?? s.Quote.Client.City,
@@ -62,7 +64,13 @@ public class InstallationService(
             query = query.Where(s => (s.ReportPdfPath != null) == hasReport);
         }
 
-        return await query.ToPageAsync(request, ListSort, ToListItem, cancellationToken);
+        // Narrows within the stores the tenancy filter already allows; it can never reach another store.
+        if (request.StoreId is { } storeId)
+        {
+            query = query.Where(s => s.StoreId == storeId);
+        }
+
+        return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);
     }
 
     public async Task<List<ScheduledInstallationDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)

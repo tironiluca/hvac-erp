@@ -13,7 +13,7 @@
     label="repairs.title"
     searchLabel="repairs.search"
     emptyText="repairs.empty"
-    [columns]="columns"
+    [columns]="columns()"
     [summary]="summary"
     [query]="query"
     [list]="repairs"
@@ -78,6 +78,14 @@
         </button>
       }
     </mat-menu>
+
+    @if (stores().length > 0) {
+      <hvac-store-filter
+        hvacTableFilters
+        [value]="query.state().filters.storeId ?? null"
+        (valueChange)="query.setFilter('storeId', $event)"
+      />
+    }
 
     <ng-template hvacCell="type" let-repair>
       {{ 'repairs.types.' + repair.type | transloco }}

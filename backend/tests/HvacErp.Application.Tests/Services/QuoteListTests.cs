@@ -102,7 +102,7 @@ public class QuoteListTests
     {
         var error = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ListAsync(new QuoteListQuery { Sort = "vat" }));
 
-        Assert.Equal("Cannot sort by 'vat'. Sortable fields: client, createdAt, department, finalPrice, number, status.", error.Message);
+        Assert.Equal("Cannot sort by 'vat'. Sortable fields: client, createdAt, department, finalPrice, number, status, store.", error.Message);
     }
 
     [Theory]

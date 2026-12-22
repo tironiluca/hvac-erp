@@ -99,7 +99,7 @@ public class InstallationListTests
     {
         var error = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ListAsync(new InstallationListQuery { Sort = "slot" }));
 
-        Assert.Equal("Cannot sort by 'slot'. Sortable fields: client, date.", error.Message);
+        Assert.Equal("Cannot sort by 'slot'. Sortable fields: client, date, store.", error.Message);
     }
 
     [Fact]

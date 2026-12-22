@@ -162,6 +162,7 @@ export class DemoApi {
           department: (q) => q.department,
           status: (q) => q.currentStatus,
           finalPrice: (q) => q.finalPrice,
+          store: (q) => q.storeName,
         },
         defaultSort: 'createdAt:desc',
         search: (q, t) => String(q.number).includes(t) || lower(q.clientName).includes(t) || lower(q.clientCode).includes(t),
@@ -169,6 +170,7 @@ export class DemoApi {
           clientId: (q, v) => String(q.clientId) === v,
           status: (q, v) => q.currentStatus === v,
           department: (q, v) => q.department === v,
+          storeId: (q, v) => String(q.storeId) === v,
         },
       }),
     );
@@ -204,6 +206,7 @@ export class DemoApi {
           brand: (x) => x.brand,
           status: (x) => x.status,
           total: (x) => x.total,
+          store: (x) => x.storeName,
         },
         defaultSort: 'insertedAt:desc',
         search: (x, t) =>
@@ -213,6 +216,7 @@ export class DemoApi {
           status: (x, v) => x.status === v,
           type: (x, v) => x.type === v,
           urgent: (x, v) => String(x.urgent) === v,
+          storeId: (x, v) => String(x.storeId) === v,
         },
       }),
     );
@@ -255,13 +259,14 @@ export class DemoApi {
     // Installations
     this.on('GET', '/installations', (_, r) =>
       this.page(this.installations.map((i) => this.installationListItem(i)), r.params, {
-        sorts: { date: (i) => i.date, client: (i) => i.clientName },
+        sorts: { date: (i) => i.date, client: (i) => i.clientName, store: (i) => i.storeName },
         defaultSort: 'date:desc',
         search: (i, t) => lower(i.quoteNumber).includes(t) || lower(i.clientName).includes(t),
         filters: {
           from: (i, v) => day(i.date) >= v,
           to: (i, v) => day(i.date) <= v,
           hasReportPdf: (i, v) => String(i.hasReportPdf) === v,
+          storeId: (i, v) => String(i.storeId) === v,
         },
       }),
     );
@@ -560,8 +565,16 @@ export class DemoApi {
     return ok({ items: result.slice((page - 1) * size, page * size), total: result.length, page, size });
   }
 
+  /** The store a row belongs to; the demo's quotes and repairs predate stores and go to the first. */
+  private storeOf(storeId: number | undefined): { storeId: number; storeName: string } {
+    const stores = this.get<StoreDetail[]>('/admin/stores') ?? [];
+    const store = stores.find((s) => s.id === storeId) ?? stores[0];
+    return { storeId: store?.id ?? storeId ?? 1, storeName: store?.name ?? '' };
+  }
+
   private quoteListItem(q: QuoteDetail): QuoteListItem & Row {
     return {
+      ...this.storeOf((q as { storeId?: number }).storeId),
       id: q.id, number: q.number, version: q.version, revision: q.revision, clientId: q.clientId,
       clientName: q.clientName, clientCode: this.clients.find((c) => c.id === q.clientId)?.code ?? '',
       department: q.department, createdAt: q.createdAt, currentStatus: q.currentStatus, finalPrice: q.finalPrice,
@@ -570,6 +583,7 @@ export class DemoApi {
 
   private repairListItem(r: RepairDetail): RepairListItem & Row {
     return {
+      ...this.storeOf((r as { storeId?: number }).storeId),
       id: r.id, type: r.type, status: r.status, clientId: r.clientId, clientName: r.clientName, brand: r.brand,
       description: r.description, urgent: r.urgent, insertedAt: r.insertedAt, total: r.total,
     };
@@ -577,7 +591,7 @@ export class DemoApi {
 
   private installationListItem(i: ScheduledInstallation): InstallationListItem & Row {
     return {
-      id: i.id, storeId: i.storeId, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName,
+      ...this.storeOf(i.storeId), id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName,
       city: i.city, date: i.date, slot: i.slot, hasReportPdf: i.hasReportPdf, installers: i.installers,
     };
   }
