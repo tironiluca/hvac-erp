@@ -727,7 +727,7 @@
     }
   },
   "auditLog": {
-    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports are recorded too.",
+    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, repair visit, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports are recorded too.",
     "search": "Search by person or record key",
     "empty": "No changes recorded.",
     "at": "When",
@@ -767,6 +767,7 @@
       "Quote": "Quote",
       "Repair": "Repair",
       "ScheduledInstallation": "Installation",
+      "RepairScheduleEntry": "Repair visit",
       "FGasRecord": "F-gas record"
     }
   },
@@ -1416,7 +1417,7 @@
     "scheduleDate": "Date",
     "scheduleNotes": "Notes",
     "addSchedule": "Add appointment",
-    "scheduleError": "Could not add the appointment",
+    "scheduleError": "Could not save the appointment",
     "created": "Repair created",
     "updated": "Repair updated",
     "saveError": "Could not save the repair",
@@ -1425,7 +1426,12 @@
     "changeStatus": "Change status",
     "bulkStatusChanged": "Moved to {{ status }}: {{ changed }}. Already there: {{ unchanged }}.",
     "bulkStatusError": "Could not change the status; no repair was changed. Refresh the list and try again.",
-    "deleteError": "Could not delete the repair"
+    "deleteError": "Could not delete the repair",
+    "editSchedule": "Change appointment",
+    "saveSchedule": "Save appointment",
+    "deleteSchedule": "Remove appointment",
+    "deleteSchedulePrompt": "Remove this appointment?",
+    "deleteScheduleError": "Could not remove the appointment"
   },
   "installations": {
     "title": "Installations",
@@ -1491,6 +1497,17 @@
       "moveError": "Could not move the appointment",
       "more": "+{{count}} more",
       "crewOfAnotherStore": "That row is not a crew of this appointment's store."
+    }
+  },
+  "scheduleConflicts": {
+    "title": "Already booked",
+    "intro": "Someone you are planning already has work at that time:",
+    "accept": "Book anyway",
+    "Installation": "Installation {{reference}}",
+    "Repair": "Repair visit {{reference}}",
+    "otherStore": {
+      "Installation": "Installation of the store {{store}}",
+      "Repair": "Repair visit of the store {{store}}"
     }
   },
   "fgas": {

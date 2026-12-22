@@ -121,6 +121,26 @@ test('confirm the quote', async () => {
   await expect(page.getByRole('button', { name: 'Confirm quote' })).toBeDisabled();
 });
 
+/**
+ * Books an installer by `action`. A database kept from an earlier run has them booked already: the
+ * server refuses, and the planner goes ahead anyway.
+ */
+async function booking(action: () => Promise<void>): Promise<void> {
+  const answer = () =>
+    page.waitForResponse(
+      (r) =>
+        ['POST', 'PATCH'].includes(r.request().method()) &&
+        /\/installations(\/\d+\/schedule)?$/.test(r.url()),
+    );
+  let answered = answer();
+  await action();
+  if ((await answered).status() === 409) {
+    answered = answer();
+    await page.getByRole('button', { name: 'Book anyway' }).click();
+  }
+  expect((await answered).ok()).toBe(true);
+}
+
 test('schedule the installation and move it by drag', async () => {
   await page.goto('/installations/new');
   await page.getByLabel('Client', { exact: true }).fill(clientName);
@@ -132,7 +152,7 @@ test('schedule the installation and move it by drag', async () => {
   await page.getByLabel('Crew', { exact: true }).click();
   await page.getByRole('option', { name: 'Marco Colombo' }).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Create installation' }).click();
+  await booking(() => page.getByRole('button', { name: 'Create installation' }).click());
   await expect(page).toHaveURL(/\/installations\/\d+$/);
   installationUrl = page.url();
 
@@ -152,15 +172,12 @@ test('schedule the installation and move it by drag', async () => {
   await card.scrollIntoViewIfNeeded();
   const start = (await card.boundingBox())!;
   const target = (await cells.nth(to).locator('.cal__band').first().boundingBox())!;
-  const moved = page.waitForResponse(
-    (r) => r.request().method() === 'PATCH' && r.url().endsWith('/schedule'),
-  );
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
-  await page.mouse.up();
-
-  expect((await moved).status()).toBe(200);
+  await booking(async () => {
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+    await page.mouse.up();
+  });
   await page.reload();
   await expect(card).toBeVisible();
   expect(await cellOf()).toBe(to);

@@ -932,9 +932,9 @@ Nothing records a payment.
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
 **Today** — the calendar shows installations only. Repair visits are `repair_schedule_entries`: one
-installer, a date, no slot, created by `POST /api/repairs/{id}/schedule` with no endpoint to change
-or remove one, and invisible on the calendar. Nothing checks availability: the same crew can be
-booked twice in a slot (`InstallationService.ApplyScheduleAsync`). A quote can have exactly one
+installer, a date, no slot, and invisible on the calendar. Booking someone twice is a warning the
+planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be changed and
+removed. A quote can have exactly one
 installation, so a two-day job cannot be planned. An installation has no state — nothing says it
 happened.
 
@@ -958,7 +958,11 @@ happened.
 - The hub is renamed from installations to calendar; its contract stays versioned for old tabs.
 
 **Steps**
-- [ ] `appointments` + migration + service with conflict rules + tests; repair visits editable. ([#85](https://github.com/tironiluca/hvac-erp/issues/85))
+- [x] Conflict rules on today's tables; repair visits editable. (first part of
+  [#85](https://github.com/tironiluca/hvac-erp/issues/85)) *Done: a double booking is refused with what is in the way
+  until the planner accepts it, on the calendar, the installation form and repair visits; bookings in the
+  company's other stores count; two planners at once cannot both slip through. No migration.*
+- [ ] `appointments` + migration, installations and repair visits on it, the conflict rules carried over. ([#85](https://github.com/tironiluca/hvac-erp/issues/85))
 - [ ] Calendar on the new model: types, multi-slot blocks, unscheduled list, filters. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))

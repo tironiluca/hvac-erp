@@ -292,6 +292,31 @@ describe('DemoApi edits', () => {
     expect(again.status).toBe(409);
   });
 
+  it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {
+    const demo = api();
+    const [first, second] = data.installations;
+    const repair = data.repairs[0];
+    const who = 987;
+    const plan = (i: typeof first, slot: string, acceptConflicts = false) =>
+      call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-06-01T00:00:00', slot, installerIds: [who], acceptConflicts });
+    expect(plan(first, 'Morning').status).toBe(200);
+    expect(plan(second, 'Afternoon').status).toBe(200);
+    const refused = plan(second, 'FullDay');
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ conflicts: [{ installerId: who, kind: 'Installation', slot: 'Morning', reference: first.quoteNumber }] });
+
+    const url = `/repairs/${repair.id}/schedule`;
+    const visit = { installerId: who, date: '2027-06-01T00:00:00' };
+    const added = call(demo, 'POST', url, visit); // fits around two half days
+    expect(added.status).toBe(200);
+    const { id } = added.body as { id: number };
+    expect(plan(second, 'FullDay', true).status).toBe(200);
+    expect(call(demo, 'POST', url, visit).status).toBe(409);
+    expect(call(demo, 'PUT', `${url}/${id}`, { ...visit, notes: 'AM' }).body).toMatchObject({ id, notes: 'AM' });
+    expect(call(demo, 'DELETE', `${url}/${id}`).status).toBe(204);
+    expect(call(demo, 'DELETE', `${url}/${id}`).status).toBe(404);
+  });
+
   it('lists the F-Gas register and adds it up by gas', () => {
     const demo = api();
     const url = '/fgas-records/register';

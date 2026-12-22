@@ -8,6 +8,9 @@ public enum ExclusiveScope
 {
     /// <summary>Numbering a new quote in a store: number, version and revision. Key: the store id.</summary>
     QuoteNumbers = 1,
+
+    /// <summary>Booking installers: who is free, then the appointment. Key: the tenant id, since an installer may work for several stores.</summary>
+    FieldSchedule = 2,
 }
 
 /// <summary>

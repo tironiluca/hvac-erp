@@ -227,6 +227,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   holds across API instances until the commit — with a new `ExclusiveScope` value per series, and
   keep slow work (pricing, remote calls) outside it. See `QuoteService.CreateAsync` and
   `QuoteNumberingPostgresTests`.
+- **Whatever books an installer asks `ScheduleConflicts` first**, inside
+  `BeginExclusiveAsync(ExclusiveScope.FieldSchedule, tenantId)`: who is free is read-then-insert too. A
+  clash is a `ScheduleConflictException` (409 with `conflicts`), a warning the request can accept
+  (`acceptConflicts`), never a rule of the SPA alone. The SPA sends such a request through
+  `ScheduleConflictsService.confirming`, which asks and sends it again.
 - **A stored file is a path, never a URL.** Generated PDFs and attachments are private documents:
   the row keeps the object's path (`…Path` columns), and a browser reaches the file only through
   `IFileStorageService.CreateSignedUrlAsync` — a link that expires after `DocumentLinks.Lifetime`,

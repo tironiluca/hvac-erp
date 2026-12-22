@@ -1,9 +1,11 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Installer } from '../../../core/models/lookup.model';
 import {
@@ -51,6 +53,9 @@ describe('InstallationCalendarComponent', () => {
     floorPlanSketch: null,
   });
 
+  /** The planner's answer when someone is already booked. */
+  let goAhead = false;
+
   function setup(jobs: ScheduledInstallation[], stores = [CENTRE, AIRPORT], people: Installer[] = PEOPLE) {
     const reschedule = vi.fn((id: number, request: RescheduleInstallationRequest) =>
       of({ ...jobs.find((j) => j.id === id)!, ...request } as unknown as ScheduledInstallation),
@@ -80,6 +85,7 @@ describe('InstallationCalendarComponent', () => {
         },
         { provide: LookupsService, useValue: { getInstallers: () => of(people) } },
         { provide: SnackbarService, useValue: { error } },
+        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(goAhead) }) } },
         { provide: AuthService, useValue: { currentUser: signal(null), currentSession: signal(null) } },
         {
           provide: CurrentUserService,
@@ -112,7 +118,7 @@ describe('InstallationCalendarComponent', () => {
       const head = cells.slice(0, at).filter((c) => c.matches('.cal__lanehead')).at(-1);
       return head?.textContent!.replace(/\s+/g, ' ').trim();
     };
-    return { drop, heads, rowOf, reschedule, error };
+    return { fixture, drop, heads, rowOf, reschedule, error };
   }
 
   it('gives each store its own row for a crew number two stores share', () => {
@@ -164,5 +170,27 @@ describe('InstallationCalendarComponent', () => {
       10,
       expect.objectContaining({ installerIds: [3, 4], slot: 'Afternoon' }),
     );
+  });
+
+  it.each([
+    [false, 'Crew 1 Centre'],
+    [true, 'Crew 2'],
+  ])('asks before booking someone twice, and leaves the card where it ends up (goes ahead: %s)', (answer, row) => {
+    goAhead = answer;
+    const item = job(10, CENTRE.id, [1]);
+    const { fixture, drop, rowOf, reschedule, error } = setup([item]);
+    const booked = () => new HttpErrorResponse({ status: 409, error: { conflicts: [{ installerName: 'Carla' }] } });
+    reschedule.mockImplementation((_, request) =>
+      request.acceptConflicts
+        ? of({ ...item, installers: [{ id: 3, name: 'Carla' }] })
+        : throwError(booked),
+    );
+
+    drop(item, '2');
+    fixture.detectChanges();
+
+    expect(reschedule).toHaveBeenCalledTimes(answer ? 2 : 1);
+    expect(rowOf('Client 10')).toBe(row);
+    expect(error).not.toHaveBeenCalled();
   });
 });

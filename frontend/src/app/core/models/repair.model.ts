@@ -56,6 +56,6 @@ export type ChangeRepairStatusesRequest = Narrow<
 /** What a bulk status change did: repairs moved, and those already in the status. */
 export type BulkStatusChangeResult = ApiSchemas['BulkStatusChangeResult'];
 
-export type AddRepairScheduleEntryRequest = ApiSchemas['AddRepairScheduleEntryRequest'];
+export type SaveRepairScheduleEntryRequest = ApiSchemas['SaveRepairScheduleEntryRequest'];
 
 export type RepairPdfResponse = ApiSchemas['RepairPdfResponse'];
