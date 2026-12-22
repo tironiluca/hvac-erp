@@ -48,6 +48,23 @@ public static class CompanyIdentity
         tenant.VatNumber = vat;
     }
 
+    /// <summary>
+    /// The company's F-Gas certificate, copied on each F-Gas record made while it holds. Blank clears it.
+    /// </summary>
+    /// <exception cref="BusinessRuleException">The number is too long, or an expiry comes without a number.</exception>
+    public static void ApplyFGasCertificate(Tenant tenant, string? number, DateTime? expiresOn)
+    {
+        var certificate = Clean(number);
+        EnsureLength(certificate, Tenant.FGasCertificateMaxLength, "The F-Gas certificate");
+        tenant.FGasCertificateExpiresOn = CertificateExpiry(certificate, expiresOn);
+        tenant.FGasCertificateNumber = certificate;
+    }
+
+    /// <summary>The expiry of a certificate, which means nothing without the certificate.</summary>
+    internal static DateTime? CertificateExpiry(string? number, DateTime? expiresOn) => number is null && expiresOn is not null
+        ? throw new BusinessRuleException("An expiry date needs the certificate's number.")
+        : expiresOn;
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void EnsureLength(string? value, int max, string label)

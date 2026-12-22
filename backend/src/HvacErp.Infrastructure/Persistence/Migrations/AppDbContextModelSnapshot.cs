@@ -608,6 +608,15 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("Co2EquivalentTonnes")
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("co2_equivalent_tonnes");
+
+                    b.Property<string>("CompanyCertificate")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("company_certificate");
+
                     b.Property<string>("GasType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -626,6 +635,10 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("kilograms_of_gas");
 
+                    b.Property<bool?>("LeakFound")
+                        .HasColumnType("boolean")
+                        .HasColumnName("leak_found");
+
                     b.Property<int?>("QuoteId")
                         .HasColumnType("integer")
                         .HasColumnName("quote_id");
@@ -633,6 +646,10 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("RecordedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("recorded_at");
+
+                    b.Property<string>("RefrigerantCode")
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("refrigerant_code");
 
                     b.Property<int?>("RepairId")
                         .HasColumnType("integer")
@@ -642,9 +659,22 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("store_id");
 
+                    b.Property<string>("TechnicianCertificate")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("technician_certificate");
+
+                    b.Property<int?>("TechnicianId")
+                        .HasColumnType("integer")
+                        .HasColumnName("technician_id");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("integer")
                         .HasColumnName("tenant_id");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
 
                     b.HasKey("Id")
                         .HasName("pk_f_gas_records");
@@ -652,16 +682,71 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("QuoteId")
                         .HasDatabaseName("ix_f_gas_records_quote_id");
 
+                    b.HasIndex("RefrigerantCode")
+                        .HasDatabaseName("ix_f_gas_records_refrigerant_code");
+
                     b.HasIndex("RepairId")
                         .HasDatabaseName("ix_f_gas_records_repair_id");
 
+                    b.HasIndex("TechnicianId")
+                        .HasDatabaseName("ix_f_gas_records_technician_id");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_f_gas_records_type");
+
                     b.HasIndex("TenantId", "StoreId")
                         .HasDatabaseName("ix_f_gas_records_tenant_id_store_id");
+
+                    b.HasIndex("TenantId", "RecordedAt", "Id")
+                        .HasDatabaseName("ix_f_gas_records_tenant_id_recorded_at_id");
 
                     b.ToTable("f_gas_records", null, t =>
                         {
                             t.HasCheckConstraint("ck_fgas_records_single_parent", "(quote_id IS NULL) <> (repair_id IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecordType", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)")
+                        .HasColumnName("color");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Movement")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("movement");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Code")
+                        .HasName("pk_f_gas_record_types");
+
+                    b.ToTable("f_gas_record_types", (string)null);
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecordVoid", b =>
@@ -867,6 +952,15 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("email");
+
+                    b.Property<DateTime?>("FGasCertificateExpiresOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("f_gas_certificate_expires_on");
+
+                    b.Property<string>("FGasCertificateNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("f_gas_certificate_number");
 
                     b.Property<string>("Mobile")
                         .HasMaxLength(30)
@@ -1972,6 +2066,52 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("quote_status_events", (string)null);
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.Refrigerant", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)")
+                        .HasColumnName("color");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("Gwp")
+                        .HasColumnType("numeric(10,3)")
+                        .HasColumnName("gwp");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("SafetyClass")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("safety_class");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Code")
+                        .HasName("pk_refrigerants");
+
+                    b.ToTable("refrigerants", (string)null);
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.Repair", b =>
                 {
                     b.Property<int>("Id")
@@ -2490,6 +2630,15 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("FGasCertificateExpiresOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("f_gas_certificate_expires_on");
+
+                    b.Property<string>("FGasCertificateNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("f_gas_certificate_number");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -2906,15 +3055,35 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_f_gas_records_quotes_quote_id");
 
+                    b.HasOne("HvacErp.Domain.Entities.Refrigerant", null)
+                        .WithMany()
+                        .HasForeignKey("RefrigerantCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_f_gas_records_refrigerants_refrigerant_code");
+
                     b.HasOne("HvacErp.Domain.Entities.Repair", "Repair")
                         .WithMany("FGasRecords")
                         .HasForeignKey("RepairId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_f_gas_records_repairs_repair_id");
 
+                    b.HasOne("HvacErp.Domain.Entities.Installer", "Technician")
+                        .WithMany()
+                        .HasForeignKey("TechnicianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_f_gas_records_installers_technician_id");
+
+                    b.HasOne("HvacErp.Domain.Entities.FGasRecordType", null)
+                        .WithMany()
+                        .HasForeignKey("Type")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_f_gas_records_f_gas_record_types_type");
+
                     b.Navigation("Quote");
 
                     b.Navigation("Repair");
+
+                    b.Navigation("Technician");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecordVoid", b =>

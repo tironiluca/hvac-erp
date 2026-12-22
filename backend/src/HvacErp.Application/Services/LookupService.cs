@@ -11,7 +11,8 @@ public class LookupService(IAppDbContext context) : ILookupService
 {
     public async Task<List<InstallerDto>> GetInstallersAsync(CancellationToken cancellationToken = default) =>
         await context.Installers.OrderBy(i => i.Name)
-            .Select(i => new InstallerDto(i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active))
+            .Select(i => new InstallerDto(
+                i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn))
             .ToListAsync(cancellationToken);
 
     public async Task<List<OperatorDto>> GetOperatorsAsync(CancellationToken cancellationToken = default) =>
@@ -75,6 +76,16 @@ public class LookupService(IAppDbContext context) : ILookupService
     public async Task<List<LookupItemDto>> GetDaySlotsAsync(CancellationToken cancellationToken = default) =>
         await context.DaySlots.OrderBy(s => s.SortOrder)
             .Select(s => new LookupItemDto(s.Code, s.Label, s.Description, s.Color, s.SortOrder, s.Active))
+            .ToListAsync(cancellationToken);
+
+    public async Task<List<RefrigerantDto>> GetRefrigerantsAsync(CancellationToken cancellationToken = default) =>
+        await context.Refrigerants.OrderBy(r => r.SortOrder).ThenBy(r => r.Code)
+            .Select(r => new RefrigerantDto(r.Code, r.Label, r.Gwp, r.SafetyClass, r.SortOrder, r.Active))
+            .ToListAsync(cancellationToken);
+
+    public async Task<List<FGasRecordTypeDto>> GetFGasRecordTypesAsync(CancellationToken cancellationToken = default) =>
+        await context.FGasRecordTypes.OrderBy(t => t.SortOrder)
+            .Select(t => new FGasRecordTypeDto(t.Code, t.Label, t.Movement, t.SortOrder, t.Active))
             .ToListAsync(cancellationToken);
 
     public async Task<List<IncentiveSchemeDto>> GetIncentiveSchemesAsync(CancellationToken cancellationToken = default) =>

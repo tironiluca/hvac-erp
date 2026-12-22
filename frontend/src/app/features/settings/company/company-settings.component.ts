@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -11,9 +13,11 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { COMPANY_FIELD_LIMITS, CompanyDetail } from '../../../core/models/admin.model';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { certificateState } from '../../../core/utils/certificate.util';
+import { fromLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 
 /**
- * The current company's name, legal name and VAT number, for its Admin. Suspending a company is
+ * The current company's name, legal name, VAT number and F-Gas certificate, for its Admin. Suspending a company is
  * the platform administrator's call (Companies) and is not offered here.
  */
 @Component({
@@ -22,11 +26,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
     TranslocoModule,
   ],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './company-settings.component.html',
   styleUrl: './company-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +55,12 @@ export class CompanySettingsComponent {
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     legalName: new FormControl('', { nonNullable: true }),
     vatNumber: new FormControl('', { nonNullable: true }),
+    fGasCertificateNumber: new FormControl('', { nonNullable: true }),
+    fGasCertificateExpiresOn: new FormControl<Date | null>(null),
   });
+
+  /** Whether the certificate the server holds still counts: new F-Gas records quote only a valid one. */
+  protected readonly certificate = signal<ReturnType<typeof certificateState>>('missing');
 
   constructor() {
     this.admin.getCompany().subscribe({
@@ -73,11 +84,15 @@ export class CompanySettingsComponent {
 
     this.saving.set(true);
     const raw = this.form.getRawValue();
+    const certificate = raw.fGasCertificateNumber.trim() || null;
+    const expiresOn = certificate ? raw.fGasCertificateExpiresOn : null;
     this.admin
       .updateCompany({
         name: raw.name.trim(),
         legalName: raw.legalName.trim() || null,
         vatNumber: raw.vatNumber.trim() || null,
+        fGasCertificateNumber: certificate,
+        fGasCertificateExpiresOn: expiresOn && toLocalDateTimeIso(expiresOn),
       })
       .subscribe({
         next: (company) => {
@@ -103,10 +118,15 @@ export class CompanySettingsComponent {
 
   private show(company: CompanyDetail): void {
     this.stored = company;
+    this.certificate.set(
+      certificateState(company.fGasCertificateNumber, company.fGasCertificateExpiresOn),
+    );
     this.form.reset({
       name: company.name,
       legalName: company.legalName ?? '',
       vatNumber: company.vatNumber ?? '',
+      fGasCertificateNumber: company.fGasCertificateNumber ?? '',
+      fGasCertificateExpiresOn: fromLocalDateIso(company.fGasCertificateExpiresOn?.slice(0, 10)),
     });
   }
 }

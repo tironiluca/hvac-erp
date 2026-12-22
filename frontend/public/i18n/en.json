@@ -557,7 +557,14 @@
       "nameHint": "Shown in the company switcher and on screen; no other company can use it.",
       "nameRequired": "Enter the company name.",
       "statusHint": "Suspending or resuming the company is up to the platform administrator.",
-      "updated": "Company details saved."
+      "updated": "Company details saved.",
+      "certificate": "F-Gas certificate",
+      "certificateHint": "Quoted on every F-Gas record while it is valid.",
+      "certificateExpiry": "Valid until",
+      "certificateStates": {
+        "expired": "Expired: new F-Gas records no longer quote it.",
+        "expiring": "About to expire."
+      }
     },
     "stores": {
       "subtitle": "The shops and branches of {{company}}. Clients, quotes, repairs and installations belong to one store.",
@@ -777,7 +784,8 @@
       "technical": "Technical data",
       "warehouse": "Warehouse and warranty",
       "photo": "Photo",
-      "priceHistory": "Price history"
+      "priceHistory": "Price history",
+      "fGasCertificate": "F-Gas certificate"
     },
     "photo": {
       "add": "Add photo",
@@ -885,7 +893,9 @@
       "location": "Location",
       "stockNotes": "Stock notes",
       "coverCode": "Cover code",
-      "refWarranty": "Warranty"
+      "refWarranty": "Warranty",
+      "fGasCertificateNumber": "F-Gas certificate",
+      "fGasCertificateExpiresOn": "Valid until"
     },
     "installers": {
       "subtitle": "The people who install and repair. Installers with the same crew number work as one crew on the calendar.",
@@ -949,6 +959,12 @@
       "newTitle": "New price list",
       "editTitle": "Edit price list",
       "empty": "No price lists yet."
+    },
+    "certificateHint": "Quoted while it is valid.",
+    "certificate": {
+      "valid": "until {{date}}",
+      "expiring": "until {{date}}, about to expire",
+      "expired": "expired on {{date}}"
     }
   },
   "structuralLookups": {
@@ -995,8 +1011,23 @@
       "ductSystemTypes": {
         "title": "Duct system types",
         "hint": "The kinds of ducted system a quote can price."
+      },
+      "refrigerants": {
+        "title": "Refrigerants",
+        "hint": "The gases an F-Gas record can name, with their global warming potential (GWP). Records already made keep their CO₂ equivalent."
+      },
+      "fgasRecordTypes": {
+        "title": "F-Gas record types",
+        "hint": "What an F-Gas record can say was done to a unit."
       }
-    }
+    },
+    "gwp": "GWP",
+    "gwpHint": "Warming potential, 100 years.",
+    "addRefrigerant": "Add refrigerant",
+    "designation": "Designation",
+    "designationInvalid": "Letters and digits, like R32.",
+    "refrigerantLabelHint": "Left empty, the designation.",
+    "safetyClass": "Safety class"
   },
   "clients": {
     "search": "Search by name, code, or phone",
@@ -1426,12 +1457,11 @@
   },
   "fgas": {
     "title": "F-Gas Records",
-    "empty": "No gas movements recorded",
+    "empty": "No F-Gas records",
     "gasType": "Gas type",
     "kilograms": "Kg",
-    "refill": "Refill",
     "extraCharge": "Extra charge",
-    "add": "Record movement",
+    "add": "Add record",
     "saveError": "Could not record the gas movement",
     "void": {
       "title": "Void record",
@@ -1443,22 +1473,41 @@
       "error": "Could not void the record"
     },
     "register": {
-      "subtitle": "Every gas movement recorded on a quote or a repair. Add new ones there.",
+      "subtitle": "Every gas movement and check recorded on a quote or a repair. Add new ones there.",
       "search": "Search by client, gas or number",
       "date": "Date",
       "from": "From",
       "to": "To",
       "client": "Client",
       "reference": "Quote or repair",
-      "movement": "Movement",
-      "charge": "Charge",
-      "yes": "Yes",
-      "no": "No",
       "totals": "Kilograms by gas",
       "records": "Records: {{count}}",
-      "refills": "refills {{kilograms}} kg",
+      "refills": "top-ups {{kilograms}} kg",
       "status": "Status",
-      "counted": "Counted"
+      "counted": "Counted",
+      "recovered": "recovered {{kilograms}} kg"
+    },
+    "type": "Operation",
+    "co2": "t CO₂e",
+    "technician": "Technician",
+    "noTechnician": "Not recorded",
+    "types": {
+      "InitialCharge": "Initial charge",
+      "TopUp": "Top-up",
+      "Recovery": "Recovery",
+      "LeakCheck": "Leak check",
+      "LeakRepair": "Leak repair",
+      "Decommissioning": "Decommissioning"
+    },
+    "leak": {
+      "result": "Result of the check",
+      "none": "No leak",
+      "found": "Leak found"
+    },
+    "certificate": {
+      "none": "no certificate",
+      "missing": "No valid F-Gas certificate. The record will not quote one.",
+      "company": "company {{number}}"
     }
   },
   "floorPlanSketch": {

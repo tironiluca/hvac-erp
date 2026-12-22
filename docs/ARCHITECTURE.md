@@ -33,7 +33,7 @@ or a list of them. Nothing else grants access: signing in creates a profile and 
 |---|---|---|
 | A store of a tenant | `IStoreOwned` (`tenant_id` + `store_id`) | quotes, repairs, scheduled installations, F-Gas records, ERP exports |
 | A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, price lists, service items, extra types, installers, operators…), incentive schemes, PDF templates, its own look (`tenant_brandings`), its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
-| Everyone | — | the six structural lookups (statuses, VAT options, day slots, departments, duct types), the deployment's look (`portal_brandings`), `users`, `tenants` |
+| Everyone | — | the structural lookups (statuses, VAT options, day slots, departments, duct types, refrigerants, F-Gas record types), the deployment's look (`portal_brandings`), `users`, `tenants` |
 
 **The request** carries `X-Tenant-Id` and `X-Store-Id` (query `tenant` / `store` for SignalR). Both
 are optional: without them a user works in their first tenant across every store they may use.

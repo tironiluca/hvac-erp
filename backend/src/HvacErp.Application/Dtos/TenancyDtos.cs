@@ -100,7 +100,11 @@ public record UpdateTenantRequest(string Name, string? LegalName, string? VatNum
 /// <param name="Name">Display name (shown in the company switcher).</param>
 /// <param name="LegalName">Registered company name, when recorded.</param>
 /// <param name="VatNumber">VAT number, when recorded.</param>
-public record CompanyDto(int Id, string Name, string? LegalName, string? VatNumber);
+/// <param name="FGasCertificateNumber">Its F-Gas certificate, when recorded.</param>
+/// <param name="FGasCertificateExpiresOn">The last day that certificate is valid.</param>
+public record CompanyDto(
+    int Id, string Name, string? LegalName, string? VatNumber,
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
 
 /// <summary>
 /// Edits the current tenant's identity. Suspending a company is the platform administrator's
@@ -109,4 +113,8 @@ public record CompanyDto(int Id, string Name, string? LegalName, string? VatNumb
 /// <param name="Name">Display name; required and unique across companies.</param>
 /// <param name="LegalName">Registered company name; blank clears it.</param>
 /// <param name="VatNumber">VAT number; blank clears it.</param>
-public record UpdateCompanyRequest(string Name, string? LegalName, string? VatNumber);
+/// <param name="FGasCertificateNumber">Its F-Gas certificate, copied on each F-Gas record; blank clears it.</param>
+/// <param name="FGasCertificateExpiresOn">The last day it is valid; needs the number.</param>
+public record UpdateCompanyRequest(
+    string Name, string? LegalName, string? VatNumber,
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);

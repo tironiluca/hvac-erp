@@ -6,6 +6,7 @@ import {
   ProductLookupQuery,
   ClientSource,
   ExtraType,
+  FGasRecordType,
   IncentiveScheme,
   Installer,
   LookupItem,
@@ -14,6 +15,7 @@ import {
   ProductCategory,
   ProductPriceList,
   ProductType,
+  Refrigerant,
   RepairStatusLookup,
   ServiceItem,
   VatOptionLookup,
@@ -108,5 +110,15 @@ export class LookupsService {
   /** Installation time bands. */
   getDaySlots(): Observable<LookupItem[]> {
     return this.http.get<LookupItem[]>(`${this.baseUrl}/day-slots`);
+  }
+
+  /** Refrigerant gases with their global warming potential; retired ones with `active` false. */
+  getRefrigerants(): Observable<Refrigerant[]> {
+    return this.http.get<Refrigerant[]>(`${this.baseUrl}/refrigerants`);
+  }
+
+  /** The kinds of F-Gas record and whether each puts gas in, takes it out or neither. */
+  getFGasRecordTypes(): Observable<FGasRecordType[]> {
+    return this.http.get<FGasRecordType[]>(`${this.baseUrl}/fgas-record-types`);
   }
 }

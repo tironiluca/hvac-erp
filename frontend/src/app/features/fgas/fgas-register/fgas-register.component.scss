@@ -53,3 +53,10 @@
 .fgas-totals__detail {
   font: var(--mat-sys-body-small);
 }
+
+// Where there is room, a certificate stays on one line.
+@media (min-width: 1200px) {
+  .fgas-certificate {
+    white-space: nowrap;
+  }
+}

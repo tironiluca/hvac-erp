@@ -127,6 +127,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<DuctSystemType> DuctSystemTypes => Set<DuctSystemType>();
     public DbSet<QuoteDepartment> QuoteDepartments => Set<QuoteDepartment>();
     public DbSet<DaySlot> DaySlots => Set<DaySlot>();
+    public DbSet<Refrigerant> Refrigerants => Set<Refrigerant>();
+    public DbSet<FGasRecordType> FGasRecordTypes => Set<FGasRecordType>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteProduct> QuoteProducts => Set<QuoteProduct>();

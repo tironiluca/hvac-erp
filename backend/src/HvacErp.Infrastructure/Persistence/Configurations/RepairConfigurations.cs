@@ -67,6 +67,16 @@ public class FGasRecordConfiguration : IEntityTypeConfiguration<FGasRecord>
     public void Configure(EntityTypeBuilder<FGasRecord> builder)
     {
         builder.Property(f => f.GasType).HasMaxLength(20).IsRequired();
+        builder.Property(f => f.Co2EquivalentTonnes).HasColumnName("co2_equivalent_tonnes").HasColumnType("numeric(12,4)");
+        builder.Property(f => f.TechnicianCertificate).HasMaxLength(Tenant.FGasCertificateMaxLength);
+        builder.Property(f => f.CompanyCertificate).HasMaxLength(Tenant.FGasCertificateMaxLength);
+
+        builder.HasOne<Refrigerant>().WithMany().HasForeignKey(f => f.RefrigerantCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<FGasRecordType>().WithMany().HasForeignKey(f => f.Type).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(f => f.Technician).WithMany().HasForeignKey(f => f.TechnicianId).OnDelete(DeleteBehavior.Restrict);
+
+        // The register's default order.
+        builder.HasIndex(f => new { f.TenantId, f.RecordedAt, f.Id });
 
         // Every record hangs off exactly one parent — a quote or a repair, never both, never neither
         // (FGasRecordService.CreateAsync already enforces this; the constraint is the DB-level backstop).

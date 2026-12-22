@@ -53,6 +53,21 @@ public static class TestDb
         db.SaveChanges();
     }
 
+    /// <summary>The kinds of F-Gas record as seeded, and three refrigerants, one of them retired (R404A).</summary>
+    public static void SeedFGasLookups(AppDbContext db)
+    {
+        db.Refrigerants.AddRange(
+            new Refrigerant { Code = "R32", Label = "R32", Gwp = 675m, SafetyClass = "A2L", SortOrder = 1 },
+            new Refrigerant { Code = "R410A", Label = "R410A", Gwp = 2088m, SafetyClass = "A1", SortOrder = 2 },
+            new Refrigerant { Code = "R404A", Label = "R404A", Gwp = 3922m, SortOrder = 3, Active = false });
+        db.FGasRecordTypes.AddRange(
+            new FGasRecordType { Code = FGasRecordTypeCodes.InitialCharge, Label = "Initial charge", Movement = FGasMovements.Charge, SortOrder = 1 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.TopUp, Label = "Top-up", Movement = FGasMovements.Charge, SortOrder = 2 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.Recovery, Label = "Recovery", Movement = FGasMovements.Recovery, SortOrder = 3 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.LeakCheck, Label = "Leak check", Movement = FGasMovements.None, SortOrder = 4 });
+        db.SaveChanges();
+    }
+
     /// <summary>Base installation prices keyed by internal-unit count (Mono…Penta).</summary>
     public static void SeedBaseInstallationItems(AppDbContext db)
     {

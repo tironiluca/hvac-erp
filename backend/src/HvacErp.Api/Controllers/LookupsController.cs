@@ -81,6 +81,16 @@ public class LookupsController(ILookupService lookups) : ControllerBase
     public async Task<ActionResult<List<LookupItemDto>>> GetDaySlots(CancellationToken cancellationToken) =>
         Ok(await lookups.GetDaySlotsAsync(cancellationToken));
 
+    /// <summary>Refrigerants with their global warming potential and safety class; retired ones too (<c>active</c> false).</summary>
+    [HttpGet("refrigerants")]
+    public async Task<ActionResult<List<RefrigerantDto>>> GetRefrigerants(CancellationToken cancellationToken) =>
+        Ok(await lookups.GetRefrigerantsAsync(cancellationToken));
+
+    /// <summary>Kinds of F-Gas record and which way the gas goes in each; retired ones too (<c>active</c> false).</summary>
+    [HttpGet("fgas-record-types")]
+    public async Task<ActionResult<List<FGasRecordTypeDto>>> GetFGasRecordTypes(CancellationToken cancellationToken) =>
+        Ok(await lookups.GetFGasRecordTypesAsync(cancellationToken));
+
     /// <summary>
     /// HVAC units with their discount ladders, for the quote form's pickers: active units of
     /// <c>category</c> (<c>Outdoor</c> / <c>Indoor</c>) matching every word of <c>search</c> in brand,

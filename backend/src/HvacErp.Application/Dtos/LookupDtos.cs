@@ -1,7 +1,8 @@
 namespace HvacErp.Application.Dtos;
 
 /// <summary>An installer and their crew; <c>Active</c> false once retired (kept for the records naming them).</summary>
-public record InstallerDto(int Id, string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active);
+public record InstallerDto(int Id, string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active,
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
 
 /// <summary>A sales operator / agent; <c>Active</c> false once retired.</summary>
 public record OperatorDto(int Id, string Code, string Name, int? Extension, string? Email, bool Active);
@@ -157,7 +158,37 @@ public record ProductDto(
 /// <param name="Active">Retired entries stay on the records that have them but are no longer offered.</param>
 /// <param name="Required">The application relies on this code (a workflow step, a default, a pricing rule), so it cannot be retired.</param>
 public record StructuralLookupDto(
-    string Code, string Label, string? Description, string? Color, int SortOrder, bool Active, bool Required);
+    string Code, string Label, string? Description, string? Color, int SortOrder, bool Active, bool Required, decimal? Gwp = null);
 
 /// <summary>What the editor may change on a structural lookup row; the code never changes.</summary>
-public record UpdateStructuralLookupRequest(string Label, string? Description, string? Color, int SortOrder, bool Active);
+/// <param name="Label">Its name.</param>
+/// <param name="Description">Optional explanation.</param>
+/// <param name="Color"><c>#RRGGBB</c>, or empty for none.</param>
+/// <param name="SortOrder">Its place in the list.</param>
+/// <param name="Active">False retires it.</param>
+/// <param name="Gwp">A refrigerant's global warming potential, for the records made from now on; absent leaves it. Ignored by the other lookups.</param>
+public record UpdateStructuralLookupRequest(string Label, string? Description, string? Color, int SortOrder, bool Active, decimal? Gwp = null);
+
+/// <summary>A refrigerant.</summary>
+/// <param name="Code">Its designation (<c>R32</c>).</param>
+/// <param name="Label">Its name, with what it is made of for a blend.</param>
+/// <param name="Gwp">Global warming potential over 100 years.</param>
+/// <param name="SafetyClass">ISO 817 class (<c>A1</c>, <c>A2L</c>, <c>A3</c>).</param>
+/// <param name="SortOrder">Its place in the list.</param>
+/// <param name="Active">False: no longer offered.</param>
+public record RefrigerantDto(string Code, string Label, decimal Gwp, string? SafetyClass, int SortOrder, bool Active);
+
+/// <summary>Adds a refrigerant.</summary>
+/// <param name="Code">Its designation, letters and digits (<c>R32</c>); fixed afterwards.</param>
+/// <param name="Label">Its name.</param>
+/// <param name="Gwp">Global warming potential over 100 years.</param>
+/// <param name="SafetyClass">Optional ISO 817 class.</param>
+public record CreateRefrigerantRequest(string Code, string Label, decimal Gwp, string? SafetyClass);
+
+/// <summary>A kind of F-Gas record.</summary>
+/// <param name="Code">Its code (<c>TopUp</c>).</param>
+/// <param name="Label">Its name.</param>
+/// <param name="Movement"><c>Charge</c> (gas in: kilograms needed), <c>Recovery</c> (gas out) or <c>None</c> (no kilograms).</param>
+/// <param name="SortOrder">Its place in the list.</param>
+/// <param name="Active">False: no longer offered.</param>
+public record FGasRecordTypeDto(string Code, string Label, string Movement, int SortOrder, bool Active);

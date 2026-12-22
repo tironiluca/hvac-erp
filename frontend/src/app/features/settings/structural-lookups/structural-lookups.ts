@@ -4,8 +4,10 @@ export interface StructuralLookupKind {
   kind: string;
   /** Its texts: `structuralLookups.kinds.<key>`. */
   key: string;
-  /** The translation key the app shows a code with, wherever it shows one. */
-  shownAs: (code: string) => string;
+  /** The translation key the app shows a code with, wherever it shows one; without one it shows the code. */
+  shownAs?: (code: string) => string;
+  /** Whether its rows carry a global warming potential, edited with them, and rows can be added. */
+  refrigerants?: boolean;
 }
 
 /** The key under `quotes.statuses` of a quote status (as `quoteStatusKey` of the quotes list). */
@@ -32,10 +34,22 @@ export const STRUCTURAL_LOOKUPS: readonly StructuralLookupKind[] = [
     key: 'ductSystemTypes',
     shownAs: (c) => `quotes.ductSystemTypes.${c}`,
   },
+  { kind: 'refrigerants', key: 'refrigerants', refrigerants: true },
+  { kind: 'fgas-record-types', key: 'fgasRecordTypes', shownAs: (c) => `fgas.types.${c}` },
 ];
 
 /** Limits the API enforces (`StructuralLookupService`). */
-export const STRUCTURAL_LOOKUP_LIMITS = { label: 100, description: 500, maxSortOrder: 9999 };
+export const STRUCTURAL_LOOKUP_LIMITS = {
+  code: 20,
+  label: 100,
+  description: 500,
+  safetyClass: 10,
+  maxSortOrder: 9999,
+  maxGwp: 30_000,
+};
+
+/** A refrigerant's designation: letters and digits, like R32 (the API takes out spaces, dashes and dots). */
+export const DESIGNATION = /^\s*[A-Za-z][A-Za-z0-9 .-]*$/;
 
 /** A colour as the API takes it: `#RRGGBB`. */
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;

@@ -35,6 +35,12 @@ public interface ILookupService
     /// <summary>Installation time bands, retired ones included.</summary>
     Task<List<LookupItemDto>> GetDaySlotsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The refrigerants with their global warming potential, retired ones included.</summary>
+    Task<List<RefrigerantDto>> GetRefrigerantsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The kinds of F-Gas record, retired ones included.</summary>
+    Task<List<FGasRecordTypeDto>> GetFGasRecordTypesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Catalogue units for a picker: searched and bounded, or loaded by id (see <see cref="ProductLookupQuery"/>).
     /// The whole catalogue is never returned at once, so a large one costs a page, not a download.

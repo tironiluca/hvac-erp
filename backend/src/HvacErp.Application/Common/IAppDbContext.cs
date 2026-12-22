@@ -39,6 +39,8 @@ public interface IAppDbContext
     DbSet<DuctSystemType> DuctSystemTypes { get; }
     DbSet<QuoteDepartment> QuoteDepartments { get; }
     DbSet<DaySlot> DaySlots { get; }
+    DbSet<Refrigerant> Refrigerants { get; }
+    DbSet<FGasRecordType> FGasRecordTypes { get; }
 
     DbSet<Quote> Quotes { get; }
     DbSet<QuoteProduct> QuoteProducts { get; }

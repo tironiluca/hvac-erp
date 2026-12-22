@@ -46,7 +46,7 @@ public class TenancyCoverageTests
         Assert.Equal(storeOwned.Order(), MultiTenancy.StoreTables.Order());
 
         // Whatever is not tenant-owned is shared on purpose: say so in the migration, or own it.
-        string[] sharedOnPurpose = [.. MultiTenancy.PlatformTables, "tenants", "users", "mock_erp_orders"];
+        string[] sharedOnPurpose = [.. MultiTenancy.PlatformTables, .. FGasRefrigerants.PlatformTables, "tenants", "users", "mock_erp_orders"];
         Assert.Empty(global.Except(sharedOnPurpose));
     }
 
@@ -73,7 +73,7 @@ public class TenancyCoverageTests
             .ToList();
 
         Assert.Equal(expected, MultiTenancy.ForeignKeys.Concat(QuoteFollowUps.ForeignKeys).Concat(ProductPriceHistory.ForeignKeys)
-            .Concat(FGasVoids.ForeignKeys).OrderBy(k => k.Table).ThenBy(k => k.Column));
+            .Concat(FGasVoids.ForeignKeys).Concat(FGasRefrigerants.ForeignKeys).OrderBy(k => k.Table).ThenBy(k => k.Column));
     }
 
     [Fact]

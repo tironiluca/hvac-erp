@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,8 @@ import {
   ReferenceListKind,
   ReferenceListsService,
 } from '../../../core/services/reference-lists.service';
+import { Installer } from '../../../core/models/lookup.model';
+import { CertificateState, certificateState } from '../../../core/utils/certificate.util';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { DataTableCellDirective } from '../../../shared/data-table/data-table-cell.directive';
 import { DataTableComponent } from '../../../shared/data-table/data-table.component';
@@ -36,6 +38,7 @@ import { loadOptions, REFERENCE_LISTS, ReferenceFilter, ReferenceOption } from '
 @Component({
   selector: 'hvac-reference-list',
   imports: [
+    DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
     DataTableComponent,
@@ -48,6 +51,7 @@ import { loadOptions, REFERENCE_LISTS, ReferenceFilter, ReferenceOption } from '
     TranslocoModule,
   ],
   templateUrl: './reference-list.component.html',
+  styles: '.certificate--expired { color: var(--mat-sys-error); }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReferenceListComponent {
@@ -82,6 +86,11 @@ export class ReferenceListComponent {
     ).pipe(map((lists) => Object.fromEntries(lists) as Record<string, ReferenceOption[]>)),
     { initialValue: {} as Record<string, ReferenceOption[]> },
   );
+
+  /** Whether an installer's F-Gas certificate still counts. */
+  protected certificateState(installer: Installer): CertificateState {
+    return certificateState(installer.fGasCertificateNumber, installer.fGasCertificateExpiresOn);
+  }
 
   protected options(filter: ReferenceFilter): ReferenceOption[] {
     return this.filterOptions()[filter.key] ?? [];

@@ -4,6 +4,10 @@
   max-width: 640px;
 }
 
+.company__expired {
+  color: var(--mat-sys-error);
+}
+
 .company__actions {
   display: flex;
   flex-wrap: wrap;

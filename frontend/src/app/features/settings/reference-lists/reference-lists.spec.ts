@@ -10,6 +10,8 @@ describe('reference lists', () => {
       department: '   ',
       mobile: '',
       email: null,
+      fGasCertificateNumber: ' P-1 ',
+      fGasCertificateExpiresOn: new Date(2030, 5, 30),
       active: false,
     });
 
@@ -19,8 +21,19 @@ describe('reference lists', () => {
       department: null,
       mobile: null,
       email: null,
+      fGasCertificateNumber: 'P-1',
+      fGasCertificateExpiresOn: '2030-06-30T00:00:00',
       active: false,
     });
+  });
+
+  it('drops the expiry of a certificate taken away', () => {
+    const body = referenceBody(REFERENCE_LISTS.installers, {
+      name: 'Marco',
+      fGasCertificateNumber: ' ',
+      fGasCertificateExpiresOn: new Date(2030, 5, 30),
+    });
+    expect(body).toMatchObject({ fGasCertificateNumber: null, fGasCertificateExpiresOn: null });
   });
 
   it('keeps an entry active unless told otherwise', () => {

@@ -18,8 +18,35 @@ public class FGasRecord : IStoreOwned
     public int? RepairId { get; set; }
     public Repair? Repair { get; set; }
 
+    /// <summary>The gas as recorded: a <see cref="Refrigerant"/> code, or free text on records older than that lookup.</summary>
     public string GasType { get; set; } = string.Empty;
+
+    /// <summary>The <see cref="Refrigerant"/> it is; null on an old record whose text names none.</summary>
+    public string? RefrigerantCode { get; set; }
+
+    /// <summary>The <see cref="FGasRecordType"/> code. Null only on a record of the release before the lookup.</summary>
+    public string? Type { get; set; }
+
     public decimal KilogramsOfGas { get; set; }
+
+    /// <summary>Tonnes of CO₂ equivalent: kilograms × GWP / 1000 on the day of the record. Null when the gas is unknown.</summary>
+    public decimal? Co2EquivalentTonnes { get; set; }
+
+    /// <summary>What a leak check found; null for every other type.</summary>
+    public bool? LeakFound { get; set; }
+
+    public int? TechnicianId { get; set; }
+
+    /// <summary>The certified installer who did the work.</summary>
+    public Installer? Technician { get; set; }
+
+    /// <summary>The technician's certificate on the day of the record: a renewal does not rewrite history.</summary>
+    public string? TechnicianCertificate { get; set; }
+
+    /// <summary>The company's certificate on the day of the record.</summary>
+    public string? CompanyCertificate { get; set; }
+
+    /// <summary>Whether <see cref="Type"/> is a top-up. Written for the release before the types, until the column goes.</summary>
     public bool IsRefill { get; set; }
     public bool HasExtraCharge { get; set; }
     public DateTime RecordedAt { get; set; } = DateTime.UtcNow;

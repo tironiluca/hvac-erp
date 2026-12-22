@@ -1702,9 +1702,9 @@ export interface paths {
         /**
          * One page of the F-Gas register, the records of every quote and repair the caller sees: `page`
          *     (from 1), `size` (1–100, default 25), `sort` (`recordedAt`, `client`, `gas`,
-         *     `kilograms` or `store`, optionally `:asc` / `:desc`; default newest first),
+         *     `kilograms`, `co2` or `store`, optionally `:asc` / `:desc`; default newest first),
          *     `search` (client name or code, gas, quote or repair number), and the filters `from`
-         *     (inclusive) / `to` (exclusive), `gasType`, `isRefill`, `voided` and `storeId`
+         *     (inclusive) / `to` (exclusive), `gasType`, `type`, `technicianId`, `voided` and `storeId`
          *     (within the caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
          *     out of range or a sort the list does not offer.
          */
@@ -1717,8 +1717,10 @@ export interface paths {
                     to?: string;
                     /** @description Only this gas, whatever its case. The totals ignore it: they are per gas already. */
                     gasType?: string;
-                    /** @description Only refills (true) or only first charges (false). */
-                    isRefill?: boolean;
+                    /** @description Only this type of record, by its code. */
+                    type?: string;
+                    /** @description Only what this installer did. */
+                    technicianId?: number;
                     /** @description Only voided records (true) or only those that count (false). The totals never count a voided one. */
                     voided?: boolean;
                     /**
@@ -1782,8 +1784,10 @@ export interface paths {
                     to?: string;
                     /** @description Only this gas, whatever its case. The totals ignore it: they are per gas already. */
                     gasType?: string;
-                    /** @description Only refills (true) or only first charges (false). */
-                    isRefill?: boolean;
+                    /** @description Only this type of record, by its code. */
+                    type?: string;
+                    /** @description Only what this installer did. */
+                    technicianId?: number;
                     /** @description Only voided records (true) or only those that count (false). The totals never count a voided one. */
                     voided?: boolean;
                     /**
@@ -2763,6 +2767,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookups/refrigerants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refrigerants with their global warming potential and safety class; retired ones too (`active` false). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefrigerantDto"][];
+                        "application/json": components["schemas"]["RefrigerantDto"][];
+                        "text/json": components["schemas"]["RefrigerantDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookups/fgas-record-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kinds of F-Gas record and which way the gas goes in each; retired ones too (`active` false). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FGasRecordTypeDto"][];
+                        "application/json": components["schemas"]["FGasRecordTypeDto"][];
+                        "text/json": components["schemas"]["FGasRecordTypeDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lookups/products": {
         parameters: {
             query?: never;
@@ -3345,6 +3425,53 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/lookups/refrigerants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adds a refrigerant with its global warming potential, offered at once to every company. 400 for a
+         *     designation that is not letters and digits or a potential out of range; 409 when it is already there.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateRefrigerantRequest"];
+                    "text/json": components["schemas"]["CreateRefrigerantRequest"];
+                    "application/*+json": components["schemas"]["CreateRefrigerantRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StructuralLookupDto"];
+                        "application/json": components["schemas"]["StructuralLookupDto"];
+                        "text/json": components["schemas"]["StructuralLookupDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6332,10 +6459,22 @@ export interface components {
             repairId: number | null;
             /** @description The quote's number (`12/1`) or the repair's (`#45`). */
             reference: string;
+            /** @description The refrigerant's code; the text as typed on records older than the refrigerants' list. */
             gasType: string;
-            /** Format: double */
+            /** @description What was done, a code of `/api/lookups/fgas-record-types`. */
+            type: string;
+            /**
+             * Format: double
+             * @description Kilograms put in or taken out; zero when none moved.
+             */
             kilogramsOfGas: number;
-            isRefill: boolean;
+            /**
+             * Format: double
+             * @description Their tonnes of CO₂ equivalent on the day of the record; null when the gas is unknown.
+             */
+            co2EquivalentTonnes: number | null;
+            /** @description What a leak check found; null for the other types. */
+            leakFound: boolean | null;
             hasExtraCharge: boolean;
             /** Format: date-time */
             recordedAt: string;
@@ -6439,6 +6578,27 @@ export interface components {
             legalName: string | null;
             /** @description VAT number, when recorded. */
             vatNumber: string | null;
+            /** @description Its F-Gas certificate, when recorded. */
+            fGasCertificateNumber: string | null;
+            /**
+             * Format: date-time
+             * @description The last day that certificate is valid.
+             */
+            fGasCertificateExpiresOn: string | null;
+        };
+        /** @description Adds a refrigerant. */
+        CreateRefrigerantRequest: {
+            /** @description Its designation, letters and digits (`R32`); fixed afterwards. */
+            code: string;
+            /** @description Its name. */
+            label: string;
+            /**
+             * Format: double
+             * @description Global warming potential over 100 years.
+             */
+            gwp: number;
+            /** @description Optional ISO 817 class. */
+            safetyClass?: string | null;
         };
         /**
          * @description Creates a company: the tenant, its first store, the defaults its quotes need, and its first
@@ -6825,15 +6985,45 @@ export interface components {
             quoteId: number | null;
             /** Format: int32 */
             repairId: number | null;
+            /** @description The refrigerant's code; the text as typed on records older than the refrigerants' list. */
             gasType: string;
-            /** Format: double */
+            /** @description What was done, a code of `/api/lookups/fgas-record-types`. */
+            type: string;
+            /**
+             * Format: double
+             * @description Kilograms put in or taken out; zero when none moved.
+             */
             kilogramsOfGas: number;
-            isRefill: boolean;
+            /**
+             * Format: double
+             * @description Their tonnes of CO₂ equivalent on the day of the record; null when the gas is unknown.
+             */
+            co2EquivalentTonnes: number | null;
+            /** @description What a leak check found; null for the other types. */
+            leakFound: boolean | null;
             hasExtraCharge: boolean;
             /** Format: date-time */
             recordedAt: string;
+            /** @description Who did it and under which certificates. */
+            signature: components["schemas"]["FGasSignatureDto"];
             /** @description The entry that voids it; null while it counts. */
             void: components["schemas"]["FGasVoidDto"] | null;
+        };
+        /** @description A kind of F-Gas record. */
+        FGasRecordTypeDto: {
+            /** @description Its code (`TopUp`). */
+            code: string;
+            /** @description Its name. */
+            label: string;
+            /** @description `Charge` (gas in: kilograms needed), `Recovery` (gas out) or `None` (no kilograms). */
+            movement: string;
+            /**
+             * Format: int32
+             * @description Its place in the list.
+             */
+            sortOrder: number;
+            /** @description False: no longer offered. */
+            active: boolean;
         };
         /** @description An F-Gas record as a row of the register: whose it is and which quote or repair it documents. */
         FGasRegisterItemDto: {
@@ -6873,17 +7063,26 @@ export interface components {
             repairId: number | null;
             /** @description The quote's number (`12/1`) or the repair's (`#34`). */
             reference: string;
-            /** @description The gas, as typed. */
+            /** @description The refrigerant's code; the text as typed on records older than the refrigerants' list. */
             gasType: string;
+            /** @description What was done, a code of `/api/lookups/fgas-record-types`. */
+            type: string;
             /**
              * Format: double
-             * @description Kilograms handled.
+             * @description Kilograms put in or taken out; zero when none moved.
              */
             kilogramsOfGas: number;
-            /** @description Whether gas was added to a system in use, not charged into a new one. */
-            isRefill: boolean;
+            /**
+             * Format: double
+             * @description Their tonnes of CO₂ equivalent on the day of the record; null when the gas is unknown.
+             */
+            co2EquivalentTonnes: number | null;
+            /** @description What a leak check found; null for the other types. */
+            leakFound: boolean | null;
             /** @description Whether an additional charge was needed. */
             hasExtraCharge: boolean;
+            /** @description Who did it and under which certificates. */
+            signature: components["schemas"]["FGasSignatureDto"];
             /** @description The entry that voids it; null while it counts. */
             void: components["schemas"]["FGasVoidDto"] | null;
         };
@@ -6907,25 +7106,49 @@ export interface components {
              */
             size: number;
         };
+        /** @description Who signed an F-Gas record, with the certificates that were valid on its day. */
+        FGasSignatureDto: {
+            /**
+             * Format: int32
+             * @description The installer who did the work.
+             */
+            technicianId: number | null;
+            /** @description Their name. */
+            technicianName: string | null;
+            /** @description Their certificate on that day; null when they had no valid one. */
+            technicianCertificate: string | null;
+            /** @description The company's on that day; null when it had no valid one. */
+            companyCertificate: string | null;
+        };
         /** @description What the register's records of one gas add up to, without the voided ones. */
         FGasTotalDto: {
-            /** @description The gas, in capitals. */
+            /** @description The refrigerant's code, or an unknown gas in capitals. */
             gasType: string;
             /**
              * Format: int32
-             * @description How many records.
+             * @description How many records, of every type.
              */
             records: number;
             /**
              * Format: double
-             * @description Kilograms in all.
+             * @description Kilograms put into circuits.
              */
             kilograms: number;
             /**
              * Format: double
-             * @description The part of them that was refills.
+             * @description The part of them that was top-ups.
              */
             refillKilograms: number;
+            /**
+             * Format: double
+             * @description Kilograms taken out of circuits.
+             */
+            recoveredKilograms: number;
+            /**
+             * Format: double
+             * @description The tonnes of CO₂ equivalent of the kilograms put in; null when the gas is unknown.
+             */
+            co2EquivalentTonnes: number | null;
         };
         /** @description Why an F-Gas record does not count: it was made in error. */
         FGasVoidDto: {
@@ -7104,6 +7327,9 @@ export interface components {
             /** Format: int32 */
             crew: number | null;
             active: boolean;
+            fGasCertificateNumber: string | null;
+            /** Format: date-time */
+            fGasCertificateExpiresOn: string | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         InstallerDtoPagedResult: {
@@ -7947,6 +8173,27 @@ export interface components {
              */
             followUpDate?: string | null;
         };
+        /** @description A refrigerant. */
+        RefrigerantDto: {
+            /** @description Its designation (`R32`). */
+            code: string;
+            /** @description Its name, with what it is made of for a blend. */
+            label: string;
+            /**
+             * Format: double
+             * @description Global warming potential over 100 years.
+             */
+            gwp: number;
+            /** @description ISO 817 class (`A1`, `A2L`, `A3`). */
+            safetyClass: string | null;
+            /**
+             * Format: int32
+             * @description Its place in the list.
+             */
+            sortOrder: number;
+            /** @description False: no longer offered. */
+            active: boolean;
+        };
         /** @description The full repair with lines, appointments and status history. */
         RepairDetailDto: {
             /** Format: int32 */
@@ -8302,6 +8549,8 @@ export interface components {
             active: boolean;
             /** @description The application relies on this code (a workflow step, a default, a pricing rule), so it cannot be retired. */
             required: boolean;
+            /** Format: double */
+            gwp: number | null;
         };
         /** @description A tenant the caller belongs to. */
         TenantAccessDto: {
@@ -8359,6 +8608,13 @@ export interface components {
             legalName?: string | null;
             /** @description VAT number; blank clears it. */
             vatNumber?: string | null;
+            /** @description Its F-Gas certificate, copied on each F-Gas record; blank clears it. */
+            fGasCertificateNumber?: string | null;
+            /**
+             * Format: date-time
+             * @description The last day it is valid; needs the number.
+             */
+            fGasCertificateExpiresOn?: string | null;
         };
         /** @description Sets the company's ERP connection. */
         UpdateErpConnectionRequest: {
@@ -8391,12 +8647,24 @@ export interface components {
         };
         /** @description What the editor may change on a structural lookup row; the code never changes. */
         UpdateStructuralLookupRequest: {
+            /** @description Its name. */
             label: string;
+            /** @description Optional explanation. */
             description?: string | null;
+            /** @description `#RRGGBB`, or empty for none. */
             color?: string | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Its place in the list.
+             */
             sortOrder: number;
+            /** @description False retires it. */
             active: boolean;
+            /**
+             * Format: double
+             * @description A refrigerant's global warming potential, for the records made from now on; absent leaves it. Ignored by the other lookups.
+             */
+            gwp?: number | null;
         };
         /** @description Edits a tenant's identity, or suspends / resumes it. */
         UpdateTenantRequest: {
@@ -8460,11 +8728,23 @@ export interface components {
             quoteId?: number | null;
             /** Format: int32 */
             repairId?: number | null;
+            /** @description An offered refrigerant; spaces, dashes and case do not matter (`r-410a`). */
             gasType: string;
-            /** Format: double */
+            /** @description What was done, a code of `/api/lookups/fgas-record-types`. */
+            type: string;
+            /**
+             * Format: double
+             * @description Above zero when gas goes in, zero or more when it comes out, zero when none moves.
+             */
             kilogramsOfGas: number;
-            isRefill: boolean;
             hasExtraCharge: boolean;
+            /**
+             * Format: int32
+             * @description The installer who did it; their valid certificate is copied on the record.
+             */
+            technicianId?: number | null;
+            /** @description Required for a leak check, absent for the other types. */
+            leakFound?: boolean | null;
         };
         /**
          * @description Adds or edits an incentive scheme. The kind decides which parameters count: those of the other kind
@@ -8550,6 +8830,13 @@ export interface components {
             crew?: number | null;
             /** @description False retires them: they stay on the records that name them and are no longer offered. */
             active?: boolean;
+            /** @description Their personal F-Gas certificate, copied on each F-Gas record they sign; optional. */
+            fGasCertificateNumber?: string | null;
+            /**
+             * Format: date-time
+             * @description The last day it is valid; needs the number.
+             */
+            fGasCertificateExpiresOn?: string | null;
         };
         /** @description Adds or edits a sales operator. */
         UpsertOperatorRequest: {

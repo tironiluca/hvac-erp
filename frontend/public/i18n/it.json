@@ -557,7 +557,14 @@
       "nameHint": "Appare nel selettore dell'azienda e a video; nessun'altra azienda può usarlo.",
       "nameRequired": "Inserisci il nome dell'azienda.",
       "statusHint": "Sospendere o riattivare l'azienda spetta all'amministratore della piattaforma.",
-      "updated": "Dati aziendali salvati."
+      "updated": "Dati aziendali salvati.",
+      "certificate": "Certificato F-Gas",
+      "certificateHint": "Riportato su ogni registrazione F-Gas finché è valido.",
+      "certificateExpiry": "Valido fino al",
+      "certificateStates": {
+        "expired": "Scaduto: le nuove registrazioni F-Gas non lo riportano più.",
+        "expiring": "In scadenza."
+      }
     },
     "stores": {
       "subtitle": "I negozi e le filiali di {{company}}. Clienti, preventivi, riparazioni e installazioni appartengono a un negozio.",
@@ -777,7 +784,8 @@
       "technical": "Dati tecnici",
       "warehouse": "Magazzino e garanzia",
       "photo": "Foto",
-      "priceHistory": "Storico prezzi"
+      "priceHistory": "Storico prezzi",
+      "fGasCertificate": "Certificato F-Gas"
     },
     "photo": {
       "add": "Aggiungi foto",
@@ -885,7 +893,9 @@
       "location": "Posizione",
       "stockNotes": "Note sulla scorta",
       "coverCode": "Codice cover",
-      "refWarranty": "Garanzia"
+      "refWarranty": "Garanzia",
+      "fGasCertificateNumber": "Certificato F-Gas",
+      "fGasCertificateExpiresOn": "Valido fino al"
     },
     "installers": {
       "subtitle": "Le persone che installano e riparano. Gli installatori con lo stesso numero di squadra lavorano come una squadra nel calendario.",
@@ -949,6 +959,12 @@
       "newTitle": "Nuovo listino",
       "editTitle": "Modifica listino",
       "empty": "Nessun listino."
+    },
+    "certificateHint": "Riportato finché è valido.",
+    "certificate": {
+      "valid": "fino al {{date}}",
+      "expiring": "fino al {{date}}, in scadenza",
+      "expired": "scaduto il {{date}}"
     }
   },
   "structuralLookups": {
@@ -995,8 +1011,23 @@
       "ductSystemTypes": {
         "title": "Tipi di canalizzato",
         "hint": "I tipi di impianto canalizzato che un preventivo può prezzare."
+      },
+      "refrigerants": {
+        "title": "Refrigeranti",
+        "hint": "I gas che una registrazione F-Gas può indicare, con il loro potenziale di riscaldamento globale (GWP). Le registrazioni già fatte mantengono la loro CO₂ equivalente."
+      },
+      "fgasRecordTypes": {
+        "title": "Tipi di registrazione F-Gas",
+        "hint": "Che cosa una registrazione F-Gas può dire di aver fatto su un’unità."
       }
-    }
+    },
+    "gwp": "GWP",
+    "gwpHint": "Potenziale su 100 anni.",
+    "addRefrigerant": "Aggiungi refrigerante",
+    "designation": "Sigla",
+    "designationInvalid": "Lettere e cifre, come R32.",
+    "refrigerantLabelHint": "Se vuota, la sigla.",
+    "safetyClass": "Classe di sicurezza"
   },
   "clients": {
     "search": "Cerca per nome, codice o telefono",
@@ -1426,12 +1457,11 @@
   },
   "fgas": {
     "title": "Registro F-Gas",
-    "empty": "Nessun movimento di gas registrato",
+    "empty": "Nessuna registrazione F-Gas",
     "gasType": "Tipo di gas",
     "kilograms": "Kg",
-    "refill": "Ricarica",
     "extraCharge": "Carica aggiuntiva",
-    "add": "Registra movimento",
+    "add": "Aggiungi registrazione",
     "saveError": "Impossibile registrare il movimento di gas",
     "void": {
       "title": "Annulla registrazione",
@@ -1443,22 +1473,41 @@
       "error": "Impossibile annullare la registrazione"
     },
     "register": {
-      "subtitle": "Ogni movimento di gas registrato su un preventivo o una riparazione. I nuovi si aggiungono lì.",
+      "subtitle": "Ogni movimento di gas e controllo registrato su un preventivo o una riparazione. I nuovi si aggiungono lì.",
       "search": "Cerca per cliente, gas o numero",
       "date": "Data",
       "from": "Dal",
       "to": "Al",
       "client": "Cliente",
       "reference": "Preventivo o riparazione",
-      "movement": "Movimento",
-      "charge": "Carica",
-      "yes": "Sì",
-      "no": "No",
       "totals": "Chilogrammi per gas",
       "records": "Registrazioni: {{count}}",
-      "refills": "ricariche {{kilograms}} kg",
+      "refills": "rabbocchi {{kilograms}} kg",
       "status": "Stato",
-      "counted": "Conteggiate"
+      "counted": "Conteggiate",
+      "recovered": "recuperati {{kilograms}} kg"
+    },
+    "type": "Intervento",
+    "co2": "t CO₂e",
+    "technician": "Tecnico",
+    "noTechnician": "Non indicato",
+    "types": {
+      "InitialCharge": "Prima carica",
+      "TopUp": "Rabbocco",
+      "Recovery": "Recupero",
+      "LeakCheck": "Controllo perdite",
+      "LeakRepair": "Riparazione perdita",
+      "Decommissioning": "Smantellamento"
+    },
+    "leak": {
+      "result": "Esito del controllo",
+      "none": "Nessuna perdita",
+      "found": "Perdita trovata"
+    },
+    "certificate": {
+      "none": "nessun certificato",
+      "missing": "Nessun certificato F-Gas valido. La registrazione non ne riporterà.",
+      "company": "azienda {{number}}"
     }
   },
   "floorPlanSketch": {

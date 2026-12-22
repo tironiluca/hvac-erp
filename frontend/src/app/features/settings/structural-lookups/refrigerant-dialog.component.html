@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>{{ 'structuralLookups.addRefrigerant' | transloco }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="form-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'structuralLookups.designation' | transloco }}</mat-label>
+      <input
+        matInput
+        formControlName="code"
+        [maxlength]="limits.code"
+        placeholder="R32"
+        autocomplete="off"
+        spellcheck="false"
+        cdkFocusInitial
+      />
+      @if (form.controls.code.invalid) {
+        <mat-error>{{ 'structuralLookups.designationInvalid' | transloco }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'structuralLookups.label' | transloco }}</mat-label>
+      <input matInput formControlName="label" [maxlength]="limits.label" autocomplete="off" />
+      <mat-hint>{{ 'structuralLookups.refrigerantLabelHint' | transloco }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'structuralLookups.gwp' | transloco }}</mat-label>
+      <input
+        matInput
+        type="number"
+        inputmode="decimal"
+        formControlName="gwp"
+        min="0"
+        [max]="limits.maxGwp"
+        step="any"
+      />
+      <mat-hint>{{ 'structuralLookups.gwpHint' | transloco }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'structuralLookups.safetyClass' | transloco }}</mat-label>
+      <input
+        matInput
+        formControlName="safetyClass"
+        [maxlength]="limits.safetyClass"
+        placeholder="A2L"
+        autocomplete="off"
+      />
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || submitting()">
+      @if (submitting()) {
+        <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
+      } @else {
+        {{ 'common.save' | transloco }}
+      }
+    </button>
+  </mat-dialog-actions>
+</form>

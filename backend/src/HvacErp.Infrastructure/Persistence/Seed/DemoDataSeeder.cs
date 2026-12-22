@@ -161,7 +161,8 @@ public static class DemoDataSeeder
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {installations.Count} scheduled installations.");
 
-        var fgas = BuildFGasRecords(quotes.Concat(versioned).ToList(), repairs);
+        var technicians = await CertifyAsync(context, installers, cancellationToken);
+        var fgas = BuildFGasRecords(quotes.Concat(versioned).ToList(), repairs, technicians);
         context.FGasRecords.AddRange(fgas);
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {fgas.Count} F-Gas records.");
@@ -941,18 +942,61 @@ public static class DemoDataSeeder
 
     // ---------------------------------------------------------------- F-Gas
 
-    private static List<FGasRecord> BuildFGasRecords(List<Quote> quotes, List<Repair> repairs)
+    private const string DemoCompanyCertificate = "DEMO-FG-C-0001";
+
+    /// <summary>
+    /// Gives the company and every other installer an invented F-Gas certificate, one of them expired and
+    /// one about to, and returns the installers with one. Certificates already there are left alone.
+    /// </summary>
+    private static async Task<List<Installer>> CertifyAsync(
+        AppDbContext context, List<Installer> installers, CancellationToken cancellationToken)
+    {
+        var today = DateTime.UtcNow.Date;
+        var company = await context.Tenants.FirstOrDefaultAsync(t => t.Id == installers[0].TenantId, cancellationToken);
+        if (company is { FGasCertificateNumber: null })
+        {
+            company.FGasCertificateNumber = DemoCompanyCertificate;
+            company.FGasCertificateExpiresOn = today.AddDays(400);
+        }
+
+        var certified = installers.Where((_, i) => i % 2 == 0).ToList();
+        for (var i = 0; i < certified.Count; i++)
+        {
+            if (certified[i].FGasCertificateNumber is null)
+            {
+                certified[i].FGasCertificateNumber = $"DEMO-FG-P-{i + 1:0000}";
+                certified[i].FGasCertificateExpiresOn = today.AddDays(i switch { 0 => -20, 1 => 25, _ => 200 + i * 90 });
+            }
+        }
+        return certified;
+    }
+
+    private static List<FGasRecord> BuildFGasRecords(List<Quote> quotes, List<Repair> repairs, List<Installer> technicians)
     {
         var list = new List<FGasRecord>(FGasCount * Scale);
         for (var i = 0; i < FGasCount * Scale; i++)
         {
             var gas = Weighted(("R32", 75), ("R410A", 18), ("R290", 7));
             var kg = Round2((decimal)(Rng.NextDouble() * 3.25 + 0.35));
+            var refill = Chance(0.35);
+            // Among the charges, a leak check now and then and a recovery.
+            var type = i % 11 == 5 ? FGasRecordTypeCodes.LeakCheck
+                : i % 13 == 7 ? FGasRecordTypeCodes.Recovery
+                : refill ? FGasRecordTypeCodes.TopUp : FGasRecordTypeCodes.InitialCharge;
+            var check = type == FGasRecordTypeCodes.LeakCheck;
+            var technician = technicians[i % technicians.Count];
+            kg = check ? 0m : kg;
             var record = new FGasRecord
             {
                 GasType = gas,
+                RefrigerantCode = gas,
+                Type = type,
+                LeakFound = check ? i % 2 == 0 : null,
+                TechnicianId = technician.Id,
+                CompanyCertificate = DemoCompanyCertificate,
                 KilogramsOfGas = kg,
-                IsRefill = Chance(0.35),
+                Co2EquivalentTonnes = Math.Round(kg * gas switch { "R32" => 675m, "R410A" => 2088m, _ => 0.02m } / 1000m, 4),
+                IsRefill = type == FGasRecordTypeCodes.TopUp,
                 HasExtraCharge = Chance(0.25),
             };
 
@@ -969,6 +1013,14 @@ public static class DemoDataSeeder
                 record.RepairId = r.Id;
                 record.RecordedAt = r.InsertedAt.AddDays(Rng.Next(1, 30));
             }
+            // Never ahead of today: a record is written when the work is done.
+            if (record.RecordedAt > DateTime.UtcNow)
+            {
+                record.RecordedAt = DateTime.UtcNow.AddHours(-1 - i % 48);
+            }
+            record.TechnicianCertificate = record.RecordedAt < technician.FGasCertificateExpiresOn?.AddDays(1)
+                ? technician.FGasCertificateNumber
+                : null;
 
             list.Add(record);
         }

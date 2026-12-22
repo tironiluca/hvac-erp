@@ -7,7 +7,12 @@ export type CompanyDetail = ApiSchemas['CompanyDto'];
 export type UpdateCompanyRequest = ApiSchemas['UpdateCompanyRequest'];
 
 /** Column sizes of a company's identity, as the API enforces them. */
-export const COMPANY_FIELD_LIMITS = { name: 150, legalName: 200, vatNumber: 30 } as const;
+export const COMPANY_FIELD_LIMITS = {
+  name: 150,
+  legalName: 200,
+  vatNumber: 30,
+  fGasCertificateNumber: 50,
+} as const;
 
 /** A store of the current company, as its Admin manages it (`/api/admin/stores`). */
 export type StoreDetail = ApiSchemas['StoreDto'];

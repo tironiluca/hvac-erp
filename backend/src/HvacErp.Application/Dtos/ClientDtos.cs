@@ -144,6 +144,11 @@ public record ClientAppointmentDto(
 
 /// <summary>An F-Gas record with the quote or repair it is on.</summary>
 /// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
+/// <param name="GasType">The refrigerant's code; the text as typed on records older than the refrigerants' list.</param>
+/// <param name="Type">What was done, a code of <c>/api/lookups/fgas-record-types</c>.</param>
+/// <param name="KilogramsOfGas">Kilograms put in or taken out; zero when none moved.</param>
+/// <param name="Co2EquivalentTonnes">Their tonnes of CO₂ equivalent on the day of the record; null when the gas is unknown.</param>
+/// <param name="LeakFound">What a leak check found; null for the other types.</param>
 /// <param name="Void">The entry that voids it; null while it counts.</param>
 public record ClientFGasRecordDto(
     int Id,
@@ -151,8 +156,10 @@ public record ClientFGasRecordDto(
     int? RepairId,
     string Reference,
     string GasType,
+    string Type,
     decimal KilogramsOfGas,
-    bool IsRefill,
+    decimal? Co2EquivalentTonnes,
+    bool? LeakFound,
     bool HasExtraCharge,
     DateTime RecordedAt,
     FGasVoidDto? Void);

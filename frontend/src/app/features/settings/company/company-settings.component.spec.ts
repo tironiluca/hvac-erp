@@ -9,7 +9,14 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { CompanyDetail } from '../../../core/models/admin.model';
 import { CompanySettingsComponent } from './company-settings.component';
 
-const company: CompanyDetail = { id: 1, name: 'Alfa', legalName: 'Alfa S.r.l.', vatNumber: null };
+const company: CompanyDetail = {
+  id: 1,
+  name: 'Alfa',
+  legalName: 'Alfa S.r.l.',
+  vatNumber: null,
+  fGasCertificateNumber: 'C-1',
+  fGasCertificateExpiresOn: '2030-06-30T00:00:00Z',
+};
 
 describe('CompanySettingsComponent', () => {
   let admin: { getCompany: ReturnType<typeof vi.fn>; updateCompany: ReturnType<typeof vi.fn> };
@@ -52,6 +59,8 @@ describe('CompanySettingsComponent', () => {
       name: 'Alfa',
       legalName: 'Alfa S.r.l.',
       vatNumber: '',
+      fGasCertificateNumber: 'C-1',
+      fGasCertificateExpiresOn: new Date(2030, 5, 30),
     });
     expect(component.form.pristine).toBe(true);
   });
@@ -71,6 +80,8 @@ describe('CompanySettingsComponent', () => {
       name: 'Alfa Clima',
       legalName: null,
       vatNumber: 'IT01234567890',
+      fGasCertificateNumber: 'C-1',
+      fGasCertificateExpiresOn: '2030-06-30T00:00:00',
     });
     expect(refresh).toHaveBeenCalled();
     expect(snackbar.success).toHaveBeenCalled();
@@ -78,8 +89,22 @@ describe('CompanySettingsComponent', () => {
       name: 'Alfa Clima',
       legalName: '',
       vatNumber: 'IT01234567890',
+      fGasCertificateNumber: 'C-1',
+      fGasCertificateExpiresOn: new Date(2030, 5, 30),
     });
     expect(component.form.pristine).toBe(true);
+  });
+
+  it('forgets the expiry with the certificate', () => {
+    const component = setup();
+    component.form.patchValue({ fGasCertificateNumber: ' ' });
+    component.form.markAsDirty();
+
+    component.save();
+
+    expect(admin.updateCompany).toHaveBeenCalledWith(
+      expect.objectContaining({ fGasCertificateNumber: null, fGasCertificateExpiresOn: null }),
+    );
   });
 
   it('sends nothing without a name or without a change', () => {
@@ -124,6 +149,8 @@ describe('CompanySettingsComponent', () => {
       name: 'Alfa',
       legalName: 'Alfa S.r.l.',
       vatNumber: '',
+      fGasCertificateNumber: 'C-1',
+      fGasCertificateExpiresOn: new Date(2030, 5, 30),
     });
     expect(component.form.pristine).toBe(true);
   });

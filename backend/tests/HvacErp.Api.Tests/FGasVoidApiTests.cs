@@ -29,14 +29,21 @@ public class FGasVoidApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 TenantId = TenantId, StoreId = StoreId, Number = 1, CurrentStatus = "Draft",
                 Client = new Client { TenantId = TenantId, Code = "V1", FullName = "Voided Srl" },
             }).Entity;
+            db.Refrigerants.Add(new Refrigerant { Code = "R32", Label = "R32", Gwp = 675m });
+            db.FGasRecordTypes.Add(new FGasRecordType { Code = "InitialCharge", Label = "Initial charge", Movement = "Charge" });
             db.SaveChanges();
             quoteId = quote.Id;
         }
         var sales = factory.ClientAs("Sales", TenantId, StoreId.ToString());
-        var added = await sales.PostAsJsonAsync("/api/fgas-records", new UpsertFGasRecordRequest(quoteId, null, "R32", 1.2m, false, false));
+        var added = await sales.PostAsJsonAsync("/api/fgas-records", new UpsertFGasRecordRequest(quoteId, null, "r-32", "InitialCharge", 1.2m, false));
         var record = (await added.Content.ReadFromJsonAsync<FGasRecordDto>())!;
         var url = $"/api/fgas-records/{record.Id}";
         Assert.Null(record.Void);
+        Assert.Equal(("R32", "InitialCharge", 0.81m), (record.GasType, record.Type, record.Co2EquivalentTonnes));
+        Assert.Equal(HttpStatusCode.BadRequest, (await sales.PostAsJsonAsync("/api/fgas-records", new { quoteId, gasType = "R99", type = "InitialCharge", kilogramsOfGas = 1 })).StatusCode);
+        Assert.Equal([new RefrigerantDto("R32", "R32", 675m, null, 0, true)], (await sales.GetFromJsonAsync<List<RefrigerantDto>>("/api/lookups/refrigerants"))!);
+        Assert.Equal([new FGasRecordTypeDto("InitialCharge", "Initial charge", "Charge", 0, true)],
+            (await sales.GetFromJsonAsync<List<FGasRecordTypeDto>>("/api/lookups/fgas-record-types"))!);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await sales.PostAsJsonAsync($"{url}/void", new { reason = " " })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,

@@ -20,6 +20,7 @@ const urgent: StructuralLookup = {
   sortOrder: 2,
   active: true,
   required: false,
+  gwp: null,
 };
 
 describe('StructuralLookupDialogComponent', () => {
@@ -27,11 +28,11 @@ describe('StructuralLookupDialogComponent', () => {
   let close: ReturnType<typeof vi.fn>;
   let error: ReturnType<typeof vi.fn>;
 
-  function setup(row: StructuralLookup, reply = of(row)) {
+  function setup(row: StructuralLookup, reply = of(row), kind = STRUCTURAL_LOOKUPS[0]) {
     update = vi.fn(() => reply);
     close = vi.fn();
     error = vi.fn();
-    const data: StructuralLookupDialogData = { kind: STRUCTURAL_LOOKUPS[0], row };
+    const data: StructuralLookupDialogData = { kind, row };
     TestBed.configureTestingModule({
       imports: [
         StructuralLookupDialogComponent,
@@ -73,6 +74,7 @@ describe('StructuralLookupDialogComponent', () => {
       color: '#FF0000',
       sortOrder: 5,
       active: true,
+      gwp: null,
     });
     expect(close).toHaveBeenCalledWith(urgent);
 
@@ -103,6 +105,25 @@ describe('StructuralLookupDialogComponent', () => {
     dialog.submit();
     expect(update.mock.calls[0][2].active).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('structuralLookups.requiredHint');
+  });
+
+  it('edits the warming potential of a refrigerant, instead of a colour', () => {
+    const refrigerants = STRUCTURAL_LOOKUPS.find((k) => k.refrigerants)!;
+    const r32 = { ...urgent, code: 'R32', color: null, gwp: 675 };
+    const { dialog, fixture } = setup(r32, of(r32), refrigerants);
+    expect(fixture.nativeElement.querySelector('.lookup-color')).toBeNull();
+
+    dialog.form.patchValue({ gwp: -1 });
+    dialog.submit();
+    expect(update).not.toHaveBeenCalled();
+
+    dialog.form.patchValue({ gwp: 677 });
+    dialog.submit();
+    expect(update).toHaveBeenCalledWith(
+      'refrigerants',
+      'R32',
+      expect.objectContaining({ gwp: 677 }),
+    );
   });
 
   it('stays open and shows the reason when the API refuses', () => {

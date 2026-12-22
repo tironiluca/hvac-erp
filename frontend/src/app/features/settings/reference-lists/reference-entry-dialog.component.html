@@ -58,6 +58,19 @@
             <p class="hvac-page__subtitle">{{ 'referenceLists.tiersHint' | transloco }}</p>
           </fieldset>
         }
+        @case ('date') {
+          <mat-form-field appearance="outline" [class.span-2]="field.wide">
+            <mat-label>{{ 'referenceLists.fields.' + field.key | transloco }}</mat-label>
+            <input
+              matInput
+              [matDatepicker]="picker"
+              [formControlName]="field.key"
+              autocomplete="off"
+            />
+            <mat-datepicker-toggle matSuffix [for]="picker" />
+            <mat-datepicker #picker />
+          </mat-form-field>
+        }
         @default {
           <mat-form-field appearance="outline" [class.span-2]="field.wide">
             <mat-label>{{ 'referenceLists.fields.' + field.key | transloco }}</mat-label>

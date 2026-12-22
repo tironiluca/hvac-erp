@@ -111,7 +111,7 @@ public class ListsPostgresTests
             await QuotesAsync(new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), new FakeCurrentUser()));
             await RepairsAsync(new RepairService(db, new FakeCurrentUser()));
             await InstallationsAsync(new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()));
-            await FGasRegisterAsync(new FGasRecordService(db, new FakeCurrentUser()));
+            await FGasRegisterAsync(new FGasRecordService(db, new FakeCurrentUser(), TimeProvider.System));
         }
         finally
         {
@@ -173,7 +173,7 @@ public class ListsPostgresTests
             Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
 
-            var gas = new FGasRecordService(both, new FakeCurrentUser());
+            var gas = new FGasRecordService(both, new FakeCurrentUser(), TimeProvider.System);
             Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);
             Assert.Equal(0, (await gas.ListRegisterAsync(new FGasRegisterQuery { StoreId = BranchId })).Total);
             Assert.Empty(await gas.GetRegisterTotalsAsync(new FGasRegisterQuery { StoreId = OtherStoreId }));
@@ -347,10 +347,10 @@ public class ListsPostgresTests
     private static async Task FGasRegisterAsync(FGasRecordService sut)
     {
         var newest = await sut.ListRegisterAsync(new FGasRegisterQuery());
-        Assert.Equal((Rows, "Client 1", true), (newest.Total, newest.Items[0].ClientName, newest.Items[0].IsRefill));
+        Assert.Equal((Rows, "Client 1", "TopUp"), (newest.Total, newest.Items[0].ClientName, newest.Items[0].Type));
         Assert.Equal(($"#{newest.Items[0].RepairId}", "59/1"), (newest.Items[0].Reference, newest.Items[1].Reference));
 
-        foreach (var sort in new[] { "recordedAt", "client", "client:desc", "gas", "kilograms:desc", "store" })
+        foreach (var sort in new[] { "recordedAt", "client", "client:desc", "gas", "kilograms:desc", "co2:desc", "store" })
         {
             Assert.Equal(25, (await sut.ListRegisterAsync(new FGasRegisterQuery { Sort = sort })).Items.Count);
         }
@@ -358,6 +358,8 @@ public class ListsPostgresTests
         Assert.Equal(Rows, (await sut.ListRegisterAsync(new FGasRegisterQuery { GasType = "r32" })).Total);
         Assert.Equal(Rows / 3, (await sut.ListRegisterAsync(new FGasRegisterQuery { Search = "cl2" })).Total);
         Assert.Equal(12, (await sut.ListRegisterAsync(new FGasRegisterQuery { From = Start.AddHours(13), To = Start.AddHours(25) })).Total);
-        Assert.Equal([new FGasTotalDto("R32", Rows, Rows * 1.5m, Rows / 2 * 1.5m)], await sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
+        Assert.Equal(Rows / 2, (await sut.ListRegisterAsync(new FGasRegisterQuery { Type = "InitialCharge" })).Total);
+        Assert.Equal(0, (await sut.ListRegisterAsync(new FGasRegisterQuery { TechnicianId = 1 })).Total);
+        Assert.Equal([new FGasTotalDto("R32", Rows, Rows * 1.5m, Rows / 2 * 1.5m, 0m, null)], await sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
     }
 }

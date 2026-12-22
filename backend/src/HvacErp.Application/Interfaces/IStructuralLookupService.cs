@@ -17,4 +17,10 @@ public interface IStructuralLookupService
 
     /// <summary>Edits one row. 404 for an unknown kind or code; 400 for invalid text or colour, or for retiring a required code.</summary>
     Task<StructuralLookupDto> UpdateAsync(string kind, string code, UpdateStructuralLookupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds a refrigerant, last in the list: the one structural lookup whose rows the application never
+    /// names. 400 for a designation, label or potential that does not hold, 409 when it is already there.
+    /// </summary>
+    Task<StructuralLookupDto> CreateRefrigerantAsync(CreateRefrigerantRequest request, CancellationToken cancellationToken = default);
 }

@@ -45,6 +45,36 @@
           />
         </mat-form-field>
 
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.company.certificate' | transloco }}</mat-label>
+          <input
+            matInput
+            formControlName="fGasCertificateNumber"
+            [maxlength]="limits.fGasCertificateNumber"
+            autocomplete="off"
+          />
+          <mat-hint>{{ 'admin.company.certificateHint' | transloco }}</mat-hint>
+        </mat-form-field>
+
+        @if (form.controls.fGasCertificateNumber.value) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.company.certificateExpiry' | transloco }}</mat-label>
+            <input
+              matInput
+              [matDatepicker]="expiryPicker"
+              formControlName="fGasCertificateExpiresOn"
+              autocomplete="off"
+            />
+            <mat-datepicker-toggle matSuffix [for]="expiryPicker" />
+            <mat-datepicker #expiryPicker />
+            @if (certificate() === 'expired' || certificate() === 'expiring') {
+              <mat-hint [class.company__expired]="certificate() === 'expired'">
+                {{ 'admin.company.certificateStates.' + certificate() | transloco }}
+              </mat-hint>
+            }
+          </mat-form-field>
+        }
+
         <p class="hvac-page__subtitle">{{ 'admin.company.statusHint' | transloco }}</p>
 
         <div class="company__actions">

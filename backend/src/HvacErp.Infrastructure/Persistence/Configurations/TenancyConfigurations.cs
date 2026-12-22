@@ -11,6 +11,7 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
     {
         builder.Property(t => t.Name).HasMaxLength(Tenant.NameMaxLength).IsRequired();
         builder.Property(t => t.LegalName).HasMaxLength(Tenant.LegalNameMaxLength);
+        builder.Property(t => t.FGasCertificateNumber).HasMaxLength(Tenant.FGasCertificateMaxLength);
         builder.Property(t => t.VatNumber).HasMaxLength(Tenant.VatNumberMaxLength);
     }
 }

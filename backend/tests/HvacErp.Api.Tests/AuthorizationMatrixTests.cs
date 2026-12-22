@@ -173,6 +173,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     [InlineData("GET", "/api/platform/lookups")]
     [InlineData("GET", "/api/platform/lookups/repair-statuses")]
     [InlineData("PUT", "/api/platform/lookups/repair-statuses/New")]
+    [InlineData("POST", "/api/platform/lookups/refrigerants")]
     public async Task Tenants_are_managed_by_platform_administrators_only(string method, string url)
     {
         // A tenant's own Admin is not enough…

@@ -23,42 +23,58 @@
       ></textarea>
     </mat-form-field>
 
-    <div class="lookup-color">
-      <input
-        type="color"
-        class="lookup-color__picker"
-        [value]="pickerValue()"
-        (input)="pick($any($event.target).value)"
-        [attr.aria-label]="'structuralLookups.color' | transloco"
-      />
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ 'structuralLookups.color' | transloco }}</mat-label>
+    @if (data.kind.refrigerants) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'structuralLookups.gwp' | transloco }}</mat-label>
         <input
           matInput
-          formControlName="color"
-          maxlength="7"
-          placeholder="#RRGGBB"
-          autocomplete="off"
-          spellcheck="false"
+          type="number"
+          inputmode="decimal"
+          formControlName="gwp"
+          min="0"
+          [max]="limits.maxGwp"
+          step="any"
         />
-        @if (form.controls.color.value) {
-          <button
-            mat-icon-button
-            matSuffix
-            type="button"
-            (click)="clearColor()"
-            [attr.aria-label]="'structuralLookups.clearColor' | transloco"
-          >
-            <mat-icon>close</mat-icon>
-          </button>
-        }
-        @if (form.controls.color.hasError('pattern')) {
-          <mat-error>{{ 'structuralLookups.colorInvalid' | transloco }}</mat-error>
-        }
+        <mat-hint>{{ 'structuralLookups.gwpHint' | transloco }}</mat-hint>
       </mat-form-field>
-    </div>
+    } @else {
+      <div class="lookup-color">
+        <input
+          type="color"
+          class="lookup-color__picker"
+          [value]="pickerValue()"
+          (input)="pick($any($event.target).value)"
+          [attr.aria-label]="'structuralLookups.color' | transloco"
+        />
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'structuralLookups.color' | transloco }}</mat-label>
+          <input
+            matInput
+            formControlName="color"
+            maxlength="7"
+            placeholder="#RRGGBB"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          @if (form.controls.color.value) {
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="clearColor()"
+              [attr.aria-label]="'structuralLookups.clearColor' | transloco"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+          @if (form.controls.color.hasError('pattern')) {
+            <mat-error>{{ 'structuralLookups.colorInvalid' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    }
 
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline">
       <mat-label>{{ 'structuralLookups.sortOrder' | transloco }}</mat-label>
       <input
         matInput

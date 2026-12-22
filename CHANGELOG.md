@@ -13,6 +13,18 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Refrigerants, operations, technicians and certificates on F-Gas records**: a record names a
+  refrigerant of a shared list (Settings → Deployment → Lookups, with its global warming potential)
+  instead of free text, and an operation (initial charge, top-up, recovery, leak check with its result,
+  leak repair, decommissioning) instead of the refill flag; it keeps its CO₂ equivalent, the technician and
+  the F-Gas certificates valid that day. Installers and the company get a certificate with its last day.
+  The register filters by operation and technician and adds up CO₂ equivalent and recovered gas; the extra
+  charge is now shown, and exported, with the operation. A saved view that filtered by movement shows every
+  operation until it is saved again ([#101](https://github.com/tironiluca/hvac-erp/issues/101),
+  [features.md](docs/features.md#f-gas-register)). **API**: in F-Gas records `isRefill` is replaced by
+  `type`, and `POST /api/fgas-records` refuses a gas that is not on the list. **Deployment**: apply the
+  migration `FGasRefrigerants` **before** the new version starts; without its columns, F-Gas records,
+  installers, company details and sign-in do not work. It fills in the existing records.
 - **F-Gas records are voided instead of deleted** (`POST /api/fgas-records/{id}/void`): a wrong record
   stays in the register with who voided it, when and why, and no longer counts towards the kilograms; the
   register filters on it. `DELETE /api/fgas-records/{id}` is gone, and a quote or repair that has records

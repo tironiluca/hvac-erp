@@ -11,13 +11,17 @@ import {
 } from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import { ErpConnection } from '../core/models/erp-export.model';
-import { FGasRecord, FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
+import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
 import { PagedResult } from '../core/models/paging.model';
 import { InstallationListItem, ScheduledInstallation } from '../core/models/installation.model';
 import {
   ExtraType,
   IncentiveScheme,
+  CreateRefrigerantRequest,
+  FGasRecordType,
+  Installer,
   LookupItem,
+  Refrigerant,
   Operator,
   Product,
   RepairStatusLookup,
@@ -37,6 +41,7 @@ import {
   UpsertQuoteRequest,
 } from '../core/models/quote.model';
 import { AddRepairScheduleEntryRequest, RepairDetail, RepairListItem, UpsertRepairRequest } from '../core/models/repair.model';
+import { certificateState } from '../core/utils/certificate.util';
 import { toLocalDateIso } from '../core/utils/date.util';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
@@ -399,7 +404,21 @@ export class DemoApi {
     this.on('GET', '/fgas-records/register', (_, r) => this.fgasRegister(r.params));
     this.on('GET', '/fgas-records/register/totals', (_, r) => ok(this.fgasTotals(r.params)));
     this.on('POST', '/fgas-records', (_, r) => {
-      const record = { ...(r.body as object), id: this.id(), recordedAt: this.now().toISOString(), void: null } as FGasRecord;
+      const body = r.body as UpsertFGasRecordRequest;
+      const gas = this.get<Refrigerant[]>('/lookups/refrigerants')?.find((g) => g.active && g.code === body.gasType);
+      if (!gas) return problem(400, `'${body.gasType}' is not a refrigerant of the list. A platform administrator can add it.`);
+      const technician = this.reference['installers'].find((i) => i.id === body.technicianId) as unknown as Installer | undefined;
+      const company = this.get<CompanyDetail>('/admin/company');
+      const record: FGasRecord = {
+        id: this.id(), quoteId: body.quoteId ?? null, repairId: body.repairId ?? null, gasType: gas.code, type: body.type,
+        kilogramsOfGas: body.kilogramsOfGas, co2EquivalentTonnes: (body.kilogramsOfGas * gas.gwp) / 1000,
+        leakFound: body.leakFound ?? null, hasExtraCharge: body.hasExtraCharge, recordedAt: this.now().toISOString(),
+        signature: {
+          technicianId: technician?.id ?? null, technicianName: technician?.name ?? null,
+          technicianCertificate: this.validCertificate(technician), companyCertificate: this.validCertificate(company),
+        },
+        void: null,
+      };
       this.fgas.push(record);
       this.log('FGasRecord', record.id, 'Created');
       return ok(record);
@@ -628,7 +647,22 @@ export class DemoApi {
       if (!row) return notFound();
       Object.assign(row, r.body);
       const used = this.get<LookupItem[]>(`/lookups/${m[1]}`)?.find((x) => x.code === row.code);
-      if (used) Object.assign(used, { label: row.label, description: row.description, color: row.color, sortOrder: row.sortOrder, active: row.active });
+      if (used) {
+        Object.assign(used, { label: row.label, description: row.description, color: row.color, sortOrder: row.sortOrder, active: row.active });
+        if (row.gwp !== null) Object.assign(used, { gwp: row.gwp });
+      }
+      return ok(row);
+    });
+    this.on('POST', '/platform/lookups/refrigerants', (_, r) => {
+      const body = r.body as CreateRefrigerantRequest;
+      const code = body.code.replace(/[\s-]/g, '').toUpperCase();
+      const rows = this.get<StructuralLookup[]>('/platform/lookups/refrigerants')!;
+      if (rows.some((x) => x.code.toUpperCase() === code)) return problem(409, `There is already a refrigerant '${code}'.`);
+      const sortOrder = Math.max(...rows.map((x) => x.sortOrder)) + 10;
+      const shared = { code, label: body.label, gwp: body.gwp, sortOrder, active: true };
+      const row: StructuralLookup = { ...shared, description: null, color: null, required: false };
+      rows.push(row);
+      this.get<Refrigerant[]>('/lookups/refrigerants')!.push({ ...shared, safetyClass: body.safetyClass ?? null });
       return ok(row);
     });
   }
@@ -718,7 +752,7 @@ export class DemoApi {
     return this.page(rows, params, {
       sorts: {
         recordedAt: (f) => f.recordedAt, client: (f) => f.clientName, gas: (f) => f.gasType.toUpperCase(),
-        kilograms: (f) => f.kilogramsOfGas, store: (f) => f.storeName,
+        kilograms: (f) => f.kilogramsOfGas, co2: (f) => f.co2EquivalentTonnes, store: (f) => f.storeName,
       },
       defaultSort: 'recordedAt:desc',
       search: (f, t) => [f.gasType, f.clientName, f.reference].some((value) => lower(value).includes(t)),
@@ -726,7 +760,8 @@ export class DemoApi {
         from: (f, v) => Date.parse(f.recordedAt) >= Date.parse(v),
         to: (f, v) => Date.parse(f.recordedAt) < Date.parse(v),
         gasType: (f, v) => lower(f.gasType) === lower(v),
-        isRefill: (f, v) => String(f.isRefill) === v,
+        type: (f, v) => f.type === v,
+        technicianId: (f, v) => String(f.signature?.technicianId) === v,
         voided: (f, v) => String(!!f.void) === v,
         storeId: (f, v) => String(f.storeId) === v,
       },
@@ -735,6 +770,7 @@ export class DemoApi {
 
   /** The register's kilograms per gas, over its filters except the gas, without the voided records. */
   private fgasTotals(params: URLSearchParams): FGasTotal[] {
+    const recoveries = new Set(this.get<FGasRecordType[]>('/lookups/fgas-record-types')?.filter((t) => t.movement === 'Recovery').map((t) => t.code));
     const filters = new URLSearchParams(params);
     for (const key of ['gasType', 'sort']) filters.delete(key);
     filters.set('voided', 'false');
@@ -745,16 +781,29 @@ export class DemoApi {
       const { items, total: all } = this.fgasRegister(filters).body as PagedResult<FGasRegisterItem>;
       for (const f of items) {
         const gas = f.gasType.toUpperCase();
-        const sum = totals.get(gas) ?? { gasType: gas, records: 0, kilograms: 0, refillKilograms: 0 };
+        const sum = totals.get(gas) ?? {
+          gasType: gas, records: 0, kilograms: 0, refillKilograms: 0, recoveredKilograms: 0, co2EquivalentTonnes: null,
+        };
+        const recovered = recoveries.has(f.type);
         sum.records++;
-        sum.kilograms += f.kilogramsOfGas;
-        sum.refillKilograms += f.isRefill ? f.kilogramsOfGas : 0;
+        sum.kilograms += recovered ? 0 : f.kilogramsOfGas;
+        sum.refillKilograms += f.type === 'TopUp' ? f.kilogramsOfGas : 0;
+        sum.recoveredKilograms += recovered ? f.kilogramsOfGas : 0;
+        if (f.co2EquivalentTonnes !== null) {
+          sum.co2EquivalentTonnes = (sum.co2EquivalentTonnes ?? 0) + (recovered ? 0 : f.co2EquivalentTonnes);
+        }
         totals.set(gas, sum);
       }
       seen += items.length;
       total = items.length ? all : 0;
     }
     return [...totals.values()].sort((a, b) => b.kilograms - a.kilograms);
+  }
+
+  /** The certificate an F-Gas record keeps: none once it has expired. */
+  private validCertificate(holder?: { fGasCertificateNumber: string | null; fGasCertificateExpiresOn: string | null }): string | null {
+    const state = certificateState(holder?.fGasCertificateNumber, holder?.fGasCertificateExpiresOn, this.now());
+    return state === 'missing' || state === 'expired' ? null : holder!.fGasCertificateNumber;
   }
 
   // ---- Screens that add up the data ---------------------------------------------------------------

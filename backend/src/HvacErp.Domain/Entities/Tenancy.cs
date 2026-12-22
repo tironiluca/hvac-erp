@@ -32,7 +32,7 @@ public class Tenant
     public const int DefaultId = 1;
 
     /// <summary>Column sizes, shared by the mapping and the edit rules.</summary>
-    public const int NameMaxLength = 150, LegalNameMaxLength = 200, VatNumberMaxLength = 30;
+    public const int NameMaxLength = 150, LegalNameMaxLength = 200, VatNumberMaxLength = 30, FGasCertificateMaxLength = 50;
 
     public int Id { get; set; }
 
@@ -40,6 +40,10 @@ public class Tenant
     public string Name { get; set; } = string.Empty;
     public string? LegalName { get; set; }
     public string? VatNumber { get; set; }
+
+    /// <summary>The company's F-Gas certificate, and the last day it is valid.</summary>
+    public string? FGasCertificateNumber { get; set; }
+    public DateTime? FGasCertificateExpiresOn { get; set; }
 
     /// <summary>False suspends the tenant: its members lose access, its data stays.</summary>
     public bool IsActive { get; set; } = true;

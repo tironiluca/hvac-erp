@@ -29,7 +29,8 @@ public class TenantAdministrationService(
         var id = context.Tenant.RequireTenantId();
         return await context.Tenants.AsNoTracking()
             .Where(t => t.Id == id)
-            .Select(t => new CompanyDto(t.Id, t.Name, t.LegalName, t.VatNumber))
+            .Select(t => new CompanyDto(
+                t.Id, t.Name, t.LegalName, t.VatNumber, t.FGasCertificateNumber, t.FGasCertificateExpiresOn))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Tenant), id);
     }
@@ -46,8 +47,10 @@ public class TenantAdministrationService(
             ?? throw new NotFoundException(nameof(Tenant), id);
 
         await CompanyIdentity.ApplyAsync(context, tenant, request.Name, request.LegalName, request.VatNumber, cancellationToken);
+        CompanyIdentity.ApplyFGasCertificate(tenant, request.FGasCertificateNumber, request.FGasCertificateExpiresOn);
         await context.SaveChangesAsync(cancellationToken);
-        return new CompanyDto(tenant.Id, tenant.Name, tenant.LegalName, tenant.VatNumber);
+        return new CompanyDto(
+            tenant.Id, tenant.Name, tenant.LegalName, tenant.VatNumber, tenant.FGasCertificateNumber, tenant.FGasCertificateExpiresOn);
     }
 
     /// <inheritdoc />

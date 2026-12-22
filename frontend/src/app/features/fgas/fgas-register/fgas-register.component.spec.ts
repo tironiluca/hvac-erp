@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { FGasRegisterItem, FGasTotal } from '../../../core/models/fgas-record.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { FGasRecordsService } from '../../../core/services/fgas-records.service';
+import { LookupsService } from '../../../core/services/lookups.service';
 import { FGasRegisterComponent } from './fgas-register.component';
 
 const record = (id: number, extra: Partial<FGasRegisterItem> = {}): FGasRegisterItem => ({
@@ -20,16 +21,38 @@ const record = (id: number, extra: Partial<FGasRegisterItem> = {}): FGasRegister
   repairId: null,
   reference: '12/1',
   gasType: 'R32',
+  type: 'InitialCharge',
   kilogramsOfGas: 1.2,
-  isRefill: false,
+  co2EquivalentTonnes: 0.81,
+  leakFound: null,
   hasExtraCharge: false,
+  signature: {
+    technicianId: 3,
+    technicianName: 'Marco',
+    technicianCertificate: 'P-1',
+    companyCertificate: 'C-1',
+  },
   void: null,
   ...extra,
 });
 
 const TOTALS: FGasTotal[] = [
-  { gasType: 'R32', records: 2, kilograms: 1.5, refillKilograms: 0.3 },
-  { gasType: 'R410A', records: 1, kilograms: 0.5, refillKilograms: 0 },
+  {
+    gasType: 'R32',
+    records: 3,
+    kilograms: 1.5,
+    refillKilograms: 0.3,
+    recoveredKilograms: 0.7,
+    co2EquivalentTonnes: 1.0125,
+  },
+  {
+    gasType: 'R410A',
+    records: 1,
+    kilograms: 0.5,
+    refillKilograms: 0,
+    recoveredKilograms: 0,
+    co2EquivalentTonnes: null,
+  },
 ];
 
 describe('FGasRegisterComponent', () => {
@@ -46,9 +69,17 @@ describe('FGasRegisterComponent', () => {
         repairId: 9,
         reference: '#9',
         gasType: 'R410A',
-        kilogramsOfGas: 0.5,
-        isRefill: true,
+        type: 'LeakCheck',
+        kilogramsOfGas: 0,
+        co2EquivalentTonnes: null,
+        leakFound: true,
         hasExtraCharge: true,
+        signature: {
+          technicianId: null,
+          technicianName: null,
+          technicianCertificate: null,
+          companyCertificate: null,
+        },
         void: { voidedAt: '2026-12-11T09:00:00Z', voidedBy: 'Ada', reason: 'Typed twice' },
       }),
     ];
@@ -66,6 +97,10 @@ describe('FGasRegisterComponent', () => {
       ],
       providers: [
         { provide: FGasRecordsService, useValue: { register, registerTotals } },
+        {
+          provide: LookupsService,
+          useValue: { getFGasRecordTypes: () => of([]), getInstallers: () => of([]) },
+        },
         {
           provide: ActivatedRoute,
           useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
@@ -99,22 +134,26 @@ describe('FGasRegisterComponent', () => {
     expect(register).toHaveBeenCalledWith({ page: 1, size: 25, sort: 'recordedAt:desc' });
     const rows = [...el.querySelectorAll<HTMLElement>('tr.mat-mdc-row')];
     const cells = (row: HTMLElement) =>
-      [...row.querySelectorAll('td:not(.data-table__select)')].map((td) => td.textContent!.trim());
+      [...row.querySelectorAll('td:not(.data-table__select)')].map((td) =>
+        td.textContent!.replace(/\s+/g, ' ').trim(),
+      );
     expect(cells(rows[0]).slice(1)).toEqual([
       'Verdi',
       '12/1',
       'R32',
       '1.20',
-      'fgas.register.charge',
-      '-',
+      '0.81',
+      'fgas.types.InitialCharge',
+      'Marco P-1',
       '-',
     ]);
     expect(cells(rows[1]).slice(2)).toEqual([
       '#9',
       'R410A',
-      '0.50',
-      'fgas.refill',
-      'fgas.register.yes',
+      '0.00',
+      '-',
+      expect.stringMatching(/^fgas\.types\.LeakCheck\s*fgas\.leak\.found$/),
+      '-',
       expect.stringMatching(/11\/12\/2026\s*Typed twice/),
     ]);
 
@@ -125,12 +164,13 @@ describe('FGasRegisterComponent', () => {
   });
 
   it('asks for whole local days, the last one included', () => {
-    setup({ from: '2026-12-01', to: '2026-12-31', isRefill: 'true' });
+    setup({ from: '2026-12-01', to: '2026-12-31', type: 'TopUp', technicianId: '3' });
 
     const moments = {
       from: new Date(2026, 11, 1).toISOString(),
       to: new Date(2027, 0, 1).toISOString(),
-      isRefill: true,
+      type: 'TopUp',
+      technicianId: 3,
     };
     expect(register).toHaveBeenCalledWith({
       ...moments,
@@ -147,7 +187,8 @@ describe('FGasRegisterComponent', () => {
     const [r32, r410a] = gases(el);
     expect(r32.text).toContain('R32 1.50 kg');
     expect(r32.text).toContain('fgas.register.refills');
-    expect(r410a.text).not.toContain('fgas.register.refills');
+    expect(r32.text).toContain('fgas.register.recovered · 1.01 t CO₂e');
+    expect(r410a.text).not.toMatch(/fgas.register.(refills|recovered)|CO₂e/);
     expect([r32.pressed, r410a.pressed]).toEqual(['false', 'false']);
 
     r410a.button.click();

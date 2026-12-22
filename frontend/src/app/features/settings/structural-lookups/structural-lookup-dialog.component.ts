@@ -20,7 +20,8 @@ export interface StructuralLookupDialogData {
 }
 
 /**
- * Edits one row of a structural lookup: label, description, colour, order and — unless the
+ * Edits one row of a structural lookup: label, description, colour (or, for a refrigerant, its global
+ * warming potential), order and — unless the
  * application relies on its code — whether it is still offered. Closes with the saved row.
  */
 @Component({
@@ -71,6 +72,10 @@ export class StructuralLookupDialogComponent {
       Validators.min(0),
       Validators.max(this.limits.maxSortOrder),
     ]),
+    gwp: new FormControl<number | null>(
+      { value: this.row.gwp, disabled: !this.data.kind.refrigerants },
+      [Validators.required, Validators.min(0), Validators.max(this.limits.maxGwp)],
+    ),
     active: new FormControl(
       { value: this.row.active, disabled: this.row.required },
       { nonNullable: true },
@@ -108,6 +113,7 @@ export class StructuralLookupDialogComponent {
         description: description || null,
         color: color ? color.toUpperCase() : null,
         sortOrder: Number(value.sortOrder),
+        gwp: value.gwp,
         active: value.active,
       })
       .subscribe({

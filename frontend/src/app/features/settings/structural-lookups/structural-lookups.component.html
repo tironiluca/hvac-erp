@@ -4,6 +4,14 @@
       <h1>{{ 'settingsTree.sections.structuralLookups.title' | transloco }}</h1>
       <p class="hvac-page__subtitle">{{ 'structuralLookups.subtitle' | transloco }}</p>
     </div>
+    @if (kind().refrigerants) {
+      <div class="hvac-page__actions">
+        <button mat-flat-button color="primary" (click)="openAdd()">
+          <mat-icon>add</mat-icon>
+          {{ 'structuralLookups.addRefrigerant' | transloco }}
+        </button>
+      </div>
+    }
   </header>
 
   <mat-form-field appearance="outline" class="lookup-kind" subscriptSizing="dynamic">
@@ -82,6 +90,11 @@
         </td>
       </ng-container>
 
+      <ng-container matColumnDef="gwp">
+        <th mat-header-cell *matHeaderCellDef>{{ 'structuralLookups.gwp' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.gwp | number: '1.0-3' }}</td>
+      </ng-container>
+
       <!-- Compact layout (narrow screens): label with code and order, then the status. -->
       <ng-container matColumnDef="summary">
         <th mat-header-cell *matHeaderCellDef>{{ 'structuralLookups.label' | transloco }}</th>
@@ -97,7 +110,12 @@
             {{ row.label }}
           </span>
           <span class="hvac-table__secondary">
-            {{ row.code }} · {{ 'structuralLookups.sortOrder' | transloco }} {{ row.sortOrder }}
+            {{ row.code }} ·
+            @if (row.gwp !== null) {
+              GWP {{ row.gwp | number: '1.0-3' }}
+            } @else {
+              {{ 'structuralLookups.sortOrder' | transloco }} {{ row.sortOrder }}
+            }
             @if (row.required) {
               · {{ 'structuralLookups.required' | transloco }}
             }

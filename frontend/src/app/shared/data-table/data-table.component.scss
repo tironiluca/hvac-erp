@@ -52,8 +52,10 @@
   flex-shrink: 0;
 }
 
+// A table whose columns need more room than there is scrolls here, never under the edge of the page.
 .data-table__frame {
   position: relative;
+  overflow-x: auto;
 }
 
 .data-table__progress {

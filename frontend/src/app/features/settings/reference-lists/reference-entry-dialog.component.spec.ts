@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { Operator } from '../../../core/models/lookup.model';
+import { Installer, Operator } from '../../../core/models/lookup.model';
 import { IncentiveSchemeAdmin, PriceListAdmin } from '../../../core/models/catalogue.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ReferenceListsService } from '../../../core/services/reference-lists.service';
@@ -16,7 +16,14 @@ import {
 import { REFERENCE_LISTS } from './reference-lists';
 import { anExtraType, anIncentiveScheme, aServiceItem } from '../../../testing/api-fixtures';
 
-const operator: Operator = { id: 5, code: 'OP1', name: 'Anna', extension: 12, email: null, active: true };
+const operator: Operator = {
+  id: 5,
+  code: 'OP1',
+  name: 'Anna',
+  extension: 12,
+  email: null,
+  active: true,
+};
 const engineRow = aServiceItem({ id: 7, code: 'BASE_SYSTEM_1', name: 'Single split', price: 400 });
 const wiring = anExtraType({ id: 3 });
 const retail: PriceListAdmin = {
@@ -131,6 +138,31 @@ describe('ReferenceEntryDialogComponent', () => {
       5,
       expect.objectContaining({ code: 'OP1', extension: 12, active: false }),
     );
+  });
+
+  it('edits the last day of an installer certificate as a calendar day', () => {
+    const entry: Installer = {
+      id: 3,
+      name: 'Marco',
+      mobile: null,
+      email: null,
+      department: null,
+      crew: null,
+      active: true,
+      fGasCertificateNumber: 'P-1',
+      fGasCertificateExpiresOn: '2030-06-30T00:00:00Z',
+    };
+    const dialog = setup({ config: REFERENCE_LISTS.installers, entry });
+    const last = dialog.form.controls['fGasCertificateExpiresOn'];
+    expect(last.value).toEqual(new Date(2030, 5, 30));
+    last.setValue(new Date(2035, 5, 30));
+
+    dialog.submit();
+
+    expect(lists.update.mock.calls[0][2]).toMatchObject({
+      fGasCertificateNumber: 'P-1',
+      fGasCertificateExpiresOn: '2035-06-30T00:00:00',
+    });
   });
 
   it('refuses a crew outside 1–99', () => {

@@ -62,7 +62,7 @@ pull request).
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
-| F-Gas compliance register | 🟡 | §17 — records, register page with totals and exports, void entries done; refrigerants, technicians and leak checks open; Italian Banca Dati F-gas integration planned |
+| F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
 | Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types and end-to-end suite done |
@@ -1035,13 +1035,13 @@ as a repair type but each is created by hand.
 Goal: the refrigerant records satisfy an inspection and the product tells the company when a check
 is due.
 
-**Today** — `FGasRecord` holds a gas name as free text, kilograms, a refill flag and a surcharge
-flag, attached to a quote or a repair. There is no technician, certificate, unit, or CO₂
-equivalent. A wrong record is voided with a reason. A register page lists them all, with kilograms
-per gas.
+**Today** — `FGasRecord` holds a refrigerant of the shared list, an operation, kilograms, tonnes of
+CO₂ equivalent, a leak check's result, the technician and the certificates valid that day, attached
+to a quote or a repair. There is no unit. A wrong record is voided with a reason. A register page
+lists them all, with kilograms and CO₂ equivalent per gas.
 
 **Design**
-- **`refrigerants`** lookup (code, label, GWP, flammability class, active) replacing the free
+- **`refrigerants`** lookup (done; code, label, GWP, flammability class, active) replacing the free
   text; CO₂-equivalent = kilograms × GWP, stored with the record so a later GWP revision does not
   rewrite history.
 - **Record types**: initial charge, top-up, recovery, leak check (with result), repair of a leak,
@@ -1124,20 +1124,25 @@ product tracks what is communicated, what is due and what is late.
   access. Roles: Sales / Admin generate files and import receipts.
 
 **Steps**
-- [ ] Refrigerants lookup, record types, technician and certificates; migration of existing rows. ([#101](https://github.com/tironiluca/hvac-erp/issues/101))
+- [x] Refrigerants lookup, record types, technician and certificates; migration of existing rows. ([#101](https://github.com/tironiluca/hvac-erp/issues/101))
+  *Done: migration `FGasRefrigerants` with the lookups `refrigerants` (14 gases, editable by the platform
+  administrator, who can add more) and `f_gas_record_types`, both shared by every company; the
+  certificates on installers and on the company; operation and technician filters, CO₂ equivalent and
+  recovered kilograms in the register ([features.md](features.md#f-gas-register)). `gas_type` keeps the
+  gas as typed and `is_refill` is still written, for the previous release: drop `is_refill` in a later
+  one. Reminders before a certificate expires wait for the notifications (§18); the lists already mark
+  an expired one.*
 - [x] Register page and exports; the nav entry gets its route. ([#102](https://github.com/tironiluca/hvac-erp/issues/102))
   *Done over the fields that exist: `/fgas` with period, gas, movement and store filters, kilograms per
-  gas, CSV and Excel ([features.md](features.md#f-gas-register)). Technician, unit and CO₂e columns
-  and filters come with #101 and #103, the PDF with the F-Gas report. An index on `recorded_at` goes
-  with #101's migration; the list does not need it at today's sizes.*
+  gas, CSV and Excel ([features.md](features.md#f-gas-register)). Technician and
+  CO₂e came with #101, the unit comes with #103, the PDF with the F-Gas report.*
 - [ ] Unit link (after §16), leak-check schedule and due job. ([#103](https://github.com/tironiluca/hvac-erp/issues/103))
 - [ ] Cylinder ledger and reconciliation. ([#104](https://github.com/tironiluca/hvac-erp/issues/104))
 - [ ] **Italy — prerequisites** (needs a company with portal access): download the current XSD
   and the user manual from the portal's bulk-import section, plus one real summary XML, and add
   the XSD to the repository; confirm the legal basis and the field rules (§22). ([#105](https://github.com/tironiluca/hvac-erp/issues/105))
-- [ ] **Italy — data**: company certificate number per tenant, technician certificate per
-  installer, maximum circuit charge and serial on installed units, Banca Dati equipment code on
-  installed units, communication state and due date on F-Gas records; migration + RLS + tests. ([#106](https://github.com/tironiluca/hvac-erp/issues/106))
+- [ ] **Italy — data** (the company's and the technicians' certificates came with #101): maximum
+  circuit charge and serial on installed units, Banca Dati equipment code on installed units, communication state and due date on F-Gas records; migration + RLS + tests. ([#106](https://github.com/tironiluca/hvac-erp/issues/106))
 - [ ] **Italy — submission file**: `INationalFGasRegister` and the Italian adapter generating the
   XML for a selection or a period, validated against the XSD in the product, with a per-record
   "what is missing" report; Application tests on sample data validated against the schema. ([#107](https://github.com/tironiluca/hvac-erp/issues/107))

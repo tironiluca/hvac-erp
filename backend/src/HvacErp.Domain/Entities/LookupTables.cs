@@ -71,6 +71,27 @@ public class DaySlot : LookupBase
 {
 }
 
+/// <summary>A refrigerant; <see cref="LookupBase.Code"/> is its designation (<c>R32</c>).</summary>
+public class Refrigerant : LookupBase
+{
+    /// <summary>
+    /// Global warming potential over 100 years, as Regulation (EU) 2024/573 has it (its annexes; a blend is
+    /// the average of its components by mass). A record keeps its own CO₂ equivalent, so a revision here
+    /// counts for new records only.
+    /// </summary>
+    public decimal Gwp { get; set; }
+
+    /// <summary>ISO 817 safety class: toxicity and flammability (<c>A1</c>, <c>A2L</c>, <c>A3</c>).</summary>
+    public string? SafetyClass { get; set; }
+}
+
+/// <summary>What was done with the refrigerant, or on the circuit, in an F-Gas record.</summary>
+public class FGasRecordType : LookupBase
+{
+    /// <summary>One of <see cref="Enums.FGasMovements"/>: which way the kilograms go, if any.</summary>
+    public string Movement { get; set; } = string.Empty;
+}
+
 /// <summary>
 /// One append-only entry in a repair's status history — mirrors <see cref="QuoteStatusEvent"/>.
 /// <c>RepairService.ChangeStatusAsync</c> writes one row per transition.

@@ -17,7 +17,8 @@ public class FGasRegisterTests
 
     public FGasRegisterTests()
     {
-        _sut = new FGasRecordService(_db, new FakeCurrentUser(name: "Ada"));
+        _sut = new FGasRecordService(_db, new FakeCurrentUser(name: "Ada"), TimeProvider.System);
+        TestDb.SeedFGasLookups(_db);
 
         var mario = new Client { Code = "C1", FullName = "Mario Rossi" };
         var luigi = new Client { Code = "C2", FullName = "Luigi Verdi" };
@@ -49,8 +50,8 @@ public class FGasRegisterTests
             [("Mario Rossi", "41/2.1"), ("Luigi Verdi", $"#{_repairId}"), ("Mario Rossi", "41/2.1")],
             page.Items.Select(f => (f.ClientName, f.Reference)));
         var onRepair = page.Items[1];
-        Assert.Equal((null, _repairId, "R410A", true, true),
-            (onRepair.QuoteId, onRepair.RepairId, onRepair.GasType, onRepair.IsRefill, onRepair.HasExtraCharge));
+        Assert.Equal((null, _repairId, "R410A", FGasRecordTypeCodes.TopUp, true),
+            (onRepair.QuoteId, onRepair.RepairId, onRepair.GasType, onRepair.Type, onRepair.HasExtraCharge));
     }
 
     [Theory]
@@ -79,18 +80,19 @@ public class FGasRegisterTests
         // From is inclusive, to is not.
         Assert.Equal([0.5m, 1.2m], await Kilograms(new FGasRegisterQuery { From = On(1), To = On(20) }));
         Assert.Equal([0.3m, 1.2m], await Kilograms(new FGasRegisterQuery { GasType = " r32 " }));
-        Assert.Equal([1.2m], await Kilograms(new FGasRegisterQuery { IsRefill = false }));
+        Assert.Equal([1.2m], await Kilograms(new FGasRegisterQuery { Type = FGasRecordTypeCodes.InitialCharge }));
+        Assert.Equal([0.3m, 0.5m], await Kilograms(new FGasRegisterQuery { Type = FGasRecordTypeCodes.TopUp }));
         Assert.Empty(await Kilograms(new FGasRegisterQuery { StoreId = 99 }));
     }
 
     [Fact]
     public async Task Adds_up_each_gas_whatever_its_case_and_whichever_gas_is_filtered()
     {
-        FGasTotalDto[] every = [new("R32", 2, 1.5m, 0.3m), new("R410A", 1, 0.5m, 0.5m)];
+        FGasTotalDto[] every = [new("R32", 2, 1.5m, 0.3m, 0m, null), new("R410A", 1, 0.5m, 0.5m, 0m, null)];
 
         Assert.Equal(every, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
         Assert.Equal(every, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { GasType = "R410A", Size = 1 }));
-        Assert.Equal([new FGasTotalDto("R32", 1, 0.3m, 0.3m)], await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { From = On(11) }));
+        Assert.Equal([new FGasTotalDto("R32", 1, 0.3m, 0.3m, 0m, null)], await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { From = On(11) }));
     }
 
     [Fact]
@@ -105,7 +107,7 @@ public class FGasRegisterTests
         Assert.Equal([(0.3m, "Typed twice"), (0.5m, null), (1.2m, (string?)null)], listed.Select(f => (f.KilogramsOfGas, f.Void?.Reason)));
         Assert.Equal([0.3m], await Kilograms(new FGasRegisterQuery { Voided = true }));
         Assert.Equal([0.5m, 1.2m], await Kilograms(new FGasRegisterQuery { Voided = false }));
-        FGasTotalDto[] counted = [new("R32", 1, 1.2m, 0m), new("R410A", 1, 0.5m, 0.5m)];
+        FGasTotalDto[] counted = [new("R32", 1, 1.2m, 0m, 0m, null), new("R410A", 1, 0.5m, 0.5m, 0m, null)];
         Assert.Equal(counted, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
         Assert.Equal(counted, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { Voided = true }));
         Assert.Equal([true, false], (await _sut.GetForQuoteAsync(wrong.QuoteId!.Value)).Select(f => f.Void is not null));

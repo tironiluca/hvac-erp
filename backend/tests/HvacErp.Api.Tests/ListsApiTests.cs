@@ -118,14 +118,14 @@ public class ListsApiTests : IClassFixture<ApiFactory>
         const string url = "/api/fgas-records/register";
         var both = await BothStores().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>($"{url}?sort=kilograms:desc");
         var decemberFive = await BothStores().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>(
-            $"{url}?from=2026-12-05T00:00:00Z&to=2026-12-07T00:00:00Z&isRefill=true&gasType=r410a");
+            $"{url}?from=2026-12-05T00:00:00Z&to=2026-12-07T00:00:00Z&type=TopUp&gasType=r410a");
         var totals = await BothStores().GetFromJsonAsync<List<FGasTotalDto>>($"{url}/totals?gasType=R32");
         var branchFromMain = await Caller().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>($"{url}?storeId={BranchId}");
         var unknownSort = await Caller().GetAsync($"{url}?sort=price");
 
         Assert.Equal([("Main", "2/1", "Lista Srl"), ("Branch", "1/1", "Lista Srl")], both!.Items.Select(f => (f.StoreName, f.Reference, f.ClientName)));
         Assert.Equal([0.4m], decemberFive!.Items.Select(f => f.KilogramsOfGas));
-        Assert.Equal([new FGasTotalDto("R32", 1, 1.2m, 0m), new FGasTotalDto("R410A", 1, 0.4m, 0.4m)], totals!);
+        Assert.Equal([new FGasTotalDto("R32", 1, 1.2m, 0m, 0m, null), new FGasTotalDto("R410A", 1, 0.4m, 0.4m, 0m, null)], totals!);
         Assert.Equal(0, branchFromMain!.Total);
         Assert.Equal(HttpStatusCode.BadRequest, unknownSort.StatusCode);
     }

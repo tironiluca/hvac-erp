@@ -88,7 +88,8 @@ public class ClientOverviewService(
             (onRepairs.Items.Select(f => ToDto(f.Record, f.Void, RepairReference(f.Record.RepairId!.Value))), onRepairs.Total));
 
         static ClientFGasRecordDto ToDto(Domain.Entities.FGasRecord f, Domain.Entities.FGasRecordVoid? v, string reference) =>
-            new(f.Id, f.QuoteId, f.RepairId, reference, f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge, f.RecordedAt,
+            new(f.Id, f.QuoteId, f.RepairId, reference, f.RefrigerantCode ?? f.GasType, FGasRecordService.TypeOf(f), f.KilogramsOfGas, f.Co2EquivalentTonnes,
+                f.LeakFound, f.HasExtraCharge, f.RecordedAt,
                 v is null ? null : new FGasVoidDto(v.VoidedAt, v.VoidedBy, v.Reason));
     }
 

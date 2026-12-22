@@ -296,6 +296,27 @@ describe('DemoApi edits', () => {
     expect(call(demo, 'DELETE', `/repairs/${record.repairId}`).status).toBe(400);
   });
 
+  it('records what was done with the certificates valid that day, and counts gas taken out apart', () => {
+    const demo = api();
+    const quoteId = data.quotes[0].id;
+    const technicians = get<PagedResult<{ id: number; fGasCertificateNumber: string | null }>>(demo, '/admin/installers?size=100').items;
+    const certified = data.fgasRecords.find((f) => f.signature?.technicianCertificate)!.signature!;
+    const total = () => get<FGasTotal[]>(demo, '/fgas-records/register/totals').find((t) => t.gasType === 'R32')!;
+    const before = total();
+    const post = (extra: object) => call(demo, 'POST', '/fgas-records', {
+      quoteId, gasType: 'R32', type: 'Recovery', kilogramsOfGas: 2, hasExtraCharge: false, technicianId: certified.technicianId, ...extra,
+    });
+
+    expect(technicians.some((t) => t.fGasCertificateNumber === certified.technicianCertificate)).toBe(true);
+    expect(post({}).body).toMatchObject({ co2EquivalentTonnes: 1.35, signature: certified });
+    expect(total().kilograms).toBe(before.kilograms);
+    expect(total().recoveredKilograms).toBeCloseTo(before.recoveredKilograms + 2);
+    expect(post({ gasType: 'R999' }).status).toBe(400);
+
+    expect(call(demo, 'POST', '/platform/lookups/refrigerants', { code: 'r-999', label: 'R999', gwp: 1 }).status).toBe(200);
+    expect(post({ gasType: 'R999' }).status).toBe(200);
+  });
+
   it('keeps each visit to itself', () => {
     const repair = data.repairs.find((r) => !data.fgasRecords.some((f) => f.repairId === r.id))!;
     expect(call(api(), 'DELETE', `/repairs/${repair.id}`).status).toBe(204);

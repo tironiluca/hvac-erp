@@ -12,6 +12,10 @@ public class Installer : ITenantOwned
     public string? Department { get; set; }
     public int? Crew { get; set; }
 
+    /// <summary>Their personal F-Gas certificate, and the last day it is valid.</summary>
+    public string? FGasCertificateNumber { get; set; }
+    public DateTime? FGasCertificateExpiresOn { get; set; }
+
     /// <summary>False once retired: kept for the records that name them, no longer offered for new ones.</summary>
     public bool Active { get; set; } = true;
 }

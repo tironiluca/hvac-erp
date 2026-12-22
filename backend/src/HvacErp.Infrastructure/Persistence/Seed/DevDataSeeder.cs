@@ -144,6 +144,35 @@ public static class DevDataSeeder
             new DaySlot { Code = "FullDay", Label = "Full day", SortOrder = 30 },
         }, cancellationToken);
 
+        // Global warming potentials of Regulation (EU) 2024/573 (a blend: the average of its components by mass).
+        await UpsertByCodeAsync(context, context.Refrigerants, new[]
+        {
+            new Refrigerant { Code = "R32", Label = "R32", Gwp = 675m, SafetyClass = "A2L", SortOrder = 10 },
+            new Refrigerant { Code = "R410A", Label = "R410A", Gwp = 2088m, SafetyClass = "A1", SortOrder = 20 },
+            new Refrigerant { Code = "R290", Label = "R290 (propane)", Gwp = 0.02m, SafetyClass = "A3", SortOrder = 30 },
+            new Refrigerant { Code = "R454B", Label = "R454B", Gwp = 465m, SafetyClass = "A2L", SortOrder = 40 },
+            new Refrigerant { Code = "R454C", Label = "R454C", Gwp = 146m, SafetyClass = "A2L", SortOrder = 50 },
+            new Refrigerant { Code = "R407C", Label = "R407C", Gwp = 1774m, SafetyClass = "A1", SortOrder = 60 },
+            new Refrigerant { Code = "R407F", Label = "R407F", Gwp = 1825m, SafetyClass = "A1", SortOrder = 70 },
+            new Refrigerant { Code = "R134a", Label = "R134a", Gwp = 1430m, SafetyClass = "A1", SortOrder = 80 },
+            new Refrigerant { Code = "R513A", Label = "R513A", Gwp = 630m, SafetyClass = "A1", SortOrder = 90 },
+            new Refrigerant { Code = "R404A", Label = "R404A", Gwp = 3922m, SafetyClass = "A1", SortOrder = 100 },
+            new Refrigerant { Code = "R507A", Label = "R507A", Gwp = 3985m, SafetyClass = "A1", SortOrder = 110 },
+            new Refrigerant { Code = "R448A", Label = "R448A", Gwp = 1386m, SafetyClass = "A1", SortOrder = 120 },
+            new Refrigerant { Code = "R449A", Label = "R449A", Gwp = 1396m, SafetyClass = "A1", SortOrder = 130 },
+            new Refrigerant { Code = "R744", Label = "R744 (carbon dioxide)", Gwp = 1m, SafetyClass = "A1", SortOrder = 140 },
+        }, cancellationToken);
+
+        await UpsertByCodeAsync(context, context.FGasRecordTypes, new[]
+        {
+            new FGasRecordType { Code = FGasRecordTypeCodes.InitialCharge, Label = "Initial charge", Movement = FGasMovements.Charge, SortOrder = 10 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.TopUp, Label = "Top-up", Movement = FGasMovements.Charge, SortOrder = 20 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.Recovery, Label = "Recovery", Movement = FGasMovements.Recovery, SortOrder = 30 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.LeakCheck, Label = "Leak check", Movement = FGasMovements.None, SortOrder = 40 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.LeakRepair, Label = "Leak repair", Movement = FGasMovements.None, SortOrder = 50 },
+            new FGasRecordType { Code = FGasRecordTypeCodes.Decommissioning, Label = "Decommissioning", Movement = FGasMovements.Recovery, SortOrder = 60 },
+        }, cancellationToken);
+
         // The 10 states confirmed in Phase 8a, at their legacy RipRev.Stato ordinals.
         await UpsertByCodeAsync(context, context.RepairStatuses, new[]
         {

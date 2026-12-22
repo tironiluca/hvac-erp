@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -19,16 +20,19 @@ import {
   StructuralLookupDialogComponent,
   StructuralLookupDialogData,
 } from './structural-lookup-dialog.component';
+import { RefrigerantDialogComponent } from './refrigerant-dialog.component';
 import { STRUCTURAL_LOOKUPS, StructuralLookupKind } from './structural-lookups';
 
 /**
  * The lookups every company shares, for platform administrators: pick one (`?kind=`), then edit a
  * row's label, description, colour and order, or retire it — except the codes the application
- * relies on. Codes are fixed: the application and the records name rows by code.
+ * relies on. Codes are fixed: the application and the records name rows by code. Only the refrigerants
+ * grow, as new ones reach the market.
  */
 @Component({
   selector: 'hvac-structural-lookups',
   imports: [
+    DecimalPipe,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -60,7 +64,9 @@ export class StructuralLookupsComponent {
   protected readonly displayedColumns = computed(() =>
     this.compact()
       ? ['summary', 'status']
-      : ['sortOrder', 'code', 'label', 'shownAs', 'color', 'status'],
+      : this.kind().refrigerants
+        ? ['sortOrder', 'code', 'label', 'gwp', 'status']
+        : ['sortOrder', 'code', 'label', 'shownAs', 'color', 'status'],
   );
   protected readonly loading = signal(true);
   protected readonly rows = signal<StructuralLookup[]>([]);
@@ -82,7 +88,8 @@ export class StructuralLookupsComponent {
 
   /** How the app names a row in the user's language; null when it has no translation for the code. */
   protected shownAs(row: StructuralLookup): string | null {
-    const key = this.kind().shownAs(row.code);
+    const key = this.kind().shownAs?.(row.code);
+    if (!key) return row.code;
     const text = this.transloco.translate(key);
     return text && text !== key ? text : null;
   }
@@ -96,6 +103,17 @@ export class StructuralLookupsComponent {
       .afterClosed()
       .subscribe((saved) => {
         if (saved) this.reload();
+      });
+  }
+
+  protected openAdd(): void {
+    this.dialog
+      .open<RefrigerantDialogComponent, never, StructuralLookup>(RefrigerantDialogComponent, {
+        width: '560px',
+      })
+      .afterClosed()
+      .subscribe((added) => {
+        if (added) this.reload();
       });
   }
 

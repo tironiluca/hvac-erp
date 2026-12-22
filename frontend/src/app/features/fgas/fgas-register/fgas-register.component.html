@@ -26,6 +26,16 @@
                   | transloco: { kilograms: (total.refillKilograms | number: '1.2-2') }
               }}
             }
+            @if (total.recoveredKilograms) {
+              ·
+              {{
+                'fgas.register.recovered'
+                  | transloco: { kilograms: (total.recoveredKilograms | number: '1.2-2') }
+              }}
+            }
+            @if (total.co2EquivalentTonnes !== null) {
+              · {{ total.co2EquivalentTonnes | number: '1.2-2' }} t CO₂e
+            }
           </span>
         </button>
       }
@@ -69,14 +79,28 @@
     </mat-form-field>
 
     <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ 'fgas.register.movement' | transloco }}</mat-label>
+      <mat-label>{{ 'fgas.type' | transloco }}</mat-label>
       <mat-select
-        [value]="query.state().filters.isRefill ?? null"
-        (selectionChange)="query.setFilter('isRefill', $event.value)"
+        [value]="query.state().filters.type ?? null"
+        (selectionChange)="query.setFilter('type', $event.value)"
       >
         <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
-        <mat-option [value]="false">{{ 'fgas.register.charge' | transloco }}</mat-option>
-        <mat-option [value]="true">{{ 'fgas.refill' | transloco }}</mat-option>
+        @for (type of types(); track type.code) {
+          <mat-option [value]="type.code">{{ 'fgas.types.' + type.code | transloco }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'fgas.technician' | transloco }}</mat-label>
+      <mat-select
+        [value]="query.state().filters.technicianId ?? null"
+        (selectionChange)="query.setFilter('technicianId', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+        @for (t of technicians(); track t.id) {
+          <mat-option [value]="t.id">{{ t.name }}</mat-option>
+        }
       </mat-select>
     </mat-form-field>
 
@@ -108,12 +132,28 @@
       {{ record.kilogramsOfGas | number: '1.2-2' }}
     </ng-template>
 
-    <ng-template hvacCell="movement" let-record>
-      {{ movement(record) | transloco }}
+    <ng-template hvacCell="co2" let-record>
+      {{
+        record.co2EquivalentTonnes === null ? '-' : (record.co2EquivalentTonnes | number: '1.2-2')
+      }}
     </ng-template>
 
-    <ng-template hvacCell="extraCharge" let-record>
-      {{ record.hasExtraCharge ? ('fgas.register.yes' | transloco) : '-' }}
+    <ng-template hvacCell="type" let-record>
+      {{ typeKey(record) | transloco }}
+      @if (detailKey(record); as detail) {
+        <span class="hvac-table__secondary">{{ detail | transloco }}</span>
+      }
+    </ng-template>
+
+    <ng-template hvacCell="technician" let-record>
+      @if (record.signature?.technicianName; as name) {
+        {{ name }}
+        <span class="hvac-table__secondary fgas-certificate">
+          {{ record.signature.technicianCertificate ?? ('fgas.certificate.none' | transloco) }}
+        </span>
+      } @else {
+        -
+      }
     </ng-template>
 
     <ng-template hvacCell="voided" let-record>
@@ -134,7 +174,10 @@
       <span class="hvac-table__primary">{{ record.clientName }}</span>
       <span class="hvac-table__secondary">
         {{ record.recordedAt | date: 'dd/MM/yyyy' }} · {{ record.reference }} ·
-        {{ movement(record) | transloco }}
+        {{ typeKey(record) | transloco }}
+        @if (detailKey(record); as detail) {
+          · {{ detail | transloco }}
+        }
         @if (record.void) {
           · {{ 'fgas.void.voided' | transloco }}
         }

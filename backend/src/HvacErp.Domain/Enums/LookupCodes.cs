@@ -48,6 +48,30 @@ public static class DuctSystemTypeCodes
     public const string Airzone = "Airzone";
 }
 
+/// <summary>Codes of the <see cref="Entities.FGasRecordType"/> lookup.</summary>
+public static class FGasRecordTypeCodes
+{
+    public const string InitialCharge = "InitialCharge";
+    public const string TopUp = "TopUp";
+    public const string Recovery = "Recovery";
+    public const string LeakCheck = "LeakCheck";
+    public const string LeakRepair = "LeakRepair";
+    public const string Decommissioning = "Decommissioning";
+}
+
+/// <summary>Which way the refrigerant goes in a kind of F-Gas record (<see cref="Entities.FGasRecordType.Movement"/>).</summary>
+public static class FGasMovements
+{
+    /// <summary>Into the circuit: the record needs its kilograms.</summary>
+    public const string Charge = "Charge";
+
+    /// <summary>Out of the circuit: kilograms, or zero for a circuit found empty.</summary>
+    public const string Recovery = "Recovery";
+
+    /// <summary>Nowhere: no kilograms.</summary>
+    public const string None = "None";
+}
+
 /// <summary>Codes of the <see cref="Entities.DaySlot"/> lookup.</summary>
 public static class DaySlotCodes
 {

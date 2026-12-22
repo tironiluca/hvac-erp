@@ -68,6 +68,23 @@
       }}</ng-template>
     }
 
+    <ng-template hvacCell="fGasCertificate" let-entry>
+      @if (entry.fGasCertificateNumber) {
+        <span class="hvac-table__primary">{{ entry.fGasCertificateNumber }}</span>
+        @if (entry.fGasCertificateExpiresOn; as last) {
+          <span
+            class="hvac-table__secondary"
+            [class.certificate--expired]="certificateState(entry) === 'expired'"
+          >
+            {{
+              'referenceLists.certificate.' + certificateState(entry)
+                | transloco: { date: (last.slice(0, 10) | date: 'dd/MM/yyyy') }
+            }}
+          </span>
+        }
+      }
+    </ng-template>
+
     <ng-template hvacCell="active" let-entry>
       <ng-container *ngTemplateOutlet="status; context: { $implicit: entry }" />
     </ng-template>

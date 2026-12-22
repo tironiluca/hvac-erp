@@ -165,12 +165,16 @@
           <ng-template [hvacRecordRow]="fgas.items" let-f>
             <a class="client__record" [routerLink]="fgasLink(f)">
               <span class="client__what"
-                >{{ f.gasType }} · {{ f.kilogramsOfGas | number: '1.2-2' }} kg</span
-              >
+                >{{ f.gasType }}
+                @if (f.kilogramsOfGas) {
+                  · {{ f.kilogramsOfGas | number: '1.2-2' }} kg
+                }
+              </span>
               <span class="client__meta">
-                {{ f.recordedAt | date: 'dd/MM/yyyy' }} · {{ f.reference }}
-                @if (f.isRefill) {
-                  · {{ 'fgas.refill' | transloco }}
+                {{ f.recordedAt | date: 'dd/MM/yyyy' }} · {{ f.reference }} ·
+                {{ 'fgas.types.' + f.type | transloco }}
+                @if (f.leakFound !== null) {
+                  · {{ (f.leakFound ? 'fgas.leak.found' : 'fgas.leak.none') | transloco }}
                 }
                 @if (f.hasExtraCharge) {
                   · {{ 'fgas.extraCharge' | transloco }}

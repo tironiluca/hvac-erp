@@ -19,7 +19,11 @@ public class ReferenceListQuery : PageRequest
 /// <param name="Department">Optional free text (e.g. the team they belong to).</param>
 /// <param name="Crew">The crew they work in, 1–99; installers of a crew are booked together on the calendar.</param>
 /// <param name="Active">False retires them: they stay on the records that name them and are no longer offered.</param>
-public record UpsertInstallerRequest(string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active = true);
+/// <param name="FGasCertificateNumber">Their personal F-Gas certificate, copied on each F-Gas record they sign; optional.</param>
+/// <param name="FGasCertificateExpiresOn">The last day it is valid; needs the number.</param>
+public record UpsertInstallerRequest(
+    string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active = true,
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
 
 /// <summary>Adds or edits a sales operator.</summary>
 /// <param name="Code">Short code, unique in the company.</param>

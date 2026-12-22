@@ -65,6 +65,28 @@ public class DaySlotConfiguration : IEntityTypeConfiguration<DaySlot>
     public void Configure(EntityTypeBuilder<DaySlot> builder) => LookupTableBuilder.ConfigureBase(builder);
 }
 
+/// <summary>EF Core mapping for <see cref="Refrigerant"/>.</summary>
+public class RefrigerantConfiguration : IEntityTypeConfiguration<Refrigerant>
+{
+    public void Configure(EntityTypeBuilder<Refrigerant> builder)
+    {
+        LookupTableBuilder.ConfigureBase(builder);
+        builder.Property(r => r.Code).HasMaxLength(20);
+        builder.Property(r => r.Gwp).HasColumnType("numeric(10,3)"); // propane's is 0.02
+        builder.Property(r => r.SafetyClass).HasMaxLength(10);
+    }
+}
+
+/// <summary>EF Core mapping for <see cref="FGasRecordType"/>.</summary>
+public class FGasRecordTypeConfiguration : IEntityTypeConfiguration<FGasRecordType>
+{
+    public void Configure(EntityTypeBuilder<FGasRecordType> builder)
+    {
+        LookupTableBuilder.ConfigureBase(builder);
+        builder.Property(t => t.Movement).HasMaxLength(20).IsRequired();
+    }
+}
+
 /// <summary>EF Core mapping for <see cref="RepairStatusEvent"/>.</summary>
 public class RepairStatusEventConfiguration : IEntityTypeConfiguration<RepairStatusEvent>
 {

@@ -2,11 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { StructuralLookup, UpdateStructuralLookupRequest } from '../models/lookup.model';
+import {
+  CreateRefrigerantRequest,
+  StructuralLookup,
+  UpdateStructuralLookupRequest,
+} from '../models/lookup.model';
 
 /**
  * The lookups every company shares — repair and quote statuses, VAT options, day slots, quote
- * departments, duct system types — for platform administrators: every row, retired ones included.
+ * departments, duct system types, refrigerants, F-Gas record types — for platform administrators: every row, retired ones included.
  * Screens read the active rows through `LookupsService` each time they open, so an edit shows the
  * next time one does.
  */
@@ -30,5 +34,10 @@ export class PlatformLookupsService {
       `${this.baseUrl}/${kind}/${encodeURIComponent(code)}`,
       request,
     );
+  }
+
+  /** Adds a refrigerant, the one lookup that grows: 409 when its designation is already there. */
+  createRefrigerant(request: CreateRefrigerantRequest): Observable<StructuralLookup> {
+    return this.http.post<StructuralLookup>(`${this.baseUrl}/refrigerants`, request);
   }
 }

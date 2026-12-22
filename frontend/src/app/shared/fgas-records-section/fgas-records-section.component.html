@@ -11,16 +11,57 @@
         @for (record of records(); track record.id) {
           <div class="fgas-section__item" [class.fgas-section__item--void]="record.void">
             <span class="fgas-section__gas">{{ record.gasType }}</span>
-            <span>{{ record.kilogramsOfGas | number: '1.2-2' }} kg</span>
-            @if (record.isRefill) {
-              <span class="fgas-section__tag">{{ 'fgas.refill' | transloco }}</span>
+            <span>{{ 'fgas.types.' + record.type | transloco }}</span>
+            @if (record.kilogramsOfGas) {
+              <span>{{ record.kilogramsOfGas | number: '1.2-2' }} kg</span>
+              @if (record.co2EquivalentTonnes !== null) {
+                <span class="fgas-section__co2">
+                  {{ record.co2EquivalentTonnes | number: '1.2-2' }} t CO₂e
+                </span>
+              }
+            }
+            @if (record.leakFound !== null) {
+              <span class="fgas-section__tag" [class.fgas-section__tag--alert]="record.leakFound">
+                {{ (record.leakFound ? 'fgas.leak.found' : 'fgas.leak.none') | transloco }}
+              </span>
             }
             @if (record.hasExtraCharge) {
               <span class="fgas-section__tag">{{ 'fgas.extraCharge' | transloco }}</span>
             }
-            <span class="fgas-section__date">{{ record.recordedAt | date: 'dd/MM/yyyy' }}</span>
+            <span class="fgas-section__date">
+              {{ record.recordedAt | date: 'dd/MM/yyyy' }}
+              @if (!record.void) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="voidRecord(record)"
+                  [attr.aria-label]="'fgas.void.title' | transloco"
+                >
+                  <mat-icon>block</mat-icon>
+                </button>
+              }
+            </span>
+            @if (record.signature; as signature) {
+              @if (signature.technicianName || signature.companyCertificate) {
+                <p class="fgas-section__note">
+                  @if (signature.technicianName) {
+                    {{ signature.technicianName }} ·
+                    {{ signature.technicianCertificate ?? ('fgas.certificate.none' | transloco) }}
+                  }
+                  @if (signature.companyCertificate) {
+                    @if (signature.technicianName) {
+                      ·
+                    }
+                    {{
+                      'fgas.certificate.company'
+                        | transloco: { number: signature.companyCertificate }
+                    }}
+                  }
+                </p>
+              }
+            }
             @if (record.void; as v) {
-              <p class="fgas-section__void">
+              <p class="fgas-section__note">
                 <span class="fgas-section__tag">{{ 'fgas.void.voided' | transloco }}</span>
                 {{ v.voidedAt | date: 'dd/MM/yyyy' }}
                 @if (v.voidedBy) {
@@ -28,15 +69,6 @@
                 }
                 · {{ v.reason }}
               </p>
-            } @else {
-              <button
-                mat-icon-button
-                type="button"
-                (click)="voidRecord(record)"
-                [attr.aria-label]="'fgas.void.title' | transloco"
-              >
-                <mat-icon>block</mat-icon>
-              </button>
             }
           </div>
         }
@@ -44,21 +76,68 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="add()" class="fgas-section__form">
-      <mat-form-field appearance="outline" class="grow">
-        <mat-label>{{ 'fgas.gasType' | transloco }}</mat-label>
-        <input matInput formControlName="gasType" [matAutocomplete]="gasAuto" />
-        <mat-autocomplete #gasAuto="matAutocomplete">
-          @for (gas of commonGasTypes; track gas) {
-            <mat-option [value]="gas">{{ gas }}</mat-option>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'fgas.type' | transloco }}</mat-label>
+        <mat-select formControlName="type">
+          @for (type of types(); track type.code) {
+            <mat-option [value]="type.code">{{ 'fgas.types.' + type.code | transloco }}</mat-option>
           }
-        </mat-autocomplete>
+        </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'fgas.kilograms' | transloco }}</mat-label>
-        <input matInput type="number" step="0.01" formControlName="kilogramsOfGas" />
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'fgas.gasType' | transloco }}</mat-label>
+        <mat-select formControlName="gasType">
+          <mat-select-trigger>{{ form.controls.gasType.value }}</mat-select-trigger>
+          @for (gas of refrigerants(); track gas.code) {
+            <mat-option [value]="gas.code">
+              {{ gas.label }}
+              <span class="fgas-section__co2">· GWP {{ gas.gwp | number: '1.0-3' }}</span>
+            </mat-option>
+          }
+        </mat-select>
       </mat-form-field>
-      <mat-checkbox formControlName="isRefill">{{ 'fgas.refill' | transloco }}</mat-checkbox>
-      <mat-checkbox formControlName="hasExtraCharge">{{ 'fgas.extraCharge' | transloco }}</mat-checkbox>
+      @if (movement() !== 'None') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'fgas.kilograms' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0"
+            formControlName="kilogramsOfGas"
+          />
+          @if (co2(); as tonnes) {
+            <mat-hint>{{ tonnes | number: '1.2-2' }} t CO₂e</mat-hint>
+          }
+        </mat-form-field>
+      }
+      @if (isLeakCheck()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'fgas.leak.result' | transloco }}</mat-label>
+          <mat-select formControlName="leakFound">
+            <mat-option [value]="false">{{ 'fgas.leak.none' | transloco }}</mat-option>
+            <mat-option [value]="true">{{ 'fgas.leak.found' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'fgas.technician' | transloco }}</mat-label>
+        <mat-select formControlName="technicianId">
+          <mat-option [value]="null">{{ 'fgas.noTechnician' | transloco }}</mat-option>
+          @for (t of technicians(); track t.id) {
+            <mat-option [value]="t.id">{{ t.name }}</mat-option>
+          }
+        </mat-select>
+        @if (technician()) {
+          <mat-hint [class.fgas-section__warning]="!certificate()">{{
+            certificate() ?? ('fgas.certificate.missing' | transloco)
+          }}</mat-hint>
+        }
+      </mat-form-field>
+      @if (movement() === 'Charge') {
+        <mat-checkbox formControlName="hasExtraCharge">{{ 'fgas.extraCharge' | transloco }}</mat-checkbox>
+      }
       <button mat-stroked-button type="submit" [disabled]="form.invalid || adding()">
         @if (adding()) {
           <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />

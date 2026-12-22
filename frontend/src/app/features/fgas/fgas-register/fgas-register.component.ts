@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoModule } from '@jsverse/transloco';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, Observable, of, switchMap } from 'rxjs';
 import {
   FGasRegisterItem,
   FGasRegisterQuery,
@@ -16,6 +16,7 @@ import {
 } from '../../../core/models/fgas-record.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { FGasRecordsService } from '../../../core/services/fgas-records.service';
+import { LookupsService } from '../../../core/services/lookups.service';
 import { fromLocalDateIso, localDayStart, toLocalDateIso } from '../../../core/utils/date.util';
 import {
   DataTableCellDirective,
@@ -29,12 +30,21 @@ import {
 } from '../../../shared/data-table/data-table.model';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
+import { joinDetails } from '../../../core/layout/compact-layout';
 import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
 import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { TableSelection } from '../../../shared/data-table/table-selection';
 
-const movement = (f: FGasRegisterItem): string =>
-  f.isRefill ? 'fgas.refill' : 'fgas.register.charge';
+const typeKey = (f: FGasRegisterItem): string => `fgas.types.${f.type}`;
+/** What a record adds to its type: what the check found, or that the charge was an extra one. */
+const detailKey = (f: FGasRegisterItem): string | null =>
+  f.leakFound !== null
+    ? f.leakFound
+      ? 'fgas.leak.found'
+      : 'fgas.leak.none'
+    : f.hasExtraCharge
+      ? 'fgas.extraCharge'
+      : null;
 
 const COLUMNS: DataTableColumn<FGasRegisterItem>[] = [
   {
@@ -54,14 +64,29 @@ const COLUMNS: DataTableColumn<FGasRegisterItem>[] = [
     exportValue: (f) => f.kilogramsOfGas,
   },
   {
-    key: 'movement',
-    header: 'fgas.register.movement',
-    exportValue: (f, t) => t(movement(f)),
+    key: 'co2',
+    header: 'fgas.co2',
+    sort: 'co2',
+    align: 'end',
+    exportValue: (f) => f.co2EquivalentTonnes,
   },
   {
-    key: 'extraCharge',
-    header: 'fgas.extraCharge',
-    exportValue: (f, t) => t(f.hasExtraCharge ? 'fgas.register.yes' : 'fgas.register.no'),
+    key: 'type',
+    header: 'fgas.type',
+    exportValue: (f, t) => {
+      const detail = detailKey(f);
+      return joinDetails(t(typeKey(f)), detail && t(detail));
+    },
+  },
+  {
+    key: 'technician',
+    header: 'fgas.technician',
+    exportValue: (f) =>
+      joinDetails(
+        f.signature?.technicianName,
+        f.signature?.technicianCertificate,
+        f.signature?.companyCertificate,
+      ),
   },
   {
     key: 'voided',
@@ -79,7 +104,7 @@ const SUMMARY: DataTableSummary<FGasRegisterItem> = {
 
 /**
  * The F-Gas register: the refrigerant records of every quote and repair in the user's stores, by period,
- * gas and movement, with the kilograms per gas. Records are added, and voided when wrong, on the quote or
+ * gas, type and technician, with the kilograms and the CO₂ equivalent per gas. Records are added, and voided when wrong, on the quote or
  * repair they document.
  */
 @Component({
@@ -105,6 +130,7 @@ const SUMMARY: DataTableSummary<FGasRegisterItem> = {
 export class FGasRegisterComponent {
   private readonly fgas = inject(FGasRecordsService);
   private readonly router = inject(Router);
+  private readonly lookups = inject(LookupsService);
 
   /** The stores the list mixes; the store column and filter show only when there are several. */
   protected readonly stores = inject(CurrentUserService).listStores;
@@ -112,7 +138,11 @@ export class FGasRegisterComponent {
     withStoreColumn(COLUMNS, 'client', this.stores().length > 0),
   );
   protected readonly summary = SUMMARY;
-  protected readonly movement = movement;
+  protected readonly typeKey = typeKey;
+  protected readonly detailKey = detailKey;
+  /** Every type and technician, the retired ones too: records still name them. */
+  protected readonly types = this.lookup(this.lookups.getFGasRecordTypes());
+  protected readonly technicians = this.lookup(this.lookups.getInstallers());
   protected readonly query = injectListQuery({
     viewId: 'fgas',
     sort: 'recordedAt:desc',
@@ -121,7 +151,8 @@ export class FGasRegisterComponent {
       from: 'date',
       to: 'date',
       gasType: 'text',
-      isRefill: 'bool',
+      type: 'text',
+      technicianId: 'int',
       voided: 'bool',
       storeId: 'int',
     },
@@ -148,8 +179,8 @@ export class FGasRegisterComponent {
   /** What the totals depend on: neither the page nor the order nor the gas, which they list, nor the voided, which never count. */
   private readonly totalsRequest = computed<FGasRegisterQuery>(
     () => {
-      const { search, from, to, isRefill, storeId } = this.request();
-      return { search, from, to, isRefill, storeId };
+      const { search, from, to, type, technicianId, storeId } = this.request();
+      return { search, from, to, type, technicianId, storeId };
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
@@ -170,7 +201,17 @@ export class FGasRegisterComponent {
     if (!totals) return []; // not loaded: no figure rather than a wrong zero
     const gas = this.gas();
     return gas && !totals.some((t) => t.gasType === gas)
-      ? [...totals, { gasType: gas, records: 0, kilograms: 0, refillKilograms: 0 }]
+      ? [
+          ...totals,
+          {
+            gasType: gas,
+            records: 0,
+            kilograms: 0,
+            refillKilograms: 0,
+            recoveredKilograms: 0,
+            co2EquivalentTonnes: null,
+          },
+        ]
       : totals;
   });
 
@@ -195,5 +236,10 @@ export class FGasRegisterComponent {
     void this.router.navigate(
       record.quoteId ? ['/quotes', record.quoteId] : ['/repairs', record.repairId],
     );
+  }
+
+  /** The choices of a filter; none when they cannot be read, the list still shows. */
+  private lookup<T>(entries$: Observable<T[]>): Signal<T[]> {
+    return toSignal(entries$.pipe(catchError(() => of([]))), { initialValue: [] });
   }
 }

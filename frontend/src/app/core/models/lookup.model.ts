@@ -30,6 +30,14 @@ export type VatOptionLookup = Narrow<
 
 export type RepairStatusLookup = ApiSchemas['RepairStatusDto'];
 
+/** A refrigerant gas with its global warming potential (`GET /api/lookups/refrigerants`). */
+export type Refrigerant = ApiSchemas['RefrigerantDto'];
+
+/** What an F-Gas record does to the gas of the unit (backend `FGasMovements`): puts it in, takes it out or neither. */
+export type FGasMovement = 'Charge' | 'Recovery' | 'None';
+
+export type FGasRecordType = Narrow<ApiSchemas['FGasRecordTypeDto'], { movement: FGasMovement }>;
+
 /** One rung of a price list's cascading discount ladder. */
 export type DiscountTier = ApiSchemas['DiscountTierDto'];
 
@@ -62,3 +70,5 @@ export type StructuralLookup = ApiSchemas['StructuralLookupDto'];
 
 /** Everything of a structural lookup row but its code, which never changes. */
 export type UpdateStructuralLookupRequest = ApiSchemas['UpdateStructuralLookupRequest'];
+
+export type CreateRefrigerantRequest = ApiSchemas['CreateRefrigerantRequest'];

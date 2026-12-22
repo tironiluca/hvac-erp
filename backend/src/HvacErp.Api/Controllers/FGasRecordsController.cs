@@ -35,9 +35,9 @@ public class FGasRecordsController(IFGasRecordService fgasRecords) : ControllerB
     /// <summary>
     /// One page of the F-Gas register, the records of every quote and repair the caller sees: <c>page</c>
     /// (from 1), <c>size</c> (1–100, default 25), <c>sort</c> (<c>recordedAt</c>, <c>client</c>, <c>gas</c>,
-    /// <c>kilograms</c> or <c>store</c>, optionally <c>:asc</c> / <c>:desc</c>; default newest first),
+    /// <c>kilograms</c>, <c>co2</c> or <c>store</c>, optionally <c>:asc</c> / <c>:desc</c>; default newest first),
     /// <c>search</c> (client name or code, gas, quote or repair number), and the filters <c>from</c>
-    /// (inclusive) / <c>to</c> (exclusive), <c>gasType</c>, <c>isRefill</c>, <c>voided</c> and <c>storeId</c>
+    /// (inclusive) / <c>to</c> (exclusive), <c>gasType</c>, <c>type</c>, <c>technicianId</c>, <c>voided</c> and <c>storeId</c>
     /// (within the caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
     /// out of range or a sort the list does not offer.
     /// </summary>

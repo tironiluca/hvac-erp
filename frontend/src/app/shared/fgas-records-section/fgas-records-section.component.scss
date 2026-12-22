@@ -18,13 +18,14 @@
 
   &__item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
+    min-height: 40px;
   }
 
   // A voided record stays readable, struck through, with the why under it.
   &__item--void {
-    flex-wrap: wrap;
     padding-block: 8px;
 
     > span {
@@ -33,7 +34,8 @@
     }
   }
 
-  &__void {
+  // Who did it with which certificates, and why it was voided.
+  &__note {
     flex-basis: 100%;
     margin: 0;
     color: var(--mat-sys-on-surface-variant);
@@ -52,28 +54,45 @@
     border-radius: 12px;
     background: var(--mat-sys-secondary-container);
     color: var(--mat-sys-on-secondary-container);
+
+    &--alert {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+  }
+
+  &__co2 {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__warning {
+    color: var(--mat-sys-error);
   }
 
   &__date {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     margin-left: auto;
     color: var(--mat-sys-on-surface-variant);
     font-size: 0.85rem;
   }
 
   &__form {
-    display: flex;
-    align-items: baseline;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    align-items: start;
     gap: 12px;
-    flex-wrap: wrap;
 
     mat-form-field {
       width: auto;
-      min-width: 140px;
     }
 
-    .grow {
-      flex: 1;
-      min-width: 160px;
+    // In line with the fields beside them.
+    > mat-checkbox,
+    > button {
+      justify-self: start;
+      margin-block: 8px;
     }
   }
 }

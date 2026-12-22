@@ -18,6 +18,7 @@ const row = (code: string, extra: Partial<StructuralLookup> = {}): StructuralLoo
   sortOrder: 0,
   active: true,
   required: false,
+  gwp: null,
   ...extra,
 });
 
@@ -62,6 +63,7 @@ describe('StructuralLookupsComponent', () => {
       screen: fixture.componentInstance as unknown as {
         select(kind: (typeof STRUCTURAL_LOOKUPS)[number]): void;
         openEdit(row: StructuralLookup): void;
+        openAdd(): void;
         shownAs(row: StructuralLookup): string | null;
       },
     };
@@ -105,5 +107,21 @@ describe('StructuralLookupsComponent', () => {
     saved.screen.openEdit(row('Urgent'));
     expect(open).toHaveBeenCalled();
     expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds a refrigerant, the one list that grows, and shows its warming potential', () => {
+    const { fixture, screen } = setup('refrigerants', row('R999'));
+    const text = () => fixture.nativeElement.textContent as string;
+    expect(text()).toContain('structuralLookups.addRefrigerant');
+    expect(text()).toContain('structuralLookups.gwp');
+    expect(screen.shownAs(row('R32'))).toBe('R32');
+
+    screen.openAdd();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledTimes(2);
+
+    screen.select(STRUCTURAL_LOOKUPS[0]);
+    fixture.detectChanges();
+    expect(text()).not.toContain('structuralLookups.addRefrigerant');
   });
 });
