@@ -63,6 +63,11 @@ const COLUMNS: DataTableColumn<FGasRegisterItem>[] = [
     header: 'fgas.extraCharge',
     exportValue: (f, t) => t(f.hasExtraCharge ? 'fgas.register.yes' : 'fgas.register.no'),
   },
+  {
+    key: 'voided',
+    header: 'fgas.void.voided',
+    exportValue: (f) => f.void?.reason ?? '',
+  },
   // Narrow screens: after the client, date and reference, which gas and how much.
   { key: 'amount', header: 'fgas.kilograms', sort: 'kilograms', align: 'end', layout: 'compact' },
 ];
@@ -74,7 +79,8 @@ const SUMMARY: DataTableSummary<FGasRegisterItem> = {
 
 /**
  * The F-Gas register: the refrigerant records of every quote and repair in the user's stores, by period,
- * gas and movement, with the kilograms per gas. Records are added on the quote or repair they document.
+ * gas and movement, with the kilograms per gas. Records are added, and voided when wrong, on the quote or
+ * repair they document.
  */
 @Component({
   selector: 'hvac-fgas-register',
@@ -111,7 +117,14 @@ export class FGasRegisterComponent {
     viewId: 'fgas',
     sort: 'recordedAt:desc',
     sortable: sortFields([...COLUMNS, storeColumn<FGasRegisterItem>()], SUMMARY),
-    filters: { from: 'date', to: 'date', gasType: 'text', isRefill: 'bool', storeId: 'int' },
+    filters: {
+      from: 'date',
+      to: 'date',
+      gasType: 'text',
+      isRefill: 'bool',
+      voided: 'bool',
+      storeId: 'int',
+    },
   });
 
   /** The URL keeps days; the API takes the moments they begin and end here. */
@@ -132,7 +145,7 @@ export class FGasRegisterComponent {
     (f) => `${f.gasType} ${f.reference} ${f.clientName}`,
   );
 
-  /** What the totals depend on: neither the page nor the order nor the gas, which they list. */
+  /** What the totals depend on: neither the page nor the order nor the gas, which they list, nor the voided, which never count. */
   private readonly totalsRequest = computed<FGasRegisterQuery>(
     () => {
       const { search, from, to, isRefill, storeId } = this.request();
@@ -148,7 +161,9 @@ export class FGasRegisterComponent {
     ),
   );
   /** The gas the list is narrowed to, in capitals like the totals. */
-  protected readonly gas = computed(() => this.query.state().filters.gasType?.toUpperCase() ?? null);
+  protected readonly gas = computed(
+    () => this.query.state().filters.gasType?.toUpperCase() ?? null,
+  );
   /** The totals, with the chosen gas even when nothing of it is left, so it can always be released. */
   protected readonly totals = computed<FGasTotal[]>(() => {
     const totals = this.loadedTotals();
@@ -175,7 +190,7 @@ export class FGasRegisterComponent {
     this.query.setFilter('gasType', this.gas() === gas ? null : gas);
   }
 
-  /** Opens the quote or repair the record documents, where records are added and removed. */
+  /** Opens the quote or repair the record documents, where records are added and voided. */
   protected open(record: FGasRegisterItem): void {
     void this.router.navigate(
       record.quoteId ? ['/quotes', record.quoteId] : ['/repairs', record.repairId],

@@ -86,9 +86,9 @@ The quote, repair and installation forms embed a hand-rolled HTML5-canvas drawin
 
 ## F-Gas register
 
-**F-Gas Records** in the navigation (`/fgas`) lists every refrigerant movement recorded on a quote or a repair of the stores the user works in: date, client, quote or repair, gas, kilograms, charge or refill, extra charge. It filters by period, gas and movement, searches by client, gas or number, and exports the filtered list as CSV or Excel. Above the list are the kilograms per gas over the same filters, refills apart; pressing a gas narrows the list to it.
+**F-Gas Records** in the navigation (`/fgas`) lists every refrigerant movement recorded on a quote or a repair of the stores the user works in: date, client, quote or repair, gas, kilograms, charge or refill, extra charge. It filters by period, gas, movement and status, searches by client, gas or number, and exports the filtered list as CSV or Excel. Above the list are the kilograms per gas over the same filters, refills apart; pressing a gas narrows the list to it.
 
-A record is added and removed on its quote or repair, where a row of the register leads. The register reads `GET /api/fgas-records/register` and `…/register/totals`, open to every role. CO₂-equivalent, technicians and certificates, leak checks and the submission to a national register are [planned](ROADMAP.md#17-f-gas-compliance-register).
+A record is added on its quote or repair, where a row of the register leads. It is never changed or deleted: one made in error is **voided** there with the reason (`POST /api/fgas-records/{id}/void`, Sales and Admin, once), stays in every list marked with who voided it, when and why, and no longer counts towards the kilograms; the register can show only the voided or only the counted ones. A quote or a repair that has records, voided or not, cannot be deleted. The register reads `GET /api/fgas-records/register` and `…/register/totals`, open to every role. CO₂-equivalent, technicians and certificates, leak checks and the submission to a national register are [planned](ROADMAP.md#17-f-gas-compliance-register).
 
 ## Installation calendar
 
@@ -106,7 +106,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine` | number, client name or code |
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
 | `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf`, `storeId` | quote number, client name or code |
-| `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `isRefill`, `storeId` | client name or code, gas, quote or repair number |
+| `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `isRefill`, `voided`, `storeId` | client name or code, gas, quote or repair number |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |
 | `GET /api/admin/installers` | `name`, `crew`, `department` | `active` | name, e-mail, mobile |
 | `GET /api/admin/operators` | `name`, `code` | `active` | name, code, e-mail |

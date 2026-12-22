@@ -13,6 +13,13 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **F-Gas records are voided instead of deleted** (`POST /api/fgas-records/{id}/void`): a wrong record
+  stays in the register with who voided it, when and why, and no longer counts towards the kilograms; the
+  register filters on it. `DELETE /api/fgas-records/{id}` is gone, and a quote or repair that has records
+  can no longer be deleted ([#73](https://github.com/tironiluca/hvac-erp/issues/73),
+  [features.md](docs/features.md#f-gas-register)). **Deployment**: apply the migration `FGasVoids`
+  **before** the new version starts; without its table, F-Gas records, the register and a client's page do
+  not open.
 - **Price history of a product** (`GET /api/admin/products/{id}/prices`): what it cost and since when,
   with who changed it, at the end of its form in Settings; edits and imports are both recorded
   ([#75](https://github.com/tironiluca/hvac-erp/issues/75), [features.md](docs/features.md#catalogue)).

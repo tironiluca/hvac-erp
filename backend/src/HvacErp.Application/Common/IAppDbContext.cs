@@ -58,6 +58,7 @@ public interface IAppDbContext
     DbSet<RepairStatusEvent> RepairStatusEvents { get; }
 
     DbSet<FGasRecord> FGasRecords { get; }
+    DbSet<FGasRecordVoid> FGasRecordVoids { get; }
 
     DbSet<ScheduledInstallation> ScheduledInstallations { get; }
     DbSet<InstallationInstaller> InstallationInstallers { get; }

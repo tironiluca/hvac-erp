@@ -17,7 +17,7 @@ public class FGasRegisterTests
 
     public FGasRegisterTests()
     {
-        _sut = new FGasRecordService(_db);
+        _sut = new FGasRecordService(_db, new FakeCurrentUser(name: "Ada"));
 
         var mario = new Client { Code = "C1", FullName = "Mario Rossi" };
         var luigi = new Client { Code = "C2", FullName = "Luigi Verdi" };
@@ -91,6 +91,39 @@ public class FGasRegisterTests
         Assert.Equal(every, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
         Assert.Equal(every, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { GasType = "R410A", Size = 1 }));
         Assert.Equal([new FGasTotalDto("R32", 1, 0.3m, 0.3m)], await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { From = On(11) }));
+    }
+
+    [Fact]
+    public async Task A_voided_record_stays_marked_and_no_longer_counts()
+    {
+        var wrong = _db.FGasRecords.Single(f => f.KilogramsOfGas == 0.3m);
+
+        var answer = await _sut.VoidAsync(wrong.Id, new VoidFGasRecordRequest("  Typed twice "));
+
+        Assert.Equal(("Typed twice", "Ada", 0.3m), (answer.Void!.Reason, answer.Void.VoidedBy, answer.KilogramsOfGas));
+        var listed = (await _sut.ListRegisterAsync(new FGasRegisterQuery())).Items;
+        Assert.Equal([(0.3m, "Typed twice"), (0.5m, null), (1.2m, (string?)null)], listed.Select(f => (f.KilogramsOfGas, f.Void?.Reason)));
+        Assert.Equal([0.3m], await Kilograms(new FGasRegisterQuery { Voided = true }));
+        Assert.Equal([0.5m, 1.2m], await Kilograms(new FGasRegisterQuery { Voided = false }));
+        FGasTotalDto[] counted = [new("R32", 1, 1.2m, 0m), new("R410A", 1, 0.5m, 0.5m)];
+        Assert.Equal(counted, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
+        Assert.Equal(counted, await _sut.GetRegisterTotalsAsync(new FGasRegisterQuery { Voided = true }));
+        Assert.Equal([true, false], (await _sut.GetForQuoteAsync(wrong.QuoteId!.Value)).Select(f => f.Void is not null));
+    }
+
+    [Fact]
+    public async Task A_void_needs_a_reason_and_happens_once()
+    {
+        var id = _db.FGasRecords.First().Id;
+
+        foreach (var reason in new[] { " ", null!, new string('x', 501) })
+        {
+            await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.VoidAsync(id, new VoidFGasRecordRequest(reason)));
+        }
+        await _sut.VoidAsync(id, new VoidFGasRecordRequest("Wrong gas"));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.VoidAsync(id, new VoidFGasRecordRequest("Again")));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.VoidAsync(404, new VoidFGasRecordRequest("x")));
+        Assert.Single(_db.FGasRecordVoids);
     }
 
     [Fact]

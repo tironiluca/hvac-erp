@@ -239,6 +239,9 @@ public class MultiTenancyPostgresTests
                 FROM clients c JOIN stores s ON s.tenant_id = c.tenant_id;
                 INSERT INTO quote_status_events (tenant_id, quote_id, status, occurred_at) SELECT tenant_id, id, 'Draft', now() FROM quotes;
                 INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT tenant_id, id, now(), now() FROM quotes;
+                INSERT INTO f_gas_records (tenant_id, store_id, quote_id, gas_type, kilograms_of_gas, is_refill, has_extra_charge, recorded_at)
+                SELECT tenant_id, store_id, id, 'R32', 1.2, false, false, now() FROM quotes;
+                INSERT INTO f_gas_record_voids (tenant_id, f_gas_record_id, reason, voided_at) SELECT tenant_id, id, 'Wrong gas', now() FROM f_gas_records WHERE store_id = 2;
                 INSERT INTO product_price_lists (id, tenant_id, description, vat, markup, initial_discount, transport_fee, waste_disposal_fee, deposit_fee, covers_external_code)
                 VALUES (901, 1, 'Alfa', 22, 0, 0, 0, 0, 0, false), (902, 2, 'Beta', 22, 0, 0, 0, 0, 0, false);
                 INSERT INTO products (tenant_id, price_list_id, brand, model, price, extra_price, stock, is_hydronic, wifi, active)
@@ -298,6 +301,17 @@ public class MultiTenancyPostgresTests
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE clients SET full_name = 'Alfa client (edited)'"));
             await AssertDeniedAs(db, alfaAdmin, "INSERT INTO vat_options (code, label, sort_order, active, blend_shape, machines_multiplier, installation_multiplier) VALUES ('X', 'X', 9, true, 'None', 1, 1)");
             Assert.Equal(0, await ExecuteAs(db, alfaAdmin, "UPDATE quote_status_events SET notes = 'rewritten'")); // history is append-only
+
+            // F-Gas records: append-only too, corrected by a void of a record one can see.
+            Assert.Equal(1L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM f_gas_record_voids"));
+            Assert.Equal(0L, await As<long>(db, alfaClerk, "SELECT count(*) FROM f_gas_record_voids")); // store 2's
+            foreach (var sql in new[] { "UPDATE f_gas_records SET kilograms_of_gas = 9", "DELETE FROM f_gas_records", "DELETE FROM f_gas_record_voids" })
+            {
+                Assert.Equal(0, await ExecuteAs(db, alfaAdmin, sql));
+            }
+            const string voidAll = "INSERT INTO f_gas_record_voids (tenant_id, f_gas_record_id, reason, voided_at) SELECT tenant_id, id, 'Twice', now() FROM f_gas_records";
+            await AssertDeniedAs(db, alfaStock, voidAll);
+            Assert.Equal(1, await ExecuteAs(db, alfaClerk, voidAll));
 
             // The tenant's Admin manages its own members; anonymous callers get nothing at all.
             Assert.Equal(4L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM tenant_memberships"));

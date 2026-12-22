@@ -144,6 +144,7 @@ public record ClientAppointmentDto(
 
 /// <summary>An F-Gas record with the quote or repair it is on.</summary>
 /// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
+/// <param name="Void">The entry that voids it; null while it counts.</param>
 public record ClientFGasRecordDto(
     int Id,
     int? QuoteId,
@@ -153,7 +154,8 @@ public record ClientFGasRecordDto(
     decimal KilogramsOfGas,
     bool IsRefill,
     bool HasExtraCharge,
-    DateTime RecordedAt);
+    DateTime RecordedAt,
+    FGasVoidDto? Void);
 
 /// <summary>What a document on the client page is, which says the endpoint its link comes from.</summary>
 public enum ClientDocumentKind

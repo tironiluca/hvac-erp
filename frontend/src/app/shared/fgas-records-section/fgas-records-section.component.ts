@@ -6,12 +6,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { FGasRecordsService } from '../../core/services/fgas-records.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { FGasRecord } from '../../core/models/fgas-record.model';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { FGasVoidDialogComponent } from './fgas-void-dialog.component';
 
 const COMMON_GAS_TYPES = ['R32', 'R410A', 'R290', 'R134a', 'R404A'];
 
@@ -39,6 +42,7 @@ export class FGasRecordsSectionComponent {
   repairId = input<number | null>(null);
 
   private fgasService = inject(FGasRecordsService);
+  private dialog = inject(MatDialog);
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
 
@@ -103,9 +107,24 @@ export class FGasRecordsSectionComponent {
       });
   }
 
-  protected remove(record: FGasRecord): void {
-    this.fgasService.delete(record.id).subscribe(() => {
-      this.records.update((records) => records.filter((r) => r.id !== record.id));
-    });
+  /** Asks why, then voids a record made in error: it stays in the list, marked. */
+  protected voidRecord(record: FGasRecord): void {
+    this.dialog
+      .open<FGasVoidDialogComponent, FGasRecord, string>(FGasVoidDialogComponent, {
+        data: record,
+        width: '480px',
+      })
+      .afterClosed()
+      .subscribe((reason) => {
+        if (!reason) return;
+        this.fgasService.void(record.id, reason).subscribe({
+          next: (voided) =>
+            this.records.update((records) => records.map((r) => (r.id === voided.id ? voided : r))),
+          error: (err: unknown) => {
+            const message = apiErrorMessage(err, this.transloco.translate('fgas.void.error'));
+            if (message) this.snackbar.error(message);
+          },
+        });
+      });
   }
 }

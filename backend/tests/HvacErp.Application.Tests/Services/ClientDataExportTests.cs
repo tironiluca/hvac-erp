@@ -33,7 +33,7 @@ public class ClientDataExportTests
             new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user),
             new RepairService(db, user),
             new InstallationService(db, user, new RecordingCalendarNotifier()),
-            new FGasRecordService(db),
+            new FGasRecordService(db, new FakeCurrentUser()),
             user,
             TimeProvider.System);
     }

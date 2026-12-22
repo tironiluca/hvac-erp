@@ -7,8 +7,10 @@ using HvacErp.Domain.Entities;
 namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="Interfaces.IFGasRecordService"/> over EF Core.</summary>
-public class FGasRecordService(IAppDbContext context) : IFGasRecordService
+public class FGasRecordService(IAppDbContext context, ICurrentUser currentUser) : IFGasRecordService
 {
+    private const int MaxReasonLength = 500;
+
     // Built per instance: the store name is read through this request's context. A record has exactly one
     // parent (a database check), so the client is the quote's or else the repair's.
     private ListSort<FGasRecord> RegisterSort => new ListSort<FGasRecord>(f => f.Id, "recordedAt", defaultDescending: true)
@@ -26,6 +28,11 @@ public class FGasRecordService(IAppDbContext context) : IFGasRecordService
             query = query.Where(f => f.GasType.ToUpper() == gas);
         }
 
+        if (request.Voided is { } voided)
+        {
+            query = query.Where(f => f.Void != null == voided);
+        }
+
         return await query.ToPageAsync(request, RegisterSort, f => new FGasRegisterItemDto(
             f.Id, f.StoreId, context.Stores.Where(s => s.Id == f.StoreId).Select(s => s.Name).FirstOrDefault() ?? "",
             f.RecordedAt,
@@ -35,12 +42,13 @@ public class FGasRecordService(IAppDbContext context) : IFGasRecordService
             f.Quote != null
                 ? QuoteMappingExtensions.DisplayNumber(f.Quote.Number, f.Quote.Version, f.Quote.Revision)
                 : "#" + f.RepairId,
-            f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge), cancellationToken);
+            f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge,
+            f.Void == null ? null : new FGasVoidDto(f.Void.VoidedAt, f.Void.VoidedBy, f.Void.Reason)), cancellationToken);
     }
 
     public async Task<List<FGasTotalDto>> GetRegisterTotalsAsync(FGasRegisterQuery request, CancellationToken cancellationToken = default)
     {
-        var totals = await Matching(request)
+        var totals = await Matching(request).Where(f => f.Void == null)
             .GroupBy(f => f.GasType.ToUpper())
             .Select(g => new
             {
@@ -55,7 +63,7 @@ public class FGasRecordService(IAppDbContext context) : IFGasRecordService
             .ToList();
     }
 
-    /// <summary>The records matching every filter except the gas.</summary>
+    /// <summary>The records matching every filter except the gas and whether they are voided.</summary>
     private IQueryable<FGasRecord> Matching(FGasRegisterQuery request)
     {
         var query = context.FGasRecords.AsQueryable();
@@ -99,25 +107,15 @@ public class FGasRecordService(IAppDbContext context) : IFGasRecordService
     private static string? Gas(FGasRegisterQuery request) =>
         string.IsNullOrWhiteSpace(request.GasType) ? null : request.GasType.Trim().ToUpperInvariant();
 
-    public async Task<List<FGasRecordDto>> GetForQuoteAsync(int quoteId, CancellationToken cancellationToken = default)
-    {
-        var records = await context.FGasRecords
-            .Where(f => f.QuoteId == quoteId)
-            .OrderByDescending(f => f.RecordedAt)
-            .ToListAsync(cancellationToken);
+    public Task<List<FGasRecordDto>> GetForQuoteAsync(int quoteId, CancellationToken cancellationToken = default) =>
+        ListAsync(context.FGasRecords.Where(f => f.QuoteId == quoteId), cancellationToken);
 
-        return records.Select(ToDto).ToList();
-    }
+    public Task<List<FGasRecordDto>> GetForRepairAsync(int repairId, CancellationToken cancellationToken = default) =>
+        ListAsync(context.FGasRecords.Where(f => f.RepairId == repairId), cancellationToken);
 
-    public async Task<List<FGasRecordDto>> GetForRepairAsync(int repairId, CancellationToken cancellationToken = default)
-    {
-        var records = await context.FGasRecords
-            .Where(f => f.RepairId == repairId)
-            .OrderByDescending(f => f.RecordedAt)
-            .ToListAsync(cancellationToken);
-
-        return records.Select(ToDto).ToList();
-    }
+    private static async Task<List<FGasRecordDto>> ListAsync(IQueryable<FGasRecord> records, CancellationToken cancellationToken) =>
+        (await records.Include(f => f.Void).OrderByDescending(f => f.RecordedAt).ToListAsync(cancellationToken))
+            .Select(ToDto).ToList();
 
     public async Task<FGasRecordDto> CreateAsync(UpsertFGasRecordRequest request, CancellationToken cancellationToken = default)
     {
@@ -157,15 +155,32 @@ public class FGasRecordService(IAppDbContext context) : IFGasRecordService
         return ToDto(record);
     }
 
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<FGasRecordDto> VoidAsync(int id, VoidFGasRecordRequest request, CancellationToken cancellationToken = default)
     {
-        var record = await context.FGasRecords.FirstOrDefaultAsync(f => f.Id == id, cancellationToken)
+        var record = await context.FGasRecords.Include(f => f.Void).FirstOrDefaultAsync(f => f.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(FGasRecord), id);
+        if (record.Void is not null)
+        {
+            throw new ConflictException("This F-Gas record is already voided.");
+        }
 
-        context.FGasRecords.Remove(record);
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason) || reason.Length > MaxReasonLength)
+        {
+            throw new BusinessRuleException($"Say why the record is voided, in {MaxReasonLength} characters at most.");
+        }
+
+        // Added on its own: the record itself is not touched.
+        context.FGasRecordVoids.Add(new FGasRecordVoid
+        {
+            FGasRecord = record, Reason = reason, VoidedBy = currentUser.Name,
+        });
         await context.SaveChangesAsync(cancellationToken);
+
+        return ToDto(record);
     }
 
     private static FGasRecordDto ToDto(FGasRecord f) =>
-        new(f.Id, f.QuoteId, f.RepairId, f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge, f.RecordedAt);
+        new(f.Id, f.QuoteId, f.RepairId, f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge, f.RecordedAt,
+            f.Void is null ? null : new FGasVoidDto(f.Void.VoidedAt, f.Void.VoidedBy, f.Void.Reason));
 }

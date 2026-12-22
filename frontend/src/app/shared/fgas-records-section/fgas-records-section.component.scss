@@ -22,6 +22,25 @@
     gap: 12px;
   }
 
+  // A voided record stays readable, struck through, with the why under it.
+  &__item--void {
+    flex-wrap: wrap;
+    padding-block: 8px;
+
+    > span {
+      color: var(--mat-sys-on-surface-variant);
+      text-decoration: line-through;
+    }
+  }
+
+  &__void {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+
   &__gas {
     font-weight: 600;
     min-width: 60px;

@@ -1356,7 +1356,8 @@
     "deleted": "Repair deleted",
     "changeStatus": "Change status",
     "bulkStatusChanged": "Moved to {{ status }}: {{ changed }}. Already there: {{ unchanged }}.",
-    "bulkStatusError": "Could not change the status; no repair was changed. Refresh the list and try again."
+    "bulkStatusError": "Could not change the status; no repair was changed. Refresh the list and try again.",
+    "deleteError": "Could not delete the repair"
   },
   "installations": {
     "title": "Installations",
@@ -1432,6 +1433,15 @@
     "extraCharge": "Extra charge",
     "add": "Record movement",
     "saveError": "Could not record the gas movement",
+    "void": {
+      "title": "Void record",
+      "action": "Void",
+      "hint": "{{gas}}, {{kilograms}} kg. The record stays in the register, marked as voided, and no longer counts towards the kilograms. This cannot be undone.",
+      "reason": "What is wrong with it",
+      "reasonRequired": "Say what is wrong with it.",
+      "voided": "Voided",
+      "error": "Could not void the record"
+    },
     "register": {
       "subtitle": "Every gas movement recorded on a quote or a repair. Add new ones there.",
       "search": "Search by client, gas or number",
@@ -1446,7 +1456,9 @@
       "no": "No",
       "totals": "Kilograms by gas",
       "records": "Records: {{count}}",
-      "refills": "refills {{kilograms}} kg"
+      "refills": "refills {{kilograms}} kg",
+      "status": "Status",
+      "counted": "Counted"
     }
   },
   "floorPlanSketch": {

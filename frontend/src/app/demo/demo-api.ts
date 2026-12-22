@@ -257,6 +257,9 @@ export class DemoApi {
       if (this.quotes.some((q) => q.parentQuoteId === id)) {
         return problem(400, 'Other versions or revisions were made from this quote — delete those first.');
       }
+      if (this.fgas.some((f) => f.quoteId === id)) {
+        return problem(400, 'This quote has F-Gas records, which must be kept, so it can no longer be deleted.');
+      }
       for (let i = this.installations.length - 1; i >= 0; i--) {
         if (this.installations[i].quoteId === id) this.installations.splice(i, 1);
       }
@@ -321,7 +324,11 @@ export class DemoApi {
         return ok(entry);
       }),
     );
-    this.on('DELETE', '/repairs/{id}', (m) => this.remove(this.repairs, +m[1], 'Repair'));
+    this.on('DELETE', '/repairs/{id}', (m) =>
+      this.fgas.some((f) => f.repairId === +m[1])
+        ? problem(400, 'This repair has F-Gas records, which must be kept, so it can no longer be deleted.')
+        : this.remove(this.repairs, +m[1], 'Repair'),
+    );
 
     // Installations
     this.on('GET', '/installations', (_, r) =>
@@ -392,12 +399,22 @@ export class DemoApi {
     this.on('GET', '/fgas-records/register', (_, r) => this.fgasRegister(r.params));
     this.on('GET', '/fgas-records/register/totals', (_, r) => ok(this.fgasTotals(r.params)));
     this.on('POST', '/fgas-records', (_, r) => {
-      const record = { ...(r.body as object), id: this.id(), recordedAt: this.now().toISOString() } as FGasRecord;
+      const record = { ...(r.body as object), id: this.id(), recordedAt: this.now().toISOString(), void: null } as FGasRecord;
       this.fgas.push(record);
       this.log('FGasRecord', record.id, 'Created');
       return ok(record);
     });
-    this.on('DELETE', '/fgas-records/{id}', (m) => this.remove(this.fgas, +m[1], 'FGasRecord'));
+    this.on('POST', '/fgas-records/{id}/void', (m, r) => {
+      const record = this.fgas.find((f) => f.id === +m[1]);
+      if (!record) return notFound();
+      if (record.void) return problem(409, 'This F-Gas record is already voided.');
+      record.void = {
+        voidedAt: this.now().toISOString(),
+        voidedBy: DEMO_NAME,
+        reason: (r.body as { reason: string }).reason,
+      };
+      return ok(record);
+    });
 
     // Lookups: recorded, except the catalogue picker, which searches.
     this.on('GET', '/lookups/products', (_, r) => ok(this.productLookup(r.params)));
@@ -710,15 +727,17 @@ export class DemoApi {
         to: (f, v) => Date.parse(f.recordedAt) < Date.parse(v),
         gasType: (f, v) => lower(f.gasType) === lower(v),
         isRefill: (f, v) => String(f.isRefill) === v,
+        voided: (f, v) => String(!!f.void) === v,
         storeId: (f, v) => String(f.storeId) === v,
       },
     });
   }
 
-  /** The register's kilograms per gas, over its filters except the gas. */
+  /** The register's kilograms per gas, over its filters except the gas, without the voided records. */
   private fgasTotals(params: URLSearchParams): FGasTotal[] {
     const filters = new URLSearchParams(params);
     for (const key of ['gasType', 'sort']) filters.delete(key);
+    filters.set('voided', 'false');
     filters.set('size', '100');
     const totals = new Map<string, FGasTotal>();
     for (let page = 1, seen = 0, total = 1; seen < total; page++) {

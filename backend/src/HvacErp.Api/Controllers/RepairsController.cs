@@ -71,7 +71,7 @@ public class RepairsController(IRepairService repairs, IRepairPdfService pdf) : 
     public async Task<ActionResult<RepairScheduleEntryDto>> AddScheduleEntry(int id, AddRepairScheduleEntryRequest request, CancellationToken cancellationToken) =>
         Ok(await repairs.AddScheduleEntryAsync(id, request, cancellationToken));
 
-    /// <summary>Deletes a repair and its child rows (lines, appointments, history, F-Gas records).</summary>
+    /// <summary>Deletes a repair and its child rows (lines, appointments, history). 400 once it has F-Gas records, which are kept.</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

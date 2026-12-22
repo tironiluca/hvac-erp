@@ -24,6 +24,7 @@ import { RepairsService } from '../../../core/services/repairs.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 import { Client } from '../../../core/models/client.model';
 import {
   Installer,
@@ -307,9 +308,15 @@ export class RepairFormComponent {
   protected deleteRepair(): void {
     const id = this.repairId();
     if (!id || !window.confirm(this.transloco.translate('repairs.deletePrompt'))) return;
-    this.repairsService.delete(id).subscribe(() => {
-      this.snackbar.success(this.transloco.translate('repairs.deleted'));
-      this.router.navigate(['/repairs']);
+    this.repairsService.delete(id).subscribe({
+      next: () => {
+        this.snackbar.success(this.transloco.translate('repairs.deleted'));
+        this.router.navigate(['/repairs']);
+      },
+      error: (err: unknown) => {
+        const message = apiErrorMessage(err, this.transloco.translate('repairs.deleteError'));
+        if (message) this.snackbar.error(message);
+      },
     });
   }
 

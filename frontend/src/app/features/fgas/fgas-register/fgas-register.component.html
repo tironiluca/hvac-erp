@@ -80,6 +80,18 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'fgas.register.status' | transloco }}</mat-label>
+      <mat-select
+        [value]="query.state().filters.voided ?? null"
+        (selectionChange)="query.setFilter('voided', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+        <mat-option [value]="false">{{ 'fgas.register.counted' | transloco }}</mat-option>
+        <mat-option [value]="true">{{ 'fgas.void.voided' | transloco }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
     @if (stores().length > 0) {
       <hvac-store-filter
         hvacTableFilters
@@ -104,6 +116,15 @@
       {{ record.hasExtraCharge ? ('fgas.register.yes' | transloco) : '-' }}
     </ng-template>
 
+    <ng-template hvacCell="voided" let-record>
+      @if (record.void; as v) {
+        <span class="hvac-table__primary">{{ v.voidedAt | date: 'dd/MM/yyyy' }}</span>
+        <span class="hvac-table__secondary">{{ v.reason }}</span>
+      } @else {
+        -
+      }
+    </ng-template>
+
     <ng-template hvacCell="amount" let-record>
       <span class="hvac-table__primary">{{ record.kilogramsOfGas | number: '1.2-2' }} kg</span>
       <span class="hvac-table__secondary">{{ record.gasType }}</span>
@@ -114,6 +135,9 @@
       <span class="hvac-table__secondary">
         {{ record.recordedAt | date: 'dd/MM/yyyy' }} · {{ record.reference }} ·
         {{ movement(record) | transloco }}
+        @if (record.void) {
+          · {{ 'fgas.void.voided' | transloco }}
+        }
       </span>
     </ng-template>
   </hvac-data-table>

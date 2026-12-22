@@ -175,6 +175,9 @@
                 @if (f.hasExtraCharge) {
                   · {{ 'fgas.extraCharge' | transloco }}
                 }
+                @if (f.void; as v) {
+                  · {{ 'fgas.void.voided' | transloco }}: {{ v.reason }}
+                }
               </span>
             </a>
           </ng-template>

@@ -62,7 +62,7 @@ pull request).
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
-| F-Gas compliance register | 🟡 | §17 — records, register page with totals and exports done; refrigerants, technicians, leak checks and void entries open; Italian Banca Dati F-gas integration planned |
+| F-Gas compliance register | 🟡 | §17 — records, register page with totals and exports, void entries done; refrigerants, technicians and leak checks open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
 | Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types and end-to-end suite done |
@@ -73,7 +73,7 @@ pull request).
 
 1. **§11 Security and access hardening** — closes exposures that exist on a live deployment today.
    *Access model, private storage, audit trail and client export done; what is left needs
-   deployment input, a §22 decision (erasing a client) or §17's void entry.*
+   deployment input or a §22 decision (erasing a client).*
 2. ~~**§5** end-to-end check~~ — done: the outbox works on a real deployment.
 3. **§6 multi-tenancy** — decided yes; the model, the switcher, the administration screens and the
    per-tenant look and ERP connection are done, so §13–§19 create their tables with `tenant_id` and
@@ -666,8 +666,8 @@ Found by reading the code against a live-deployment threat model. Each item name
 - ✅ *Fixed.* **A quote could be deleted from under its order.** `QuoteService.DeleteAsync` had no
   guard; the ERP export row cascaded away with the quote, so an order the ERP held lost its trace
   here, and a scheduled installation blocked the delete only as a generic foreign-key 400.
-- **F-Gas records can be deleted** (`DELETE /api/fgas-records/{id}`) although they are compliance
-  evidence; §2 describes the API as append-only.
+- ✅ *Fixed.* **F-Gas records could be deleted** although they are compliance evidence. Now a wrong
+  one is voided with a reason and stays, and a quote or repair that has records is not deleted.
 - ~~No rate limiting, HSTS or forwarded-header handling~~ — done, see *Edge* below; anonymous
   requests are limited only once a deployment sets `Edge__ForwardedHops` (§21).
 - ✅ *Fixed.* **No audit trail beyond status events**: who changed a price, a client's data or a
@@ -733,7 +733,10 @@ Found by reading the code against a live-deployment threat model. Each item name
   ERP. A draft, or a confirmed quote nothing depends on, can still be deleted until §13 brings
   *Cancelled*.
 - [x] Deleting a quote, repair or installation deletes its PDF and attachment files.
-- [ ] Still open: F-Gas delete (goes with the void entry of §17). ([#73](https://github.com/tironiluca/hvac-erp/issues/73))
+- [x] F-Gas records are voided, not deleted. ([#73](https://github.com/tironiluca/hvac-erp/issues/73)) *Done:
+  `f_gas_record_voids` (migration `FGasVoids`: who, when, why; one per record), `POST
+  /api/fgas-records/{id}/void` in place of the delete, totals without the voided records, row-level
+  security without update and delete, and no delete of a quote or repair that has records.*
 - [x] Rate limiter, HSTS, forwarded headers, mock-ERP production guard (`Edge` section,
   `HvacErp.Api/Edge`). The proxy topology is a setting, `Edge:ForwardedHops`: unset, forwarded
   headers are ignored and anonymous requests are not limited, so a limiter keyed on the proxy's
@@ -1034,7 +1037,8 @@ is due.
 
 **Today** — `FGasRecord` holds a gas name as free text, kilograms, a refill flag and a surcharge
 flag, attached to a quote or a repair. There is no technician, certificate, unit, or CO₂
-equivalent; records can be deleted (§11). A register page lists them all, with kilograms per gas.
+equivalent. A wrong record is voided with a reason. A register page lists them all, with kilograms
+per gas.
 
 **Design**
 - **`refrigerants`** lookup (code, label, GWP, flammability class, active) replacing the free
@@ -1044,7 +1048,8 @@ equivalent; records can be deleted (§11). A register page lists them all, with 
   decommissioning; each against an **installed unit** (§16), with the technician, their personal
   certificate and the company certificate (number + expiry on installers and on the company;
   expiry reminders).
-- **Append-only**: a wrong record is voided by a correcting entry; RLS drops update and delete.
+- **Append-only** (done, §11): a wrong record is voided by a correcting entry; RLS drops update and
+  delete.
 - **Leak-check schedule**: the bands by tonnes of CO₂-equivalent and their intervals are lookup
   rows (the EU regulation sets them, with longer intervals where a leak-detection system is
   fitted); a job computes each unit's next due date and creates the visit like a maintenance

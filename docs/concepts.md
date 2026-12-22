@@ -16,7 +16,7 @@ A person works in a company because its administrator made them a **member**, wi
 | Role | What it can do |
 |---|---|
 | **Warehouse** | Read everything in its stores and open the documents; change nothing. It is the role of the warehouse module, which is still [planned](ROADMAP.md#19-warehouse-and-purchasing) |
-| **Sales** | Also create, edit and delete quotes, repairs, installations and F-Gas records, and create and edit clients |
+| **Sales** | Also create, edit and delete quotes, repairs and installations, record and void F-Gas movements, and create and edit clients |
 | **Admin** | Also delete a client or export their data, and keep the company's settings: members, stores, catalogue, incentive schemes, look, PDF templates, ERP connection and audit log |
 
 A **platform administrator** is a separate thing: they create companies and edit what every company shares, such as the statuses and the look of the login page. It opens no company's data by itself; for that they need a membership like anyone else.

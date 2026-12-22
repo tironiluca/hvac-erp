@@ -72,7 +72,8 @@ public class FGasRecordConfiguration : IEntityTypeConfiguration<FGasRecord>
         // (FGasRecordService.CreateAsync already enforces this; the constraint is the DB-level backstop).
         // The FKs cascade rather than SetNull: an F-Gas record has no meaning without its parent — the
         // app only ever queries it by quote_id / repair_id — so nulling the FK on parent delete would
-        // just leave an unreachable row that also breaks the check above.
+        // just leave an unreachable row that also breaks the check above. The services refuse to delete
+        // a quote or a repair that has records, voided or not.
         builder.ToTable(t => t.HasCheckConstraint(
             "ck_fgas_records_single_parent", "(quote_id IS NULL) <> (repair_id IS NULL)"));
 
@@ -84,6 +85,22 @@ public class FGasRecordConfiguration : IEntityTypeConfiguration<FGasRecord>
         builder.HasOne(f => f.Repair)
             .WithMany(r => r.FGasRecords)
             .HasForeignKey(f => f.RepairId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+/// <summary>EF Core mapping for <see cref="FGasRecordVoid"/>.</summary>
+public class FGasRecordVoidConfiguration : IEntityTypeConfiguration<FGasRecordVoid>
+{
+    public void Configure(EntityTypeBuilder<FGasRecordVoid> builder)
+    {
+        builder.Property(v => v.Reason).HasMaxLength(500).IsRequired();
+        builder.Property(v => v.VoidedBy).HasMaxLength(200);
+
+        // One-to-one: the unique index refuses a second void of the same record.
+        builder.HasOne(v => v.FGasRecord)
+            .WithOne(f => f.Void)
+            .HasForeignKey<FGasRecordVoid>(v => v.FGasRecordId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

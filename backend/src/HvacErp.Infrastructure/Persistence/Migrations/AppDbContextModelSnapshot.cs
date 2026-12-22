@@ -664,6 +664,48 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecordVoid", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FGasRecordId")
+                        .HasColumnType("integer")
+                        .HasColumnName("f_gas_record_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<string>("VoidedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("voided_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_f_gas_record_voids");
+
+                    b.HasIndex("FGasRecordId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_f_gas_record_voids_f_gas_record_id");
+
+                    b.ToTable("f_gas_record_voids", (string)null);
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.IncentiveScheme", b =>
                 {
                     b.Property<int>("Id")
@@ -2875,6 +2917,18 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Repair");
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecordVoid", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.FGasRecord", "FGasRecord")
+                        .WithOne("Void")
+                        .HasForeignKey("HvacErp.Domain.Entities.FGasRecordVoid", "FGasRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_f_gas_record_voids_f_gas_records_f_gas_record_id");
+
+                    b.Navigation("FGasRecord");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.InstallationInstaller", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.Installer", "Installer")
@@ -3330,6 +3384,11 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HvacErp.Domain.Entities.DuctedUnit", b =>
                 {
                     b.Navigation("Outlets");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecord", b =>
+                {
+                    b.Navigation("Void");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Product", b =>

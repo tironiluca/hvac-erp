@@ -111,7 +111,7 @@ public class ListsPostgresTests
             await QuotesAsync(new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), new FakeCurrentUser()));
             await RepairsAsync(new RepairService(db, new FakeCurrentUser()));
             await InstallationsAsync(new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()));
-            await FGasRegisterAsync(new FGasRecordService(db));
+            await FGasRegisterAsync(new FGasRecordService(db, new FakeCurrentUser()));
         }
         finally
         {
@@ -173,7 +173,7 @@ public class ListsPostgresTests
             Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
 
-            var gas = new FGasRecordService(both);
+            var gas = new FGasRecordService(both, new FakeCurrentUser());
             Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);
             Assert.Equal(0, (await gas.ListRegisterAsync(new FGasRegisterQuery { StoreId = BranchId })).Total);
             Assert.Empty(await gas.GetRegisterTotalsAsync(new FGasRegisterQuery { StoreId = OtherStoreId }));

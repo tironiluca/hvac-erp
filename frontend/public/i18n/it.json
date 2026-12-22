@@ -1356,7 +1356,8 @@
     "deleted": "Riparazione eliminata",
     "changeStatus": "Cambia stato",
     "bulkStatusChanged": "Spostate in {{ status }}: {{ changed }}. Già in quello stato: {{ unchanged }}.",
-    "bulkStatusError": "Impossibile cambiare lo stato; nessuna riparazione è stata modificata. Aggiorna l'elenco e riprova."
+    "bulkStatusError": "Impossibile cambiare lo stato; nessuna riparazione è stata modificata. Aggiorna l'elenco e riprova.",
+    "deleteError": "Impossibile eliminare la riparazione"
   },
   "installations": {
     "title": "Installazioni",
@@ -1432,6 +1433,15 @@
     "extraCharge": "Carica aggiuntiva",
     "add": "Registra movimento",
     "saveError": "Impossibile registrare il movimento di gas",
+    "void": {
+      "title": "Annulla registrazione",
+      "action": "Annulla registrazione",
+      "hint": "{{gas}}, {{kilograms}} kg. La registrazione resta nel registro, segnata come annullata, e non conta più nei chilogrammi. L'operazione è definitiva.",
+      "reason": "Che cosa c'è di sbagliato",
+      "reasonRequired": "Indica che cosa c'è di sbagliato.",
+      "voided": "Annullata",
+      "error": "Impossibile annullare la registrazione"
+    },
     "register": {
       "subtitle": "Ogni movimento di gas registrato su un preventivo o una riparazione. I nuovi si aggiungono lì.",
       "search": "Cerca per cliente, gas o numero",
@@ -1446,7 +1456,9 @@
       "no": "No",
       "totals": "Chilogrammi per gas",
       "records": "Registrazioni: {{count}}",
-      "refills": "ricariche {{kilograms}} kg"
+      "refills": "ricariche {{kilograms}} kg",
+      "status": "Stato",
+      "counted": "Conteggiate"
     }
   },
   "floorPlanSketch": {

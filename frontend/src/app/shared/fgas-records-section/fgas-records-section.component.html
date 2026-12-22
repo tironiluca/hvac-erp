@@ -9,7 +9,7 @@
     } @else {
       <div class="fgas-section__list">
         @for (record of records(); track record.id) {
-          <div class="fgas-section__item">
+          <div class="fgas-section__item" [class.fgas-section__item--void]="record.void">
             <span class="fgas-section__gas">{{ record.gasType }}</span>
             <span>{{ record.kilogramsOfGas | number: '1.2-2' }} kg</span>
             @if (record.isRefill) {
@@ -19,9 +19,25 @@
               <span class="fgas-section__tag">{{ 'fgas.extraCharge' | transloco }}</span>
             }
             <span class="fgas-section__date">{{ record.recordedAt | date: 'dd/MM/yyyy' }}</span>
-            <button mat-icon-button type="button" (click)="remove(record)" [attr.aria-label]="'common.remove' | transloco">
-              <mat-icon>delete</mat-icon>
-            </button>
+            @if (record.void; as v) {
+              <p class="fgas-section__void">
+                <span class="fgas-section__tag">{{ 'fgas.void.voided' | transloco }}</span>
+                {{ v.voidedAt | date: 'dd/MM/yyyy' }}
+                @if (v.voidedBy) {
+                  · {{ v.voidedBy }}
+                }
+                · {{ v.reason }}
+              </p>
+            } @else {
+              <button
+                mat-icon-button
+                type="button"
+                (click)="voidRecord(record)"
+                [attr.aria-label]="'fgas.void.title' | transloco"
+              >
+                <mat-icon>block</mat-icon>
+              </button>
+            }
           </div>
         }
       </div>

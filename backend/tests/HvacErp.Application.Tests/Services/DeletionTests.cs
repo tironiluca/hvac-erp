@@ -65,4 +65,23 @@ public class DeletionTests
         Assert.Empty(_db.Repairs);
         Assert.Single(_db.Clients); // the client stays
     }
+
+    [Fact]
+    public async Task A_quote_or_repair_with_fgas_records_is_kept_even_once_they_are_voided()
+    {
+        var client = TestDb.AddClient(_db);
+        var quote = new Quote { Client = client, Number = 1 };
+        quote.FGasRecords.Add(new FGasRecord { GasType = "R32", KilogramsOfGas = 1m });
+        var repair = new Repair { Client = client, Description = "Leak" };
+        repair.FGasRecords.Add(new FGasRecord { GasType = "R32", KilogramsOfGas = 1m, Void = new FGasRecordVoid { Reason = "Wrong gas" } });
+        _db.AddRange(quote, repair);
+        _db.SaveChanges();
+        var quotes = new QuoteService(_db, new QuoteNumberingService(_db), new QuotePricingService(_db), new FakeCurrentUser());
+
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => quotes.DeleteAsync(quote.Id));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => new RepairService(_db, new FakeCurrentUser()).DeleteAsync(repair.Id));
+
+        Assert.Contains("F-Gas", ex.Message);
+        Assert.Equal((1, 1, 2), (_db.Quotes.Count(), _db.Repairs.Count(), _db.FGasRecords.Count()));
+    }
 }

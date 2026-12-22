@@ -44,7 +44,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
         { "PATCH", "/api/installations/1/schedule" },
         { "DELETE", "/api/installations/1" },
         { "POST", "/api/fgas-records" },
-        { "DELETE", "/api/fgas-records/1" },
+        { "POST", "/api/fgas-records/1/void" },
     };
 
     private static HttpRequestMessage Request(string method, string url) =>

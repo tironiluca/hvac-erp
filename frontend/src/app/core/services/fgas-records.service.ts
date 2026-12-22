@@ -41,8 +41,8 @@ export class FGasRecordsService {
     return this.http.post<FGasRecord>(this.baseUrl, request);
   }
 
-  /** Deletes an F-Gas record entered in error. */
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  /** Voids an F-Gas record made in error: it stays, marked with the reason, and no longer counts. */
+  void(id: number, reason: string): Observable<FGasRecord> {
+    return this.http.post<FGasRecord>(`${this.baseUrl}/${id}/void`, { reason });
   }
 }

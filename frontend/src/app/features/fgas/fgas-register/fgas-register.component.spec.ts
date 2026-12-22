@@ -23,6 +23,7 @@ const record = (id: number, extra: Partial<FGasRegisterItem> = {}): FGasRegister
   kilogramsOfGas: 1.2,
   isRefill: false,
   hasExtraCharge: false,
+  void: null,
   ...extra,
 });
 
@@ -48,6 +49,7 @@ describe('FGasRegisterComponent', () => {
         kilogramsOfGas: 0.5,
         isRefill: true,
         hasExtraCharge: true,
+        void: { voidedAt: '2026-12-11T09:00:00Z', voidedBy: 'Ada', reason: 'Typed twice' },
       }),
     ];
     register = vi.fn(() => of({ items, total: 2, page: 1, size: 25 }));
@@ -105,6 +107,7 @@ describe('FGasRegisterComponent', () => {
       '1.20',
       'fgas.register.charge',
       '-',
+      '-',
     ]);
     expect(cells(rows[1]).slice(2)).toEqual([
       '#9',
@@ -112,6 +115,7 @@ describe('FGasRegisterComponent', () => {
       '0.50',
       'fgas.refill',
       'fgas.register.yes',
+      expect.stringMatching(/11\/12\/2026\s*Typed twice/),
     ]);
 
     rows[0].click();

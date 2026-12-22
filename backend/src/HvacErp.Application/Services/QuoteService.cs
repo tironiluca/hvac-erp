@@ -269,6 +269,12 @@ public class QuoteService(
             throw new BusinessRuleException("This quote's order is already in the ERP, so it can no longer be deleted.");
         }
 
+        // The register keeps every record, voided or not, and deleting would cascade to them.
+        if (await context.FGasRecords.AnyAsync(f => f.QuoteId == id, cancellationToken))
+        {
+            throw new BusinessRuleException("This quote has F-Gas records, which must be kept, so it can no longer be deleted.");
+        }
+
         // The quote's files go with it, after the rows: a leftover file is clutter, a leftover row
         // pointing at a deleted file is a broken link.
         var files = await context.QuoteAttachments.Where(a => a.QuoteId == id).Select(a => a.FilePath).ToListAsync(cancellationToken);

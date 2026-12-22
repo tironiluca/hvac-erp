@@ -189,7 +189,13 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         var repair = await context.Repairs.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
 
-        // Children (service lines, appointments, status events, F-Gas records) cascade in the database.
+        // The register keeps every record, voided or not, and deleting would cascade to them.
+        if (await context.FGasRecords.AnyAsync(f => f.RepairId == id, cancellationToken))
+        {
+            throw new BusinessRuleException("This repair has F-Gas records, which must be kept, so it can no longer be deleted.");
+        }
+
+        // Children (service lines, appointments, status events) cascade in the database.
         context.Repairs.Remove(repair);
         await context.SaveChangesAsync(cancellationToken);
 

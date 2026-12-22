@@ -280,10 +280,26 @@ describe('DemoApi edits', () => {
     expect(get<PagedResult<FGasRegisterItem>>(demo, `${url}?gasType=${gas.gasType.toLowerCase()}`).total).toBe(gas.records);
   });
 
+  it('voids an F-Gas record instead of deleting it', () => {
+    const demo = api();
+    const totals = () => get<FGasTotal[]>(demo, '/fgas-records/register/totals').reduce((sum, t) => sum + t.records, 0);
+    const before = totals();
+    const record = data.fgasRecords.find((f) => f.repairId)!;
+
+    const { body } = call(demo, 'POST', `/fgas-records/${record.id}/void`, { reason: 'Wrong gas' });
+
+    expect(body).toMatchObject({ id: record.id, void: { reason: 'Wrong gas' } });
+    expect(call(demo, 'POST', `/fgas-records/${record.id}/void`, { reason: 'Again' }).status).toBe(409);
+    expect(totals()).toBe(before - 1);
+    expect(get<PagedResult<FGasRegisterItem>>(demo, '/fgas-records/register').total).toBe(before);
+    expect(get<PagedResult<FGasRegisterItem>>(demo, '/fgas-records/register?voided=true').items.map((f) => f.id)).toEqual([record.id]);
+    expect(call(demo, 'DELETE', `/repairs/${record.repairId}`).status).toBe(400);
+  });
+
   it('keeps each visit to itself', () => {
-    const first = api();
-    call(first, 'DELETE', `/repairs/${data.repairs[0].id}`);
-    expect(call(api(), 'GET', `/repairs/${data.repairs[0].id}`).status).toBe(200);
+    const repair = data.repairs.find((r) => !data.fgasRecords.some((f) => f.repairId === r.id))!;
+    expect(call(api(), 'DELETE', `/repairs/${repair.id}`).status).toBe(204);
+    expect(call(api(), 'GET', `/repairs/${repair.id}`).status).toBe(200);
   });
 
   it('says what needs the real API', () => {

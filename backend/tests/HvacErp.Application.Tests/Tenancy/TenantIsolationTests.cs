@@ -138,7 +138,7 @@ public class TenantIsolationTests
             () => new QuoteAttachmentService(_a2, new FakeStorage()).GetUrlAsync(quote.Id, attachmentId));
         await Assert.ThrowsAsync<NotFoundException>(() => Quotes(_a2).ToggleIncentiveConfirmationAsync(quote.Id, 1));
         await Assert.ThrowsAsync<NotFoundException>(
-            () => new FGasRecordService(_a2).CreateAsync(new UpsertFGasRecordRequest(quote.Id, null, "R32", 1m, false, false)));
+            () => new FGasRecordService(_a2, new FakeCurrentUser()).CreateAsync(new UpsertFGasRecordRequest(quote.Id, null, "R32", 1m, false, false)));
 
         await new QuoteAttachmentService(_a1, new FakeStorage()).DeleteAsync(quote.Id, attachmentId);
     }
@@ -184,7 +184,7 @@ public class TenantIsolationTests
 
         var installation = await new InstallationService(both, new FakeCurrentUser(), new RecordingCalendarNotifier())
             .CreateAsync(new UpsertScheduledInstallationRequest(quote.Id, DateTime.UtcNow.AddDays(3), DaySlotCodes.Morning, null, []));
-        var gas = await new FGasRecordService(both).CreateAsync(new UpsertFGasRecordRequest(quote.Id, null, "R32", 1.2m, false, false));
+        var gas = await new FGasRecordService(both, new FakeCurrentUser()).CreateAsync(new UpsertFGasRecordRequest(quote.Id, null, "R32", 1.2m, false, false));
 
         Assert.Equal(2, installation.StoreId);
         using var system = _a1.AsSystem();

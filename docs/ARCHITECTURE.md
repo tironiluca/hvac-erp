@@ -194,7 +194,7 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
 - **Correlation ids**: the SPA sends `X-Correlation-Id`; logs, problem responses and Sentry events
   carry it. Never echo exception text on a 500.
 - **Audit stamping** goes through `ICurrentUser` (e-mail, else the Supabase user id; null outside a
-  request, e.g. seeding). Status-event history tables are append-only.
+  request, e.g. seeding). Status-event history tables are append-only, and so are F-Gas records and their voids.
 - **Who changed what goes to the audit trail** (`audit_entries`, written by `AppDbContext` in the
   same transaction as the change). A record is audited only if its type is in `AuditedEntities`
   (`Infrastructure/Persistence/Auditing/AuditPolicy.cs`): add every new table people configure or

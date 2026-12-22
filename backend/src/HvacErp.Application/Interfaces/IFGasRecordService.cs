@@ -3,7 +3,7 @@ using HvacErp.Application.Dtos;
 
 namespace HvacErp.Application.Interfaces;
 
-/// <summary>F-Gas record use cases (append-mostly log on quotes and repairs).</summary>
+/// <summary>F-Gas record use cases (an append-only log on quotes and repairs).</summary>
 public interface IFGasRecordService
 {
     /// <summary>Records attached to a quote.</summary>
@@ -16,6 +16,6 @@ public interface IFGasRecordService
     Task<List<FGasTotalDto>> GetRegisterTotalsAsync(FGasRegisterQuery request, CancellationToken cancellationToken = default);
     /// <summary>Appends a record to exactly one quote or repair.</summary>
     Task<FGasRecordDto> CreateAsync(UpsertFGasRecordRequest request, CancellationToken cancellationToken = default);
-    /// <summary>Deletes a record entered in error.</summary>
-    Task DeleteAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>Voids a record made in error: it stays, marked, and no longer counts. <see cref="ConflictException"/> when it already is.</summary>
+    Task<FGasRecordDto> VoidAsync(int id, VoidFGasRecordRequest request, CancellationToken cancellationToken = default);
 }

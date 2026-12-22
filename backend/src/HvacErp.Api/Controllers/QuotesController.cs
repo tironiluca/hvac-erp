@@ -166,7 +166,7 @@ public class QuotesController(
         return NoContent();
     }
 
-    /// <summary>Deletes a quote and its child rows. 400 while it has a scheduled installation or its order is already in the ERP.</summary>
+    /// <summary>Deletes a quote and its child rows. 400 while it has a scheduled installation, once it has F-Gas records or its order is already in the ERP.</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

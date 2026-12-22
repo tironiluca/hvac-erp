@@ -74,20 +74,22 @@ public class ClientOverviewService(
         var onQuotes = await NewestAsync(
             context.Quotes.Where(q => q.ClientId == clientId).SelectMany(q => q.FGasRecords)
                 .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id)
-                .Select(f => new { Record = f, f.Quote!.Number, f.Quote.Version, f.Quote.Revision }),
+                .Select(f => new { Record = f, f.Void, f.Quote!.Number, f.Quote.Version, f.Quote.Revision }),
             cancellationToken);
         var onRepairs = await NewestAsync(
             context.Repairs.Where(r => r.ClientId == clientId).SelectMany(r => r.FGasRecords)
-                .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id),
+                .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id)
+                .Select(f => new { Record = f, f.Void }),
             cancellationToken);
 
         return Merge(
             f => f.RecordedAt,
-            (onQuotes.Items.Select(f => ToDto(f.Record, QuoteMappingExtensions.DisplayNumber(f.Number, f.Version, f.Revision))), onQuotes.Total),
-            (onRepairs.Items.Select(f => ToDto(f, RepairReference(f.RepairId!.Value))), onRepairs.Total));
+            (onQuotes.Items.Select(f => ToDto(f.Record, f.Void, QuoteMappingExtensions.DisplayNumber(f.Number, f.Version, f.Revision))), onQuotes.Total),
+            (onRepairs.Items.Select(f => ToDto(f.Record, f.Void, RepairReference(f.Record.RepairId!.Value))), onRepairs.Total));
 
-        static ClientFGasRecordDto ToDto(Domain.Entities.FGasRecord f, string reference) =>
-            new(f.Id, f.QuoteId, f.RepairId, reference, f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge, f.RecordedAt);
+        static ClientFGasRecordDto ToDto(Domain.Entities.FGasRecord f, Domain.Entities.FGasRecordVoid? v, string reference) =>
+            new(f.Id, f.QuoteId, f.RepairId, reference, f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge, f.RecordedAt,
+                v is null ? null : new FGasVoidDto(v.VoidedAt, v.VoidedBy, v.Reason));
     }
 
     // The paths stay here: a document is named by its record, and that record's endpoint issues the link.

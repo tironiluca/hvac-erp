@@ -147,6 +147,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<RepairStatusEvent> RepairStatusEvents => Set<RepairStatusEvent>();
 
     public DbSet<FGasRecord> FGasRecords => Set<FGasRecord>();
+    public DbSet<FGasRecordVoid> FGasRecordVoids => Set<FGasRecordVoid>();
 
     public DbSet<ScheduledInstallation> ScheduledInstallations => Set<ScheduledInstallation>();
     public DbSet<InstallationInstaller> InstallationInstallers => Set<InstallationInstaller>();

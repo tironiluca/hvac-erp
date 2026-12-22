@@ -2,7 +2,18 @@ using HvacErp.Application.Common;
 
 namespace HvacErp.Application.Dtos;
 
+/// <summary>Why an F-Gas record does not count: it was made in error.</summary>
+/// <param name="VoidedAt">When it was voided (UTC).</param>
+/// <param name="VoidedBy">Who voided it.</param>
+/// <param name="Reason">What was wrong with it.</param>
+public record FGasVoidDto(DateTime VoidedAt, string? VoidedBy, string Reason);
+
+/// <summary>Voids an F-Gas record made in error.</summary>
+/// <param name="Reason">What was wrong with it (required, 500 characters at most).</param>
+public record VoidFGasRecordRequest(string Reason);
+
 /// <summary>An F-Gas refrigerant-handling record.</summary>
+/// <param name="Void">The entry that voids it; null while it counts.</param>
 public record FGasRecordDto(
     int Id,
     int? QuoteId,
@@ -11,7 +22,8 @@ public record FGasRecordDto(
     decimal KilogramsOfGas,
     bool IsRefill,
     bool HasExtraCharge,
-    DateTime RecordedAt);
+    DateTime RecordedAt,
+    FGasVoidDto? Void);
 
 /// <summary>Create payload for an F-Gas record (exactly one of quote / repair).</summary>
 public record UpsertFGasRecordRequest(
@@ -41,6 +53,9 @@ public class FGasRegisterQuery : PageRequest
     /// <summary>Only refills (true) or only first charges (false).</summary>
     public bool? IsRefill { get; set; }
 
+    /// <summary>Only voided records (true) or only those that count (false). The totals never count a voided one.</summary>
+    public bool? Voided { get; set; }
+
     /// <summary>
     /// Only this store's records. It narrows what the caller already sees and never widens it: a store
     /// outside the caller's stores matches nothing.
@@ -62,6 +77,7 @@ public class FGasRegisterQuery : PageRequest
 /// <param name="KilogramsOfGas">Kilograms handled.</param>
 /// <param name="IsRefill">Whether gas was added to a system in use, not charged into a new one.</param>
 /// <param name="HasExtraCharge">Whether an additional charge was needed.</param>
+/// <param name="Void">The entry that voids it; null while it counts.</param>
 public record FGasRegisterItemDto(
     int Id,
     int StoreId,
@@ -75,9 +91,10 @@ public record FGasRegisterItemDto(
     string GasType,
     decimal KilogramsOfGas,
     bool IsRefill,
-    bool HasExtraCharge);
+    bool HasExtraCharge,
+    FGasVoidDto? Void);
 
-/// <summary>What the register's records of one gas add up to.</summary>
+/// <summary>What the register's records of one gas add up to, without the voided ones.</summary>
 /// <param name="GasType">The gas, in capitals.</param>
 /// <param name="Records">How many records.</param>
 /// <param name="Kilograms">Kilograms in all.</param>

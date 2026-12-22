@@ -37,8 +37,8 @@ public class FGasRecordsController(IFGasRecordService fgasRecords) : ControllerB
     /// (from 1), <c>size</c> (1–100, default 25), <c>sort</c> (<c>recordedAt</c>, <c>client</c>, <c>gas</c>,
     /// <c>kilograms</c> or <c>store</c>, optionally <c>:asc</c> / <c>:desc</c>; default newest first),
     /// <c>search</c> (client name or code, gas, quote or repair number), and the filters <c>from</c>
-    /// (inclusive) / <c>to</c> (exclusive), <c>gasType</c>, <c>isRefill</c> and <c>storeId</c> (within the
-    /// caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
+    /// (inclusive) / <c>to</c> (exclusive), <c>gasType</c>, <c>isRefill</c>, <c>voided</c> and <c>storeId</c>
+    /// (within the caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
     /// out of range or a sort the list does not offer.
     /// </summary>
     [HttpGet("register")]
@@ -48,7 +48,7 @@ public class FGasRecordsController(IFGasRecordService fgasRecords) : ControllerB
 
     /// <summary>
     /// The register's kilograms per gas, most first, over the same <c>search</c> and filters as the list
-    /// except <c>gasType</c>; paging and sort are ignored.
+    /// except <c>gasType</c> and <c>voided</c>, without the voided records; paging and sort are ignored.
     /// </summary>
     [HttpGet("register/totals")]
     public async Task<ActionResult<List<FGasTotalDto>>> GetRegisterTotals(
@@ -64,12 +64,13 @@ public class FGasRecordsController(IFGasRecordService fgasRecords) : ControllerB
         return Ok(created);
     }
 
-    /// <summary>Deletes an F-Gas record entered in error.</summary>
-    [HttpDelete("{id:int}")]
+    /// <summary>
+    /// Voids an F-Gas record made in error, with the reason. Records are never changed or deleted: a voided
+    /// one stays in every list, marked with who voided it, when and why, and no longer counts towards the
+    /// kilograms. 409 when it is already voided.
+    /// </summary>
+    [HttpPost("{id:int}/void")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
-    {
-        await fgasRecords.DeleteAsync(id, cancellationToken);
-        return NoContent();
-    }
+    public async Task<ActionResult<FGasRecordDto>> Void(int id, VoidFGasRecordRequest request, CancellationToken cancellationToken) =>
+        Ok(await fgasRecords.VoidAsync(id, request, cancellationToken));
 }

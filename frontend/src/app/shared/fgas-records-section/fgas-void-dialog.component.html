@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>{{ 'fgas.void.title' | transloco }}</h2>
+
+<form (submit)="submit($event)">
+  <mat-dialog-content>
+    <p>
+      {{
+        'fgas.void.hint'
+          | transloco: { gas: record.gasType, kilograms: (record.kilogramsOfGas | number: '1.2-2') }
+      }}
+    </p>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'fgas.void.reason' | transloco }}</mat-label>
+      <textarea
+        matInput
+        [formControl]="reason"
+        rows="3"
+        maxlength="500"
+        required
+        cdkFocusInitial
+      ></textarea>
+      @if (reason.invalid) {
+        <mat-error>{{ 'fgas.void.reasonRequired' | transloco }}</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+    <button mat-flat-button type="submit">{{ 'fgas.void.action' | transloco }}</button>
+  </mat-dialog-actions>
+</form>

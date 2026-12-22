@@ -1704,8 +1704,8 @@ export interface paths {
          *     (from 1), `size` (1–100, default 25), `sort` (`recordedAt`, `client`, `gas`,
          *     `kilograms` or `store`, optionally `:asc` / `:desc`; default newest first),
          *     `search` (client name or code, gas, quote or repair number), and the filters `from`
-         *     (inclusive) / `to` (exclusive), `gasType`, `isRefill` and `storeId` (within the
-         *     caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
+         *     (inclusive) / `to` (exclusive), `gasType`, `isRefill`, `voided` and `storeId`
+         *     (within the caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
          *     out of range or a sort the list does not offer.
          */
         get: {
@@ -1719,6 +1719,8 @@ export interface paths {
                     gasType?: string;
                     /** @description Only refills (true) or only first charges (false). */
                     isRefill?: boolean;
+                    /** @description Only voided records (true) or only those that count (false). The totals never count a voided one. */
+                    voided?: boolean;
                     /**
                      * @description Only this store's records. It narrows what the caller already sees and never widens it: a store
                      *     outside the caller's stores matches nothing.
@@ -1769,7 +1771,7 @@ export interface paths {
         };
         /**
          * The register's kilograms per gas, most first, over the same `search` and filters as the list
-         *     except `gasType`; paging and sort are ignored.
+         *     except `gasType` and `voided`, without the voided records; paging and sort are ignored.
          */
         get: {
             parameters: {
@@ -1782,6 +1784,8 @@ export interface paths {
                     gasType?: string;
                     /** @description Only refills (true) or only first charges (false). */
                     isRefill?: boolean;
+                    /** @description Only voided records (true) or only those that count (false). The totals never count a voided one. */
+                    voided?: boolean;
                     /**
                      * @description Only this store's records. It narrows what the caller already sees and never widens it: a store
                      *     outside the caller's stores matches nothing.
@@ -1823,7 +1827,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/fgas-records/{id}": {
+    "/api/fgas-records/{id}/void": {
         parameters: {
             query?: never;
             header?: never;
@@ -1832,9 +1836,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        /** Deletes an F-Gas record entered in error. */
-        delete: {
+        /**
+         * Voids an F-Gas record made in error, with the reason. Records are never changed or deleted: a voided
+         *     one stays in every list, marked with who voided it, when and why, and no longer counts towards the
+         *     kilograms. 409 when it is already voided.
+         */
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -1843,17 +1850,28 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["VoidFGasRecordRequest"];
+                    "text/json": components["schemas"]["VoidFGasRecordRequest"];
+                    "application/*+json": components["schemas"]["VoidFGasRecordRequest"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["FGasRecordDto"];
+                        "application/json": components["schemas"]["FGasRecordDto"];
+                        "text/json": components["schemas"]["FGasRecordDto"];
+                    };
                 };
             };
         };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4135,7 +4153,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes a quote and its child rows. 400 while it has a scheduled installation or its order is already in the ERP. */
+        /** Deletes a quote and its child rows. 400 while it has a scheduled installation, once it has F-Gas records or its order is already in the ERP. */
         delete: {
             parameters: {
                 query?: never;
@@ -5407,7 +5425,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes a repair and its child rows (lines, appointments, history, F-Gas records). */
+        /** Deletes a repair and its child rows (lines, appointments, history). 400 once it has F-Gas records, which are kept. */
         delete: {
             parameters: {
                 query?: never;
@@ -6321,6 +6339,8 @@ export interface components {
             hasExtraCharge: boolean;
             /** Format: date-time */
             recordedAt: string;
+            /** @description The entry that voids it; null while it counts. */
+            void: components["schemas"]["FGasVoidDto"] | null;
         };
         /** @description One kind of record on the client page. */
         ClientFGasRecordDtoClientRecordsDto: {
@@ -6812,6 +6832,8 @@ export interface components {
             hasExtraCharge: boolean;
             /** Format: date-time */
             recordedAt: string;
+            /** @description The entry that voids it; null while it counts. */
+            void: components["schemas"]["FGasVoidDto"] | null;
         };
         /** @description An F-Gas record as a row of the register: whose it is and which quote or repair it documents. */
         FGasRegisterItemDto: {
@@ -6862,6 +6884,8 @@ export interface components {
             isRefill: boolean;
             /** @description Whether an additional charge was needed. */
             hasExtraCharge: boolean;
+            /** @description The entry that voids it; null while it counts. */
+            void: components["schemas"]["FGasVoidDto"] | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         FGasRegisterItemDtoPagedResult: {
@@ -6883,7 +6907,7 @@ export interface components {
              */
             size: number;
         };
-        /** @description What the register's records of one gas add up to. */
+        /** @description What the register's records of one gas add up to, without the voided ones. */
         FGasTotalDto: {
             /** @description The gas, in capitals. */
             gasType: string;
@@ -6902,6 +6926,18 @@ export interface components {
              * @description The part of them that was refills.
              */
             refillKilograms: number;
+        };
+        /** @description Why an F-Gas record does not count: it was made in error. */
+        FGasVoidDto: {
+            /**
+             * Format: date-time
+             * @description When it was voided (UTC).
+             */
+            voidedAt: string;
+            /** @description Who voided it. */
+            voidedBy: string | null;
+            /** @description What was wrong with it. */
+            reason: string;
         };
         /** @description Someone a quote's follow-up can be given to. */
         FollowUpOwnerDto: {
@@ -8775,6 +8811,11 @@ export interface components {
             installationMultiplier: number;
             pdfLabel: string;
             active: boolean;
+        };
+        /** @description Voids an F-Gas record made in error. */
+        VoidFGasRecordRequest: {
+            /** @description What was wrong with it (required, 500 characters at most). */
+            reason: string;
         };
     };
     responses: never;
