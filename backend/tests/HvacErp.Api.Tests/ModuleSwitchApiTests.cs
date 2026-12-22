@@ -23,6 +23,8 @@ public class ModuleSwitchApiTests(ModulesOffApiFactory factory) : IClassFixture<
     [InlineData("POST", "/api/quotes/1/erp-export", "Erp")]
     [InlineData("POST", "/api/quotes/1/erp-export/status", "Erp")]
     [InlineData("GET", "/api/fgas-records?quoteId=1", "FGas")]
+    [InlineData("GET", "/api/fgas-records/register", "FGas")]
+    [InlineData("GET", "/api/fgas-records/register/totals", "FGas")]
     [InlineData("POST", "/api/fgas-records", "FGas")]
     [InlineData("DELETE", "/api/fgas-records/1", "FGas")]
     public async Task A_switched_off_module_answers_404_naming_it(string method, string url, string module)

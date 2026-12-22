@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { memberGuard } from './core/guards/admin.guard';
+import { moduleGuard } from './core/guards/module.guard';
 
 export const routes: Routes = [
   {
@@ -38,6 +39,11 @@ export const routes: Routes = [
       {
         path: 'installations',
         loadChildren: () => import('./features/installations/installations.routes').then((m) => m.INSTALLATIONS_ROUTES),
+      },
+      {
+        path: 'fgas',
+        loadChildren: () => import('./features/fgas/fgas.routes').then((m) => m.FGAS_ROUTES),
+        canActivate: [moduleGuard('FGas')],
       },
       {
         path: 'account',

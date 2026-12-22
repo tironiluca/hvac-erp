@@ -62,7 +62,7 @@ pull request).
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
-| F-Gas compliance register | ❌ | §17 — records exist, the register does not; Italian Banca Dati F-gas integration planned |
+| F-Gas compliance register | 🟡 | §17 — records, register page with totals and exports done; refrigerants, technicians, leak checks and void entries open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
 | Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types and end-to-end suite done |
@@ -1026,7 +1026,7 @@ is due.
 
 **Today** — `FGasRecord` holds a gas name as free text, kilograms, a refill flag and a surcharge
 flag, attached to a quote or a repair. There is no technician, certificate, unit, or CO₂
-equivalent; the nav entry "F-Gas Records" has no page behind it; records can be deleted (§11).
+equivalent; records can be deleted (§11). A register page lists them all, with kilograms per gas.
 
 **Design**
 - **`refrigerants`** lookup (code, label, GWP, flammability class, active) replacing the free
@@ -1112,7 +1112,11 @@ product tracks what is communicated, what is due and what is late.
 
 **Steps**
 - [ ] Refrigerants lookup, record types, technician and certificates; migration of existing rows. ([#101](https://github.com/tironiluca/hvac-erp/issues/101))
-- [ ] Register page and exports; the nav entry gets its route. ([#102](https://github.com/tironiluca/hvac-erp/issues/102))
+- [x] Register page and exports; the nav entry gets its route. ([#102](https://github.com/tironiluca/hvac-erp/issues/102))
+  *Done over the fields that exist: `/fgas` with period, gas, movement and store filters, kilograms per
+  gas, CSV and Excel ([features.md](features.md#f-gas-register)). Technician, unit and CO₂e columns
+  and filters come with #101 and #103, the PDF with the F-Gas report. An index on `recorded_at` goes
+  with #101's migration; the list does not need it at today's sizes.*
 - [ ] Unit link (after §16), leak-check schedule and due job. ([#103](https://github.com/tironiluca/hvac-erp/issues/103))
 - [ ] Cylinder ledger and reconciliation. ([#104](https://github.com/tironiluca/hvac-erp/issues/104))
 - [ ] **Italy — prerequisites** (needs a company with portal access): download the current XSD

@@ -9,6 +9,96 @@ namespace HvacErp.Application.Services;
 /// <summary>Default <see cref="Interfaces.IFGasRecordService"/> over EF Core.</summary>
 public class FGasRecordService(IAppDbContext context) : IFGasRecordService
 {
+    // Built per instance: the store name is read through this request's context. A record has exactly one
+    // parent (a database check), so the client is the quote's or else the repair's.
+    private ListSort<FGasRecord> RegisterSort => new ListSort<FGasRecord>(f => f.Id, "recordedAt", defaultDescending: true)
+        .Add("recordedAt", f => f.RecordedAt)
+        .Add("client", f => f.Quote != null ? f.Quote.Client.FullName : f.Repair!.Client.FullName)
+        .Add("gas", f => f.GasType.ToUpper())
+        .Add("kilograms", f => f.KilogramsOfGas)
+        .Add("store", f => context.Stores.Where(s => s.Id == f.StoreId).Select(s => s.Name).FirstOrDefault());
+
+    public async Task<PagedResult<FGasRegisterItemDto>> ListRegisterAsync(FGasRegisterQuery request, CancellationToken cancellationToken = default)
+    {
+        var query = Matching(request);
+        if (Gas(request) is { } gas)
+        {
+            query = query.Where(f => f.GasType.ToUpper() == gas);
+        }
+
+        return await query.ToPageAsync(request, RegisterSort, f => new FGasRegisterItemDto(
+            f.Id, f.StoreId, context.Stores.Where(s => s.Id == f.StoreId).Select(s => s.Name).FirstOrDefault() ?? "",
+            f.RecordedAt,
+            f.Quote != null ? f.Quote.ClientId : f.Repair!.ClientId,
+            f.Quote != null ? f.Quote.Client.FullName : f.Repair!.Client.FullName,
+            f.QuoteId, f.RepairId,
+            f.Quote != null
+                ? QuoteMappingExtensions.DisplayNumber(f.Quote.Number, f.Quote.Version, f.Quote.Revision)
+                : "#" + f.RepairId,
+            f.GasType, f.KilogramsOfGas, f.IsRefill, f.HasExtraCharge), cancellationToken);
+    }
+
+    public async Task<List<FGasTotalDto>> GetRegisterTotalsAsync(FGasRegisterQuery request, CancellationToken cancellationToken = default)
+    {
+        var totals = await Matching(request)
+            .GroupBy(f => f.GasType.ToUpper())
+            .Select(g => new
+            {
+                Gas = g.Key, Records = g.Count(), Kilograms = g.Sum(f => f.KilogramsOfGas),
+                Refills = g.Sum(f => f.IsRefill ? f.KilogramsOfGas : 0m),
+            })
+            .ToListAsync(cancellationToken);
+
+        return totals
+            .OrderByDescending(t => t.Kilograms).ThenBy(t => t.Gas, StringComparer.Ordinal)
+            .Select(t => new FGasTotalDto(t.Gas, t.Records, t.Kilograms, t.Refills))
+            .ToList();
+    }
+
+    /// <summary>The records matching every filter except the gas.</summary>
+    private IQueryable<FGasRecord> Matching(FGasRegisterQuery request)
+    {
+        var query = context.FGasRecords.AsQueryable();
+
+        if (request.SearchTerm is { } search)
+        {
+            var term = search.ToLower();
+            var number = int.TryParse(search.TrimStart('#'), out var parsed) ? parsed : (int?)null;
+            query = query.Where(f =>
+                f.GasType.ToLower().Contains(term) ||
+                (f.Quote != null && (f.Quote.Number == number ||
+                    f.Quote.Client.FullName.ToLower().Contains(term) || f.Quote.Client.Code.ToLower().Contains(term))) ||
+                (f.Repair != null && (f.RepairId == number ||
+                    f.Repair.Client.FullName.ToLower().Contains(term) || f.Repair.Client.Code.ToLower().Contains(term))));
+        }
+
+        if (request.From is { } from)
+        {
+            query = query.Where(f => f.RecordedAt >= from);
+        }
+
+        if (request.To is { } to)
+        {
+            query = query.Where(f => f.RecordedAt < to);
+        }
+
+        if (request.IsRefill is { } isRefill)
+        {
+            query = query.Where(f => f.IsRefill == isRefill);
+        }
+
+        // Narrows within the stores the tenancy filter already allows; it can never reach another store.
+        if (request.StoreId is { } storeId)
+        {
+            query = query.Where(f => f.StoreId == storeId);
+        }
+
+        return query;
+    }
+
+    private static string? Gas(FGasRegisterQuery request) =>
+        string.IsNullOrWhiteSpace(request.GasType) ? null : request.GasType.Trim().ToUpperInvariant();
+
     public async Task<List<FGasRecordDto>> GetForQuoteAsync(int quoteId, CancellationToken cancellationToken = default)
     {
         var records = await context.FGasRecords

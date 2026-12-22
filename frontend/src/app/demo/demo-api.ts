@@ -10,7 +10,8 @@ import {
 } from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import { ErpConnection } from '../core/models/erp-export.model';
-import { FGasRecord } from '../core/models/fgas-record.model';
+import { FGasRecord, FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
+import { PagedResult } from '../core/models/paging.model';
 import { InstallationListItem, ScheduledInstallation } from '../core/models/installation.model';
 import {
   ExtraType,
@@ -341,6 +342,8 @@ export class DemoApi {
       const repairId = r.params.get('repairId');
       return ok(this.fgas.filter((f) => (quoteId ? String(f.quoteId) === quoteId : String(f.repairId) === repairId)));
     });
+    this.on('GET', '/fgas-records/register', (_, r) => this.fgasRegister(r.params));
+    this.on('GET', '/fgas-records/register/totals', (_, r) => ok(this.fgasTotals(r.params)));
     this.on('POST', '/fgas-records', (_, r) => {
       const record = { ...(r.body as object), id: this.id(), recordedAt: this.now().toISOString() } as FGasRecord;
       this.fgas.push(record);
@@ -633,6 +636,58 @@ export class DemoApi {
       ...this.storeOf(i.storeId), id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName,
       city: i.city, date: i.date, slot: i.slot, hasReportPdf: i.hasReportPdf, installers: i.installers,
     };
+  }
+
+  private fgasRegister(params: URLSearchParams): DemoResponse {
+    const rows = this.fgas.map((f): FGasRegisterItem & Row => {
+      const quote = f.quoteId ? this.quotes.find((q) => q.id === f.quoteId) : undefined;
+      const parent = quote ?? this.repairs.find((r) => r.id === f.repairId);
+      return {
+        ...f,
+        ...this.storeOf((parent as { storeId?: number } | undefined)?.storeId),
+        clientId: parent?.clientId ?? 0,
+        clientName: parent?.clientName ?? '',
+        reference: quote ? displayNumber(quote) : `#${f.repairId}`,
+      };
+    });
+    return this.page(rows, params, {
+      sorts: {
+        recordedAt: (f) => f.recordedAt, client: (f) => f.clientName, gas: (f) => f.gasType.toUpperCase(),
+        kilograms: (f) => f.kilogramsOfGas, store: (f) => f.storeName,
+      },
+      defaultSort: 'recordedAt:desc',
+      search: (f, t) => [f.gasType, f.clientName, f.reference].some((value) => lower(value).includes(t)),
+      filters: {
+        from: (f, v) => Date.parse(f.recordedAt) >= Date.parse(v),
+        to: (f, v) => Date.parse(f.recordedAt) < Date.parse(v),
+        gasType: (f, v) => lower(f.gasType) === lower(v),
+        isRefill: (f, v) => String(f.isRefill) === v,
+        storeId: (f, v) => String(f.storeId) === v,
+      },
+    });
+  }
+
+  /** The register's kilograms per gas, over its filters except the gas. */
+  private fgasTotals(params: URLSearchParams): FGasTotal[] {
+    const filters = new URLSearchParams(params);
+    for (const key of ['gasType', 'sort']) filters.delete(key);
+    filters.set('size', '100');
+    const totals = new Map<string, FGasTotal>();
+    for (let page = 1, seen = 0, total = 1; seen < total; page++) {
+      filters.set('page', String(page));
+      const { items, total: all } = this.fgasRegister(filters).body as PagedResult<FGasRegisterItem>;
+      for (const f of items) {
+        const gas = f.gasType.toUpperCase();
+        const sum = totals.get(gas) ?? { gasType: gas, records: 0, kilograms: 0, refillKilograms: 0 };
+        sum.records++;
+        sum.kilograms += f.kilogramsOfGas;
+        sum.refillKilograms += f.isRefill ? f.kilogramsOfGas : 0;
+        totals.set(gas, sum);
+      }
+      seen += items.length;
+      total = items.length ? all : 0;
+    }
+    return [...totals.values()].sort((a, b) => b.kilograms - a.kilograms);
   }
 
   // ---- Screens that add up the data ---------------------------------------------------------------

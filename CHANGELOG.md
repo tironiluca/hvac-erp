@@ -18,6 +18,11 @@ same pull request as the change; cutting a release moves those lines under the d
   clients list used to open; a quote or a repair starts from it with the client filled in
   ([#97](https://github.com/tironiluca/hvac-erp/issues/97),
   [features.md](docs/features.md#client-page)). No migration or new setting.
+- **F-Gas register** (`/fgas`, `GET /api/fgas-records/register` and `…/totals`): the refrigerant records of
+  every quote and repair in one list, by period, gas and movement, with kilograms per gas and CSV or
+  Excel export; the *F-Gas Records* menu entry opens it
+  ([#102](https://github.com/tironiluca/hvac-erp/issues/102),
+  [features.md](docs/features.md#f-gas-register)). No migration or new setting.
 - **[Concepts](docs/concepts.md)** (roles, the life of a quote, a worked price, a glossary) and
   **[troubleshooting](docs/troubleshooting.md)** pages
   ([#31](https://github.com/tironiluca/hvac-erp/issues/31), [#30](https://github.com/tironiluca/hvac-erp/issues/30)).

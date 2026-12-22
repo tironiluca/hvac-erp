@@ -79,7 +79,7 @@ Rates, thresholds, steps and shares are the scheme's own parameters: [incentive 
 | **Ducted system** | One indoor unit that feeds several rooms through ducts and outlets |
 | **ERP** | The company's main administrative software, which issues the invoices. HVAC ERP sends it confirmed orders |
 | **Extra** | Accessory work on a quote with a default price per item, such as a bracket or a core drill |
-| **F-Gas** | Fluorinated refrigerants (R32, R410A…). European rules require a record of what is charged, added and recovered |
+| **F-Gas** | Fluorinated refrigerants (R32, R410A…). European rules require a record of what is charged, added and recovered: the [register](features.md#f-gas-register) |
 | **Hydronic** | A system that heats or cools with water, such as a heat pump for radiators |
 | **Incentive scheme** | A tax deduction, fee, invoice discount or warranty offered on a quote |
 | **Price list** | Products sold on the same terms: the discount ladder of their list turns the list price into the selling price |

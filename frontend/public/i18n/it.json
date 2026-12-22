@@ -1394,7 +1394,23 @@
     "refill": "Ricarica",
     "extraCharge": "Carica aggiuntiva",
     "add": "Registra movimento",
-    "saveError": "Impossibile registrare il movimento di gas"
+    "saveError": "Impossibile registrare il movimento di gas",
+    "register": {
+      "subtitle": "Ogni movimento di gas registrato su un preventivo o una riparazione. I nuovi si aggiungono lì.",
+      "search": "Cerca per cliente, gas o numero",
+      "date": "Data",
+      "from": "Dal",
+      "to": "Al",
+      "client": "Cliente",
+      "reference": "Preventivo o riparazione",
+      "movement": "Movimento",
+      "charge": "Carica",
+      "yes": "Sì",
+      "no": "No",
+      "totals": "Chilogrammi per gas",
+      "records": "Registrazioni: {{count}}",
+      "refills": "ricariche {{kilograms}} kg"
+    }
   },
   "floorPlanSketch": {
     "title": "Planimetria",

@@ -22,3 +22,13 @@ export function fromLocalDateIso(value: string | null | undefined): Date | null 
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
   return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
 }
+
+/**
+ * The moment (UTC, ISO) a local `yyyy-MM-dd` day begins, `addDays` later: the bounds of a day range over
+ * a column that stores moments. Not for date-only columns, which keep the day itself.
+ */
+export function localDayStart(value: string, addDays = 0): string | undefined {
+  const day = fromLocalDateIso(value);
+  day?.setDate(day.getDate() + addDays);
+  return day?.toISOString();
+}

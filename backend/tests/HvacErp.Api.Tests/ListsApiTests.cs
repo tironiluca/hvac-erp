@@ -12,7 +12,7 @@ using HvacErp.Infrastructure.Persistence;
 namespace HvacErp.Api.Tests;
 
 /// <summary>
-/// The quote, repair and installation lists' paging contract over HTTP (query binding, filters, the
+/// The quote, repair, installation and F-Gas register lists' paging contract over HTTP (query binding, filters, the
 /// 400s), the store column and filter, and the installation calendar's bounded window. Seeded in a
 /// company of their own with a second store whose rows only a two-store caller sees.
 /// </summary>
@@ -69,6 +69,9 @@ public class ListsApiTests : IClassFixture<ApiFactory>
         }).Entity;
         db.Repairs.Add(new Repair { TenantId = TenantId, StoreId = BranchId, Client = client, Description = "Branch boiler", Type = RepairType.Repair });
         db.ScheduledInstallations.Add(new ScheduledInstallation { TenantId = TenantId, StoreId = BranchId, Quote = branchQuote, Date = On(6) });
+        db.FGasRecords.AddRange(
+            new FGasRecord { TenantId = TenantId, StoreId = StoreId, Quote = second, GasType = "R32", KilogramsOfGas = 1.2m, RecordedAt = On(4) },
+            new FGasRecord { TenantId = TenantId, StoreId = BranchId, Quote = branchQuote, GasType = "R410A", KilogramsOfGas = 0.4m, IsRefill = true, RecordedAt = On(6) });
         db.SaveChanges();
     }
 
@@ -107,6 +110,24 @@ public class ListsApiTests : IClassFixture<ApiFactory>
 
         Assert.All(quotes!.Items, q => Assert.Equal((StoreId, "Main"), (q.StoreId, q.StoreName)));
         Assert.Equal((0, 0, 0), (branchQuotes!.Total, branchRepairs!.Total, branchInstallations!.Total));
+    }
+
+    [Fact]
+    public async Task The_fgas_register_lists_and_adds_up_the_records_of_the_caller_s_stores()
+    {
+        const string url = "/api/fgas-records/register";
+        var both = await BothStores().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>($"{url}?sort=kilograms:desc");
+        var decemberFive = await BothStores().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>(
+            $"{url}?from=2026-12-05T00:00:00Z&to=2026-12-07T00:00:00Z&isRefill=true&gasType=r410a");
+        var totals = await BothStores().GetFromJsonAsync<List<FGasTotalDto>>($"{url}/totals?gasType=R32");
+        var branchFromMain = await Caller().GetFromJsonAsync<PagedResult<FGasRegisterItemDto>>($"{url}?storeId={BranchId}");
+        var unknownSort = await Caller().GetAsync($"{url}?sort=price");
+
+        Assert.Equal([("Main", "2/1", "Lista Srl"), ("Branch", "1/1", "Lista Srl")], both!.Items.Select(f => (f.StoreName, f.Reference, f.ClientName)));
+        Assert.Equal([0.4m], decemberFive!.Items.Select(f => f.KilogramsOfGas));
+        Assert.Equal([new FGasTotalDto("R32", 1, 1.2m, 0m), new FGasTotalDto("R410A", 1, 0.4m, 0.4m)], totals!);
+        Assert.Equal(0, branchFromMain!.Total);
+        Assert.Equal(HttpStatusCode.BadRequest, unknownSort.StatusCode);
     }
 
     [Fact]

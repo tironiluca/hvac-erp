@@ -2403,6 +2403,233 @@
         }
       }
     },
+    "/api/fgas-records/register": {
+      "get": {
+        "tags": [
+          "FGasRecords"
+        ],
+        "summary": "One page of the F-Gas register, the records of every quote and repair the caller sees: `page`\n(from 1), `size` (1–100, default 25), `sort` (`recordedAt`, `client`, `gas`,\n`kilograms` or `store`, optionally `:asc` / `:desc`; default newest first),\n`search` (client name or code, gas, quote or repair number), and the filters `from`\n(inclusive) / `to` (exclusive), `gasType`, `isRefill` and `storeId` (within the\ncaller's stores). Returns the rows with the total matching across every page; 400 for a page or size\nout of range or a sort the list does not offer.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only records made at or after this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only records made before this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "gasType",
+            "in": "query",
+            "description": "Only this gas, whatever its case. The totals ignore it: they are per gas already.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isRefill",
+            "in": "query",
+            "description": "Only refills (true) or only first charges (false).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "description": "Only this store's records. It narrows what the caller already sees and never widens it: a store\noutside the caller's stores matches nothing.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FGasRegisterItemDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FGasRegisterItemDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FGasRegisterItemDtoPagedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fgas-records/register/totals": {
+      "get": {
+        "tags": [
+          "FGasRecords"
+        ],
+        "summary": "The register's kilograms per gas, most first, over the same `search` and filters as the list\nexcept `gasType`; paging and sort are ignored.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only records made at or after this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only records made before this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "gasType",
+            "in": "query",
+            "description": "Only this gas, whatever its case. The totals ignore it: they are per gas already.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isRefill",
+            "in": "query",
+            "description": "Only refills (true) or only first charges (false).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "description": "Only this store's records. It narrows what the caller already sees and never widens it: a store\noutside the caller's stores matches nothing.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FGasTotalDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FGasTotalDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FGasTotalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/fgas-records/{id}": {
       "delete": {
         "tags": [
@@ -9435,6 +9662,156 @@
         },
         "additionalProperties": false,
         "description": "An F-Gas refrigerant-handling record."
+      },
+      "FGasRegisterItemDto": {
+        "required": [
+          "id",
+          "storeId",
+          "storeName",
+          "recordedAt",
+          "clientId",
+          "clientName",
+          "quoteId",
+          "repairId",
+          "reference",
+          "gasType",
+          "kilogramsOfGas",
+          "isRefill",
+          "hasExtraCharge"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The record's id.",
+            "format": "int32"
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The store of its quote or repair.",
+            "format": "int32"
+          },
+          "storeName": {
+            "type": "string",
+            "description": "That store's name."
+          },
+          "recordedAt": {
+            "type": "string",
+            "description": "When it was recorded (UTC).",
+            "format": "date-time"
+          },
+          "clientId": {
+            "type": "integer",
+            "description": "The client of its quote or repair.",
+            "format": "int32"
+          },
+          "clientName": {
+            "type": "string",
+            "description": "That client's name."
+          },
+          "quoteId": {
+            "type": "integer",
+            "description": "The quote it documents, or null.",
+            "format": "int32",
+            "nullable": true
+          },
+          "repairId": {
+            "type": "integer",
+            "description": "The repair it documents, or null.",
+            "format": "int32",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote's number (`12/1`) or the repair's (`#34`)."
+          },
+          "gasType": {
+            "type": "string",
+            "description": "The gas, as typed."
+          },
+          "kilogramsOfGas": {
+            "type": "number",
+            "description": "Kilograms handled.",
+            "format": "double"
+          },
+          "isRefill": {
+            "type": "boolean",
+            "description": "Whether gas was added to a system in use, not charged into a new one."
+          },
+          "hasExtraCharge": {
+            "type": "boolean",
+            "description": "Whether an additional charge was needed."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An F-Gas record as a row of the register: whose it is and which quote or repair it documents."
+      },
+      "FGasRegisterItemDtoPagedResult": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FGasRegisterItemDto"
+            },
+            "description": "The rows of this page, in the requested order."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the search and filters, across every page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page returned (1-based).",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "description": "The page size used.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, with the number of rows matching the request across every page."
+      },
+      "FGasTotalDto": {
+        "required": [
+          "gasType",
+          "records",
+          "kilograms",
+          "refillKilograms"
+        ],
+        "type": "object",
+        "properties": {
+          "gasType": {
+            "type": "string",
+            "description": "The gas, in capitals."
+          },
+          "records": {
+            "type": "integer",
+            "description": "How many records.",
+            "format": "int32"
+          },
+          "kilograms": {
+            "type": "number",
+            "description": "Kilograms in all.",
+            "format": "double"
+          },
+          "refillKilograms": {
+            "type": "number",
+            "description": "The part of them that was refills.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the register's records of one gas add up to."
       },
       "GlobalSearchDto": {
         "required": [

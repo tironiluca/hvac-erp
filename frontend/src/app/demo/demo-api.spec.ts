@@ -2,6 +2,7 @@ import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 import { ClientOverview } from '../core/models/client.model';
+import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
 import { PagedResult } from '../core/models/paging.model';
 
@@ -231,6 +232,20 @@ describe('DemoApi edits', () => {
     expect(moved.status).toBe(200);
     const again = call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-01-06', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
     expect(again.status).toBe(409);
+  });
+
+  it('lists the F-Gas register and adds it up by gas', () => {
+    const demo = api();
+    const url = '/fgas-records/register';
+    const all = get<PagedResult<FGasRegisterItem>>(demo, url);
+    const totals = get<FGasTotal[]>(demo, `${url}/totals?gasType=R290`);
+
+    expect(all.total).toBe(data.fgasRecords.length);
+    expect(all.items[0]).toMatchObject({ clientName: expect.stringMatching(/./), reference: expect.stringMatching(/^(#\d+|\d+\/\d.*)$/) });
+    expect(totals.length).toBeGreaterThan(1);
+    expect(totals.reduce((sum, t) => sum + t.records, 0)).toBe(all.total);
+    const gas = totals[0];
+    expect(get<PagedResult<FGasRegisterItem>>(demo, `${url}?gasType=${gas.gasType.toLowerCase()}`).total).toBe(gas.records);
   });
 
   it('keeps each visit to itself', () => {

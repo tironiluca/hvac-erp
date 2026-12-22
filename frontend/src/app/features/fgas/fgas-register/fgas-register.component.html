@@ -1,0 +1,120 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div>
+      <h1>{{ 'fgas.title' | transloco }}</h1>
+      <p class="hvac-page__subtitle">{{ 'fgas.register.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (totals().length) {
+    <div class="fgas-totals" role="group" [attr.aria-label]="'fgas.register.totals' | transloco">
+      @for (total of totals(); track total.gasType) {
+        <button
+          type="button"
+          class="fgas-totals__gas"
+          [attr.aria-pressed]="gas() === total.gasType"
+          (click)="toggleGas(total.gasType)"
+        >
+          <span class="fgas-totals__name">{{ total.gasType }}</span>
+          <span class="fgas-totals__kilograms">{{ total.kilograms | number: '1.2-2' }} kg</span>
+          <span class="fgas-totals__detail">
+            {{ 'fgas.register.records' | transloco: { count: total.records } }}
+            @if (total.refillKilograms) {
+              ·
+              {{
+                'fgas.register.refills'
+                  | transloco: { kilograms: (total.refillKilograms | number: '1.2-2') }
+              }}
+            }
+          </span>
+        </button>
+      }
+    </div>
+  }
+
+  <hvac-data-table
+    label="fgas.title"
+    searchLabel="fgas.register.search"
+    emptyText="fgas.empty"
+    [columns]="columns()"
+    [summary]="summary"
+    [query]="query"
+    [list]="records"
+    [selection]="selection"
+    (rowClick)="open($event)"
+  >
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'fgas.register.from' | transloco }}</mat-label>
+      <input
+        matInput
+        [matDatepicker]="fromPicker"
+        [value]="fromDay()"
+        (dateChange)="setDay('from', $event.value)"
+      />
+      <mat-datepicker-toggle matSuffix [for]="fromPicker" />
+      <mat-datepicker #fromPicker />
+    </mat-form-field>
+
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'fgas.register.to' | transloco }}</mat-label>
+      <input
+        matInput
+        [matDatepicker]="toPicker"
+        [min]="fromDay()"
+        [value]="toDay()"
+        (dateChange)="setDay('to', $event.value)"
+      />
+      <mat-datepicker-toggle matSuffix [for]="toPicker" />
+      <mat-datepicker #toPicker />
+    </mat-form-field>
+
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'fgas.register.movement' | transloco }}</mat-label>
+      <mat-select
+        [value]="query.state().filters.isRefill ?? null"
+        (selectionChange)="query.setFilter('isRefill', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+        <mat-option [value]="false">{{ 'fgas.register.charge' | transloco }}</mat-option>
+        <mat-option [value]="true">{{ 'fgas.refill' | transloco }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (stores().length > 0) {
+      <hvac-store-filter
+        hvacTableFilters
+        [value]="query.state().filters.storeId ?? null"
+        (valueChange)="query.setFilter('storeId', $event)"
+      />
+    }
+
+    <ng-template hvacCell="recordedAt" let-record>
+      {{ record.recordedAt | date: 'dd/MM/yyyy' }}
+    </ng-template>
+
+    <ng-template hvacCell="kilograms" let-record>
+      {{ record.kilogramsOfGas | number: '1.2-2' }}
+    </ng-template>
+
+    <ng-template hvacCell="movement" let-record>
+      {{ movement(record) | transloco }}
+    </ng-template>
+
+    <ng-template hvacCell="extraCharge" let-record>
+      {{ record.hasExtraCharge ? ('fgas.register.yes' | transloco) : '-' }}
+    </ng-template>
+
+    <ng-template hvacCell="amount" let-record>
+      <span class="hvac-table__primary">{{ record.kilogramsOfGas | number: '1.2-2' }} kg</span>
+      <span class="hvac-table__secondary">{{ record.gasType }}</span>
+    </ng-template>
+
+    <ng-template hvacSummaryCell let-record>
+      <span class="hvac-table__primary">{{ record.clientName }}</span>
+      <span class="hvac-table__secondary">
+        {{ record.recordedAt | date: 'dd/MM/yyyy' }} · {{ record.reference }} ·
+        {{ movement(record) | transloco }}
+      </span>
+    </ng-template>
+  </hvac-data-table>
+</div>

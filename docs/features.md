@@ -73,6 +73,12 @@ Tax incentives, fees, invoice discounts and per-line options (an energy-efficien
 
 The quote, repair and installation forms embed a hand-rolled HTML5-canvas drawing tool (`shared/floor-plan-sketch/`, a `ControlValueAccessor`) replacing the legacy Windows-Ink form. Strokes are stored as resolution-independent **vector JSON** in a `jsonb` column (`FloorPlanSketchJson` on each entity), validated server-side by `FloorPlanSketchValidator`, and rendered into the generated PDFs as SVG via QuestPDF's `.Svg()` element — no image files are stored.
 
+## F-Gas register
+
+**F-Gas Records** in the navigation (`/fgas`) lists every refrigerant movement recorded on a quote or a repair of the stores the user works in: date, client, quote or repair, gas, kilograms, charge or refill, extra charge. It filters by period, gas and movement, searches by client, gas or number, and exports the filtered list as CSV or Excel. Above the list are the kilograms per gas over the same filters, refills apart; pressing a gas narrows the list to it.
+
+A record is added and removed on its quote or repair, where a row of the register leads. The register reads `GET /api/fgas-records/register` and `…/register/totals`, open to every role. CO₂-equivalent, technicians and certificates, leak checks and the submission to a national register are [planned](ROADMAP.md#17-f-gas-compliance-register).
+
 ## Installation calendar
 
 `/installations` is a drag-and-drop scheduling calendar with a **week** view (a crew resource grid: crews as rows, days as columns; the **Morning** and **Afternoon** bands collapse to a single **Full day** row when that crew is booked all day — the day slots are lookup codes, labelled in the UI language) and a **month** view; both support drag-to-reschedule. It live-syncs across every connected user over a **SignalR** hub (`/hubs/installations`) — server→client fan-out of appointment changes, plus a presence roster so each viewer sees who else has the page open. A dead hub degrades to REST-only. Drags are optimistic and guarded by a per-row `ConcurrencyToken`; a racing edit surfaces as a 409 and refetches. Crews come from `Installer.Crew` (a `GET /api/lookups/installers` field); `DevDataSeeder` seeds eight of them.
@@ -89,6 +95,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId` | number, client name or code |
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
 | `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf`, `storeId` | quote number, client name or code |
+| `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `isRefill`, `storeId` | client name or code, gas, quote or repair number |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |
 | `GET /api/admin/installers` | `name`, `crew`, `department` | `active` | name, e-mail, mobile |
 | `GET /api/admin/operators` | `name`, `code` | `active` | name, code, e-mail |
@@ -175,7 +182,7 @@ The six lists every company shares and the code branches on (repair statuses, qu
 
 ### Module switches
 
-A deployment whose companies do not use a part of the product switches it off with `Modules:Disabled` (e.g. `Erp,FGas`); the core — clients, quotes, repairs, installations — is always on. The switchable modules today are **`Erp`** (the ERP connection and exports screens, the ERP panel on a confirmed quote, the outbox worker and the dashboard's failed-orders tile; confirming a quote queues no order while it is off) and **`FGas`** (the F-Gas records on quotes and repairs, and the F-Gas entry of the navigation). A switched-off module's endpoints answer 404 with `"module": "<name>"` in the problem body, after sign-in and the role check (`RequiresModuleAttribute`, `ModuleSwitchFilter`); `GET /api/me` lists the modules that are on (`modules`), and the SPA hides the navigation entries, settings screens and form sections of the others and sends old links to the dashboard. Orders already queued wait while `Erp` is off and are sent when it comes back. The switch is per deployment; per company comes with plans (roadmap §6). The warehouse and field app will be switchable when they are built.
+A deployment whose companies do not use a part of the product switches it off with `Modules:Disabled` (e.g. `Erp,FGas`); the core — clients, quotes, repairs, installations — is always on. The switchable modules today are **`Erp`** (the ERP connection and exports screens, the ERP panel on a confirmed quote, the outbox worker and the dashboard's failed-orders tile; confirming a quote queues no order while it is off) and **`FGas`** (the F-Gas records on quotes, repairs and the client page, and the [F-Gas register](#f-gas-register)). A switched-off module's endpoints answer 404 with `"module": "<name>"` in the problem body, after sign-in and the role check (`RequiresModuleAttribute`, `ModuleSwitchFilter`); `GET /api/me` lists the modules that are on (`modules`), and the SPA hides the navigation entries, settings screens and form sections of the others and sends old links to the dashboard. Orders already queued wait while `Erp` is off and are sent when it comes back. The switch is per deployment; per company comes with plans (roadmap §6). The warehouse and field app will be switchable when they are built.
 
 ## Records and privacy
 

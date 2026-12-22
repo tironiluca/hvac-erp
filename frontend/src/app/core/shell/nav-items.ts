@@ -18,7 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.quotes', icon: 'description', route: '/quotes' },
   { labelKey: 'nav.repairs', icon: 'build', route: '/repairs' },
   { labelKey: 'nav.installations', icon: 'event', route: '/installations' },
-  { labelKey: 'nav.fgas', icon: 'eco', module: 'FGas' },
+  { labelKey: 'nav.fgas', icon: 'eco', route: '/fgas', module: 'FGas' },
   // Every setting, drilled down from the deployment to a company to one of its stores.
   { labelKey: 'nav.settings', icon: 'settings', route: '/settings', settings: true, withoutTenant: true },
 ];

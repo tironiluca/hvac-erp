@@ -14,7 +14,7 @@ namespace HvacErp.Application.Tests.Infrastructure;
 /// the lookup table, a repair's total summed from its lines), the search, the filters and the projections
 /// translate to SQL, and the totals count the caller's company only; the store column and filter for a
 /// member of two stores, which never reach a store outside theirs; an incentive scheme's quote count,
-/// over every store of its company; the product list. Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
+/// over every store of its company; the product list; the F-Gas register and its totals. Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
 /// </summary>
 public class ListsPostgresTests
 {
@@ -67,6 +67,10 @@ public class ListsPostgresTests
             }
             db.Add(repair);
 
+            // Quotes hold the odd ones, repairs the even ones: 30 of each.
+            var gas = new FGasRecord { GasType = n % 3 == 0 ? "r32" : "R32", KilogramsOfGas = 1.5m, IsRefill = n % 2 == 0, RecordedAt = Start.AddHours(n) };
+            (n % 2 == 0 ? repair.FGasRecords : quote.FGasRecords).Add(gas);
+
             if (quote.CurrentStatus == QuoteStatusCodes.Confirmed)
             {
                 var installation = new ScheduledInstallation
@@ -107,6 +111,7 @@ public class ListsPostgresTests
             await QuotesAsync(new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), new FakeCurrentUser()));
             await RepairsAsync(new RepairService(db, new FakeCurrentUser()));
             await InstallationsAsync(new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()));
+            await FGasRegisterAsync(new FGasRecordService(db));
         }
         finally
         {
@@ -167,6 +172,11 @@ public class ListsPostgresTests
 
             Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
+
+            var gas = new FGasRecordService(both);
+            Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);
+            Assert.Equal(0, (await gas.ListRegisterAsync(new FGasRegisterQuery { StoreId = BranchId })).Total);
+            Assert.Empty(await gas.GetRegisterTotalsAsync(new FGasRegisterQuery { StoreId = OtherStoreId }));
 
             // Another company's store: the filter narrows, it never widens.
             Assert.Equal(0, (await quotes.ListAsync(new QuoteListQuery { StoreId = OtherStoreId })).Total);
@@ -332,5 +342,22 @@ public class ListsPostgresTests
 
         var calendar = await sut.GetCalendarAsync(Start.AddDays(7), Start.AddDays(15));
         Assert.Equal(["7/1", "11/1", "15/1"], calendar.Select(i => i.QuoteNumber));
+    }
+
+    private static async Task FGasRegisterAsync(FGasRecordService sut)
+    {
+        var newest = await sut.ListRegisterAsync(new FGasRegisterQuery());
+        Assert.Equal((Rows, "Client 1", true), (newest.Total, newest.Items[0].ClientName, newest.Items[0].IsRefill));
+        Assert.Equal(($"#{newest.Items[0].RepairId}", "59/1"), (newest.Items[0].Reference, newest.Items[1].Reference));
+
+        foreach (var sort in new[] { "recordedAt", "client", "client:desc", "gas", "kilograms:desc", "store" })
+        {
+            Assert.Equal(25, (await sut.ListRegisterAsync(new FGasRegisterQuery { Sort = sort })).Items.Count);
+        }
+
+        Assert.Equal(Rows, (await sut.ListRegisterAsync(new FGasRegisterQuery { GasType = "r32" })).Total);
+        Assert.Equal(Rows / 3, (await sut.ListRegisterAsync(new FGasRegisterQuery { Search = "cl2" })).Total);
+        Assert.Equal(12, (await sut.ListRegisterAsync(new FGasRegisterQuery { From = Start.AddHours(13), To = Start.AddHours(25) })).Total);
+        Assert.Equal([new FGasTotalDto("R32", Rows, Rows * 1.5m, Rows / 2 * 1.5m)], await sut.GetRegisterTotalsAsync(new FGasRegisterQuery()));
     }
 }

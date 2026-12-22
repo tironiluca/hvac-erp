@@ -1689,6 +1689,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fgas-records/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of the F-Gas register, the records of every quote and repair the caller sees: `page`
+         *     (from 1), `size` (1–100, default 25), `sort` (`recordedAt`, `client`, `gas`,
+         *     `kilograms` or `store`, optionally `:asc` / `:desc`; default newest first),
+         *     `search` (client name or code, gas, quote or repair number), and the filters `from`
+         *     (inclusive) / `to` (exclusive), `gasType`, `isRefill` and `storeId` (within the
+         *     caller's stores). Returns the rows with the total matching across every page; 400 for a page or size
+         *     out of range or a sort the list does not offer.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only records made at or after this moment. */
+                    from?: string;
+                    /** @description Only records made before this moment. */
+                    to?: string;
+                    /** @description Only this gas, whatever its case. The totals ignore it: they are per gas already. */
+                    gasType?: string;
+                    /** @description Only refills (true) or only first charges (false). */
+                    isRefill?: boolean;
+                    /**
+                     * @description Only this store's records. It narrows what the caller already sees and never widens it: a store
+                     *     outside the caller's stores matches nothing.
+                     */
+                    storeId?: number;
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FGasRegisterItemDtoPagedResult"];
+                        "application/json": components["schemas"]["FGasRegisterItemDtoPagedResult"];
+                        "text/json": components["schemas"]["FGasRegisterItemDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fgas-records/register/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The register's kilograms per gas, most first, over the same `search` and filters as the list
+         *     except `gasType`; paging and sort are ignored.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only records made at or after this moment. */
+                    from?: string;
+                    /** @description Only records made before this moment. */
+                    to?: string;
+                    /** @description Only this gas, whatever its case. The totals ignore it: they are per gas already. */
+                    gasType?: string;
+                    /** @description Only refills (true) or only first charges (false). */
+                    isRefill?: boolean;
+                    /**
+                     * @description Only this store's records. It narrows what the caller already sees and never widens it: a store
+                     *     outside the caller's stores matches nothing.
+                     */
+                    storeId?: number;
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FGasTotalDto"][];
+                        "application/json": components["schemas"]["FGasTotalDto"][];
+                        "text/json": components["schemas"]["FGasTotalDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fgas-records/{id}": {
         parameters: {
             query?: never;
@@ -6370,6 +6501,96 @@ export interface components {
             hasExtraCharge: boolean;
             /** Format: date-time */
             recordedAt: string;
+        };
+        /** @description An F-Gas record as a row of the register: whose it is and which quote or repair it documents. */
+        FGasRegisterItemDto: {
+            /**
+             * Format: int32
+             * @description The record's id.
+             */
+            id: number;
+            /**
+             * Format: int32
+             * @description The store of its quote or repair.
+             */
+            storeId: number;
+            /** @description That store's name. */
+            storeName: string;
+            /**
+             * Format: date-time
+             * @description When it was recorded (UTC).
+             */
+            recordedAt: string;
+            /**
+             * Format: int32
+             * @description The client of its quote or repair.
+             */
+            clientId: number;
+            /** @description That client's name. */
+            clientName: string;
+            /**
+             * Format: int32
+             * @description The quote it documents, or null.
+             */
+            quoteId: number | null;
+            /**
+             * Format: int32
+             * @description The repair it documents, or null.
+             */
+            repairId: number | null;
+            /** @description The quote's number (`12/1`) or the repair's (`#34`). */
+            reference: string;
+            /** @description The gas, as typed. */
+            gasType: string;
+            /**
+             * Format: double
+             * @description Kilograms handled.
+             */
+            kilogramsOfGas: number;
+            /** @description Whether gas was added to a system in use, not charged into a new one. */
+            isRefill: boolean;
+            /** @description Whether an additional charge was needed. */
+            hasExtraCharge: boolean;
+        };
+        /** @description One page of a list, with the number of rows matching the request across every page. */
+        FGasRegisterItemDtoPagedResult: {
+            /** @description The rows of this page, in the requested order. */
+            items: components["schemas"]["FGasRegisterItemDto"][];
+            /**
+             * Format: int32
+             * @description Rows matching the search and filters, across every page.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description The page returned (1-based).
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description The page size used.
+             */
+            size: number;
+        };
+        /** @description What the register's records of one gas add up to. */
+        FGasTotalDto: {
+            /** @description The gas, in capitals. */
+            gasType: string;
+            /**
+             * Format: int32
+             * @description How many records.
+             */
+            records: number;
+            /**
+             * Format: double
+             * @description Kilograms in all.
+             */
+            kilograms: number;
+            /**
+             * Format: double
+             * @description The part of them that was refills.
+             */
+            refillKilograms: number;
         };
         /** @description What the toolbar search found, by kind; each group is empty when the term cannot match it. */
         GlobalSearchDto: {
