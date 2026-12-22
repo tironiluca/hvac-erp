@@ -13,7 +13,7 @@ companies on one installation. This folder holds the topic docs behind the root
 | [erp-integration.md](erp-integration.md) | Sending confirmed quotes to a company's main ERP: connection, outbox and retries, status read-back, the mock ERP |
 | [configuration.md](configuration.md) | Every setting of the API and the SPA, company identity as data, languages |
 | [development.md](development.md) | Running the API and SPA locally, seed data, tests and guard rails, repository layout |
-| [import.md](import.md) | Importing clients, price lists and products from a previous system's CSV |
+| [import.md](import.md) | Importing clients, the catalogue and open quotes and repairs from a previous system's CSV |
 | [deploy-your-own.md](deploy-your-own.md) | Step by step from nothing to a first quote: Supabase, the API on Render, the SPA on a static host, the first administrator, a checklist |
 | [deployment.md](deployment.md) | Supabase, the API on Render or any Docker host, the SPA on any static host, migrations, observability, scale-out, CI |
 | [troubleshooting.md](troubleshooting.md) | What you see, why, and how to fix it: sign-in, missing rows, slow starts, invitations, documents |

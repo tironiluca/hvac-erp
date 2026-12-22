@@ -18,6 +18,11 @@ same pull request as the change; cutting a release moves those lines under the d
   clients list used to open; a quote or a repair starts from it with the client filled in
   ([#97](https://github.com/tironiluca/hvac-erp/issues/97),
   [features.md](docs/features.md#client-page)). No migration or new setting.
+- **Import of open quotes and repairs** (`import statuses … quotes … quote-lines … repairs …
+  repair-lines …`, `--store <id>`): the work still open in a previous system, with its lines, at the price
+  the customer was told and with the old statuses mapped
+  ([#127](https://github.com/tironiluca/hvac-erp/issues/127),
+  [import.md](docs/import.md#open-quotes-and-repairs)). No migration or new setting.
 - **F-Gas register** (`/fgas`, `GET /api/fgas-records/register` and `…/totals`): the refrigerant records of
   every quote and repair in one list, by period, gas and movement, with kilograms per gas and CSV or
   Excel export; the *F-Gas Records* menu entry opens it

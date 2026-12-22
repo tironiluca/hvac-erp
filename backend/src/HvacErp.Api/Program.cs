@@ -192,13 +192,14 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
-// `import <kind> <file.csv> [<kind> <file.csv>…] [--apply] [--tenant <id>]` loads clients and the
-// catalogue from a previous system's CSV exports (kinds: clients, price-lists, products). A dry run
+// `import <kind> <file.csv> [<kind> <file.csv>…] [--apply] [--tenant <id>] [--store <id>]` loads
+// clients, the catalogue and open quotes and repairs from a previous system's CSV exports. A dry run
 // unless --apply; nothing is written while any row is rejected. See LegacyImporter and docs/import.md.
 if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.OrdinalIgnoreCase))
 {
     var files = new List<ImportFile>();
     int? importTenantId = null;
+    int? importStoreId = null;
     for (var i = 1; i < args.Length; i++)
     {
         if (string.Equals(args[i], "--apply", StringComparison.OrdinalIgnoreCase))
@@ -211,17 +212,28 @@ if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.Ordinal
             i++;
             continue;
         }
+        if (string.Equals(args[i], "--store", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[i + 1], out var store))
+        {
+            importStoreId = store;
+            i++;
+            continue;
+        }
         ImportKind? kind = args[i].ToLowerInvariant() switch
         {
             "clients" => ImportKind.Clients,
             "price-lists" => ImportKind.PriceLists,
             "products" => ImportKind.Products,
+            "statuses" => ImportKind.Statuses,
+            "quotes" => ImportKind.Quotes,
+            "quote-lines" => ImportKind.QuoteLines,
+            "repairs" => ImportKind.Repairs,
+            "repair-lines" => ImportKind.RepairLines,
             _ => null,
         };
         if (kind is null || i + 1 >= args.Length || !File.Exists(args[i + 1]))
         {
             Console.Error.WriteLine(kind is null
-                ? $"import: unknown kind '{args[i]}' (clients, price-lists, products)."
+                ? $"import: unknown kind '{args[i]}' (clients, price-lists, products, statuses, quotes, quote-lines, repairs, repair-lines)."
                 : $"import: no file '{(i + 1 < args.Length ? args[i + 1] : "")}' for {args[i]}.");
             Environment.ExitCode = 2;
             return;
@@ -238,7 +250,20 @@ if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.Ordinal
 
     var apply = args.Contains("--apply", StringComparer.OrdinalIgnoreCase);
     using var scope = app.Services.CreateScope();
-    await using var context = await SeedContext.CreateAsync(scope.ServiceProvider, importTenantId);
+    AppDbContext importContext;
+    try
+    {
+        importContext = await SeedContext.CreateAsync(scope.ServiceProvider, importTenantId, importStoreId);
+    }
+    catch (InvalidOperationException e)
+    {
+        // A tenant or store that is not there: a typing mistake, not a crash.
+        Console.Error.WriteLine($"import: {e.Message}");
+        Environment.ExitCode = 2;
+        return;
+    }
+
+    await using var context = importContext;
     var importReport = await new LegacyImporter(context).RunAsync(files, apply);
     importReport.Write(Console.Out, apply);
     Environment.ExitCode = importReport.HasRejections ? 1 : 0;

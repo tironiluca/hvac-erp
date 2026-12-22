@@ -17,13 +17,28 @@ public enum ImportKind
 
     /// <summary>Catalogue units, matched on <c>price_list</c> + <c>brand</c> + <c>model</c>.</summary>
     Products,
+
+    /// <summary>What the previous system calls a status, and the status it is here. Stored nowhere: it serves the files after it.</summary>
+    Statuses,
+
+    /// <summary>Quotes, matched on <c>number</c> with its version and revision, in one store.</summary>
+    Quotes,
+
+    /// <summary>Units, service items and extras of quotes, matched on the quote and the item.</summary>
+    QuoteLines,
+
+    /// <summary>Repairs and revisions, matched on <c>client</c> + <c>date</c> + <c>description</c>, in one store.</summary>
+    Repairs,
+
+    /// <summary>Service items of repairs, matched on the repair and the item.</summary>
+    RepairLines,
 }
 
 /// <summary>One file to import: its kind, a name for the report and its text.</summary>
 public sealed record ImportFile(ImportKind Kind, string Name, string Text);
 
 /// <summary>
-/// Imports clients and the catalogue from CSV exports of a previous system, repeatably: a row whose
+/// Imports clients, the catalogue and open quotes and repairs from CSV exports of a previous system, repeatably: a row whose
 /// key already exists updates that row, a new key adds one, so running the same files again changes
 /// nothing. A dry run by default; only a run with no rejected row in any file writes, and it writes
 /// every file in one transaction.
@@ -38,9 +53,10 @@ public sealed record ImportFile(ImportKind Kind, string Name, string Text);
 /// <c>true/false</c>, <c>yes/no</c>, <c>si/no</c>, <c>1/0</c> or <c>x</c>.</para>
 /// <para>Files run in the order given and see each other's rows, so a price-list file before a
 /// products file lets the products name the new lists, even in a dry run. The context must work for
-/// the tenant being imported into (see <c>SeedContext</c>): rows are stamped and matched there.</para>
+/// the tenant being imported into, and write to one of its stores (see <c>SeedContext</c>): rows are
+/// stamped and matched there.</para>
 /// </remarks>
-public sealed class LegacyImporter(AppDbContext context)
+public sealed partial class LegacyImporter(AppDbContext context)
 {
     private static readonly string[] ClientFields =
         [nameof(Client.Code), nameof(Client.FullName), nameof(Client.Address), nameof(Client.City), nameof(Client.Phone),
@@ -76,6 +92,7 @@ public sealed class LegacyImporter(AppDbContext context)
         await context.Clients.LoadAsync(cancellationToken);
         await context.ProductPriceLists.Include(p => p.DiscountTiers).LoadAsync(cancellationToken);
         await context.Products.LoadAsync(cancellationToken);
+        await LoadOpenWorkAsync(files.Select(f => f.Kind).ToHashSet(), cancellationToken);
 
         var report = new ImportReport();
         foreach (var file in files)
@@ -104,6 +121,21 @@ public sealed class LegacyImporter(AppDbContext context)
                     break;
                 case ImportKind.Products:
                     ImportProducts(table, result);
+                    break;
+                case ImportKind.Statuses:
+                    ImportStatuses(table, result);
+                    break;
+                case ImportKind.Quotes:
+                    ImportQuotes(table, result);
+                    break;
+                case ImportKind.QuoteLines:
+                    ImportQuoteLines(table, result);
+                    break;
+                case ImportKind.Repairs:
+                    ImportRepairs(table, result);
+                    break;
+                case ImportKind.RepairLines:
+                    ImportRepairLines(table, result);
                     break;
             }
         }

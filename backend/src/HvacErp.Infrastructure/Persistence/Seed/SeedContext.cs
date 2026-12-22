@@ -8,13 +8,14 @@ namespace HvacErp.Infrastructure.Persistence.Seed;
 public static class SeedContext
 {
     /// <summary>
-    /// A context working for one tenant and its first store, so the seeders' rows are stamped and
+    /// A context working for one tenant and writing to one of its stores, so the seeders' rows are stamped and
     /// their "already seeded?" checks look at that tenant only. Defaults to the first tenant (the one
-    /// the migration creates); pass <paramref name="tenantId"/> to seed another.
+    /// the migration creates); pass <paramref name="tenantId"/> to seed another,
+    /// and <paramref name="storeId"/> for a store other than its first.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The tenant does not exist or has no store.</exception>
+    /// <exception cref="InvalidOperationException">The tenant does not exist or has no store, or the store is not its own.</exception>
     public static async Task<AppDbContext> CreateAsync(
-        IServiceProvider services, int? tenantId = null, CancellationToken cancellationToken = default)
+        IServiceProvider services, int? tenantId = null, int? storeId = null, CancellationToken cancellationToken = default)
     {
         var options = services.GetRequiredService<DbContextOptions<AppDbContext>>();
 
@@ -33,6 +34,11 @@ public static class SeedContext
             throw new InvalidOperationException($"Tenant {resolvedTenantId} does not exist or has no store.");
         }
 
-        return new AppDbContext(options, FixedTenantContext.For(resolvedTenantId, storeIds, storeIds[0]));
+        if (storeId is { } store && !storeIds.Contains(store))
+        {
+            throw new InvalidOperationException($"Store {store} does not exist in tenant {resolvedTenantId}.");
+        }
+
+        return new AppDbContext(options, FixedTenantContext.For(resolvedTenantId, storeIds, storeId ?? storeIds[0]));
     }
 }

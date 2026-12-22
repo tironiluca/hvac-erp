@@ -1275,8 +1275,12 @@ Not features; they keep the features above cheap to build and safe to run.
   EF model; either decimal separator. Not audited (a CLI run has no user): its report is the record.
   `LegacyImporter`, `LegacyImporterTests`, `LegacyImportPostgresTests`; README *Importing from a
   previous system*.
-- [ ] **Legacy import tool — open quotes and repairs**: same command and rules; needs the client
-  and catalogue keys above, plus a mapping of the old system's statuses onto the lookup codes. ([#127](https://github.com/tironiluca/hvac-erp/issues/127))
+- [x] **Legacy import tool — open quotes and repairs**: same command and rules; a `statuses` file maps
+  the old system's wording onto the lookup codes. ([#127](https://github.com/tironiluca/hvac-erp/issues/127))
+  *Quotes by number, version and revision in one store (`--store`), repairs by client, day and
+  description, each with its lines, at the imported price. A quote confirmed here or a repair closed
+  here is never changed by a rerun. Not covered: ducted systems, incentives and operators of a quote,
+  visits of a repair. `LegacyImporter.OpenWork.cs`, `LegacyOpenWorkImportTests`; [import.md](import.md#open-quotes-and-repairs).*
 - [x] **More languages**: a third language is data. UI: `public/i18n/<code>.json` plus its code in
   `UI_LANGUAGES` (`core/i18n/languages.ts`, which Transloco, the language menu and `write-env.mjs`'s
   check of `HVAC_DEFAULT_LANGUAGE` read). PDF: a label set registered in `PdfLabels.ByLanguage`,

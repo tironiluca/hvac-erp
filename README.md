@@ -56,7 +56,7 @@ cd frontend && npm install && npm start    # http://localhost:4200
 
 [Development](docs/development.md) has the secrets to set and the tests; the first sign-in with
 `Bootstrap:AdminEmail` becomes the administrator ([configuration](docs/configuration.md#settings)).
-To bring clients and a catalogue from another system, see [importing](docs/import.md).
+To bring clients, a catalogue and open quotes and repairs from another system, see [importing](docs/import.md).
 
 ### Deploy your own
 
