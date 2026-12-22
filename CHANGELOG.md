@@ -54,6 +54,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- **npm advisories**: `parse5` 8.1.1 and `http-cache-semantics` 4.3.0 (both indirect) clear two high
+  advisories published on 2026-12-22. Nothing to do for a deployment.
 - PDF templates now offer bundled Carlito, Liberation Sans/Serif/Mono and Lato, with legacy
   font names resolved automatically. QuestPDF 2026.9.2 renders without system fonts; Dependabot
   may update it again ([#42](https://github.com/tironiluca/hvac-erp/issues/42)).
