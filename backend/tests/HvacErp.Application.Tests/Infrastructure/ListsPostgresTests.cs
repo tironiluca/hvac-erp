@@ -12,7 +12,8 @@ namespace HvacErp.Application.Tests.Infrastructure;
 /// <summary>
 /// The quote, repair and installation lists on a real Postgres: every sort (the status order read from
 /// the lookup table, a repair's total summed from its lines), the search, the filters and the projections
-/// translate to SQL, and the totals count the caller's company only. Runs only when
+/// translate to SQL, and the totals count the caller's company only; the store column and filter for a
+/// member of two stores, which never reach a store outside theirs. Runs only when
 /// <c>POSTGRES_TEST_CONNECTION</c> is set.
 /// </summary>
 public class ListsPostgresTests
@@ -20,6 +21,7 @@ public class ListsPostgresTests
     private const int Rows = 60;
     private const int OtherTenantId = 2;
     private const int OtherStoreId = 2;
+    private const int BranchId = 3;
     private static readonly DateTime Start = new(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly string? Server = Environment.GetEnvironmentVariable("POSTGRES_TEST_CONNECTION");
     private static readonly string[] QuoteStatuses =
@@ -105,6 +107,74 @@ public class ListsPostgresTests
             await QuotesAsync(new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), new FakeCurrentUser()));
             await RepairsAsync(new RepairService(db, new FakeCurrentUser()));
             await InstallationsAsync(new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()));
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_member_of_two_stores_sees_and_sorts_by_each_row_s_store_and_filters_within_theirs()
+    {
+        if (Server is null) return;
+
+        var database = $"hvac_erp_list_stores_{Guid.NewGuid():N}";
+        await using var db = Open(database);
+        try
+        {
+            await db.Database.MigrateAsync();
+            await db.Database.ExecuteSqlRawAsync($"""
+                INSERT INTO stores (id, tenant_id, name, is_active, created_at) VALUES ({BranchId}, {Tenant.DefaultId}, 'Branch', true, now());
+                INSERT INTO tenants (id, name, is_active, created_at) VALUES ({OtherTenantId}, 'Other company', true, now());
+                INSERT INTO stores (id, tenant_id, name, is_active, created_at) VALUES ({OtherStoreId}, {OtherTenantId}, 'Elsewhere', true, now());
+                """);
+            await SeedCompanyAsync(db); // the main store
+            await using (var other = Open(database, FixedTenantContext.For(OtherTenantId, OtherStoreId)))
+            {
+                await SeedCompanyAsync(other);
+            }
+            await using (var branch = Open(database, FixedTenantContext.For(Tenant.DefaultId, BranchId)))
+            {
+                var client = await branch.Clients.FirstAsync(c => c.Code == "CL1");
+                var quote = new Quote
+                {
+                    Client = client, Number = 1, Version = 1, CreatedAt = Start, CurrentStatus = QuoteStatusCodes.Confirmed, FinalPrice = 1m,
+                };
+                branch.AddRange(
+                    quote,
+                    new ScheduledInstallation { Quote = quote, Date = Start },
+                    new Repair { Client = client, InsertedAt = Start, Description = "Branch repair", Type = RepairType.Repair });
+                await branch.SaveChangesAsync();
+            }
+
+            // Both stores, neither selected: what the lists show as "All stores".
+            await using var both = Open(database, FixedTenantContext.For(Tenant.DefaultId, [Store.DefaultId, BranchId]));
+            var quotes = new QuoteService(both, new QuoteNumberingService(both), new QuotePricingService(both), new FakeCurrentUser());
+            var repairs = new RepairService(both, new FakeCurrentUser());
+            var installations = new InstallationService(both, new FakeCurrentUser(), new RecordingCalendarNotifier());
+
+            var byStore = await quotes.ListAsync(new QuoteListQuery { Sort = "store", Size = 100 });
+            Assert.Equal(Rows + 1, byStore.Total);
+            Assert.Equal((BranchId, "Branch"), (byStore.Items[0].StoreId, byStore.Items[0].StoreName));
+            Assert.All(byStore.Items.Skip(1), q => Assert.Equal((Store.DefaultId, "Main store"), (q.StoreId, q.StoreName)));
+            Assert.Equal("Branch", (await quotes.ListAsync(new QuoteListQuery { Sort = "store:desc", Size = 100 })).Items[^1].StoreName);
+            Assert.Equal(Rows, (await quotes.ListAsync(new QuoteListQuery { StoreId = Store.DefaultId })).Total);
+            Assert.Equal([1], (await quotes.ListAsync(new QuoteListQuery { StoreId = BranchId })).Items.Select(q => q.Number));
+
+            Assert.Equal("Branch", (await repairs.ListAsync(new RepairListQuery { Sort = "store" })).Items[0].StoreName);
+            Assert.Equal(["Branch repair"], (await repairs.ListAsync(new RepairListQuery { StoreId = BranchId })).Items.Select(r => r.Description));
+
+            Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
+            Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
+
+            // Another company's store: the filter narrows, it never widens.
+            Assert.Equal(0, (await quotes.ListAsync(new QuoteListQuery { StoreId = OtherStoreId })).Total);
+            Assert.Equal(0, (await repairs.ListAsync(new RepairListQuery { StoreId = OtherStoreId })).Total);
+            Assert.Equal(0, (await installations.ListAsync(new InstallationListQuery { StoreId = OtherStoreId })).Total);
+
+            // A member of the main store only does not see the branch even when asking for it.
+            Assert.Equal(0, (await new RepairService(db, new FakeCurrentUser()).ListAsync(new RepairListQuery { StoreId = BranchId })).Total);
         }
         finally
         {
