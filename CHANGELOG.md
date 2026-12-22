@@ -13,6 +13,11 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Products screen** (Settings → Company → Catalogue; `/api/admin/products`): every field of a product,
+  its photo and its active flag, with filters by type of unit and price list
+  ([#75](https://github.com/tironiluca/hvac-erp/issues/75),
+  [features.md](docs/features.md#catalogue)). A quote can no longer be newly given a retired product
+  (400); quotes that have one keep it. No migration or new setting.
 - **New revision, new version and duplicate** of a quote, whatever its status, at today's prices, and a
   **comparison** of two quotes side by side; a quote lists the other versions and revisions of its
   number ([#80](https://github.com/tironiluca/hvac-erp/issues/80),

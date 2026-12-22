@@ -3269,6 +3269,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of products: sort `brand` (default, then model), `model`, `price`, `stock`; filters `active`, `category`, `priceListId`; every word of the search must be in the brand, the model or the EAN. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only products of this category: `Outdoor` or `Indoor`. */
+                    category?: string;
+                    /** @description Only products sold on this price list. */
+                    priceListId?: number;
+                    /** @description True: only entries in use; false: only retired ones; absent: both. */
+                    active?: boolean;
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductAdminDtoPagedResult"];
+                        "application/json": components["schemas"]["ProductAdminDtoPagedResult"];
+                        "text/json": components["schemas"]["ProductAdminDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds a product. 409 when its price list already has that brand and model. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpsertProductRequest"];
+                    "text/json": components["schemas"]["UpsertProductRequest"];
+                    "application/*+json": components["schemas"]["UpsertProductRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductAdminDto"];
+                        "application/json": components["schemas"]["ProductAdminDto"];
+                        "text/json": components["schemas"]["ProductAdminDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edits a product, or retires it (`active` false). Saved quotes keep their prices until they are saved again. 409 when its price list already has that brand and model. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpsertProductRequest"];
+                    "text/json": components["schemas"]["UpsertProductRequest"];
+                    "application/*+json": components["schemas"]["UpsertProductRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductAdminDto"];
+                        "application/json": components["schemas"]["ProductAdminDto"];
+                        "text/json": components["schemas"]["ProductAdminDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Deletes a product no quote names, with its photo; 409 otherwise. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}/photo/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A link to the product's photo that works for a few minutes; 404 when it has none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DocumentUrlDto"];
+                        "application/json": components["schemas"]["DocumentUrlDto"];
+                        "text/json": components["schemas"]["DocumentUrlDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the product's photo (JPEG, PNG or WebP, 5 MB max), replacing the one it has. The type is read from the file's bytes; anything else is a 400. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductAdminDto"];
+                        "application/json": components["schemas"]["ProductAdminDto"];
+                        "text/json": components["schemas"]["ProductAdminDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the product's photo from it and from storage. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductAdminDto"];
+                        "application/json": components["schemas"]["ProductAdminDto"];
+                        "text/json": components["schemas"]["ProductAdminDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes": {
         parameters: {
             query?: never;
@@ -6468,6 +6726,75 @@ export interface components {
              */
             size: number;
         };
+        /** @description A product for its Admin: every field of the catalogue entry. */
+        ProductAdminDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            priceListId: number;
+            /** @description The description of its price list. */
+            priceList: string;
+            brand: string;
+            model: string;
+            /** @description `Outdoor` or `Indoor`: which of the wizard's lists offers it; null: neither. */
+            category: string | null;
+            ean: string | null;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            pricePrepared: number | null;
+            /** Format: double */
+            priceNotPrepared: number | null;
+            isHydronic: boolean;
+            /** Format: double */
+            hydronicPrice: number | null;
+            /** Format: double */
+            extraPrice: number;
+            /** Format: double */
+            maxBtu: number | null;
+            /** Format: double */
+            power: number | null;
+            /** Format: double */
+            maxLiters: number | null;
+            refrigerantGas: string | null;
+            coolingClass: string | null;
+            heatingClass: string | null;
+            noiseLevel: string | null;
+            wifi: boolean;
+            color: string | null;
+            dimensions: string | null;
+            filters: string | null;
+            accessories: string | null;
+            refWarranty: string | null;
+            coverCode: string | null;
+            /** Format: int32 */
+            stock: number;
+            stockNotes: string | null;
+            location: string | null;
+            /** @description Whether it has a photo; `GET /api/admin/products/{id}/photo/url` links to it. */
+            hasPhoto: boolean;
+            active: boolean;
+        };
+        /** @description One page of a list, with the number of rows matching the request across every page. */
+        ProductAdminDtoPagedResult: {
+            /** @description The rows of this page, in the requested order. */
+            items: components["schemas"]["ProductAdminDto"][];
+            /**
+             * Format: int32
+             * @description Rows matching the search and filters, across every page.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description The page returned (1-based).
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description The page size used.
+             */
+            size: number;
+        };
         /** @description An HVAC unit with its price variants and discount ladder. */
         ProductDto: {
             /** Format: int32 */
@@ -7462,6 +7789,70 @@ export interface components {
              *     priced from now on.
              */
             discountTiers?: number[] | null;
+        };
+        /** @description Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative. */
+        UpsertProductRequest: {
+            /**
+             * Format: int32
+             * @description The price list it is sold on, whose discount ladder applies to it.
+             */
+            priceListId: number;
+            /** @description With the model, unique on the price list. */
+            brand: string;
+            /** @description With the brand, unique on the price list. */
+            model: string;
+            /** @description `Outdoor` or `Indoor`: which of the wizard's lists offers it. */
+            category: string;
+            /**
+             * Format: double
+             * @description The list price, used wherever a more specific one below is not set.
+             */
+            price: number;
+            /** @description The bar code, which an ERP order carries as the article's code. */
+            ean?: string | null;
+            /**
+             * Format: double
+             * @description The list price on a quote whose site has its wiring and piping already.
+             */
+            pricePrepared?: number | null;
+            /**
+             * Format: double
+             * @description The list price on any other quote.
+             */
+            priceNotPrepared?: number | null;
+            /** @description Hydronic unit: priced at HydronicPrice and exempt from the refrigerant-gas match. */
+            isHydronic?: boolean;
+            /**
+             * Format: double
+             * @description The list price of a hydronic unit, whatever the site.
+             */
+            hydronicPrice?: number | null;
+            /** Format: double */
+            extraPrice?: number;
+            /** Format: double */
+            maxBtu?: number | null;
+            /** Format: double */
+            power?: number | null;
+            /** Format: double */
+            maxLiters?: number | null;
+            /** @description The indoor units of a quote must share the outdoor unit's. */
+            refrigerantGas?: string | null;
+            coolingClass?: string | null;
+            heatingClass?: string | null;
+            noiseLevel?: string | null;
+            wifi?: boolean;
+            color?: string | null;
+            dimensions?: string | null;
+            filters?: string | null;
+            accessories?: string | null;
+            refWarranty?: string | null;
+            coverCode?: string | null;
+            /** Format: int32 */
+            stock?: number;
+            stockNotes?: string | null;
+            location?: string | null;
+            /** @description False retires it: it stays on the quotes that name it and is no longer offered. */
+            active?: boolean;
         };
         /** @description Adds or edits a product type. */
         UpsertProductTypeRequest: {

@@ -325,6 +325,7 @@ export class DemoApi {
       this.on('GET', path, () => notInDemo());
     }
     this.on('DELETE', '/quotes/{id}/attachments/{a}', () => notInDemo());
+    this.on('PUT', '/admin/products/{id}/photo', () => notInDemo());
 
     // F-Gas records
     this.on('GET', '/fgas-records', (_, r) => {
@@ -455,8 +456,16 @@ export class DemoApi {
       return this.page(rows, r.params, {
         sorts: Object.fromEntries(keys.map((k) => [k, (row: Row) => row[k]])),
         defaultSort: REFERENCE_DEFAULT_SORT[m[1]] ?? 'id',
-        search: (row, t) => keys.some((k) => typeof row[k] === 'string' && lower(row[k]).includes(t)),
-        filters: { active: (row, v) => String(row['active'] ?? true) === v },
+        // Products are searched word by word, the other lists by the whole phrase.
+        search: (row, t) =>
+          (m[1] === 'products' ? t.split(/\s+/) : [t]).every((word) =>
+            keys.some((k) => typeof row[k] === 'string' && lower(row[k]).includes(word)),
+          ),
+        filters: {
+          active: (row, v) => String(row['active'] ?? true) === v,
+          category: (row, v) => row['category'] === v,
+          priceListId: (row, v) => String(row['priceListId']) === v,
+        },
       });
     });
     this.on('POST', '/admin/{kind}', (m, r) => {
@@ -464,6 +473,7 @@ export class DemoApi {
       if (!rows) return notInDemo();
       const row = { active: true, ...(r.body as object), id: this.id() } as Row;
       rows.push(row);
+      if (m[1] === 'products') this.offerProduct(row);
       this.log(REFERENCE_ENTITY[m[1]] ?? m[1], row.id, 'Created');
       return ok(row);
     });
@@ -473,12 +483,20 @@ export class DemoApi {
       return this.withRow(rows, +m[2], (row) => {
         const before = { ...row };
         Object.assign(row, r.body);
+        if (m[1] === 'products') this.offerProduct(row);
         this.log(REFERENCE_ENTITY[m[1]] ?? m[1], row.id, 'Updated', diff(before, row));
         return ok(row);
       });
     });
     this.on('DELETE', '/admin/{kind}/{id}', (m) => {
       const rows = this.reference[m[1]];
+      if (m[1] === 'products') {
+        const id = +m[2];
+        if (this.quotes.some((q) => q.products.some((p) => p.productId === id))) {
+          return problem(409, 'A quote names this product. Mark it inactive instead.');
+        }
+        this.products.splice(0, this.products.length, ...this.products.filter((p) => p.id !== id));
+      }
       return rows ? this.remove(rows, +m[2], REFERENCE_ENTITY[m[1]] ?? m[1]) : notInDemo();
     });
 
@@ -725,6 +743,19 @@ export class DemoApi {
     };
     this.log('Client', id, 'Exported');
     return ok(body);
+  }
+
+  /** Completes a saved product as the API answers it, and offers it to the quote wizard. */
+  private offerProduct(row: Row): void {
+    const list = this.reference['price-lists'].find((l) => l.id === row['priceListId']);
+    row['priceList'] = list?.['description'] ?? '';
+    row['hasPhoto'] ??= false;
+    const discountTiers = ((list?.['discountTiers'] as number[] | undefined) ?? []).map(
+      (percentage, i) => ({ tierOrder: i + 1, percentage }),
+    );
+    const offered = this.products.find((p) => p.id === row.id);
+    if (offered) Object.assign(offered, row, { discountTiers });
+    else this.products.push({ ...row, discountTiers } as unknown as Product);
   }
 
   private productLookup(params: URLSearchParams): Product[] {
@@ -1085,12 +1116,12 @@ type InstallationInput = {
 };
 
 const REFERENCE_DEFAULT_SORT: Record<string, string> = {
-  installers: 'name', operators: 'name', 'client-sources': 'description', 'product-types': 'name',
+  installers: 'name', operators: 'name', 'client-sources': 'description', products: 'brand', 'product-types': 'name',
   'service-items': 'name', 'extra-types': 'sortOrder', 'incentive-schemes': 'sortOrder', 'price-lists': 'description',
 };
 
 const REFERENCE_ENTITY: Record<string, string> = {
-  installers: 'Installer', operators: 'Operator', 'client-sources': 'ClientSource', 'product-types': 'ProductType',
+  installers: 'Installer', operators: 'Operator', 'client-sources': 'ClientSource', products: 'Product', 'product-types': 'ProductType',
   'service-items': 'ServiceItem', 'extra-types': 'ExtraType', 'incentive-schemes': 'IncentiveScheme', 'price-lists': 'ProductPriceList',
 };
 

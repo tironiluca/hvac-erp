@@ -4,7 +4,7 @@ using HvacErp.Domain.Entities;
 namespace HvacErp.Application.Common;
 
 /// <summary>
-/// Which installers, operators, client sources, service items, extra types and structural lookup codes (VAT option, quote
+/// Which installers, operators, client sources, products, service items, extra types and structural lookup codes (VAT option, quote
 /// department, repair status, day slot) a record may be given — the server side of the
 /// pickers' rule. Each must exist (404), and one newly put on the record must be active (400); one the
 /// record already names may stay, so retiring an entry never blocks editing the records that name it.
@@ -89,6 +89,25 @@ public static class OfferedReferences
             .Select(s => new Offered(s.Id, s.Name, s.Active))
             .ToListAsync(cancellationToken);
         EnsureActive(nameof(ServiceItem), added, found);
+    }
+
+    /// <summary>
+    /// Checks the products of <paramref name="ids"/> (a quote's units) that <paramref name="current"/>
+    /// does not already hold.
+    /// </summary>
+    public static async Task EnsureOfferedProductsAsync(
+        this IAppDbContext context, IEnumerable<int> ids, IEnumerable<int> current, CancellationToken cancellationToken)
+    {
+        var added = ids.Distinct().Except(current).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        var found = await context.Products.Where(p => added.Contains(p.Id))
+            .Select(p => new Offered(p.Id, p.Brand + " " + p.Model, p.Active))
+            .ToListAsync(cancellationToken);
+        EnsureActive(nameof(Product), added, found);
     }
 
     /// <summary>

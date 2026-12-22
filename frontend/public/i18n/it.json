@@ -352,6 +352,10 @@
         "title": "Provenienze clienti",
         "hint": "Come i clienti hanno conosciuto l'azienda."
       },
+      "products": {
+        "title": "Prodotti",
+        "hint": "Le unità di cui si compongono i preventivi: prezzi, dati tecnici, scorte e foto."
+      },
       "productTypes": {
         "title": "Tipi prodotto",
         "hint": "Come sono classificati prodotti e voci di servizio."
@@ -759,10 +763,34 @@
     "tiersHint": "Applicati in ordine, ciascuno su quanto lasciano i precedenti: 10% e poi 5% tolgono il 14,5%.",
     "fixedHint": "Fisso dopo l’inserimento.",
     "shareHint": "Fissa: è già su dei preventivi.",
+    "eanHint": "Codice articolo inviato all’ERP.",
+    "priceHint": "Usato se un prezzo sotto è vuoto.",
+    "hydronicHint": "Usato solo per le unità idroniche.",
+    "gasHint": "Uguale tra le unità del preventivo.",
+    "parts": {
+      "prices": "Prezzi",
+      "technical": "Dati tecnici",
+      "warehouse": "Magazzino e garanzia",
+      "photo": "Foto"
+    },
+    "photo": {
+      "add": "Aggiungi foto",
+      "replace": "Sostituisci",
+      "remove": "Rimuovi foto",
+      "hint": "JPEG, PNG o WebP, fino a 5 MB. Salvata subito.",
+      "later": "Aggiungi prima il prodotto, poi aprilo per dargli una foto.",
+      "alt": "Foto del prodotto",
+      "tooLarge": "La foto può pesare al massimo 5 MB.",
+      "error": "Impossibile salvare la foto."
+    },
     "choices": {
       "kind": {
         "QuoteAmount": "Importo sul preventivo",
         "InvoiceDiscount": "Sconto in fattura"
+      },
+      "category": {
+        "Outdoor": "Unità esterna",
+        "Indoor": "Unità interna"
       }
     },
     "example": {
@@ -819,7 +847,34 @@
       "requiresConfirmation": "Il cliente lo conferma a parte",
       "pdfLabel": "Testo sul PDF del preventivo",
       "pdfInvoiceDiscountNote": "Nota nel riquadro sconto in fattura del PDF",
-      "quoteCount": "Preventivi"
+      "quoteCount": "Preventivi",
+      "brand": "Marca",
+      "model": "Modello",
+      "category": "Tipo di unità",
+      "ean": "EAN",
+      "priceListId": "Listino",
+      "extraPrice": "Prezzo extra",
+      "pricePrepared": "Prezzo con predisposizione",
+      "priceNotPrepared": "Prezzo senza predisposizione",
+      "isHydronic": "Unità idronica",
+      "hydronicPrice": "Prezzo idronico",
+      "maxBtu": "Capacità",
+      "power": "Potenza",
+      "refrigerantGas": "Gas refrigerante",
+      "maxLiters": "Capacità in litri",
+      "coolingClass": "Classe energetica, freddo",
+      "heatingClass": "Classe energetica, caldo",
+      "noiseLevel": "Rumorosità",
+      "dimensions": "Dimensioni",
+      "color": "Colore",
+      "wifi": "Wi-Fi",
+      "filters": "Filtri",
+      "accessories": "Accessori",
+      "stock": "Scorta",
+      "location": "Posizione",
+      "stockNotes": "Note sulla scorta",
+      "coverCode": "Codice cover",
+      "refWarranty": "Garanzia"
     },
     "installers": {
       "subtitle": "Le persone che installano e riparano. Gli installatori con lo stesso numero di squadra lavorano come una squadra nel calendario.",
@@ -841,6 +896,13 @@
       "newTitle": "Nuova provenienza cliente",
       "editTitle": "Modifica provenienza cliente",
       "empty": "Nessuna provenienza."
+    },
+    "products": {
+      "subtitle": "Le unità esterne e interne di cui si compone un preventivo. Una modifica vale per i preventivi salvati da allora; un prodotto già su un preventivo si dismette, non si elimina.",
+      "new": "Nuovo prodotto",
+      "newTitle": "Nuovo prodotto",
+      "editTitle": "Modifica prodotto",
+      "empty": "Nessun prodotto."
     },
     "productTypes": {
       "subtitle": "La classificazione comune a prodotti e voci di servizio. Un tipo in uso non si può eliminare.",

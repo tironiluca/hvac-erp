@@ -14,6 +14,19 @@ public static class UploadedFileInspector
     public const string AllowedAttachmentsDescription = "photos (JPEG, PNG, WebP, GIF, HEIC) and PDF files";
 
     /// <summary>
+    /// The content type and file extension of an image every browser shows (JPEG, PNG, WebP), recognised
+    /// by its signature, or null for anything else.
+    /// </summary>
+    public static (string ContentType, string Extension)? DetectPhotoType(ReadOnlySpan<byte> header) =>
+        DetectAttachmentType(header) switch
+        {
+            "image/jpeg" => ("image/jpeg", ".jpg"),
+            "image/png" => ("image/png", ".png"),
+            "image/webp" => ("image/webp", ".webp"),
+            _ => null,
+        };
+
+    /// <summary>
     /// The content type of a photo or PDF recognised by its signature, or null for anything else.
     /// </summary>
     public static string? DetectAttachmentType(ReadOnlySpan<byte> header)

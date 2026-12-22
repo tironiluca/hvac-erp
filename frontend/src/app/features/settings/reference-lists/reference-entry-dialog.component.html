@@ -6,6 +6,11 @@
       @if (config.exampleBefore === field.key) {
         <hvac-incentive-scheme-example class="span-2" [draft]="draft()" />
       }
+      @if (field.part) {
+        <h3 class="span-2 reference-dialog__part">
+          {{ 'referenceLists.parts.' + field.part | transloco }}
+        </h3>
+      }
       @switch (field.type) {
         @case ('bool') {
           <div class="reference-dialog__toggle" [class.span-2]="field.wide">
@@ -122,12 +127,30 @@
               <mat-hint>{{
                 'referenceLists.' + (field.fixedHint ?? 'fixedHint') | transloco
               }}</mat-hint>
+            } @else if (field.hint) {
+              <mat-hint>{{ 'referenceLists.' + field.hint | transloco }}</mat-hint>
             }
             @if (form.controls[field.key].invalid && form.controls[field.key].touched) {
               <mat-error>{{ 'referenceLists.invalid' | transloco }}</mat-error>
             }
           </mat-form-field>
         }
+      }
+    }
+
+    @if (config.photo) {
+      <h3 class="span-2 reference-dialog__part">
+        {{ 'referenceLists.parts.photo' | transloco }}
+      </h3>
+      @if (data.entry; as entry) {
+        <hvac-product-photo
+          class="span-2"
+          [productId]="entry.id"
+          [hasPhoto]="hasPhoto"
+          (changed)="data.changed?.()"
+        />
+      } @else {
+        <p class="span-2 hvac-page__subtitle">{{ 'referenceLists.photo.later' | transloco }}</p>
       }
     }
 

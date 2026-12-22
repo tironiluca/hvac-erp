@@ -837,7 +837,12 @@ adds no new policy shape.
   repair cannot be newly given a retired one (400); a coded service
   item the pricing reads keeps its code and stays active; an extra type's code is fixed once added;
   product types and price lists are deleted only when nothing names them.*
-- [ ] Products (every field, photo, active flag) on the same screens; price history. ([#75](https://github.com/tironiluca/hvac-erp/issues/75))
+- [x] Products (every field, photo, active flag) on the same screens. ([#75](https://github.com/tironiluca/hvac-erp/issues/75)) *Done:
+  Settings → Company → Catalogue → Products, on `/api/admin/products` (`AdminOnly`, no migration),
+  filtered by type of unit, price list and status. A product on a quote is retired, not deleted, and
+  a quote cannot be newly given a retired one (400). The photo is a private file behind a signed link.*
+- [ ] Price history of the products: a table of its own (migration), with an index for the products
+  list's default order. ([#75](https://github.com/tironiluca/hvac-erp/issues/75))
 - [x] Incentive schemes editor. ([#76](https://github.com/tironiluca/hvac-erp/issues/76)) *Done:
   Settings → Company → Catalogue → Incentive schemes, on `/api/admin/incentive-schemes` (`AdminOnly`,
   no migration): a form per calculation with a worked example from the wizard preview's own functions.

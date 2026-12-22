@@ -167,7 +167,7 @@ public class DemoDataExport
             }
 
             var reference = new JsonObject();
-            foreach (var kind in new[] { "installers", "operators", "client-sources", "product-types", "service-items", "extra-types", "incentive-schemes", "price-lists" })
+            foreach (var kind in new[] { "installers", "operators", "client-sources", "products", "product-types", "service-items", "extra-types", "incentive-schemes", "price-lists" })
             {
                 reference[kind] = await All($"/api/admin/{kind}");
             }

@@ -96,6 +96,26 @@ describe('DemoApi lists', () => {
     const schemes = get<PagedResult<{ code: string; quotes: number }>>(api(), '/admin/incentive-schemes');
     expect(schemes.items[0]).toMatchObject({ code: 'ENERGY_TAX_DEDUCTION', quotes: 65 });
   });
+
+  it('keeps the products and offers a new one to the quote wizard', () => {
+    const demo = api();
+    const outdoor = get<PagedResult<{ category: string; brand: string }>>(demo, '/admin/products?category=Outdoor&size=100');
+    expect(outdoor.total).toBe(data.products.filter((p) => p.category === 'Outdoor').length);
+
+    const priceListId = data.reference['price-lists'][0].id;
+    const { body } = call(demo, 'POST', '/admin/products', { priceListId, brand: 'Zephyr', model: 'Z-35', category: 'Outdoor', price: 900, active: true });
+    const added = body as { id: number; priceList: string; hasPhoto: boolean };
+    expect(added).toMatchObject({ priceList: data.reference['price-lists'][0]['description'], hasPhoto: false });
+    expect(get<unknown[]>(demo, '/lookups/products?category=Outdoor&search=z-35 zephyr')).toHaveLength(1);
+
+    call(demo, 'PUT', `/admin/products/${added.id}`, { ...added, active: false });
+    expect(get<unknown[]>(demo, '/lookups/products?search=zephyr')).toHaveLength(0);
+    expect(get<PagedResult<unknown>>(demo, '/admin/products?search=35 zephyr&active=false').total).toBe(1);
+
+    const onQuote = data.quotes.find((q) => q.products.length > 0)!.products[0].productId;
+    expect(call(demo, 'DELETE', `/admin/products/${onQuote}`).status).toBe(409);
+    expect(call(demo, 'DELETE', `/admin/products/${added.id}`).status).toBe(204);
+  });
 });
 
 describe('DemoApi screens', () => {

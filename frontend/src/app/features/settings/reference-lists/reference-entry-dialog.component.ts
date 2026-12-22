@@ -18,16 +18,20 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Observable, map, of } from 'rxjs';
+import { combineLatest, map, Observable } from 'rxjs';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ListEntry, ReferenceListsService } from '../../../core/services/reference-lists.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { IncentiveSchemeExampleComponent } from './incentive-scheme-example.component';
+import { ProductPhotoComponent } from './product-photo.component';
 import {
+  loadOptions,
   MAX_DISCOUNT_TIERS,
   ReferenceField,
   ReferenceListConfig,
+  ReferenceOption,
+  ReferenceOptions,
   ReferenceValues,
   referenceBody,
   visibleFields,
@@ -37,15 +41,11 @@ export interface ReferenceEntryDialogData {
   config: ReferenceListConfig;
   /** The entry to edit; absent to add one. */
   entry?: ListEntry;
+  /** Told when something is saved while the dialog stays open (a photo). */
+  changed?: () => void;
 }
 
 export type ReferenceEntryDialogResult = 'saved' | 'deleted';
-
-/** One choice of a select field. */
-interface Option {
-  id: number;
-  name: string;
-}
 
 /**
  * Adds or edits one entry of a list, retires it (Active off, where the list retires entries) or
@@ -68,6 +68,7 @@ interface Option {
     MatSlideToggleModule,
     TranslocoModule,
     IncentiveSchemeExampleComponent,
+    ProductPhotoComponent,
   ],
   templateUrl: './reference-entry-dialog.component.html',
   styleUrl: './reference-entry-dialog.component.scss',
@@ -86,18 +87,18 @@ export class ReferenceEntryDialogComponent {
   protected readonly config = this.data.config;
   protected readonly texts = `referenceLists.${this.config.kind}`;
   protected readonly isEdit = !!this.data.entry;
-  protected readonly maxTiers = MAX_DISCOUNT_TIERS;
   /** Why the entry can be neither retired nor deleted (a key under `referenceLists`), if so. */
   protected readonly locked = this.data.entry
     ? (this.config.locked?.(this.data.entry) ?? null)
     : null;
   protected readonly busy = signal(false);
-  /** The product types, loaded only when a field picks one. */
-  protected readonly productTypes = toSignal<Option[], Option[]>(
-    this.config.fields.some((f) => f.options === 'productTypes')
-      ? this.lookups.getProductTypes()
-      : of([]),
-    { initialValue: [] },
+  /** The lists the select fields pick from, by source; only those this form needs are loaded. */
+  private readonly optionLists = toSignal(
+    combineLatest(
+      [...new Set(this.config.fields.flatMap((f) => f.options ?? []))].map((source) =>
+        loadOptions(source, this.lookups).pipe(map((options) => [source, options] as const)),
+      ),
+    ).pipe(map((lists) => new Map<ReferenceOptions, ReferenceOption[]>(lists))),
   );
   protected readonly form = new FormGroup<Record<string, AbstractControl>>(
     Object.fromEntries([
@@ -139,8 +140,18 @@ export class ReferenceEntryDialogComponent {
     );
   }
 
-  protected options(field: ReferenceField): Option[] {
-    return field.options === 'productTypes' ? this.productTypes() : [];
+  // Not a field: the tests' build copies an imported constant into a field before it has its value.
+  protected get maxTiers(): number {
+    return MAX_DISCOUNT_TIERS;
+  }
+
+  protected options(field: ReferenceField): ReferenceOption[] {
+    return (field.options && this.optionLists()?.get(field.options)) ?? [];
+  }
+
+  /** Whether the entry being edited has a photo; one is added once the entry exists. */
+  protected get hasPhoto(): boolean {
+    return (this.data.entry as { hasPhoto?: boolean } | undefined)?.hasPhoto === true;
   }
 
   protected tiers(key: string): FormArray<FormControl<number | null>> {

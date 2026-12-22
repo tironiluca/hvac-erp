@@ -156,3 +156,95 @@ public record UpsertPriceListRequest(
     decimal DepositFee,
     bool CoversExternalCode,
     IReadOnlyList<decimal>? DiscountTiers);
+
+/// <summary>Which products the Admin's list shows, beside the paging, sort and search every list has.</summary>
+public class ProductListQuery : ReferenceListQuery
+{
+    /// <summary>Only products of this category: <c>Outdoor</c> or <c>Indoor</c>.</summary>
+    public string? Category { get; set; }
+
+    /// <summary>Only products sold on this price list.</summary>
+    public int? PriceListId { get; set; }
+}
+
+/// <summary>A product for its Admin: every field of the catalogue entry.</summary>
+/// <param name="PriceList">The description of its price list.</param>
+/// <param name="Category"><c>Outdoor</c> or <c>Indoor</c>: which of the wizard's lists offers it; null: neither.</param>
+/// <param name="HasPhoto">Whether it has a photo; <c>GET /api/admin/products/{id}/photo/url</c> links to it.</param>
+public record ProductAdminDto(
+    int Id,
+    int PriceListId,
+    string PriceList,
+    string Brand,
+    string Model,
+    string? Category,
+    string? Ean,
+    decimal Price,
+    decimal? PricePrepared,
+    decimal? PriceNotPrepared,
+    bool IsHydronic,
+    decimal? HydronicPrice,
+    decimal ExtraPrice,
+    decimal? MaxBtu,
+    decimal? Power,
+    decimal? MaxLiters,
+    string? RefrigerantGas,
+    string? CoolingClass,
+    string? HeatingClass,
+    string? NoiseLevel,
+    bool Wifi,
+    string? Color,
+    string? Dimensions,
+    string? Filters,
+    string? Accessories,
+    string? RefWarranty,
+    string? CoverCode,
+    int Stock,
+    string? StockNotes,
+    string? Location,
+    bool HasPhoto,
+    bool Active);
+
+/// <summary>Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative.</summary>
+/// <param name="PriceListId">The price list it is sold on, whose discount ladder applies to it.</param>
+/// <param name="Brand">With the model, unique on the price list.</param>
+/// <param name="Model">With the brand, unique on the price list.</param>
+/// <param name="Category"><c>Outdoor</c> or <c>Indoor</c>: which of the wizard's lists offers it.</param>
+/// <param name="Price">The list price, used wherever a more specific one below is not set.</param>
+/// <param name="PricePrepared">The list price on a quote whose site has its wiring and piping already.</param>
+/// <param name="PriceNotPrepared">The list price on any other quote.</param>
+/// <param name="IsHydronic">Hydronic unit: priced at <paramref name="HydronicPrice"/> and exempt from the refrigerant-gas match.</param>
+/// <param name="HydronicPrice">The list price of a hydronic unit, whatever the site.</param>
+/// <param name="RefrigerantGas">The indoor units of a quote must share the outdoor unit's.</param>
+/// <param name="Ean">The bar code, which an ERP order carries as the article's code.</param>
+/// <param name="Active">False retires it: it stays on the quotes that name it and is no longer offered.</param>
+public record UpsertProductRequest(
+    int PriceListId,
+    string Brand,
+    string Model,
+    string Category,
+    decimal Price,
+    string? Ean = null,
+    decimal? PricePrepared = null,
+    decimal? PriceNotPrepared = null,
+    bool IsHydronic = false,
+    decimal? HydronicPrice = null,
+    decimal ExtraPrice = 0m,
+    decimal? MaxBtu = null,
+    decimal? Power = null,
+    decimal? MaxLiters = null,
+    string? RefrigerantGas = null,
+    string? CoolingClass = null,
+    string? HeatingClass = null,
+    string? NoiseLevel = null,
+    bool Wifi = false,
+    string? Color = null,
+    string? Dimensions = null,
+    string? Filters = null,
+    string? Accessories = null,
+    string? RefWarranty = null,
+    string? CoverCode = null,
+    int Stock = 0,
+    string? StockNotes = null,
+    string? Location = null,
+    bool Active = true);

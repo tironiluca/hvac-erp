@@ -352,6 +352,10 @@
         "title": "Client sources",
         "hint": "How clients heard of the company."
       },
+      "products": {
+        "title": "Products",
+        "hint": "The units quotes are made of: prices, technical data, stock and photo."
+      },
       "productTypes": {
         "title": "Product types",
         "hint": "How products and service items are classified."
@@ -759,10 +763,34 @@
     "tiersHint": "Applied in order, each on what the previous ones leave: 10% then 5% takes 14.5% off.",
     "fixedHint": "Fixed once the entry is added.",
     "shareHint": "Fixed: quotes already show it.",
+    "eanHint": "Sent to the ERP as the article code.",
+    "priceHint": "Used if a price below is empty.",
+    "hydronicHint": "Used for hydronic units only.",
+    "gasHint": "The same for all units of a quote.",
+    "parts": {
+      "prices": "Prices",
+      "technical": "Technical data",
+      "warehouse": "Warehouse and warranty",
+      "photo": "Photo"
+    },
+    "photo": {
+      "add": "Add photo",
+      "replace": "Replace",
+      "remove": "Remove photo",
+      "hint": "JPEG, PNG or WebP, up to 5 MB. Saved at once.",
+      "later": "Add the product first, then open it to give it a photo.",
+      "alt": "Photo of the product",
+      "tooLarge": "The photo must be at most 5 MB.",
+      "error": "Could not save the photo."
+    },
     "choices": {
       "kind": {
         "QuoteAmount": "Amount on the quote",
         "InvoiceDiscount": "Invoice discount"
+      },
+      "category": {
+        "Outdoor": "External unit",
+        "Indoor": "Internal unit"
       }
     },
     "example": {
@@ -819,7 +847,34 @@
       "requiresConfirmation": "The customer confirms it separately",
       "pdfLabel": "Text on the quote PDF",
       "pdfInvoiceDiscountNote": "Note in the PDF’s invoice-discount box",
-      "quoteCount": "Quotes"
+      "quoteCount": "Quotes",
+      "brand": "Brand",
+      "model": "Model",
+      "category": "Type of unit",
+      "ean": "EAN",
+      "priceListId": "Price list",
+      "extraPrice": "Extra price",
+      "pricePrepared": "Price, wiring pre-installed",
+      "priceNotPrepared": "Price, no wiring",
+      "isHydronic": "Hydronic unit",
+      "hydronicPrice": "Hydronic price",
+      "maxBtu": "Capacity",
+      "power": "Power",
+      "refrigerantGas": "Refrigerant gas",
+      "maxLiters": "Capacity in litres",
+      "coolingClass": "Energy class, cooling",
+      "heatingClass": "Energy class, heating",
+      "noiseLevel": "Noise level",
+      "dimensions": "Dimensions",
+      "color": "Colour",
+      "wifi": "Wi-Fi",
+      "filters": "Filters",
+      "accessories": "Accessories",
+      "stock": "Stock",
+      "location": "Location",
+      "stockNotes": "Stock notes",
+      "coverCode": "Cover code",
+      "refWarranty": "Warranty"
     },
     "installers": {
       "subtitle": "The people who install and repair. Installers with the same crew number work as one crew on the calendar.",
@@ -841,6 +896,13 @@
       "newTitle": "New client source",
       "editTitle": "Edit client source",
       "empty": "No client sources yet."
+    },
+    "products": {
+      "subtitle": "The external and internal units a quote is made of. A change applies to quotes saved from then on; a product on a quote is retired, not deleted.",
+      "new": "New product",
+      "newTitle": "New product",
+      "editTitle": "Edit product",
+      "empty": "No products yet."
     },
     "productTypes": {
       "subtitle": "The classification products and service items share. A type in use cannot be deleted.",

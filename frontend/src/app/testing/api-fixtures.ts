@@ -1,3 +1,4 @@
+import { ProductAdmin } from '../core/models/catalogue.model';
 import { Client } from '../core/models/client.model';
 import {
   ExtraType,
@@ -47,6 +48,42 @@ export const aProduct = (values: Partial<Product> = {}): Product => ({
   active: true,
   stock: 0,
   discountTiers: [],
+  ...values,
+});
+
+export const aProductAdmin = (values: Partial<ProductAdmin> = {}): ProductAdmin => ({
+  id: 1,
+  priceListId: 1,
+  priceList: 'Retail',
+  brand: 'Daikin',
+  model: 'RXF35',
+  category: 'Outdoor',
+  ean: null,
+  price: 900,
+  pricePrepared: null,
+  priceNotPrepared: null,
+  isHydronic: false,
+  hydronicPrice: null,
+  extraPrice: 0,
+  maxBtu: null,
+  power: null,
+  maxLiters: null,
+  refrigerantGas: 'R32',
+  coolingClass: null,
+  heatingClass: null,
+  noiseLevel: null,
+  wifi: false,
+  color: null,
+  dimensions: null,
+  filters: null,
+  accessories: null,
+  refWarranty: null,
+  coverCode: null,
+  stock: 0,
+  stockNotes: null,
+  location: null,
+  hasPhoto: false,
+  active: true,
   ...values,
 });
 

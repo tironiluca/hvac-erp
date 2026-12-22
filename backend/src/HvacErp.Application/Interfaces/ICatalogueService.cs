@@ -5,7 +5,7 @@ namespace HvacErp.Application.Interfaces;
 
 /// <summary>
 /// The company's catalogue for its Admin: product types, service items, extra types, incentive
-/// schemes and price lists (products come separately). Every change is audited; deletes are refused
+/// schemes and price lists (products: <see cref="IProductAdminService"/>). Every change is audited; deletes are refused
 /// while a record names the entry.
 /// </summary>
 public interface ICatalogueService

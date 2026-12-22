@@ -1,0 +1,22 @@
+<div class="product-photo__frame">
+  @if (link.hasValue() && link.value(); as url) {
+    <img [src]="url" [alt]="'referenceLists.photo.alt' | transloco" />
+  } @else if (link.isLoading()) {
+    <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="24" />
+  } @else {
+    <mat-icon aria-hidden="true">{{ link.error() ? 'broken_image' : 'image' }}</mat-icon>
+  }
+</div>
+
+<div class="product-photo__actions">
+  <input #picker type="file" hidden [accept]="accept" (change)="choose($event)" />
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()">
+    {{ (present() ? 'referenceLists.photo.replace' : 'referenceLists.photo.add') | transloco }}
+  </button>
+  @if (present()) {
+    <button mat-button type="button" [disabled]="busy()" (click)="remove()">
+      {{ 'referenceLists.photo.remove' | transloco }}
+    </button>
+  }
+  <p class="hvac-page__subtitle">{{ 'referenceLists.photo.hint' | transloco }}</p>
+</div>

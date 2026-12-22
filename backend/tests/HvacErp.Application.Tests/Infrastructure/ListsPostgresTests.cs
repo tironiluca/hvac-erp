@@ -14,7 +14,7 @@ namespace HvacErp.Application.Tests.Infrastructure;
 /// the lookup table, a repair's total summed from its lines), the search, the filters and the projections
 /// translate to SQL, and the totals count the caller's company only; the store column and filter for a
 /// member of two stores, which never reach a store outside theirs; an incentive scheme's quote count,
-/// over every store of its company. Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
+/// over every store of its company; the product list. Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
 /// </summary>
 public class ListsPostgresTests
 {
@@ -231,11 +231,34 @@ public class ListsPostgresTests
             }
             await Assert.ThrowsAsync<ConflictException>(() => sut.UpdateIncentiveSchemeAsync(scheme.Id, discount with { Percent = 40m }));
             await Assert.ThrowsAsync<ConflictException>(() => sut.DeleteIncentiveSchemeAsync(scheme.Id));
+
+            await ProductsAsync(new CatalogueService(db), new ProductAdminService(db, new FakeStorage()));
+            await using (var other = Open(database, FixedTenantContext.For(OtherTenantId, OtherStoreId)))
+            {
+                Assert.Equal(0, (await new ProductAdminService(other, new FakeStorage()).ListAsync(new ProductListQuery())).Total);
+            }
         }
         finally
         {
             await db.Database.EnsureDeletedAsync();
         }
+    }
+
+    private static async Task ProductsAsync(CatalogueService catalogue, ProductAdminService sut)
+    {
+        var list = await catalogue.CreatePriceListAsync(new UpsertPriceListRequest("Lab", 22m, 0m, 0m, 0m, 0m, 0m, false, null));
+        await sut.CreateAsync(new UpsertProductRequest(list.Id, "Zephyr", "Z-35", ProductCategories.Outdoor, 900m, Power: 3.5m, Stock: 2));
+        await sut.CreateAsync(new UpsertProductRequest(list.Id, "Zephyr", "Z-25", ProductCategories.Indoor, 400m, Ean: "4548848000000", Stock: 9));
+
+        foreach (var sort in new[] { null, "brand", "model", "price", "stock:desc" })
+        {
+            var page = await sut.ListAsync(new ProductListQuery { Sort = sort, PriceListId = list.Id });
+            Assert.Equal(["Z-25", "Z-35"], page.Items.Select(p => p.Model));
+        }
+        Assert.Equal(3.5m, Assert.Single((await sut.ListAsync(new ProductListQuery { Search = "35 zephyr", Active = true })).Items).Power);
+        Assert.Equal("Z-25", Assert.Single((await sut.ListAsync(new ProductListQuery { Search = "4548848", Category = "Indoor" })).Items).Model);
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            sut.CreateAsync(new UpsertProductRequest(list.Id, "ZEPHYR", "z-25", ProductCategories.Indoor, 1m)));
     }
 
     private static async Task QuotesAsync(QuoteService sut)

@@ -26,8 +26,8 @@
       <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'admin.status' | transloco }}</mat-label>
         <mat-select
-          [value]="query.state().filters.active ?? null"
-          (selectionChange)="setActive($event.value)"
+          [value]="query.state().filters['active'] ?? null"
+          (selectionChange)="setFilter('active', $event.value)"
         >
           <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
           <mat-option [value]="true">{{ 'admin.active' | transloco }}</mat-option>
@@ -36,13 +36,35 @@
       </mat-form-field>
     }
 
+    @for (filter of config.filters ?? []; track filter.key) {
+      <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'referenceLists.fields.' + filter.key | transloco }}</mat-label>
+        <mat-select
+          [value]="query.state().filters[filter.key] ?? null"
+          (selectionChange)="setFilter(filter.key, $event.value)"
+        >
+          <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+          @for (choice of filter.choices ?? []; track choice) {
+            <mat-option [value]="choice">{{
+              'referenceLists.choices.' + filter.key + '.' + choice | transloco
+            }}</mat-option>
+          }
+          @for (option of options(filter); track option.id) {
+            <mat-option [value]="option.id">{{ option.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     @for (key of config.amounts ?? []; track key) {
-      <ng-template [hvacCell]="key" let-entry>{{ entry[key] | number: '1.2-2' }} €</ng-template>
+      <ng-template [hvacCell]="key" let-entry
+        >{{ entry[key] | number: '1.2-2' }}&nbsp;€</ng-template
+      >
     }
 
     @for (key of config.choices ?? []; track key) {
       <ng-template [hvacCell]="key" let-entry>{{
-        'referenceLists.choices.' + key + '.' + entry[key] | transloco
+        entry[key] ? ('referenceLists.choices.' + key + '.' + entry[key] | transloco) : ''
       }}</ng-template>
     }
 

@@ -3,13 +3,16 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { ApiQuery } from '../api/api-types';
+import { ProductAdmin } from '../models/catalogue.model';
 import { PagedResult, pageParams } from '../models/paging.model';
+import { DocumentUrl } from '../utils/open-document';
 
 /** The company's own lists an Admin keeps (`/api/admin/<list>`): reference lists and the catalogue. */
 export type ReferenceListKind =
   | 'installers'
   | 'operators'
   | 'clientSources'
+  | 'products'
   | 'productTypes'
   | 'serviceItems'
   | 'extraTypes'
@@ -20,6 +23,7 @@ const PATHS: Record<ReferenceListKind, string> = {
   installers: 'installers',
   operators: 'operators',
   clientSources: 'client-sources',
+  products: 'products',
   productTypes: 'product-types',
   serviceItems: 'service-items',
   extraTypes: 'extra-types',
@@ -27,8 +31,11 @@ const PATHS: Record<ReferenceListKind, string> = {
   priceLists: 'price-lists',
 };
 
-/** A page request of a reference list: `active` keeps only active (true) or retired (false) entries. */
-export type ReferenceListQuery = ApiQuery<'/api/admin/installers'>;
+/**
+ * A page request of a reference list: `active` keeps only active (true) or retired (false) entries;
+ * `category` and `priceListId` are the products' own filters.
+ */
+export type ReferenceListQuery = ApiQuery<'/api/admin/products'>;
 
 /** Any entry of those lists: retired ones carry `active` false (lists without retiring have none). */
 export interface ListEntry {
@@ -37,8 +44,8 @@ export interface ListEntry {
 }
 
 /**
- * The company's reference lists (installers, operators, client sources) and catalogue (product types,
- * service items, extra types, incentive schemes, price lists), for its Admin. An entry a record names cannot be deleted
+ * The company's reference lists (installers, operators, client sources) and catalogue (products, product
+ * types, service items, extra types, incentive schemes, price lists), for its Admin. An entry a record names cannot be deleted
  * (409): where the list allows, it is retired instead (`active` false), and pickers stop offering it.
  */
 @Injectable({ providedIn: 'root' })
@@ -63,6 +70,22 @@ export class ReferenceListsService {
 
   delete(kind: ReferenceListKind, id: number): Observable<void> {
     return this.http.delete<void>(`${this.url(kind)}/${id}`);
+  }
+
+  /** A link to a product's photo that works for a few minutes. */
+  productPhotoUrl(id: number): Observable<DocumentUrl> {
+    return this.http.get<DocumentUrl>(`${this.url('products')}/${id}/photo/url`);
+  }
+
+  /** Sets a product's photo (JPEG, PNG or WebP, 5 MB at most), replacing the one it has. */
+  setProductPhoto(id: number, file: File): Observable<ProductAdmin> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.put<ProductAdmin>(`${this.url('products')}/${id}/photo`, form);
+  }
+
+  removeProductPhoto(id: number): Observable<ProductAdmin> {
+    return this.http.delete<ProductAdmin>(`${this.url('products')}/${id}/photo`);
   }
 
   private url(kind: ReferenceListKind): string {

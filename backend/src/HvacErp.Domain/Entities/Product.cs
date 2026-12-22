@@ -31,6 +31,7 @@ public class Product : ITenantOwned
     public string? RefWarranty { get; set; }
     public int Stock { get; set; }
     public string? StockNotes { get; set; }
+    /// <summary>The photo's path among the private documents; null when there is none. It reaches a browser only through a signed link.</summary>
     public string? PhotoId { get; set; }
     public string? Location { get; set; }
     public decimal? MaxBtu { get; set; }

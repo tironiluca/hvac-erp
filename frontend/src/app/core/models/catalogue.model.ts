@@ -1,5 +1,11 @@
 import type { ApiSchemas, Narrow } from '../api/api-types';
-import { IncentiveKind } from './lookup.model';
+import { IncentiveKind, ProductCategory } from './lookup.model';
+
+/** A product for the Admin: every field of the catalogue entry (`ProductAdminDto`). */
+export type ProductAdmin = Narrow<
+  ApiSchemas['ProductAdminDto'],
+  { category: ProductCategory | null }
+>;
 
 /** A product type for the Admin, with how many service items it classifies (`ProductTypeAdminDto`). */
 export type ProductTypeAdmin = ApiSchemas['ProductTypeAdminDto'];

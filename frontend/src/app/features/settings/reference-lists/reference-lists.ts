@@ -1,17 +1,21 @@
 import { formatNumber } from '@angular/common';
+import { map, Observable } from 'rxjs';
 import {
   ClientSource,
   ExtraType,
   IncentiveKind,
   Installer,
   Operator,
+  ProductCategory,
   ServiceItem,
 } from '../../../core/models/lookup.model';
 import {
   IncentiveSchemeAdmin,
   PriceListAdmin,
+  ProductAdmin,
   ProductTypeAdmin,
 } from '../../../core/models/catalogue.model';
+import { LookupsService } from '../../../core/services/lookups.service';
 import { ListEntry, ReferenceListKind } from '../../../core/services/reference-lists.service';
 import { joinDetails } from '../../../core/layout/compact-layout';
 import { DataTableColumn, DataTableSummary } from '../../../shared/data-table/data-table.model';
@@ -19,8 +23,29 @@ import { DataTableColumn, DataTableSummary } from '../../../shared/data-table/da
 /** An amount as the `number: '1.2-2'` pipe of the tables writes it (the app's default locale), in euro. */
 export const amount = (value: number) => `${formatNumber(value, 'en-US', '1.2-2')} €`;
 
-/** Where a select field's options come from. */
-export type ReferenceOptions = 'productTypes';
+/** Where the options of a select field or filter come from. */
+export type ReferenceOptions = 'productTypes' | 'priceLists';
+
+/** One choice of a select field or filter. */
+export interface ReferenceOption {
+  id: number;
+  name: string;
+}
+
+/** Loads the options of a select field or filter. */
+export function loadOptions(
+  source: ReferenceOptions,
+  lookups: LookupsService,
+): Observable<ReferenceOption[]> {
+  switch (source) {
+    case 'productTypes':
+      return lookups.getProductTypes();
+    case 'priceLists':
+      return lookups
+        .getProductPriceLists()
+        .pipe(map((lists) => lists.map(({ id, description }) => ({ id, name: description }))));
+  }
+}
 
 /** The raw values of an entry's form, by field key. */
 export type ReferenceValues = Record<string, unknown>;
@@ -53,8 +78,12 @@ export interface ReferenceField {
   upper?: boolean;
   /** The value of a new entry. */
   initial?: string | number | boolean | null;
-  /** Shown after the value: `%` or `€`. */
-  suffix?: '%' | '€';
+  /** Shown after the value: `%`, `€` or a unit. */
+  suffix?: '%' | '€' | 'BTU/h' | 'kW' | 'l';
+  /** A line under the field on what it does, as a key under `referenceLists`. */
+  hint?: string;
+  /** Opens a titled part of a long form, as a key under `referenceLists.parts`. */
+  part?: string;
   /** The options of a `select`. */
   options?: ReferenceOptions;
   /** The codes of a `choice`. */
@@ -62,6 +91,12 @@ export interface ReferenceField {
   /** Takes the whole row of the form. */
   wide?: boolean;
 }
+
+/** A filter of a list beside the status one: one of a fixed set of codes, or an entry of another list. */
+export type ReferenceFilter = { key: string } & (
+  | { choices: readonly string[]; options?: undefined }
+  | { options: ReferenceOptions; choices?: undefined }
+);
 
 /** What one list shows and edits. Texts are under `referenceLists.<kind>`. */
 export interface ReferenceListConfig<T extends ListEntry = ListEntry> {
@@ -75,6 +110,10 @@ export interface ReferenceListConfig<T extends ListEntry = ListEntry> {
   choices?: string[];
   summary: DataTableSummary<T>;
   fields: ReferenceField[];
+  /** The list's filters beside the status one, labelled `referenceLists.fields.<key>`. */
+  filters?: readonly ReferenceFilter[];
+  /** Whether an entry has a photo (products). */
+  photo?: boolean;
   /** The key of the field a worked example goes before, recomputed as the form changes (incentive schemes). */
   exampleBefore?: string;
   /** Whether entries are retired (`active`) rather than only deleted: a status filter, column and toggle. */
@@ -195,6 +234,123 @@ const CLIENT_SOURCES: ReferenceListConfig<ClientSource> = {
   fields: [{ key: 'description', type: 'text', required: true, maxLength: 150, wide: true }],
   retire: true,
   name: (s) => s.description,
+};
+
+const PRODUCT_CATEGORIES: readonly ProductCategory[] = ['Outdoor', 'Indoor'];
+
+const PRODUCTS: ReferenceListConfig<ProductAdmin> = {
+  kind: 'products',
+  sort: 'brand',
+  columns: [
+    { key: 'brand', header: 'referenceLists.fields.brand', sort: 'brand', value: (p) => p.brand },
+    { key: 'model', header: 'referenceLists.fields.model', sort: 'model', value: (p) => p.model },
+    {
+      key: 'category',
+      header: 'referenceLists.fields.category',
+      exportValue: (p, t) => (p.category ? t(`referenceLists.choices.category.${p.category}`) : ''),
+    },
+    {
+      key: 'priceList',
+      header: 'referenceLists.fields.priceListId',
+      value: (p) => p.priceList,
+    },
+    {
+      key: 'refrigerantGas',
+      header: 'referenceLists.fields.refrigerantGas',
+      value: (p) => p.refrigerantGas,
+    },
+    {
+      key: 'price',
+      header: 'referenceLists.fields.price',
+      sort: 'price',
+      align: 'end',
+      exportValue: (p) => p.price,
+    },
+    {
+      key: 'stock',
+      header: 'referenceLists.fields.stock',
+      sort: 'stock',
+      value: (p) => p.stock,
+      align: 'end',
+    },
+    STATUS,
+    STATUS_COMPACT,
+  ],
+  amounts: ['price'],
+  choices: ['category'],
+  filters: [
+    { key: 'category', choices: PRODUCT_CATEGORIES },
+    { key: 'priceListId', options: 'priceLists' },
+  ],
+  summary: {
+    header: 'referenceLists.fields.brand',
+    sort: 'brand',
+    primary: (p) => `${p.brand} ${p.model}`,
+    secondary: (p) => joinDetails(p.priceList, amount(p.price)),
+  },
+  fields: [
+    { key: 'brand', type: 'text', required: true, maxLength: 100 },
+    { key: 'model', type: 'text', required: true, maxLength: 100 },
+    { key: 'category', type: 'choice', choices: PRODUCT_CATEGORIES, required: true },
+    { key: 'ean', type: 'text', maxLength: 13, hint: 'eanHint' },
+    {
+      key: 'priceListId',
+      type: 'select',
+      options: 'priceLists',
+      required: true,
+      wide: true,
+      part: 'prices',
+    },
+    {
+      key: 'price',
+      type: 'decimal',
+      required: true,
+      min: 0,
+      decimals: 2,
+      suffix: '€',
+      hint: 'priceHint',
+    },
+    {
+      key: 'extraPrice',
+      type: 'decimal',
+      required: true,
+      min: 0,
+      decimals: 2,
+      suffix: '€',
+      initial: 0,
+    },
+    { key: 'pricePrepared', type: 'decimal', min: 0, decimals: 2, suffix: '€' },
+    { key: 'priceNotPrepared', type: 'decimal', min: 0, decimals: 2, suffix: '€' },
+    { key: 'isHydronic', type: 'bool', initial: false },
+    {
+      key: 'hydronicPrice',
+      type: 'decimal',
+      min: 0,
+      decimals: 2,
+      suffix: '€',
+      hint: 'hydronicHint',
+    },
+    { key: 'maxBtu', type: 'decimal', min: 0, decimals: 2, suffix: 'BTU/h', part: 'technical' },
+    { key: 'power', type: 'decimal', min: 0, decimals: 2, suffix: 'kW' },
+    { key: 'refrigerantGas', type: 'text', maxLength: 20, hint: 'gasHint' },
+    { key: 'maxLiters', type: 'decimal', min: 0, decimals: 2, suffix: 'l' },
+    { key: 'coolingClass', type: 'text', maxLength: 100 },
+    { key: 'heatingClass', type: 'text', maxLength: 100 },
+    { key: 'noiseLevel', type: 'text', maxLength: 100 },
+    { key: 'dimensions', type: 'text', maxLength: 100 },
+    { key: 'color', type: 'text', maxLength: 100 },
+    { key: 'wifi', type: 'bool', initial: false },
+    { key: 'filters', type: 'text', maxLength: 500, wide: true },
+    { key: 'accessories', type: 'text', maxLength: 500, wide: true },
+    { key: 'stock', type: 'int', required: true, min: 0, initial: 0, part: 'warehouse' },
+    { key: 'location', type: 'text', maxLength: 100 },
+    { key: 'stockNotes', type: 'text', maxLength: 500, wide: true },
+    { key: 'coverCode', type: 'text', maxLength: 100 },
+    { key: 'refWarranty', type: 'text', maxLength: 500 },
+  ],
+  photo: true,
+  retire: true,
+  name: (p) => `${p.brand} ${p.model}`,
 };
 
 const PRODUCT_TYPES: ReferenceListConfig<ProductTypeAdmin> = {
@@ -552,6 +708,7 @@ export const REFERENCE_LISTS: Record<ReferenceListKind, ReferenceListConfig> = {
   installers: INSTALLERS as unknown as ReferenceListConfig,
   operators: OPERATORS as unknown as ReferenceListConfig,
   clientSources: CLIENT_SOURCES as unknown as ReferenceListConfig,
+  products: PRODUCTS as unknown as ReferenceListConfig,
   productTypes: PRODUCT_TYPES as unknown as ReferenceListConfig,
   serviceItems: SERVICE_ITEMS as unknown as ReferenceListConfig,
   extraTypes: EXTRA_TYPES as unknown as ReferenceListConfig,

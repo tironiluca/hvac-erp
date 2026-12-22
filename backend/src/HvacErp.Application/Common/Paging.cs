@@ -86,6 +86,15 @@ public sealed class ListSort<T>
         return this;
     }
 
+    /// <summary>Allows sorting by <paramref name="name"/>: by <paramref name="key"/>, then by <paramref name="then"/> in the same direction.</summary>
+    public ListSort<T> Add<TKey, TThen>(string name, Expression<Func<T, TKey>> key, Expression<Func<T, TThen>> then)
+    {
+        _fields[name] = (query, descending) => descending
+            ? query.OrderByDescending(key).ThenByDescending(then)
+            : query.OrderBy(key).ThenBy(then);
+        return this;
+    }
+
     /// <summary>
     /// Allows sorting by <paramref name="name"/>, a value some rows lack (<paramref name="key"/> is null):
     /// those rows come last in either direction. Postgres alone would put them first when descending,

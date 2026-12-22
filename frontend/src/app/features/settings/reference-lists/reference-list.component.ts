@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -8,28 +9,29 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoModule } from '@jsverse/transloco';
+import { combineLatest, map } from 'rxjs';
 import {
   ListEntry,
   ReferenceListKind,
   ReferenceListsService,
 } from '../../../core/services/reference-lists.service';
+import { LookupsService } from '../../../core/services/lookups.service';
 import { DataTableCellDirective } from '../../../shared/data-table/data-table-cell.directive';
 import { DataTableComponent } from '../../../shared/data-table/data-table.component';
 import { sortFields } from '../../../shared/data-table/data-table.model';
-import { injectListQuery } from '../../../shared/data-table/list-query';
+import { FilterInput, FilterKinds, injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import {
   ReferenceEntryDialogComponent,
   ReferenceEntryDialogData,
   ReferenceEntryDialogResult,
 } from './reference-entry-dialog.component';
-import { REFERENCE_LISTS } from './reference-lists';
+import { loadOptions, REFERENCE_LISTS, ReferenceFilter, ReferenceOption } from './reference-lists';
 
 /**
  * One of the company's lists (the route's `data.list`): a reference list (installers, operators,
- * client sources) or part of the catalogue (product types, service items, extra types, incentive
- * schemes, price lists),
- * for its Admin: add, edit, retire where the list allows, and — while nothing names it — delete.
+ * client sources) or part of the catalogue (products, product types, service items, extra types,
+ * incentive schemes, price lists), for its Admin: add, edit, retire where the list allows, and — while nothing names it — delete.
  */
 @Component({
   selector: 'hvac-reference-list',
@@ -51,6 +53,7 @@ import { REFERENCE_LISTS } from './reference-lists';
 export class ReferenceListComponent {
   private readonly lists = inject(ReferenceListsService);
   private readonly dialog = inject(MatDialog);
+  private readonly lookups = inject(LookupsService);
 
   protected readonly config =
     REFERENCE_LISTS[inject(ActivatedRoute).snapshot.data['list'] as ReferenceListKind];
@@ -59,14 +62,33 @@ export class ReferenceListComponent {
     viewId: this.config.kind,
     sort: this.config.sort,
     sortable: sortFields(this.config.columns, this.config.summary),
-    filters: { active: 'bool' },
+    filters: {
+      active: 'bool',
+      ...Object.fromEntries((this.config.filters ?? []).map((f) => [f.key, f.choices ?? 'int'])),
+    } as FilterKinds,
   });
   protected readonly entries = injectPagedList(this.query.request, (request) =>
     this.lists.list<ListEntry>(this.config.kind, request),
   );
 
-  protected setActive(active: boolean | null): void {
-    this.query.setFilter('active', active);
+  /** The choices of each filter that picks an entry of another list, by filter. */
+  private readonly filterOptions = toSignal(
+    combineLatest(
+      (this.config.filters ?? []).flatMap((filter) =>
+        filter.options
+          ? [loadOptions(filter.options, this.lookups).pipe(map((o) => [filter.key, o] as const))]
+          : [],
+      ),
+    ).pipe(map((lists) => Object.fromEntries(lists) as Record<string, ReferenceOption[]>)),
+    { initialValue: {} as Record<string, ReferenceOption[]> },
+  );
+
+  protected options(filter: ReferenceFilter): ReferenceOption[] {
+    return this.filterOptions()[filter.key] ?? [];
+  }
+
+  protected setFilter(key: string, value: FilterInput<FilterKinds, string>): void {
+    this.query.setFilter(key, value);
   }
 
   protected openCreate(): void {
@@ -81,7 +103,10 @@ export class ReferenceListComponent {
     this.dialog
       .open<ReferenceEntryDialogComponent, ReferenceEntryDialogData, ReferenceEntryDialogResult>(
         ReferenceEntryDialogComponent,
-        { data: { config: this.config, entry }, width: '560px' },
+        {
+          data: { config: this.config, entry, changed: () => this.entries.reload() },
+          width: '560px',
+        },
       )
       .afterClosed()
       .subscribe((result) => {

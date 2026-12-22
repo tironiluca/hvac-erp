@@ -9,6 +9,12 @@
   min-height: 56px;
 }
 
+// A titled part of a long form (products).
+.reference-dialog__part {
+  margin: 8px 0;
+  font: var(--mat-sys-title-small);
+}
+
 // A code is stored in capitals: type it as it will read.
 .reference-dialog__code {
   text-transform: uppercase;

@@ -9,7 +9,7 @@ using HvacErp.Infrastructure.Persistence;
 namespace HvacErp.Application.Tests.Services;
 
 /// <summary>
-/// The server side of the pickers' rule: a retired installer, operator, client source, service item,
+/// The server side of the pickers' rule: a retired installer, operator, client source, product, service item,
 /// extra type, VAT option, quote department, repair status or day slot stays on the records that already name it, but a record cannot be newly given one —
 /// whoever calls the API.
 /// </summary>
@@ -45,6 +45,38 @@ public class OfferedReferencesTests
         var kept = await clients.UpdateAsync(client.Id, ClientRequest(client.Code, "Mario Rossi Jr", web.Id));
         Assert.Equal(("Mario Rossi Jr", web.Id), (kept.FullName, kept.SourceId));
         await Assert.ThrowsAsync<BusinessRuleException>(() => clients.UpdateAsync(client.Id, ClientRequest(client.Code, "Mario Rossi", fair.Id)));
+    }
+
+    [Fact]
+    public async Task A_quote_and_its_copies_keep_a_retired_product_but_cannot_be_given_one()
+    {
+        TestDb.SeedVatOptions(_db);
+        TestDb.SeedBaseInstallationItems(_db);
+        var priceList = TestDb.AddPriceList(_db);
+        var sold = TestDb.AddProduct(_db, priceList, 1000m);
+        var gone = TestDb.AddProduct(_db, priceList, 900m, brand: "Oldtimer");
+        gone.Active = false;
+        var client = TestDb.AddClient(_db);
+        await _db.SaveChangesAsync();
+        var quotes = new QuoteService(_db, new QuoteNumberingService(_db), new QuotePricingService(_db), _admin);
+
+        UpsertQuoteRequest Request(params int[] productIds) => new(
+            client.Id, null, null, QuoteDepartmentCodes.Store, true, VatCodes.Standard22, 0m, null, null, null,
+            productIds.Select(id => new QuoteProductInput(id, ProductRole.ExternalUnit, 1)).ToList(), [], [], []);
+
+        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => quotes.CreateAsync(Request(gone.Id)));
+        Assert.Contains("Oldtimer", error.Message);
+        await Assert.ThrowsAsync<NotFoundException>(() => quotes.CreateAsync(Request(404)));
+
+        var quote = await quotes.CreateAsync(Request(sold.Id));
+        sold.Active = false;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(sold.Id, Assert.Single((await quotes.UpdateAsync(quote.Id, Request(sold.Id))).Products).ProductId);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => quotes.UpdateAsync(quote.Id, Request(sold.Id, gone.Id)));
+        _db.ChangeTracker.Clear(); // the refused edit is still pending here; a request has its own context
+        var copy = await quotes.DuplicateAsync(quote.Id, new DuplicateQuoteRequest(client.Id));
+        Assert.Equal(sold.Id, Assert.Single(copy.Products).ProductId);
     }
 
     [Fact]

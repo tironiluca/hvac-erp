@@ -1,3 +1,4 @@
+import { ProductAdmin } from '../../../core/models/catalogue.model';
 import { REFERENCE_LISTS, referenceBody, visibleFields } from './reference-lists';
 import { sortFields } from '../../../shared/data-table/data-table.model';
 
@@ -71,6 +72,67 @@ describe('reference lists', () => {
     expect('active' in body).toBe(false);
   });
 
+  it('sends every field of a product, its empty prices and figures as null', () => {
+    const body = referenceBody(REFERENCE_LISTS.products, {
+      brand: ' Daikin ',
+      model: 'RXF35',
+      category: 'Outdoor',
+      priceListId: 2,
+      price: '900.5',
+      pricePrepared: '',
+      extraPrice: 0,
+      isHydronic: false,
+      refrigerantGas: 'R32',
+      wifi: true,
+      stock: '4',
+      active: true,
+    });
+
+    // The fields of `UpsertProductRequest`, which `ProductAdminDto` has too (beside what the API works out).
+    const fields: Record<keyof Omit<ProductAdmin, 'id' | 'priceList' | 'hasPhoto'>, true> = {
+      brand: true,
+      model: true,
+      category: true,
+      ean: true,
+      priceListId: true,
+      price: true,
+      extraPrice: true,
+      pricePrepared: true,
+      priceNotPrepared: true,
+      isHydronic: true,
+      hydronicPrice: true,
+      maxBtu: true,
+      power: true,
+      refrigerantGas: true,
+      maxLiters: true,
+      coolingClass: true,
+      heatingClass: true,
+      noiseLevel: true,
+      dimensions: true,
+      color: true,
+      wifi: true,
+      filters: true,
+      accessories: true,
+      stock: true,
+      location: true,
+      stockNotes: true,
+      coverCode: true,
+      refWarranty: true,
+      active: true,
+    };
+    expect(Object.keys(body).sort()).toEqual(Object.keys(fields).sort());
+    expect(body).toMatchObject({
+      brand: 'Daikin',
+      priceListId: 2,
+      price: 900.5,
+      pricePrepared: null,
+      hydronicPrice: null,
+      stock: 4,
+      wifi: true,
+      accessories: null,
+    });
+  });
+
   it('shows and sends only the parameters of an incentive scheme’s calculation', () => {
     const config = REFERENCE_LISTS.incentiveSchemes;
     const values = {
@@ -127,6 +189,7 @@ describe('reference lists', () => {
     expect(sorts('installers')).toEqual(['crew', 'department', 'name']);
     expect(sorts('operators')).toEqual(['code', 'name']);
     expect(sorts('clientSources')).toEqual(['description']);
+    expect(sorts('products')).toEqual(['brand', 'model', 'price', 'stock']);
     expect(sorts('productTypes')).toEqual(['name']);
     expect(sorts('serviceItems')).toEqual(['code', 'name', 'price']);
     expect(sorts('extraTypes')).toEqual(['code', 'defaultPrice', 'label', 'sortOrder']);

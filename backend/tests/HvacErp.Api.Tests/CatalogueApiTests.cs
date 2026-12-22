@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HvacErp.Api.Tests;
 
 /// <summary>
-/// The company's catalogue (product types, service items, extra types, incentive schemes, price lists) through the real
+/// The company's catalogue (products, product types, service items, extra types, incentive schemes, price lists) through the real
 /// HTTP pipeline: the Admin's alone, paged, and kept from deleting what a record names.
 /// </summary>
 public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -44,6 +44,37 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new UpsertPriceListRequest("retail", 22m, 30m, 0m, 0m, 0m, 0m, false, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/price-lists?sort=vat")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/price-lists/{retail.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_admin_keeps_products_and_the_wizard_is_offered_the_active_ones()
+    {
+        var admin = factory.ClientAs("Admin", tenantId: 55);
+        var retail = await ReadAsync<PriceListAdminDto>(await admin.PostAsJsonAsync("/api/admin/price-lists",
+            new UpsertPriceListRequest("Retail", 22m, 0m, 0m, 0m, 0m, 0m, false, null)));
+        var request = new UpsertProductRequest(retail.Id, "Daikin", "RXF35", ProductCategories.Outdoor, 900m, RefrigerantGas: "R32");
+
+        var added = await ReadAsync<ProductAdminDto>(await admin.PostAsJsonAsync("/api/admin/products", request));
+        Assert.Equal(("Retail", "R32", false, true), (added.PriceList, added.RefrigerantGas, added.HasPhoto, added.Active));
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/admin/products", request)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/products", request with { Model = "X", Category = "Heater" })).StatusCode);
+
+        var url = $"/api/admin/products/{added.Id}";
+        var page = await admin.GetFromJsonAsync<PagedResult<ProductAdminDto>>(
+            $"/api/admin/products?search=rxf&category=Outdoor&active=true&priceListId={retail.Id}", JsonSerializerOptions.Web);
+        Assert.Equal(added, Assert.Single(page!.Items));
+        Assert.Single((await admin.GetFromJsonAsync<List<ProductDto>>("/api/lookups/products?category=Outdoor", JsonSerializerOptions.Web))!);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/admin/price-lists/{retail.Id}")).StatusCode);
+
+        await ReadAsync<ProductAdminDto>(await admin.PutAsJsonAsync(url, request with { Active = false }));
+        Assert.Empty((await admin.GetFromJsonAsync<List<ProductDto>>("/api/lookups/products?category=Outdoor", JsonSerializerOptions.Web))!);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{url}/photo/url")).StatusCode);
+        using var notAPhoto = new MultipartFormDataContent { { new ByteArrayContent("<html>"u8.ToArray()), "file", "photo.jpg" } };
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsync($"{url}/photo", notAPhoto)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Admin", tenantId: 56).DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(url)).StatusCode);
     }
 
     [Fact]
@@ -133,6 +164,7 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
+    [InlineData("products")]
     [InlineData("product-types")]
     [InlineData("service-items")]
     [InlineData("extra-types")]

@@ -164,8 +164,9 @@ public class QuoteService(
         context.QuoteExtras.RemoveRange(quote.Extras);
         // Customer acceptances are not part of the edit form: they survive a save.
         var previousIncentives = quote.Incentives.ToDictionary(i => i.IncentiveSchemeId);
-        // A retired service item or extra the quote already has may stay on it.
+        // A retired product, service item or extra the quote already has may stay on it.
         var previous = new QuoteLines(
+            quote.Products.Select(p => p.ProductId).ToList(),
             quote.ServiceItems.Select(s => s.ServiceItemId).ToList(),
             quote.Extras.Select(e => e.ExtraTypeId).ToList());
         context.QuoteIncentives.RemoveRange(quote.Incentives);
@@ -336,6 +337,7 @@ public class QuoteService(
             Department = source.Department,
         };
         var carried = new QuoteLines(
+            source.Products.Select(p => p.ProductId).ToList(),
             source.ServiceItems.Select(s => s.ServiceItemId).ToList(),
             source.Extras.Select(e => e.ExtraTypeId).ToList());
         await ApplyRequestAsync(copy, request, cancellationToken, source.Incentives.ToDictionary(i => i.IncentiveSchemeId), carried);
@@ -398,6 +400,8 @@ public class QuoteService(
         var schemes = await LoadRequestedSchemesAsync(request, previousIncentives, cancellationToken);
 
         await context.EnsureOfferedOperatorAsync(request.OperatorId, quote.OperatorId, cancellationToken);
+        await context.EnsureOfferedProductsAsync(
+            request.Products.Select(p => p.ProductId), previousLines?.ProductIds ?? [], cancellationToken);
         await context.EnsureOfferedServiceItemsAsync(
             request.ServiceItems.Select(s => s.ServiceItemId), previousLines?.ServiceItemIds ?? [], cancellationToken);
         await context.EnsureOfferedExtraTypesAsync(
@@ -562,6 +566,7 @@ public class QuoteService(
         return schemes;
     }
 
-    /// <summary>The service items and extra types a quote held before an edit.</summary>
-    private sealed record QuoteLines(IReadOnlyCollection<int> ServiceItemIds, IReadOnlyCollection<int> ExtraTypeIds);
+    /// <summary>The products, service items and extra types a quote held before an edit.</summary>
+    private sealed record QuoteLines(
+        IReadOnlyCollection<int> ProductIds, IReadOnlyCollection<int> ServiceItemIds, IReadOnlyCollection<int> ExtraTypeIds);
 }

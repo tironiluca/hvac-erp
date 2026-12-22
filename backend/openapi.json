@@ -4400,6 +4400,397 @@
         }
       }
     },
+    "/api/admin/products": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "A page of products: sort `brand` (default, then model), `model`, `price`, `stock`; filters `active`, `category`, `priceListId`; every word of the search must be in the brand, the model or the EAN.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only products of this category: `Outdoor` or `Indoor`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priceListId",
+            "in": "query",
+            "description": "Only products sold on this price list.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "description": "True: only entries in use; false: only retired ones; absent: both.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDtoPagedResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Adds a product. 409 when its price list already has that brand and model.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}": {
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Edits a product, or retires it (`active` false). Saved quotes keep their prices until they are saved again. 409 when its price list already has that brand and model.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpsertProductRequest"
+                  }
+                ],
+                "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Deletes a product no quote names, with its photo; 409 otherwise.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}/photo/url": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "A link to the product's photo that works for a few minutes; 404 when it has none.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUrlDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUrlDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUrlDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}/photo": {
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Sets the product's photo (JPEG, PNG or WebP, 5 MB max), replacing the one it has. The type is read from the file's bytes; anything else is a 400.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Removes the product's photo from it and from storage.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAdminDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quotes": {
       "get": {
         "tags": [
@@ -9987,6 +10378,212 @@
         "additionalProperties": false,
         "description": "One page of a list, with the number of rows matching the request across every page."
       },
+      "ProductAdminDto": {
+        "required": [
+          "id",
+          "priceListId",
+          "priceList",
+          "brand",
+          "model",
+          "category",
+          "ean",
+          "price",
+          "pricePrepared",
+          "priceNotPrepared",
+          "isHydronic",
+          "hydronicPrice",
+          "extraPrice",
+          "maxBtu",
+          "power",
+          "maxLiters",
+          "refrigerantGas",
+          "coolingClass",
+          "heatingClass",
+          "noiseLevel",
+          "wifi",
+          "color",
+          "dimensions",
+          "filters",
+          "accessories",
+          "refWarranty",
+          "coverCode",
+          "stock",
+          "stockNotes",
+          "location",
+          "hasPhoto",
+          "active"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "priceListId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "priceList": {
+            "type": "string",
+            "description": "The description of its price list."
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "description": "`Outdoor` or `Indoor`: which of the wizard's lists offers it; null: neither.",
+            "nullable": true
+          },
+          "ean": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePrepared": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "priceNotPrepared": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isHydronic": {
+            "type": "boolean"
+          },
+          "hydronicPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "extraPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxBtu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "power": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxLiters": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "refrigerantGas": {
+            "type": "string",
+            "nullable": true
+          },
+          "coolingClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "heatingClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiseLevel": {
+            "type": "string",
+            "nullable": true
+          },
+          "wifi": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "dimensions": {
+            "type": "string",
+            "nullable": true
+          },
+          "filters": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessories": {
+            "type": "string",
+            "nullable": true
+          },
+          "refWarranty": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stockNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasPhoto": {
+            "type": "boolean",
+            "description": "Whether it has a photo; `GET /api/admin/products/{id}/photo/url` links to it."
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A product for its Admin: every field of the catalogue entry."
+      },
+      "ProductAdminDtoPagedResult": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductAdminDto"
+            },
+            "description": "The rows of this page, in the requested order."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the search and filters, across every page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page returned (1-based).",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "description": "The page size used.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, with the number of rows matching the request across every page."
+      },
       "ProductDto": {
         "required": [
           "id",
@@ -12567,6 +13164,148 @@
         "additionalProperties": false,
         "description": "Adds or edits a price list."
       },
+      "UpsertProductRequest": {
+        "required": [
+          "priceListId",
+          "brand",
+          "model",
+          "category",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "priceListId": {
+            "type": "integer",
+            "description": "The price list it is sold on, whose discount ladder applies to it.",
+            "format": "int32"
+          },
+          "brand": {
+            "type": "string",
+            "description": "With the model, unique on the price list."
+          },
+          "model": {
+            "type": "string",
+            "description": "With the brand, unique on the price list."
+          },
+          "category": {
+            "type": "string",
+            "description": "`Outdoor` or `Indoor`: which of the wizard's lists offers it."
+          },
+          "price": {
+            "type": "number",
+            "description": "The list price, used wherever a more specific one below is not set.",
+            "format": "double"
+          },
+          "ean": {
+            "type": "string",
+            "description": "The bar code, which an ERP order carries as the article's code.",
+            "nullable": true
+          },
+          "pricePrepared": {
+            "type": "number",
+            "description": "The list price on a quote whose site has its wiring and piping already.",
+            "format": "double",
+            "nullable": true
+          },
+          "priceNotPrepared": {
+            "type": "number",
+            "description": "The list price on any other quote.",
+            "format": "double",
+            "nullable": true
+          },
+          "isHydronic": {
+            "type": "boolean",
+            "description": "Hydronic unit: priced at HydronicPrice and exempt from the refrigerant-gas match."
+          },
+          "hydronicPrice": {
+            "type": "number",
+            "description": "The list price of a hydronic unit, whatever the site.",
+            "format": "double",
+            "nullable": true
+          },
+          "extraPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxBtu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "power": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxLiters": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "refrigerantGas": {
+            "type": "string",
+            "description": "The indoor units of a quote must share the outdoor unit's.",
+            "nullable": true
+          },
+          "coolingClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "heatingClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiseLevel": {
+            "type": "string",
+            "nullable": true
+          },
+          "wifi": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "dimensions": {
+            "type": "string",
+            "nullable": true
+          },
+          "filters": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessories": {
+            "type": "string",
+            "nullable": true
+          },
+          "refWarranty": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stockNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "description": "False retires it: it stays on the quotes that name it and is no longer offered."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds or edits a product. Amounts and figures take at most two decimals and cannot be negative."
+      },
       "UpsertProductTypeRequest": {
         "required": [
           "name"
@@ -12978,6 +13717,10 @@
     {
       "name": "PlatformTenants",
       "description": "The tenants of the installation (`/api/platform/tenants`), for platform administrators —\nwhether or not they are a member of any tenant themselves."
+    },
+    {
+      "name": "Products",
+      "description": "The products of the company's catalogue for its Admin (`/api/admin/products`): every field and\na photo. A product a quote names is retired (`active` false), not deleted. The quote wizard\nsearches the active ones through `/api/lookups/products`."
     },
     {
       "name": "Quotes",
