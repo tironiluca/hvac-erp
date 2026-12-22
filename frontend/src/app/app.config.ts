@@ -10,7 +10,7 @@ import {
 import { provideRouter, RouteReuseStrategy } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { TranslocoHttpLoader } from './transloco-loader';
 import { provideTransloco } from '@jsverse/transloco';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -31,7 +31,16 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     { provide: RouteReuseStrategy, useClass: RecordRouteReuseStrategy },
-    provideHttpClient(withInterceptors([...DEMO_INTERCEPTORS, correlationInterceptor, authInterceptor, tenantInterceptor, forbiddenInterceptor])),
+    provideHttpClient(
+      withXhr(),
+      withInterceptors([
+        ...DEMO_INTERCEPTORS,
+        correlationInterceptor,
+        authInterceptor,
+        tenantInterceptor,
+        forbiddenInterceptor,
+      ]),
+    ),
     // Theme the app from the stored white-label branding before the first route renders
     // (login page included). Tolerant of a slow/unreachable API — falls back to the SCSS theme.
     provideAppInitializer(() => inject(BrandingService).loadForBootstrap()),

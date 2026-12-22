@@ -1,13 +1,20 @@
 <div class="hvac-page dashboard">
   <header class="hvac-page__header">
     <div>
-      <h1>{{ 'dashboard.welcome' | transloco: { email: auth.currentUser()?.email } }}</h1>
+      <h1>
+        {{
+          'dashboard.welcome'
+            | transloco: { email: $safeNavigationMigration(auth.currentUser()?.email) }
+        }}
+      </h1>
       <p class="hvac-page__subtitle">{{ 'dashboard.subtitle' | transloco }}</p>
     </div>
   </header>
 
   @if (loading()) {
-    <div class="hvac-loading"><mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" /></div>
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
   } @else if (data(); as d) {
     <section class="dashboard__kpis" [attr.aria-label]="'dashboard.pipeline' | transloco">
       @for (tile of pipeline(); track tile.key) {
@@ -17,7 +24,11 @@
           <span class="dashboard__kpi-label">{{ 'dashboard.' + tile.key | transloco }}</span>
         </a>
       }
-      <a class="dashboard__kpi" [class.dashboard__kpi--alert]="d.urgentOpenRepairs > 0" routerLink="/repairs">
+      <a
+        class="dashboard__kpi"
+        [class.dashboard__kpi--alert]="d.urgentOpenRepairs > 0"
+        routerLink="/repairs"
+      >
         <mat-icon>priority_high</mat-icon>
         <span class="dashboard__kpi-value">{{ d.urgentOpenRepairs }}</span>
         <span class="dashboard__kpi-label">{{ 'dashboard.urgentRepairs' | transloco }}</span>
@@ -35,7 +46,9 @@
     <div class="dashboard__panels">
       <section class="hvac-card dashboard__panel">
         <h2 class="hvac-card__title">{{ 'dashboard.weekInstallations' | transloco }}</h2>
-        <p class="hvac-card__hint">{{ 'dashboard.weekOf' | transloco: { date: (d.weekStart | date: 'dd/MM/yyyy') } }}</p>
+        <p class="hvac-card__hint">
+          {{ 'dashboard.weekOf' | transloco: { date: (d.weekStart | date: 'dd/MM/yyyy') } }}
+        </p>
         @if (d.weekInstallations.length === 0) {
           <p class="dashboard__empty">{{ 'dashboard.noInstallations' | transloco }}</p>
         } @else {
@@ -67,11 +80,15 @@
 
       <section class="hvac-card dashboard__panel">
         <h2 class="hvac-card__title">{{ 'dashboard.openRepairs' | transloco }}</h2>
-        <p class="hvac-card__hint">{{ 'dashboard.openRepairsTotal' | transloco: { count: openRepairs() } }}</p>
+        <p class="hvac-card__hint">
+          {{ 'dashboard.openRepairsTotal' | transloco: { count: openRepairs() } }}
+        </p>
         <ul class="dashboard__list dashboard__list--compact">
           @for (s of d.openRepairsByStatus; track s.status) {
             <li class="dashboard__status-row" [class.dashboard__status-row--zero]="s.count === 0">
-              <mat-chip [class]="'status-chip ' + repairChipClass(s.status)">{{ 'repairs.statuses.' + s.status | transloco }}</mat-chip>
+              <mat-chip [class]="'status-chip ' + repairChipClass(s.status)">{{
+                'repairs.statuses.' + s.status | transloco
+              }}</mat-chip>
               <span class="dashboard__count">{{ s.count }}</span>
             </li>
           }
@@ -111,10 +128,13 @@
             @for (a of d.recentActivity; track a.kind + a.entityId + a.occurredAt) {
               <li>
                 <a [routerLink]="activityLink(a)">
-                  <mat-icon class="dashboard__kind">{{ a.kind === 'Quote' ? 'request_quote' : 'build' }}</mat-icon>
+                  <mat-icon class="dashboard__kind">{{
+                    a.kind === 'Quote' ? 'request_quote' : 'build'
+                  }}</mat-icon>
                   <span class="dashboard__what">{{ a.reference }} · {{ a.clientName }}</span>
                   <span class="dashboard__meta">
-                    {{ activityStatusLabel(a) | transloco }} · {{ a.occurredAt | date: 'dd/MM HH:mm' }}
+                    {{ activityStatusLabel(a) | transloco }} ·
+                    {{ a.occurredAt | date: 'dd/MM HH:mm' }}
                     @if (a.changedBy) {
                       <span>· {{ a.changedBy }}</span>
                     }
