@@ -1,0 +1,185 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { ADMIN, SPA_URL } from './settings';
+
+// The path a sale takes, once, through every layer: a client, a quote, its PDF, the confirmation, the
+// calendar and the work order on a phone. Details belong in the unit and API tests.
+
+/** A client of this run's own, so the suite can run again on the same database. */
+const clientName = `Smoke Client ${Date.now()}`;
+
+test.describe.configure({ mode: 'serial' });
+
+let page: Page;
+let quoteUrl: string;
+let installationUrl: string;
+
+async function signIn(on: Page) {
+  await on.goto('/');
+  await on.getByLabel('Email').fill(ADMIN.email);
+  await on.getByLabel('Password').fill(ADMIN.password);
+  await on.getByRole('button', { name: 'Sign in' }).click();
+  await expect(on.getByRole('heading', { name: 'Welcome' })).toBeVisible();
+}
+
+/** Clicks what opens a document and reads it: the link has to serve a PDF. */
+async function openedPdf(on: Page, open: () => Promise<void>): Promise<Buffer> {
+  const answer = on.context().waitForEvent('response', (r) => r.url().includes('/object/sign/'));
+  await open();
+  const response = await on.request.get((await answer).url());
+  expect(response.headers()['content-type']).toBe('application/pdf');
+  return response.body();
+}
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage();
+});
+
+test.afterAll(() => page.close());
+
+test('sign in', async () => {
+  await page.goto('/');
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Wrong e-mail or password.')).toBeVisible();
+
+  await signIn(page);
+});
+
+test('add a client', async () => {
+  await page.goto('/clients');
+  await page.getByRole('button', { name: 'New client' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Code', { exact: true }).fill(`E2E${Date.now()}`);
+  await dialog.getByLabel('Full name / Company name').fill(clientName);
+  await dialog.getByLabel('City', { exact: true }).fill('Springfield');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+
+  await expect(dialog).toBeHidden();
+  await page.getByLabel('Search by name, code, or phone').fill(clientName);
+  await expect(page.getByRole('row', { name: clientName })).toBeVisible();
+});
+
+test('create a quote through the wizard', async () => {
+  await page.goto('/quotes/new');
+  // *Next* of the open step, then the step it leads to: the one being left slides out for a moment.
+  const next = async (from: string, to: string) => {
+    await page.getByRole('tabpanel', { name: from }).getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('tab', { name: to })).toHaveAttribute('aria-selected', 'true');
+  };
+
+  await page.getByLabel('Client', { exact: true }).fill(clientName);
+  await page.getByRole('option', { name: clientName }).click();
+  await next('Client', 'External unit');
+
+  await page.getByLabel('External unit', { exact: true }).fill('RXF25C');
+  await page.getByRole('option', { name: /RXF25C/ }).click();
+  await next('External unit', 'Internal units');
+
+  await page.getByRole('button', { name: 'Add internal unit' }).click();
+  await page.getByLabel('Internal unit', { exact: true }).fill('FTXF25C');
+  await page.getByRole('option', { name: /FTXF25C/ }).click();
+  await next('Internal units', 'Ducted system');
+  await next('Ducted system', 'Extras & work');
+  await next('Extras & work', 'Floor plan');
+  await next('Floor plan', 'Summary');
+
+  // The browser's estimate and the price the server saves are the same figure.
+  const total = page.locator('.summary-row--total').first();
+  const estimate = (await total.innerText()).match(/[\d,.]+/)![0];
+  expect(parseFloat(estimate.replace(/,/g, ''))).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Create quote' }).click();
+
+  await expect(page).toHaveURL(/\/quotes\/\d+$/);
+  quoteUrl = page.url();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Quote —');
+  await page.getByRole('tab', { name: 'Summary' }).click();
+  await expect(total).toContainText(estimate);
+});
+
+test('generate the quote PDF', async () => {
+  const pdf = await openedPdf(page, () =>
+    page.getByRole('button', { name: 'Generate PDF' }).click(),
+  );
+
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(page.getByRole('button', { name: 'Open PDF' })).toBeVisible();
+});
+
+test('confirm the quote', async () => {
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Confirm quote' }).click();
+
+  await expect(
+    page.getByText('This quote is confirmed and can no longer be edited.'),
+  ).toBeVisible();
+  await page.goto(quoteUrl);
+  await expect(page.getByRole('button', { name: 'Confirm quote' })).toBeDisabled();
+});
+
+test('schedule the installation and move it by drag', async () => {
+  await page.goto('/installations/new');
+  await page.getByLabel('Client', { exact: true }).fill(clientName);
+  await page.getByRole('option', { name: clientName }).click();
+  await page.getByLabel('Confirmed quote').click();
+  await page.getByRole('option').first().click();
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  await page.locator('mat-calendar [aria-current="date"]').click();
+  await page.getByLabel('Crew', { exact: true }).click();
+  await page.getByRole('option', { name: 'Marco Colombo' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Create installation' }).click();
+  await expect(page).toHaveURL(/\/installations\/\d+$/);
+  installationUrl = page.url();
+
+  await page.goto('/installations');
+  const card = page.locator('.cal__card', { hasText: clientName });
+  const cells = page.locator('.cal__cell');
+  const cellOf = () =>
+    cells.evaluateAll(
+      (all, name) => all.findIndex((c) => c.textContent!.includes(name)),
+      clientName,
+    );
+  await expect(card).toBeVisible();
+  const from = await cellOf();
+  // The next day in the same crew's lane, or the day before for the last one of the week.
+  const to = from % 7 === 6 ? from - 1 : from + 1;
+
+  await card.scrollIntoViewIfNeeded();
+  const start = (await card.boundingBox())!;
+  const target = (await cells.nth(to).locator('.cal__band').first().boundingBox())!;
+  const moved = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && r.url().endsWith('/schedule'),
+  );
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  expect((await moved).status()).toBe(200);
+  await page.reload();
+  await expect(card).toBeVisible();
+  expect(await cellOf()).toBe(to);
+});
+
+test('make the work order on a phone', async ({ browser }) => {
+  const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
+  const context = await browser.newContext({ ...phone, baseURL: SPA_URL, locale: 'en-GB' });
+  const mobile = await context.newPage();
+  await signIn(mobile);
+  await mobile.goto(installationUrl);
+
+  await expect(mobile.getByText(clientName)).toBeVisible();
+  const overflow = await mobile.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  const pdf = await openedPdf(mobile, () =>
+    mobile.getByRole('button', { name: 'Generate PDF' }).tap(),
+  );
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(mobile.getByRole('button', { name: 'Open PDF' })).toBeVisible();
+  await context.close();
+});

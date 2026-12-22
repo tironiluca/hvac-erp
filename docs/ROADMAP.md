@@ -65,7 +65,7 @@ pull request).
 | F-Gas compliance register | ❌ | §17 — records exist, the register does not; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
-| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types done |
+| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types and end-to-end suite done |
 | Operations checklist for a deployment | — | §21 |
 | Open product questions | — | §22 |
 
@@ -1210,8 +1210,14 @@ Not features; they keep the features above cheap to build and safe to run.
   `npm run check:api` fail on drift, and the site's API reference reads the same file. Types only:
   the services' URLs and methods are still written by hand
   ([development.md](development.md#api-types)).
-- [ ] **End-to-end smoke suite** (Playwright, already in §8 and §9): sign in, create a quote
+- [x] **End-to-end smoke suite** (Playwright, already in §8 and §9): sign in, create a quote
   through the wizard, generate the PDF, confirm, schedule by drag, complete on a phone viewport. ([#123](https://github.com/tironiluca/hvac-erp/issues/123))
+  *Done:* `frontend/e2e/smoke.spec.ts`, `npm run e2e`, CI job *End-to-end smoke*, on the real API and a
+  migrated, seeded Postgres; only Supabase's sign-in and storage are a stand-in
+  (`e2e/supabase-stub.mjs`), so it needs no secrets. On the phone it makes the work order:
+  *completing* an installation does not exist yet (§14, §15) and joins the suite with it. Its first
+  run found the sign-in errors in Italian whatever the language
+  ([development.md](development.md#end-to-end-suite)).
 - [x] **Migrations on deploy**: `dotnet HvacErp.Api.dll migrate` (`DatabaseMigrator`; `--list`
   shows applied / pending only) runs as the host's pre-deploy command from the same image and
   settings as the API; a failing migration exits non-zero and stops the deploy. It warns about

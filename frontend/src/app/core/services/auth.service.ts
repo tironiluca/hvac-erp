@@ -1,5 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
 import { createClient, SupabaseClient, User, Session, AuthError } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 import { SnackbarService } from './snackbar.service';
@@ -32,6 +33,7 @@ export const SET_PASSWORD_PATH = '/auth/set-password';
 export class AuthService {
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
 
   /**
    * The outcome of the e-mailed link the app was opened with, if any. Read before the Supabase
@@ -220,13 +222,13 @@ export class AuthService {
   }
 
   private getAuthErrorMessage(error: AuthError): string {
-    switch (error.message) {
-      case 'Invalid login credentials':
-        return 'Email o password non corretti';
-      case 'Email not confirmed':
-        return 'Verifica il tuo indirizzo email prima di accedere';
+    switch (error.code) {
+      case 'invalid_credentials':
+        return this.transloco.translate('auth.errors.credentials');
+      case 'email_not_confirmed':
+        return this.transloco.translate('auth.errors.notConfirmed');
       default:
-        return error.message || 'Si è verificato un errore di autenticazione';
+        return this.transloco.translate('auth.errors.failed');
     }
   }
 }

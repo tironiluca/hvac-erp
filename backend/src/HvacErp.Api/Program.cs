@@ -113,6 +113,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         // cached from the project's OIDC discovery document rather than a shared secret,
         // which also lets Supabase rotate signing keys without an app redeploy.
         options.Authority = supabaseAuthority;
+        // A local Supabase (its CLI's, or the end-to-end suite's stand-in) answers on http.
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
 
         // Keep JWT claim names as-issued (e.g. "sub", "role") instead of ASP.NET Core's
         // legacy remapping to long ClaimTypes.* URIs. Without this, Supabase's own "role"

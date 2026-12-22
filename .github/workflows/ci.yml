@@ -116,6 +116,49 @@ jobs:
       - name: Test
         run: npx ng test --watch=false
 
+  e2e:
+    # One sale through the real SPA, API and Postgres in Chromium: sign in, client, quote wizard, PDF,
+    # confirmation, calendar drag, work order on a phone. Supabase's sign-in and storage are a stand-in
+    # (frontend/e2e/supabase-stub.mjs), so no secret is needed.
+    name: End-to-end smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run e2e
+
+      - name: Upload the traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: frontend/e2e-results
+
   migration-safety:
     # The migrate pre-deploy step applies a migration while the previous release still serves
     # requests, and a rollback runs older code on the newer schema. A migration that drops, renames

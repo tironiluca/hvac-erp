@@ -61,6 +61,11 @@
     "signIn": "Accedi",
     "forgotPassword": "Password dimenticata?",
     "backToSignIn": "Torna all'accesso",
+    "errors": {
+      "credentials": "E-mail o password non corretti.",
+      "notConfirmed": "Conferma il tuo indirizzo e-mail prima di accedere.",
+      "failed": "Il servizio di accesso non ha completato la richiesta. Riprova tra qualche minuto."
+    },
     "setPassword": {
       "inviteTitle": "Benvenuto! Scegli la tua password",
       "title": "Scegli una nuova password",

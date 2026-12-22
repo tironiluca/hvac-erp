@@ -19,6 +19,10 @@ same pull request as the change; cutting a release moves those lines under the d
   [features.md](docs/features.md#versions-revisions-and-duplicates)). A saved quote's client field is
   now read-only: a change there was never stored. Deleting a quote that others were made from is
   refused with the reason. No migration or new setting.
+- **End-to-end smoke suite** (`npm run e2e`, CI job *End-to-end smoke*): one sale through the real SPA,
+  API and Postgres in a browser ([#123](https://github.com/tironiluca/hvac-erp/issues/123),
+  [development.md](docs/development.md#end-to-end-suite)). In Development the API now accepts an `http`
+  Supabase address, such as a local one. Nothing to do for a deployment.
 - **Incentive schemes editor** (Settings → Company → Catalogue; `/api/admin/incentive-schemes`): add,
   edit, retire and delete schemes with only the parameters of their calculation and a live worked
   example, instead of SQL ([#76](https://github.com/tironiluca/hvac-erp/issues/76)).
@@ -71,6 +75,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- A refused sign-in or sign-out was explained in Italian whatever the interface language. An
+  unexpected answer from the sign-in service now has a translated message too.
 - Going from one quote straight to another (global search) changed the address but left the first quote
   on screen; the same for repairs.
 - Saving a later version or revision of a quote dropped its link to the first quote of its number.

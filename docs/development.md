@@ -19,7 +19,7 @@ dotnet user-secrets set "Secrets:EncryptionKey" "<32+ random characters>"   # op
 dotnet run
 ```
 
-The API listens on `http://localhost:5299` (Swagger UI at `/swagger` in Development). To seed lookup data needed to exercise the UI (installers — eight crews — operators, product types, price lists, sample products), run:
+The API listens on `http://localhost:5299` (Swagger UI at `/swagger` in Development). In Development `Supabase:Url` may be an `http` address, such as a local Supabase's. To seed lookup data needed to exercise the UI (installers — eight crews — operators, product types, price lists, sample products), run:
 
 ## Seed data
 
@@ -70,6 +70,9 @@ cd frontend && npm run check:i18n
 # The SPA's API types are those of backend/openapi.json (see "API types" below)
 cd frontend && npm run check:api
 
+# End-to-end smoke suite: real API and Postgres, Chromium (see "End-to-end suite" below)
+cd frontend && npm run e2e
+
 # Accessible names in templates (icon buttons, toggles, spinners, images)
 cd frontend && npm run check:a11y
 
@@ -107,6 +110,27 @@ The compiler then points at every place in the SPA, demo and specs that the chan
 CI fails when either file is stale: `ApiDocumentTests` compares the first with the running API, and
 `npm run check:api` the second with the first. The API reference on the project site is made from the
 same document.
+
+## End-to-end suite
+
+`frontend/e2e/smoke.spec.ts` follows one sale through every layer in Chromium: sign in, add a client,
+create a quote in the wizard, generate its PDF, confirm it, schedule the installation and drag it to
+another day, then make the work order on a phone. CI runs it on every pull request.
+
+```bash
+cd frontend
+npx playwright install chromium   # once
+npm run e2e                       # starts everything itself; -- --ui to watch and step through
+```
+
+It runs the real API on a real Postgres, in a database of its own (`hvac_e2e`, created and seeded on
+the first run; another server: `E2E_POSTGRES_CONNECTION`), and the SPA's `e2e` build, on ports 5399
+and 4300. Only Supabase is replaced: `e2e/supabase-stub.mjs` signs one user in and keeps the generated
+files in memory. Servers already listening on those ports are used as they are, which makes writing a
+test quicker; stop them after changing the API.
+
+Keep it short: it proves that the layers fit together. A rule or a corner case belongs in the
+Application, API or component tests.
 
 ## Guard-rail tests
 
