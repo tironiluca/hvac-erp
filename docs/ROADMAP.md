@@ -1237,11 +1237,17 @@ all.
 
 Not features; they keep the features above cheap to build and safe to run.
 
-- [ ] **One background-job runner**: the ERP worker is a hand-rolled `BackgroundService`. §13–§19
-  add about eight more jobs (expiry, follow-up digest, reminders, maintenance and leak-check
-  generators, notification sender, reorder). A small scheduler over one `jobs` table, claiming
-  with `FOR UPDATE SKIP LOCKED` (as the ERP outbox already does, `ErpExportClaims`), last run and
-  outcome visible to admins, safe on several instances. ([#122](https://github.com/tironiluca/hvac-erp/issues/122))
+- [x] **One background-job runner**: the ERP worker was a hand-rolled `BackgroundService`, and
+  §13–§19 add about eight more jobs (expiry, follow-up digest, reminders, maintenance and leak-check
+  generators, notification sender, reorder). ([#122](https://github.com/tironiluca/hvac-erp/issues/122))
+  *Done:* an `IBackgroundJob` says its name, when it runs next and what it does; `JobRunner` runs each
+  in a loop of its own, on one API instance at a time: the job's row in `jobs` is held with
+  `FOR UPDATE SKIP LOCKED` for the length of the run, so a crash frees it. A failed run is tried again
+  after 1, 2, 4… minutes, at most an hour, and never later than the job's own next run. Settings →
+  Deployment → Background jobs (`GET /api/platform/jobs`) shows the last run, its outcome and error to
+  platform administrators only: jobs span companies. The ERP worker is the first job (`erp-export`);
+  the outbox gauges stay with every instance (`ErpOutboxMonitor`), as does the presence heartbeat.
+  Left out until a job needs it: starting one by hand, and a history of runs (metrics and logs have it).
 - [x] **Generated API types**: the SPA's `core/models/*.ts` were written by hand next to the C#
   DTOs. ([#35](https://github.com/tironiluca/hvac-erp/issues/35)) *Done:* the API's document is
   committed (`backend/openapi.json`, `dotnet run -- openapi`) and says what is nullable, required and
@@ -1279,7 +1285,7 @@ Not features; they keep the features above cheap to build and safe to run.
   age) to any OTLP endpoint, on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`Observability/Telemetry.cs`,
   `AppMetrics`). Query strings are redacted. Alerts are the collector's: suggested rules in the
   README. EF spans come from Npgsql's instrumentation (SQL), not EF's own (still beta). The
-  §20 job runner should record its jobs through `AppMetrics.RecordJobRun` too.
+  §20 job runner records every job through `AppMetrics.RecordJobRun`.
 - [x] **Performance budget**: `GET /api/lookups/products` takes `category`, `search` (every word
   in brand, model or EAN), `limit` (default 50, at most 200) and `ids` (a saved quote's own units,
   retired ones included); the wizard's unit fields are type-ahead pickers asking for 20 at a time

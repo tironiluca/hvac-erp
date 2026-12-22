@@ -302,7 +302,8 @@
       "stores": "Stores",
       "history": "History",
       "lists": "Reference lists",
-      "catalogue": "Catalogue"
+      "catalogue": "Catalogue",
+      "operations": "Operations"
     },
     "sections": {
       "deploymentLook": {
@@ -384,6 +385,10 @@
       "crews": {
         "title": "Crews board",
         "hint": "Drag installers between crews or use the move menu."
+      },
+      "backgroundJobs": {
+        "title": "Background jobs",
+        "hint": "What the server does on its own, when it last did it and whether it worked."
       }
     },
     "stores": {
@@ -1039,6 +1044,27 @@
     "designationInvalid": "Letters and digits, like R32.",
     "refrigerantLabelHint": "Left empty, the designation.",
     "safetyClass": "Safety class"
+  },
+  "backgroundJobs": {
+    "subtitle": "Work the server does on its own, for every company. A failed job is tried again by itself.",
+    "refresh": "Refresh",
+    "job": "Job",
+    "lastRun": "Last run",
+    "nextRun": "Next run",
+    "outcome": "Outcome",
+    "failures": "{{count}} times in a row",
+    "outcomes": {
+      "None": "Not run yet",
+      "Succeeded": "Worked",
+      "Idle": "Nothing to do",
+      "Failed": "Failed"
+    },
+    "jobs": {
+      "erp-export": {
+        "title": "Orders to the main ERP",
+        "hint": "Sends confirmed orders and reads back their status, for companies with their ERP connection on."
+      }
+    }
   },
   "clients": {
     "search": "Search by name, code, or phone",

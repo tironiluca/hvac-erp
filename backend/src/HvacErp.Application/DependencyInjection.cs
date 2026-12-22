@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using HvacErp.Application.Erp;
 using HvacErp.Application.Interfaces;
+using HvacErp.Application.Jobs;
 using HvacErp.Application.Services;
 
 namespace HvacErp.Application;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IAccessService, AccessService>();
         services.AddScoped<ITenantAdministrationService, TenantAdministrationService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<IJobStatusService, JobStatusService>();
         services.AddScoped<IReferenceListService, ReferenceListService>();
         services.AddScoped<ICatalogueService, CatalogueService>();
         services.AddScoped<IProductAdminService, ProductAdminService>();

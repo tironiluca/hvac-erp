@@ -3303,6 +3303,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every background job by name, with when it last ran, how that ended (`Succeeded`, `Idle`:
+         *     nothing to do, or `Failed` with the error) and when it is due again.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JobStatusDto"][];
+                        "application/json": components["schemas"]["JobStatusDto"][];
+                        "text/json": components["schemas"]["JobStatusDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/lookups": {
         parameters: {
             query?: never;
@@ -7414,6 +7455,35 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+        };
+        /** @description A background job and how its last run ended. */
+        JobStatusDto: {
+            /** @description Its name in the code, e.g. `erp-export`. */
+            name: string;
+            /**
+             * Format: date-time
+             * @description When the last run that ended began (UTC); null before the first.
+             */
+            lastStartedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When it ended.
+             */
+            lastFinishedAt: string | null;
+            /** @description `Succeeded`, `Idle` (nothing to do) or `Failed`; null before the first run. */
+            lastOutcome: string | null;
+            /** @description Why it failed; null when it did not. */
+            lastError: string | null;
+            /**
+             * Format: int32
+             * @description Runs failed in a row.
+             */
+            failures: number;
+            /**
+             * Format: date-time
+             * @description When it is due again (UTC); null until the runner has met it.
+             */
+            nextRunAt: string | null;
         };
         /**
          * @description A row from one of the Phase 8c enum-replacement lookup tables. A retired row (Active false) is

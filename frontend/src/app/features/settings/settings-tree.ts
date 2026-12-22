@@ -57,6 +57,10 @@ export const SETTINGS_LEVELS: readonly SettingsLevel[] = [
         key: 'lists',
         sections: [{ path: 'lookups', icon: 'tune', key: 'structuralLookups' }],
       },
+      {
+        key: 'operations',
+        sections: [{ path: 'jobs', icon: 'schedule', key: 'backgroundJobs' }],
+      },
     ],
   },
   {

@@ -7,9 +7,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using HvacErp.Application.Common;
 using HvacErp.Application.Erp;
 using HvacErp.Application.Interfaces;
+using HvacErp.Application.Jobs;
 using HvacErp.Application.Modules;
 using HvacErp.Infrastructure.Auth;
 using HvacErp.Infrastructure.Erp;
+using HvacErp.Infrastructure.Jobs;
 using HvacErp.Infrastructure.Health;
 using HvacErp.Infrastructure.Modules;
 using HvacErp.Infrastructure.Persistence;
@@ -97,7 +99,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
 
-        // Main-ERP integration: each company's connection names its connector and its ERP; the worker
+        // Main-ERP integration: each company's connection names its connector and its ERP; the job
         // drains the outbox. The ERP address comes from a company Admin, so the client calls public
         // addresses only (checked on every connection), follows no redirects and caps the answer.
         services.Configure<ErpOptions>(configuration.GetSection(ErpOptions.Section));
@@ -115,10 +117,14 @@ public static class DependencyInjection
         services.AddTransient<IErpConnector>(sp => sp.GetRequiredService<HttpJsonErpConnector>());
         services.AddScoped<IErpConnectorResolver, ErpConnectorResolver>();
         services.AddScoped<IErpExportClaims, ErpExportClaims>();
-        // The worker's job and outbox metrics; exported only when the API configures telemetry.
+        services.AddScoped<IBackgroundJob, ErpExportJob>();
+
+        // Background jobs, one runner for all: a job is registered as IBackgroundJob next to its feature.
+        services.AddHostedService<JobRunner>();
+        // The jobs' and the outbox's metrics; exported only when the API configures telemetry.
         services.AddMetrics();
         services.TryAddSingleton<AppMetrics>();
-        services.AddHostedService<ErpExportWorker>();
+        services.AddHostedService<ErpOutboxMonitor>();
         services.AddScoped<MockErpService>();
 
         return services;

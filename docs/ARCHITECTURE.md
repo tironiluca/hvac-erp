@@ -10,7 +10,7 @@ follows and the **design decisions** behind the data model. Progress and plans a
 |---|---|---|
 | `HvacErp.Domain` | Entities, enums, lookup-code constants. No framework dependencies. | — |
 | `HvacErp.Application` | DTOs, service interfaces + implementations, business logic (pricing engine, quote numbering, workflow transitions, incentive schemes, ERP export), PDF template model, ports (`ICurrentUser`, `ITenantContext`, `IInstallationCalendarNotifier`, `IFileStorageService`, `IErpConnector`, document generators). | Domain |
-| `HvacErp.Infrastructure` | EF Core (Npgsql, snake_case) + configurations + migrations + seeders, tenant filters and write guard (`AppDbContext`), sign-in resolution (`TenantAccessResolver`), Supabase Storage client, QuestPDF generators, ERP connectors and worker, mock ERP. Implements Application ports. | Application, Domain |
+| `HvacErp.Infrastructure` | EF Core (Npgsql, snake_case) + configurations + migrations + seeders, tenant filters and write guard (`AppDbContext`), sign-in resolution (`TenantAccessResolver`), Supabase Storage client, QuestPDF generators, background-job runner (`JobRunner`), ERP connectors and export job, mock ERP. Implements Application ports. | Application, Domain |
 | `HvacErp.Api` | Controllers, DI composition root, JWT bearer auth, role policies, SignalR hub, `ApiExceptionHandler`, `CurrentUser`, `RequestTenantContext`. | all of the above |
 
 Frontend (`frontend/`, Angular 22): standalone components, SCSS, no SSR, zone-based change detection.
@@ -73,7 +73,7 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   service: the context does both. The exception is a record that must live in its *parent's* store
   rather than the caller's selected one (an installation, an F-Gas record, an ERP export): set
   `StoreId` from the parent. A tenant's one-row settings (its look, its ERP connection) are also
-  picked by `TenantId`: the same reads run in the worker's system context and in PDF rendering,
+  picked by `TenantId`: the same reads run in a background job's system context and in PDF rendering,
   where the filter may be off, and the wrong row there would be another company's key or logo.
 - **Reach lines through their parent.** Line tables are filtered by tenant only; the store rule
   lives on the parent. Query `context.Quotes.Include(...)`, or put the parent in the predicate
@@ -82,7 +82,7 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   store" when a user works in several and chose none). Quote numbers run per store.
 - **`IgnoreQueryFilters()` needs a replacement predicate** in the same query (the caller's user id,
   for "my memberships") and a comment saying why.
-- **`AsSystem()`** is for code with no caller behind it — the outbox worker, sign-in resolution,
+- **`AsSystem()`** is for code with no caller behind it — background jobs, sign-in resolution,
   seeding. It lives on `AppDbContext`, not on `IAppDbContext`, so Application services cannot
   reach it. Inside it nothing is stamped: every row written must name its tenant.
 - **Shared tables stay shared deliberately.** A table that is not tenant-owned must be listed as
@@ -203,17 +203,24 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   then recorded as changed, never its value); `jsonb` columns are recorded the same way on their
   own. Audited tables are changed through `SaveChanges` only: an `ExecuteUpdate` / `ExecuteDelete`
   or raw SQL on them bypasses the trail. Only a save made for a person (`ICurrentUser.Id`) writes
-  entries; seeding and workers write none. An act that reads rather than changes but must leave a
+  entries; seeding and background jobs write none. An act that reads rather than changes but must leave a
   trace (a client's data export) adds its own entry with an action of `AuditActions` — a new action
   also widens the `ck_audit_entries_action` check constraint and gets a label in the SPA.
 - **External calls go through ports and outboxes.** Anything sent to another system (ERP today)
-  is written to an outbox table in the same transaction as the business change and sent by a worker
-  with retries; the business flow never waits on the remote system. A row is claimed before it is
-  sent (`FOR UPDATE SKIP LOCKED`, see `ErpExportClaims`), never just read, so every API instance can
-  run the worker; the remote side still deduplicates, since a crash mid-send repeats the send.
+  is written to an outbox table in the same transaction as the business change and sent by a
+  background job with retries; the business flow never waits on the remote system. A row is claimed before it is
+  sent (`FOR UPDATE SKIP LOCKED`, see `ErpExportClaims`), never just read, so the job and
+  a person's *send now* never push it twice; the remote side still deduplicates, since a crash mid-send repeats the send.
   What comes back (an ERP order's state, its invoice number) is read through the same port by the
-  same worker, claimed the same way, and kept in ERP-neutral terms (`ErpOrderStates`) with the
+  same job, claimed the same way, and kept in ERP-neutral terms (`ErpOrderStates`) with the
   remote system's own wording as a label.
+- **Recurring work is an `IBackgroundJob`**, never a `BackgroundService` of its own. Register it as
+  scoped next to its feature; `JobRunner` starts it when due, on one API instance at a time, records the
+  outcome in `jobs` and retries failures. A run may be cut short and starts over, so it must be safe to
+  repeat; it works in system mode for every company, so what it writes names its tenant; what fails for
+  one row is recorded on that row, not thrown. Its name is stored and measured: never rename it. Give it
+  a title and hint in the SPA (`backgroundJobs.jobs.<name>`, `DESCRIBED_JOBS`). Work every instance does for
+  itself (presence heartbeats, gauges) is the exception, and stays a hosted service.
 - **A number read from the table and then inserted is claimed under a lock.** `MAX + 1` (or "the
   client's last revision + 1") followed by an insert races between requests. Read and save inside
   `IAppDbContext.BeginExclusiveAsync(scope, key)` — a Postgres transaction-level advisory lock that
