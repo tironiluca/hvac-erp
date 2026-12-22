@@ -302,7 +302,8 @@
       "stores": "Negozi",
       "history": "Storico",
       "lists": "Elenchi",
-      "catalogue": "Catalogo"
+      "catalogue": "Catalogo",
+      "operations": "Funzionamento"
     },
     "sections": {
       "deploymentLook": {
@@ -384,6 +385,10 @@
       "crews": {
         "title": "Squadre",
         "hint": "Trascina gli installatori tra le squadre oppure usa il menu di spostamento."
+      },
+      "backgroundJobs": {
+        "title": "Attività in background",
+        "hint": "Cosa fa il server da solo, quando l'ha fatto l'ultima volta e se ha funzionato."
       }
     },
     "stores": {
@@ -1039,6 +1044,27 @@
     "designationInvalid": "Lettere e cifre, come R32.",
     "refrigerantLabelHint": "Se vuota, la sigla.",
     "safetyClass": "Classe di sicurezza"
+  },
+  "backgroundJobs": {
+    "subtitle": "Il lavoro che il server svolge da solo, per tutte le aziende. Un'attività non riuscita viene ritentata automaticamente.",
+    "refresh": "Aggiorna",
+    "job": "Attività",
+    "lastRun": "Ultima esecuzione",
+    "nextRun": "Prossima esecuzione",
+    "outcome": "Esito",
+    "failures": "{{count}} volte di seguito",
+    "outcomes": {
+      "None": "Mai eseguita",
+      "Succeeded": "Riuscita",
+      "Idle": "Niente da fare",
+      "Failed": "Non riuscita"
+    },
+    "jobs": {
+      "erp-export": {
+        "title": "Ordini verso l'ERP principale",
+        "hint": "Invia gli ordini confermati e ne rilegge lo stato, per le aziende con il collegamento ERP attivo."
+      }
+    }
   },
   "clients": {
     "search": "Cerca per nome, codice o telefono",

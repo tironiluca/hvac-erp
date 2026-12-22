@@ -1,0 +1,78 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div>
+      <h1>{{ 'settingsTree.sections.backgroundJobs.title' | transloco }}</h1>
+      <p class="hvac-page__subtitle">{{ 'backgroundJobs.subtitle' | transloco }}</p>
+    </div>
+    <div class="hvac-page__actions">
+      <button mat-stroked-button type="button" (click)="reload()" [disabled]="loading()">
+        <mat-icon>refresh</mat-icon>
+        {{ 'backgroundJobs.refresh' | transloco }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else if (jobs().length > 0) {
+    <table mat-table [dataSource]="jobs()" class="hvac-table">
+      <ng-container matColumnDef="job">
+        <th mat-header-cell *matHeaderCellDef>{{ 'backgroundJobs.job' | transloco }}</th>
+        <td mat-cell *matCellDef="let job" class="hvac-table__summary">
+          @if (isDescribed(job)) {
+            <span class="hvac-table__primary">
+              {{ 'backgroundJobs.jobs.' + job.name + '.title' | transloco }}
+            </span>
+            <span class="hvac-table__secondary">
+              {{ 'backgroundJobs.jobs.' + job.name + '.hint' | transloco }}
+            </span>
+          } @else {
+            <span class="hvac-table__primary">{{ job.name }}</span>
+          }
+          @if (compact() && job.lastFinishedAt) {
+            <span class="hvac-table__secondary">
+              {{ 'backgroundJobs.lastRun' | transloco }}:
+              {{ job.lastFinishedAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+            </span>
+          }
+          @if (job.lastError) {
+            <span class="hvac-table__secondary background-jobs__error">{{ job.lastError }}</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="lastRun">
+        <th mat-header-cell *matHeaderCellDef>{{ 'backgroundJobs.lastRun' | transloco }}</th>
+        <td mat-cell *matCellDef="let job">
+          {{ job.lastFinishedAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="nextRun">
+        <th mat-header-cell *matHeaderCellDef>{{ 'backgroundJobs.nextRun' | transloco }}</th>
+        <td mat-cell *matCellDef="let job">{{ job.nextRunAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="outcome">
+        <th mat-header-cell *matHeaderCellDef [class.hvac-table__trailing]="compact()">
+          {{ 'backgroundJobs.outcome' | transloco }}
+        </th>
+        <td mat-cell *matCellDef="let job" [class.hvac-table__trailing]="compact()">
+          <mat-chip class="status-chip" [class]="chipClass(job)">
+            {{ 'backgroundJobs.outcomes.' + (job.lastOutcome ?? 'None') | transloco }}
+          </mat-chip>
+          @if (job.failures > 1) {
+            <span class="hvac-table__secondary">
+              {{ 'backgroundJobs.failures' | transloco: { count: job.failures } }}
+            </span>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+    </table>
+  }
+</div>

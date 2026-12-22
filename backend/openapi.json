@@ -4493,6 +4493,45 @@
         }
       }
     },
+    "/api/platform/jobs": {
+      "get": {
+        "tags": [
+          "PlatformJobs"
+        ],
+        "summary": "Every background job by name, with when it last ran, how that ended (`Succeeded`, `Idle`:\nnothing to do, or `Failed` with the error) and when it is due again.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobStatusDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobStatusDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobStatusDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/lookups": {
       "get": {
         "tags": [
@@ -11393,6 +11432,59 @@
         "additionalProperties": false,
         "description": "Installer id + name on a scheduled installation."
       },
+      "JobStatusDto": {
+        "required": [
+          "name",
+          "lastStartedAt",
+          "lastFinishedAt",
+          "lastOutcome",
+          "lastError",
+          "failures",
+          "nextRunAt"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name in the code, e.g. `erp-export`."
+          },
+          "lastStartedAt": {
+            "type": "string",
+            "description": "When the last run that ended began (UTC); null before the first.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastFinishedAt": {
+            "type": "string",
+            "description": "When it ended.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastOutcome": {
+            "type": "string",
+            "description": "`Succeeded`, `Idle` (nothing to do) or `Failed`; null before the first run.",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "description": "Why it failed; null when it did not.",
+            "nullable": true
+          },
+          "failures": {
+            "type": "integer",
+            "description": "Runs failed in a row.",
+            "format": "int32"
+          },
+          "nextRunAt": {
+            "type": "string",
+            "description": "When it is due again (UTC); null until the runner has met it.",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A background job and how its last run ended."
+      },
       "LookupItemDto": {
         "required": [
           "code",
@@ -15870,6 +15962,10 @@
     {
       "name": "PdfTemplates",
       "description": "Admin-only management of the PDF layout templates the QuestPDF generators render against, plus a\nlive preview endpoint the in-app editor calls on every change."
+    },
+    {
+      "name": "PlatformJobs",
+      "description": "The background jobs of the installation (`/api/platform/jobs`), for platform administrators:\nthey work for every company, and an error may name any of them."
     },
     {
       "name": "PlatformLookups",

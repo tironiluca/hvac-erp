@@ -70,6 +70,15 @@ export const SETTINGS_ROUTES: Routes = [
                 (m) => m.StructuralLookupsComponent,
               ),
           },
+          {
+            // What the server does on its own, and how it last went.
+            path: 'jobs',
+            data: { crumb: 'settingsTree.sections.backgroundJobs.title' },
+            loadComponent: () =>
+              import('./background-jobs/background-jobs.component').then(
+                (m) => m.BackgroundJobsComponent,
+              ),
+          },
         ],
       },
       {

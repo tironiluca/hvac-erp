@@ -73,6 +73,9 @@ public interface IAppDbContext
     /// <summary>The audit log: written by the context itself, read by the log's viewer. Never add to it by hand.</summary>
     DbSet<AuditEntry> AuditEntries { get; }
 
+    /// <summary>How the deployment's background jobs stand: written by the job runner only.</summary>
+    DbSet<JobState> Jobs { get; }
+
     /// <summary>Persists tracked changes.</summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

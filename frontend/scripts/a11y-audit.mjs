@@ -32,7 +32,7 @@ const ROUTES = [
   '/installations', '/installations#month', '/installations/new', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
   '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/deployment/look',
-  '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/account/security',
+  '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
 ];
 
 // A signed-in session the SPA accepts (the API is stubbed, so the token is never checked).

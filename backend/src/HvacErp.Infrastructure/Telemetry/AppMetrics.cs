@@ -38,7 +38,7 @@ public sealed class AppMetrics
     /// <summary>Meter name to subscribe to.</summary>
     public const string MeterName = "HvacErp";
 
-    /// <summary>The ERP outbox worker, as the <c>job</c> tag of the job instruments.</summary>
+    /// <summary>The ERP export job, as the <c>job</c> tag of the job instruments.</summary>
     public const string ErpExportJob = "erp-export";
 
     private readonly Counter<long> _jobRuns;

@@ -13,6 +13,13 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **One runner for background jobs**: sending orders to the main ERP is now a job of a common runner,
+  ready for the reminders and digests to come. Each job runs on one API instance at a time, is tried
+  again by itself when it fails, and shows its last run, outcome and error to platform administrators
+  under Settings → Deployment → Background jobs ([#122](https://github.com/tironiluca/hvac-erp/issues/122),
+  [features.md](docs/features.md#background-jobs)). **Deployment**: apply the migration `BackgroundJobs`
+  **before** the new version starts; without its table, no order reaches the ERP (they wait, and go out
+  once it is there). No setting changes.
 - **Installers and crews per store**: an installer works for every store, as before, or for one. The jobs
   of the other stores no longer offer them, and the API refuses them there (400); jobs they are already on
   keep them. The calendar and the crews board keep each store's crews apart, so two stores can both have

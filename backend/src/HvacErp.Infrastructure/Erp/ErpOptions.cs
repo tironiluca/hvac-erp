@@ -22,8 +22,11 @@ public sealed class ErpOptions
     /// <summary>Request timeout in seconds.</summary>
     public int TimeoutSeconds { get; set; } = 20;
 
-    /// <summary>How often the background worker looks for due exports, in seconds.</summary>
+    /// <summary>How often the background job looks for due exports, in seconds.</summary>
     public int PollSeconds { get; set; } = 30;
+
+    /// <summary><see cref="PollSeconds"/> as a wait, never below 5 seconds.</summary>
+    internal TimeSpan PollInterval => TimeSpan.FromSeconds(Math.Max(5, PollSeconds));
 
     /// <summary>
     /// How often the status of each order the ERP accepted is read back (state, invoice number), in

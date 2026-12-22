@@ -160,6 +160,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<PdfTemplate> PdfTemplates => Set<PdfTemplate>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<JobState> Jobs => Set<JobState>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

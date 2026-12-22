@@ -1,4 +1,5 @@
 import { AuditAction, AuditChange, AuditEntry } from '../core/models/audit.model';
+import { BackgroundJob } from '../core/models/background-job.model';
 import { CompanyBranding, CurrentUser, PortalBranding } from '../core/models/branding.model';
 import { ProductPrice } from '../core/models/catalogue.model';
 import {
@@ -658,6 +659,20 @@ export class DemoApi {
       Object.assign(t, r.body);
       return ok(t);
     }));
+    this.on('GET', '/platform/jobs', () => {
+      // No server behind the demo: the one job, as it stands where no company has its ERP connected.
+      const seconds = (offset: number) => new Date(this.now().getTime() + offset * 1000).toISOString();
+      const job: BackgroundJob = {
+        name: 'erp-export',
+        lastStartedAt: seconds(-12),
+        lastFinishedAt: seconds(-12),
+        lastOutcome: 'Idle',
+        lastError: null,
+        failures: 0,
+        nextRunAt: seconds(18),
+      };
+      return ok([job]);
+    });
     this.on('GET', '/platform/lookups', () => ok(this.get('/platform/lookups')));
     this.on('GET', '/platform/lookups/{kind}', (m) => this.found(this.get(`/platform/lookups/${m[1]}`)));
     this.on('PUT', '/platform/lookups/{kind}/{code}', (m, r) => {
