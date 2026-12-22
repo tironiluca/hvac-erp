@@ -132,6 +132,10 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Supply chain**: GitHub Actions and the API's base images are pinned to an exact commit or digest, which
+  Dependabot moves every week. The *Release* workflow has write access only in the job that publishes, and
+  releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. No
+  migration or setting to change.
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).

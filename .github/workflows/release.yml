@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -27,19 +27,21 @@ concurrency:
 jobs:
   release:
     name: GitHub release from the changelog
+    # Only the commit CI just passed on, and only while it is still the head of main (github.sha here).
+    # When main has moved on, the newer commit's own CI run releases.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.changelog.outputs.tag }}
       created: ${{ steps.create.outputs.created }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          # The commit CI just passed on, not whatever main is by now.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Read the newest dated changelog section
@@ -51,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.changelog.outputs.tag }}
           TITLE: ${{ steps.changelog.outputs.title }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
              git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
@@ -72,7 +74,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ needs.release.outputs.tag }}
       - name: Build and push
