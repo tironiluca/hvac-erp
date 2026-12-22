@@ -1,6 +1,6 @@
 # Deployment
 
-The API runs in Docker (Render or any container host), the SPA on any static host, and Supabase provides Postgres, Auth and Storage. The project site and the [try-it demo](demo.md) are published to GitHub Pages.
+The API runs in Docker (Render or any container host), the SPA on any static host, and Supabase provides Postgres, Auth and Storage. The project site and the [try-it demo](demo.md) are published to GitHub Pages. Setting one up for the first time? Follow [Deploy your own](deploy-your-own.md); this page is the reference behind it.
 
 ## Reference setup
 
@@ -14,7 +14,7 @@ A reference setup (any equivalent host works):
 
 ## Migrations
 
-Render deploys the API from the default branch itself. **Migrations** are applied by the API's own `migrate` command, before the new release takes traffic: set Render's **Pre-Deploy Command** to `dotnet HvacErp.Api.dll migrate` (Settings → Build & Deploy; it runs in the new image with the service's environment, and a failing migration stops the deploy). It prints what is applied and pending, applies the pending migrations under EF's lock, and warns when the database has a migration the release does not know (after a rollback). Postgres 15 or later; use the session pooler or a direct connection, not the transaction pooler. Without a pre-deploy step — or to look first — run it by hand with the API's connection string; the CI summary flags every push that adds a migration:
+Render deploys the API from the default branch itself. **Migrations** are applied by the API's own `migrate` command, before the new release takes traffic: set Render's **Pre-Deploy Command** to `dotnet HvacErp.Api.dll migrate` (Settings → Build & Deploy; it runs in the new image with the service's environment, and a failing migration stops the deploy). It prints what is applied and pending, applies the pending migrations under EF's lock, and warns when the database has a migration the release does not know (after a rollback). While nobody has signed in yet, it also gives the first company the defaults its quotes need (coded service items, extra types, incentive schemes, PDF templates; no sample data). Postgres 15 or later; use the session pooler or a direct connection, not the transaction pooler. Without a pre-deploy step — or to look first — run it by hand with the API's connection string; the CI summary flags every push that adds a migration:
 
 ```bash
 cd backend/src/HvacErp.Api

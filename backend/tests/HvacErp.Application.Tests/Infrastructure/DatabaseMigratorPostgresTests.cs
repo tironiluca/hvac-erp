@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using HvacErp.Application.Services;
 using HvacErp.Application.Tests.Support;
+using HvacErp.Domain.Entities;
 using HvacErp.Infrastructure.Persistence;
 
 namespace HvacErp.Application.Tests.Infrastructure;
@@ -42,6 +44,47 @@ public class DatabaseMigratorPostgresTests
             Assert.Empty(again.Pending);
             Assert.False(again.Migrated);
             Assert.Equal(all, again.Applied);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_new_deployment_can_price_quotes_until_its_data_is_its_own()
+    {
+        if (Server is null) return;
+
+        await using var db = Scratch($"hvac_erp_migrate_{Guid.NewGuid():N}");
+        try
+        {
+            // The first company has what the pricing reads and the extras a quote offers, but no sample data.
+            await DatabaseMigrator.RunAsync(db, TextWriter.Null, listOnly: false);
+            var codes = await db.ServiceItems.Where(s => s.Code != null).Select(s => s.Code!).ToListAsync();
+            string[] read =
+            [
+                .. Enumerable.Range(1, 5).Select(InstallationCostItems.BaseSystemPriceFor),
+                InstallationCostItems.Plenum, InstallationCostItems.Cloud, InstallationCostItems.FlexibleHose,
+                InstallationCostItems.RigidHose, InstallationCostItems.Remote,
+            ];
+            Assert.Equal(read.Order(), codes.Order());
+            Assert.NotEmpty(await db.ExtraTypes.ToListAsync());
+            Assert.Empty(await db.Products.ToListAsync());
+            Assert.Empty(await db.Installers.ToListAsync());
+
+            // A second run before the first sign-in adds nothing twice.
+            await DatabaseMigrator.RunAsync(db, TextWriter.Null, listOnly: false);
+            Assert.Equal(codes.Count, await db.ServiceItems.CountAsync(s => s.Code != null));
+
+            // Once somebody has signed in, what they deleted stays deleted.
+            db.Users.Add(new AppUser { Id = Guid.NewGuid(), Email = "admin@example.com", DisplayName = "Admin" });
+            db.ExtraTypes.RemoveRange(db.ExtraTypes);
+            await db.SaveChangesAsync();
+            var output = new StringWriter();
+            await DatabaseMigrator.RunAsync(db, output, listOnly: false);
+            Assert.Empty(await db.ExtraTypes.ToListAsync());
+            Assert.DoesNotContain("New deployment", output.ToString());
         }
         finally
         {

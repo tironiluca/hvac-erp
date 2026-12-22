@@ -13,6 +13,7 @@ companies on one installation. This folder holds the topic docs behind the root
 | [configuration.md](configuration.md) | Every setting of the API and the SPA, company identity as data, languages |
 | [development.md](development.md) | Running the API and SPA locally, seed data, tests and guard rails, repository layout |
 | [import.md](import.md) | Importing clients, price lists and products from a previous system's CSV |
+| [deploy-your-own.md](deploy-your-own.md) | Step by step from nothing to a first quote: Supabase, the API on Render, the SPA on a static host, the first administrator, a checklist |
 | [deployment.md](deployment.md) | Supabase, the API on Render or any Docker host, the SPA on any static host, migrations, observability, scale-out, CI |
 | [demo.md](demo.md) | The try-it demo on GitHub Pages: how it works and how to record its data again |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The rules every change follows (tenancy, RLS, dates, lookups, migrations) and the data-model decisions |

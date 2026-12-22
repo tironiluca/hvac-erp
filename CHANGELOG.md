@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **[Deploy your own](docs/deploy-your-own.md)**: a walkthrough from the Supabase project to a first
+  quote, with a checklist ([#72](https://github.com/tironiluca/hvac-erp/issues/72)). `render.yaml` also
+  asks for the first administrator's e-mail and generates the encryption key; existing services are not
+  affected.
 - **Products screen** (Settings → Company → Catalogue; `/api/admin/products`): every field of a product,
   its photo and its active flag, with filters by type of unit and price list
   ([#75](https://github.com/tironiluca/hvac-erp/issues/75),
@@ -80,6 +84,9 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- A new deployment refused every quote with an installation: the first company had no service items
+  unless `seed`, with its sample data, was run. `migrate` now adds what the pricing needs while nobody has
+  signed in yet. No change for a deployment in use.
 - **Supabase secret keys** (`sb_secret_…`) are sent in the `apikey` header only, as Supabase requires; they
   also went in the `Authorization` header, which refuses them. **Deployment:** Supabase retires the legacy
   `service_role` and `anon` keys at the end of 2026. A deployment that still uses them creates the new

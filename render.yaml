@@ -1,6 +1,6 @@
 # Render Blueprint for the API ("Deploy to Render" in the README). It creates the web service from
 # backend/src/HvacErp.Api/Dockerfile and asks for the settings below; the database, auth and storage
-# are a Supabase project you create first (docs/deployment.md). The SPA goes on any static host.
+# are a Supabase project you create first (docs/deploy-your-own.md). The SPA goes on any static host.
 # The pre-deploy migration step needs a paid instance type, hence `starter`.
 services:
   - type: web
@@ -25,3 +25,12 @@ services:
       # The SPA's origin, e.g. https://<your-spa-host>.
       - key: Cors__AllowedOrigins__0
         sync: false
+      # Whose first sign-in becomes the administrator; without effect afterwards.
+      - key: Bootstrap__AdminEmail
+        sync: false
+      # Encrypts the companies' ERP API keys in the database. Keep a copy: changing it loses them.
+      - key: Secrets__EncryptionKey
+        generateValue: true
+      # Render's own proxy: the client's address and scheme come from its headers.
+      - key: Edge__ForwardedHops
+        value: "1"

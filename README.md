@@ -65,7 +65,8 @@ To bring clients and a catalogue from another system, see [importing](docs/impor
    or run `ghcr.io/tironiluca/hvac-erp-api:<version>` on any Docker host.
 3. Build the SPA from `frontend/` with its `HVAC_*` settings and put it on any static host.
 
-The [deployment guide](docs/deployment.md) covers each step, migrations and monitoring;
+**[Deploy your own](docs/deploy-your-own.md)** walks through each step, from the Supabase project to the
+first quote. [Deployment](docs/deployment.md) covers migrations, monitoring and scaling;
 [configuration](docs/configuration.md) lists every setting.
 
 ## Learn and contribute

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using HvacErp.Infrastructure.Persistence.Seed;
 
 namespace HvacErp.Infrastructure.Persistence;
 
@@ -23,7 +24,8 @@ public static class DatabaseMigrator
 
     /// <summary>
     /// Lists what is applied and pending, then applies the pending migrations unless
-    /// <paramref name="listOnly"/>. Writes a human-readable account to <paramref name="output"/>;
+    /// <paramref name="listOnly"/>. On a new deployment it also gives the first company its defaults
+    /// (<see cref="SeedFirstCompanyAsync"/>). Writes a human-readable account to <paramref name="output"/>;
     /// throws when a migration fails, so the process exits non-zero and the deploy stops.
     /// </summary>
     public static async Task<MigrationReport> RunAsync(AppDbContext db, TextWriter output, bool listOnly, CancellationToken cancellationToken = default)
@@ -45,15 +47,60 @@ public static class DatabaseMigrator
             await output.WriteLineAsync($"  warning  the database has {name}, which this release does not know");
         }
 
-        if (listOnly || pending.Count == 0)
+        if (listOnly)
         {
             await output.WriteLineAsync(pending.Count == 0 ? "Nothing to apply." : "Listed only; nothing applied.");
             return new MigrationReport(applied, pending, unknown, Migrated: false);
         }
 
-        db.Database.SetCommandTimeout(CommandTimeout);
-        await db.Database.MigrateAsync(cancellationToken);
-        await output.WriteLineAsync($"Applied {pending.Count} migration(s); the database is at {known[^1]}.");
-        return new MigrationReport(applied, pending, unknown, Migrated: true);
+        if (pending.Count == 0)
+        {
+            await output.WriteLineAsync("Nothing to apply.");
+        }
+        else
+        {
+            db.Database.SetCommandTimeout(CommandTimeout);
+            await db.Database.MigrateAsync(cancellationToken);
+            await output.WriteLineAsync($"Applied {pending.Count} migration(s); the database is at {known[^1]}.");
+        }
+
+        // An older release leaves a newer database's data alone.
+        if (unknown.Count == 0)
+        {
+            await SeedFirstCompanyAsync(db, output, cancellationToken);
+        }
+        return new MigrationReport(applied, pending, unknown, Migrated: pending.Count > 0);
+    }
+
+    /// <summary>
+    /// The migrations create the first company empty, and no quote can be priced without the coded
+    /// service items. So until somebody has signed in, it gets what a company added in the app gets
+    /// (<see cref="DevDataSeeder.SeedTenantDefaultsAsync"/>: no sample products, clients or staff).
+    /// From the first sign-in on the data is the company's own, and nothing is added back.
+    /// </summary>
+    private static async Task SeedFirstCompanyAsync(AppDbContext db, TextWriter output, CancellationToken cancellationToken)
+    {
+        int tenantId, storeId;
+        using (db.AsSystem())
+        {
+            var first = await db.Stores.OrderBy(s => s.TenantId).ThenBy(s => s.Id)
+                .Select(s => new { s.TenantId, s.Id }).FirstOrDefaultAsync(cancellationToken);
+            if (first is null || await db.Users.AnyAsync(cancellationToken))
+            {
+                return;
+            }
+            (tenantId, storeId) = (first.TenantId, first.Id);
+        }
+
+        using (db.AsTenant(tenantId, storeId))
+        {
+            var before = await db.ServiceItems.CountAsync(cancellationToken) + await db.ExtraTypes.CountAsync(cancellationToken);
+            await DevDataSeeder.SeedTenantDefaultsAsync(db, cancellationToken);
+            var added = await db.ServiceItems.CountAsync(cancellationToken) + await db.ExtraTypes.CountAsync(cancellationToken) - before;
+            if (added > 0)
+            {
+                await output.WriteLineAsync($"New deployment: gave the first company its {added} default service items and extra types.");
+            }
+        }
     }
 }
