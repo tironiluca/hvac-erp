@@ -2,6 +2,30 @@
   "app": {
     "title": "HVAC ERP"
   },
+  "statistics": {
+    "title": "Statistics & reports",
+    "scope": "Counts reflect the current company and store selection. The week selector applies only to installations.",
+    "export": "Export CSV",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "loadError": "Could not load statistics.",
+    "retry": "Try again",
+    "openQuotes": "Open quotes",
+    "confirmedQuotes": "Confirmed quotes",
+    "openRepairs": "Open repairs",
+    "urgentRepairs": "Urgent open repairs",
+    "urgentCount": "{{ count }} urgent",
+    "installations": "Scheduled installations",
+    "snapshot": "Current snapshot",
+    "last30Days": "Last 30 days",
+    "selectedWeek": "Selected week",
+    "installationsByDay": "Installations by day",
+    "quotePipeline": "Quote pipeline",
+    "repairStatuses": "Open repairs by status",
+    "metric": "Metric",
+    "period": "Period",
+    "count": "Count"
+  },
   "common": {
     "cancel": "Cancel",
     "save": "Save",
@@ -114,6 +138,7 @@
     }
   },
   "nav": {
+    "statistics": "Statistics",
     "dashboard": "Dashboard",
     "clients": "Clients",
     "quotes": "Quotes",

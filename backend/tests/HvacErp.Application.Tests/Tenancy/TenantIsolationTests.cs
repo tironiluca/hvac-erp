@@ -125,6 +125,22 @@ public class TenantIsolationTests
     }
 
     [Fact]
+    public async Task Dashboard_confirmation_count_is_scoped_to_the_callers_stores()
+    {
+        var otherStore = await Quotes(_a2).CreateAsync(QuoteRequest(_clientA, _productA));
+        var otherTenant = await Quotes(_b).CreateAsync(QuoteRequest(_clientB, _productB));
+        await Quotes(_a2).ConfirmAsync(otherStore.Id);
+        await Quotes(_b).ConfirmAsync(otherTenant.Id);
+
+        var firstStore = await new DashboardService(_a1, TimeProvider.System).GetAsync(null);
+        Assert.Equal(0, firstStore.Quotes.ConfirmedLast30Days);
+        var secondStore = await new DashboardService(_a2, TimeProvider.System).GetAsync(null);
+        Assert.Equal(1, secondStore.Quotes.ConfirmedLast30Days);
+        var both = Open(FixedTenantContext.For(TenantA, [1, 2]));
+        Assert.Equal(1, (await new DashboardService(both, TimeProvider.System).GetAsync(null)).Quotes.ConfirmedLast30Days);
+    }
+
+    [Fact]
     public async Task Lines_of_another_stores_record_are_out_of_reach()
     {
         var quote = await Quotes(_a1).CreateAsync(QuoteRequest(_clientA, _productA));

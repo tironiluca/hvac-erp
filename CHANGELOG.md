@@ -13,6 +13,12 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Statistics report preview**: current scoped quote and repair counts, weekly scheduled installation
+  chart, and aggregate-only CSV. Confirmed quotes count as purchases; conversion and sales value
+  reporting follow. **Deployment**: no migration or configuration changes.
+- **Installable online-first app**: a web manifest, application icons and a network-only service
+  worker that displays a generic offline notice. No private records are cached and field access
+  remains disabled until assignment-only authorization is implemented. **Deployment**: HTTPS as before.
 - **A warning before someone is booked twice**: planning an installer who already has work at that time
   names the job in the way and asks before going ahead, whether by drag on the calendar, in the
   installation form or for a repair visit. The API enforces it (409 with `conflicts`, accepted with

@@ -3,6 +3,8 @@
 What each part of HVAC ERP does, screen by screen. Configuration is in [configuration.md](configuration.md); the ERP connection has its own page, [erp-integration.md](erp-integration.md); companies, stores, roles and sign-in are in [tenancy-and-access.md](tenancy-and-access.md).
 
 - [Screenshots](#screenshots)
+- [Statistics and reports](#statistics-and-reports)
+- [Installable app](#installable-app)
 - [Client page](#client-page)
 - [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Installation calendar](#installation-calendar)
@@ -24,6 +26,26 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 | **Dark mode** | **On a phone** |
 
 The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes them again.
+
+## Statistics and reports
+
+Open **Statistics** from the navigation. The report uses the same server-side scoped dashboard
+aggregates as the home page: current quote pipeline and open repair counts, confirmations in the
+last 30 days, and scheduled installations for the chosen week (including zero-count days).
+Change the company or store using the global switcher. Previous and next week change only the
+installation counts. Export CSV saves only the displayed aggregate counts and their time basis,
+not client details. Confirmed quotes count as purchases; conversion, amounts and period-based
+sales reporting are still planned in [roadmap §7](ROADMAP.md#7-statistics).
+
+## Installable app
+
+On an HTTPS deployment, a supported browser can install HVAC ERP from its browser menu (on
+iOS, use Safari's Add to Home Screen). It opens in a standalone window. The service worker
+always uses the network and never caches customer records, documents, credentials, or API
+responses. Offline navigation to the app displays a generic reconnect message, not stale data.
+The current app still requires a connection. Individual technician accounts with access limited
+to assigned jobs, the field workspace and an offline queue remain in
+[roadmap §15](ROADMAP.md#15-technician-mobile-app-pwa).
 
 ## Client page
 
