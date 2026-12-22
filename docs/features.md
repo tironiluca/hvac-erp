@@ -30,14 +30,14 @@ A quote is priced by the server's pricing engine (`QuotePricingService`) from ca
 
 ### Incentive schemes
 
-Tax incentives, fees, invoice discounts and per-line options (an energy-efficiency deduction, equipment take-back, a 50% invoice discount, an extended warranty for the whole quote) are rows in `incentive_schemes`, not code. Each row picks one of two built-in calculations and stores its parameters, so a rate, threshold or rounding change is a row edit:
+Tax incentives, fees, invoice discounts and per-line options (an energy-efficiency deduction, equipment take-back, a 50% invoice discount, an extended warranty for the whole quote) are rows in `incentive_schemes`, not code. Each row picks one of two built-in calculations and stores its parameters, so a rate, threshold or rounding change is an edit in the settings:
 
 | `kind` | Calculation | Parameters |
 |---|---|---|
 | `QuoteAmount` | One amount per quote, as the salesperson picks on the quote: a fixed € amount or a % of the equipment list total (list unit price × quantity, all units). A newly ticked scheme starts from the row's `percent` when set, else its `default_amount`; the quote stores the mode and value it was priced with. | `add_to_price` (charged, else shown only), `charge_before_vat` (charged on the machines side before the VAT blend, e.g. the extended warranty; else after VAT), `include_in_invoice_discount_basis` |
 | `InvoiceDiscount` | Basis = final price − manual discount + flagged quote amounts; × `rate_below_threshold` below `threshold`, else × `rate_above_threshold`; raised to the next `rounding_step` (a full step even on an exact multiple, as legacy did). The customer pays `percent` %. | `requires_vat`, `requires_confirmation` (accepted per quote via `POST /api/quotes/{id}/incentives/{schemeId}/confirmation`) |
 
-`pdf_label` is printed in the quote PDF's pricing summary (the block title, for an invoice discount) and `pdf_invoice_discount_note` inside the invoice-discount block. Check constraints require each kind's parameters. `quote_incentives` / `quote_product_incentives` keep the amounts each quote was priced with, and the wizard's live preview (`quote-price-estimate.ts`) mirrors the same calculations from `GET /api/lookups/incentive-schemes`. There is no admin screen for the schemes yet: edit the rows in SQL.
+`pdf_label` is printed in the quote PDF's pricing summary (the block title, for an invoice discount) and `pdf_invoice_discount_note` inside the invoice-discount block. Check constraints require each kind's parameters. `quote_incentives` / `quote_product_incentives` keep the amounts each quote was priced with, and the wizard's live preview (`quote-price-estimate.ts`) mirrors the same calculations from `GET /api/lookups/incentive-schemes`. An Admin edits the rows under [Settings → Company → Catalogue](#catalogue).
 
 ### Floor-plan sketches
 
@@ -66,6 +66,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/admin/product-types` | `name` | — | name, description |
 | `GET /api/admin/service-items` | `name`, `price`, `code` | `active` | name, code, description |
 | `GET /api/admin/extra-types` | `sortOrder`, `label`, `code`, `defaultPrice` | `active` | label, code |
+| `GET /api/admin/incentive-schemes` | `sortOrder`, `label`, `code`, `kind` | `active` | label, code |
 | `GET /api/admin/price-lists` | `description` | — | description |
 
 The catalogue is not a list screen but is searched the same way: the quote wizard's outdoor and indoor unit fields are type-ahead pickers that ask `GET /api/lookups/products?category=&search=&limit=` for the first 20 matches (each word of the search must match the brand, the model or the EAN; active units only; `limit` 1–200, default 50, ordered by brand and model), and a saved quote loads just its own units with `?ids=…` (retired ones included).
@@ -132,6 +133,8 @@ A company's Admin keeps its **installers** (name, crew, department, mobile, e-ma
 ### Catalogue
 
 Under **Settings → Company → Catalogue** the Admin keeps the company's **product types**, **service items** (name, price, product type), **extra types** (code, label, default price, order, priced per quantity, excluded from VAT) and **price lists** (VAT, markup, initial discount, transport / waste-disposal / deposit fees, whether it covers products with an external code, and the discount ladder: up to 10 steps of 0–100%, applied in order) (`/api/admin/product-types`, `/service-items`, `/extra-types`, `/price-lists`: paged `GET`, `POST`, `PUT /{id}`, `DELETE /{id}`, all `AdminOnly`). Names, labels and descriptions are unique within the company, ignoring case. An extra type's code (capitals, digits and `_`) is fixed once added. Service items and extra types are retired like the reference lists: one a quote or repair names cannot be deleted (409), and `GET /api/lookups/service-items` and `/extra-types` return retired entries with `active` false — the quote and repair forms offer them only where a record already has them, and saving a quote or repair with one it did not already have is refused (400). A service item with a `code` is read by the quote pricing (`BASE_SYSTEM_n`, `DUCTED_*`): its name and price can change, but it can be neither retired nor deleted (400). Product types and price lists have no active flag: one a service item or product names cannot be deleted (409). Products themselves are not edited here yet ([roadmap §12](ROADMAP.md#12-administration--users-catalogue-and-reference-data-in-app)). Every change is in the audit log.
+
+**Incentive schemes** are kept there too (`/api/admin/incentive-schemes`, same verbs). The form asks only for the parameters of the [calculation](#incentive-schemes) picked and shows a worked example under them, computed by the same functions as the quote wizard's preview, from an equipment total or quote price that can be changed; figures take at most two decimals. The API ignores the other calculation's parameters and refuses a scheme the pricing could not use (400). Code and calculation are fixed once added, and so is the share the customer pays once a quote carries an invoice discount (409), because saved quotes, their PDFs and ERP orders read it from the scheme: add a new scheme and retire the old one. Any other change applies to quotes priced from then on; a saved quote keeps its amounts until it is saved again. A scheme a quote carries is retired, not deleted (409); `GET /api/lookups/incentive-schemes` returns it with `active` false, and the quote form offers it only on the quotes that already have it, which keep it when they are saved.
 
 ### Structural lookups
 

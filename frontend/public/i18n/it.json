@@ -359,6 +359,10 @@
         "title": "Tipi di extra",
         "hint": "I lavori extra che un preventivo può aggiungere, con il prezzo predefinito."
       },
+      "incentiveSchemes": {
+        "title": "Incentivi e sconti",
+        "hint": "Incentivi fiscali, spese e sconti in fattura, con il calcolo di ciascuno."
+      },
       "priceLists": {
         "title": "Listini",
         "hint": "IVA, ricarico, spese e scala sconti con cui si vendono i prodotti."
@@ -749,6 +753,26 @@
     "removeStep": "Rimuovi sconto",
     "tiersHint": "Applicati in ordine, ciascuno su quanto lasciano i precedenti: 10% e poi 5% tolgono il 14,5%.",
     "fixedHint": "Fisso dopo l’inserimento.",
+    "shareHint": "Fissa: è già su dei preventivi.",
+    "choices": {
+      "kind": {
+        "QuoteAmount": "Importo sul preventivo",
+        "InvoiceDiscount": "Sconto in fattura"
+      }
+    },
+    "example": {
+      "title": "Esempio di calcolo",
+      "equipmentTotal": "Totale di listino delle macchine",
+      "quotePrice": "Prezzo del preventivo",
+      "fixed": "Importo fisso:",
+      "shown": "Mostrato sul preventivo, non addebitato.",
+      "beforeVat": "Addebitato con le macchine, prima dell’IVA.",
+      "afterVat": "Addebitato in aggiunta, dopo l’IVA.",
+      "inBasis": "Rientra nella base dello sconto in fattura.",
+      "raised": "Arrotondato ai {{step}} € successivi:",
+      "customerPays": "Il cliente paga il {{percent}}%:",
+      "incomplete": "Compila i valori qui sopra per vedere un esempio."
+    },
     "fields": {
       "name": "Nome",
       "crew": "Squadra",
@@ -774,7 +798,23 @@
       "coversExternalCode": "Copre i prodotti con codice esterno",
       "discountTiers": "Scala sconti",
       "serviceItemCount": "Voci di servizio",
-      "productCount": "Prodotti"
+      "productCount": "Prodotti",
+      "kind": "Calcolo",
+      "defaultAmount": "Importo proposto",
+      "percent": "% proposta sul listino macchine",
+      "addToPrice": "Addebitato al cliente",
+      "chargeBeforeVat": "Addebitato prima dell’IVA",
+      "includeInInvoiceDiscountBasis": "Rientra nella base dello sconto in fattura",
+      "threshold": "Soglia",
+      "roundingStep": "Arrotondato ai successivi",
+      "rateBelowThreshold": "Moltiplicatore sotto la soglia",
+      "rateAboveThreshold": "Moltiplicatore dalla soglia in su",
+      "customerShare": "Quota a carico del cliente",
+      "requiresVat": "Solo su preventivi con IVA",
+      "requiresConfirmation": "Il cliente lo conferma a parte",
+      "pdfLabel": "Testo sul PDF del preventivo",
+      "pdfInvoiceDiscountNote": "Nota nel riquadro sconto in fattura del PDF",
+      "quoteCount": "Preventivi"
     },
     "installers": {
       "subtitle": "Le persone che installano e riparano. Gli installatori con lo stesso numero di squadra lavorano come una squadra nel calendario.",
@@ -817,6 +857,13 @@
       "newTitle": "Nuovo tipo di extra",
       "editTitle": "Modifica tipo di extra",
       "empty": "Nessun tipo di extra."
+    },
+    "incentiveSchemes": {
+      "subtitle": "Incentivi fiscali, spese e sconti in fattura che un preventivo può avere, in quest’ordine. Una modifica vale per i preventivi calcolati da quel momento.",
+      "new": "Nuovo schema",
+      "newTitle": "Nuovo schema di incentivo",
+      "editTitle": "Modifica schema di incentivo",
+      "empty": "Nessuno schema di incentivo."
     },
     "priceLists": {
       "subtitle": "Ogni prodotto si vende su un listino: IVA, ricarico, spese e scala sconti. Un listino in uso non si può eliminare.",

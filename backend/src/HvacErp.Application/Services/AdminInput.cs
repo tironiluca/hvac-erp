@@ -51,6 +51,21 @@ internal static class AdminInput
     public static decimal Percentage(decimal value, string what) =>
         value is < 0 or > 100 ? throw new BusinessRuleException($"The {what} is a percentage from 0 to 100.") : value;
 
+    /// <summary>
+    /// A figure the database holds as it was sent: at most two decimals (it would round the rest, and a
+    /// rate of 1.225 would price as 1.23) and below ten billion.
+    /// </summary>
+    public static decimal Figure(decimal value, string what) =>
+        value != Math.Round(value, 2) ? throw new BusinessRuleException($"The {what} takes at most two decimals.")
+        : Math.Abs(value) >= 10_000_000_000m ? throw new BusinessRuleException($"The {what} is too large.")
+        : value;
+
+    /// <summary>A figure that must be there and be above zero.</summary>
+    public static decimal Positive(decimal? value, string what) =>
+        value is { } given and > 0
+            ? Figure(given, what)
+            : throw new BusinessRuleException($"The {what} must be above zero.");
+
     /// <summary>Refuses to delete an entry <paramref name="uses"/> records name: it is retired instead.</summary>
     public static void EnsureUnused(string name, int uses, string instead = "Mark it inactive instead: it stays on those records and is no longer offered.")
     {

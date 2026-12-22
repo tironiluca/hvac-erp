@@ -27,7 +27,8 @@ import { REFERENCE_LISTS } from './reference-lists';
 
 /**
  * One of the company's lists (the route's `data.list`): a reference list (installers, operators,
- * client sources) or part of the catalogue (product types, service items, extra types, price lists),
+ * client sources) or part of the catalogue (product types, service items, extra types, incentive
+ * schemes, price lists),
  * for its Admin: add, edit, retire where the list allows, and — while nothing names it — delete.
  */
 @Component({

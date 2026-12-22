@@ -1,0 +1,58 @@
+<section class="incentive-example" aria-live="polite">
+  <h3>{{ 'referenceLists.example.title' | transloco }}</h3>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{
+      'referenceLists.example.' + (quoteAmount() ? 'equipmentTotal' : 'quotePrice') | transloco
+    }}</mat-label>
+    <input
+      matInput
+      #figure
+      type="number"
+      inputmode="decimal"
+      step="any"
+      min="0"
+      [value]="base()"
+      (input)="setBase(figure.value)"
+    />
+    <span matTextSuffix>€</span>
+  </mat-form-field>
+
+  @if (quoteAmount(); as result) {
+    <p>
+      @if (result.mode === 'Percent') {
+        {{ result.value }}% × {{ base() | number: '1.2-2' }} € =
+      } @else {
+        {{ 'referenceLists.example.fixed' | transloco }}
+      }
+      <strong>{{ result.amount | number: '1.2-2' }} €</strong>
+    </p>
+    <p>
+      {{
+        'referenceLists.example.' +
+          (!scheme().addToPrice ? 'shown' : scheme().chargeBeforeVat ? 'beforeVat' : 'afterVat')
+          | transloco
+      }}
+      @if (scheme().includeInInvoiceDiscountBasis) {
+        {{ 'referenceLists.example.inBasis' | transloco }}
+      }
+    </p>
+  } @else if (invoiceDiscount(); as result) {
+    <p>
+      {{ base() | number: '1.2-2' }} € × {{ result.rate }} =
+      {{ result.grossed | number: '1.2-2' }} €
+    </p>
+    <p>
+      {{
+        'referenceLists.example.raised'
+          | transloco: { step: (scheme().roundingStep | number: '1.2-2') }
+      }}
+      <strong>{{ result.total | number: '1.2-2' }} €</strong>
+    </p>
+    <p>
+      {{ 'referenceLists.example.customerPays' | transloco: { percent: scheme().percent } }}
+      <strong>{{ result.share | number: '1.2-2' }} €</strong>
+    </p>
+  } @else {
+    <p>{{ 'referenceLists.example.incomplete' | transloco }}</p>
+  }
+</section>

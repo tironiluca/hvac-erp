@@ -14,6 +14,7 @@ const REFERENCE_LIST_ROUTES: Routes = [
   { path: 'product-types', list: 'productTypes' },
   { path: 'service-items', list: 'serviceItems' },
   { path: 'extra-types', list: 'extraTypes' },
+  { path: 'incentive-schemes', list: 'incentiveSchemes' },
   { path: 'price-lists', list: 'priceLists' },
 ].map(({ path, list }) => ({
   path,

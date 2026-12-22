@@ -20,7 +20,7 @@ const vatOptions: VatOptionLookup[] = [
   { code: 'Exempt', label: 'Esente', sortOrder: 2, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1, pdfLabel: '' },
 ];
 const client = { id: 9, code: 'CP0009', fullName: 'Mario Rossi' };
-const schemeBase = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false };
+const schemeBase = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false, active: true };
 const schemes: IncentiveScheme[] = [
   { ...schemeBase, id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', defaultAmount: 120, sortOrder: 10 },
   { ...schemeBase, id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50, threshold: 2000, rateBelowThreshold: 1.3, rateAboveThreshold: 1.2, roundingStep: 50, requiresVat: true, requiresConfirmation: true, sortOrder: 30 },
@@ -225,6 +225,28 @@ describe('QuoteFormComponent', () => {
     const [deduction, , warranty] = component['form'].controls.incentives.getRawValue();
     expect(deduction.selected).toBe(false);
     expect(warranty).toEqual({ incentiveSchemeId: 40, selected: true, mode: 'Percent', value: 10 });
+  });
+  it('offers a retired scheme only to the quote that carries it, which keeps it on save', async () => {
+    schemes[2] = { ...schemes[2], active: false };
+    try {
+      const fresh = setup();
+      expect(fresh['quoteSchemes']().map((s: IncentiveScheme) => s.code)).toEqual(['DEDUCTION', 'DISCOUNT']);
+      expect(fresh['form'].controls.incentives.length).toBe(2);
+
+      TestBed.resetTestingModule();
+      const saved = setup(
+        { id: '5' },
+        detail({
+          incentives: [{ incentiveSchemeId: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', mode: 'Percent', value: 10, amount: 100, requiresConfirmation: false, confirmed: false }],
+        }),
+      );
+      saved['clientControl'].setValue(client as never);
+      await saved['submit']();
+
+      expect(quotes.update.mock.calls[0][1].incentives).toEqual([{ incentiveSchemeId: 40, mode: 'Percent', value: 10 }]);
+    } finally {
+      schemes[2] = { ...schemes[2], active: true };
+    }
   });
   it('previews the warranty live: % of the equipment list, or a fixed amount once per quote', () => {
     const component = setup();

@@ -32,6 +32,12 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
         .Add("code", e => e.Code)
         .Add("defaultPrice", e => e.DefaultPrice);
 
+    private static readonly ListSort<IncentiveScheme> IncentiveSchemeSort = new ListSort<IncentiveScheme>(s => s.Id, "sortOrder")
+        .Add("sortOrder", s => s.SortOrder)
+        .Add("label", s => s.Label)
+        .Add("code", s => s.Code)
+        .Add("kind", s => s.Kind);
+
     private static readonly ListSort<ProductPriceList> PriceListSort = new ListSort<ProductPriceList>(p => p.Id, "description")
         .Add("description", p => p.Description);
 
@@ -214,11 +220,7 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
     /// <inheritdoc />
     public async Task<ExtraTypeDto> CreateExtraTypeAsync(UpsertExtraTypeRequest request, CancellationToken cancellationToken = default)
     {
-        var code = Required(request.Code, 50, "An extra type needs a code.").ToUpperInvariant();
-        if (!CodePattern().IsMatch(code))
-        {
-            throw new BusinessRuleException($"'{code}' is not a code: use letters, digits and underscores.");
-        }
+        var code = Code(request.Code, "An extra type needs a code.");
         if (await context.ExtraTypes.AnyAsync(e => e.Code == code, cancellationToken))
         {
             throw new ConflictException($"There is already an extra type with code '{code}'.");
@@ -274,6 +276,145 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
 
     private static ExtraTypeDto ToDto(ExtraType e) =>
         new(e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active);
+
+    // ---- incentive schemes ---------------------------------------------------------------------
+
+    /// <inheritdoc />
+    public async Task<PagedResult<IncentiveSchemeAdminDto>> ListIncentiveSchemesAsync(ReferenceListQuery query, CancellationToken cancellationToken = default)
+    {
+        var schemes = context.IncentiveSchemes.AsQueryable();
+        if (query.Active is { } active)
+        {
+            schemes = schemes.Where(s => s.Active == active);
+        }
+        if (query.SearchTerm is { } search)
+        {
+            var term = search.ToLower();
+            schemes = schemes.Where(s => s.Label.ToLower().Contains(term) || s.Code.ToLower().Contains(term));
+        }
+        return await schemes.ToPageAsync(query, IncentiveSchemeSort,
+            s => new IncentiveSchemeAdminDto(
+                s.Id, s.Code, s.Label, s.Description, s.Kind, s.DefaultAmount, s.Percent, s.AddToPrice, s.ChargeBeforeVat,
+                s.IncludeInInvoiceDiscountBasis, s.RequiresVat, s.RequiresConfirmation, s.Threshold, s.RateBelowThreshold,
+                s.RateAboveThreshold, s.RoundingStep, s.PdfLabel, s.PdfInvoiceDiscountNote, s.SortOrder, s.Active,
+                context.QuoteIncentives.Count(i => i.IncentiveSchemeId == s.Id)),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IncentiveSchemeAdminDto> CreateIncentiveSchemeAsync(UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken = default)
+    {
+        var code = Code(request.Code, "An incentive scheme needs a code.");
+        if (request.Kind is not (IncentiveKinds.QuoteAmount or IncentiveKinds.InvoiceDiscount))
+        {
+            throw new BusinessRuleException(
+                $"'{request.Kind}' is not a calculation: use {IncentiveKinds.QuoteAmount} or {IncentiveKinds.InvoiceDiscount}.");
+        }
+        if (await context.IncentiveSchemes.AnyAsync(s => s.Code == code, cancellationToken))
+        {
+            throw new ConflictException($"There is already an incentive scheme with code '{code}'.");
+        }
+
+        var scheme = new IncentiveScheme { Code = code, Kind = request.Kind };
+        await ApplyAsync(scheme, request, quotes: 0, cancellationToken);
+        context.IncentiveSchemes.Add(scheme);
+        await context.SaveChangesAsync(cancellationToken);
+        return ToDto(scheme, quotes: 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<IncentiveSchemeAdminDto> UpdateIncentiveSchemeAsync(int id, UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken = default)
+    {
+        var scheme = await FindAsync(context.IncentiveSchemes.Where(s => s.Id == id), nameof(IncentiveScheme), id, cancellationToken);
+        if (!string.Equals(request.Code?.Trim(), scheme.Code, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BusinessRuleException($"An incentive scheme's code is fixed once it is added ('{scheme.Code}').");
+        }
+        if (request.Kind != scheme.Kind)
+        {
+            throw new BusinessRuleException($"An incentive scheme's calculation is fixed once it is added ('{scheme.Kind}').");
+        }
+
+        var quotes = await context.QuoteIncentives.CountAsync(i => i.IncentiveSchemeId == id, cancellationToken);
+        await ApplyAsync(scheme, request, quotes, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return ToDto(scheme, quotes);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteIncentiveSchemeAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var scheme = await FindAsync(context.IncentiveSchemes.Where(s => s.Id == id), nameof(IncentiveScheme), id, cancellationToken);
+        EnsureUnused(scheme.Label, await context.QuoteIncentives.CountAsync(i => i.IncentiveSchemeId == id, cancellationToken));
+
+        context.IncentiveSchemes.Remove(scheme);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyAsync(IncentiveScheme scheme, UpsertIncentiveSchemeRequest request, int quotes, CancellationToken cancellationToken)
+    {
+        var label = Required(request.Label, 150, "An incentive scheme needs a label.");
+        if (!string.Equals(label, scheme.Label, StringComparison.OrdinalIgnoreCase)
+            && await context.IncentiveSchemes.AnyAsync(s => s.Id != scheme.Id && s.Label.ToLower() == label.ToLower(), cancellationToken))
+        {
+            throw new ConflictException($"There is already an incentive scheme called '{label}'.");
+        }
+
+        if (scheme.Kind == IncentiveKinds.InvoiceDiscount)
+        {
+            ApplyInvoiceDiscount(scheme, request, quotes);
+        }
+        else
+        {
+            ApplyQuoteAmount(scheme, request);
+        }
+        scheme.Label = label;
+        scheme.Description = Optional(request.Description, 500, "description");
+        scheme.PdfLabel = Optional(request.PdfLabel, 200, "PDF text");
+        scheme.SortOrder = request.SortOrder;
+        scheme.Active = request.Active;
+    }
+
+    private static void ApplyQuoteAmount(IncentiveScheme scheme, UpsertIncentiveSchemeRequest request)
+    {
+        scheme.DefaultAmount = request.DefaultAmount is { } amount ? Figure(NotNegative(amount, "default amount"), "default amount") : null;
+        scheme.Percent = request.Percent is { } percent ? Figure(Percentage(percent, "default percentage"), "default percentage") : null;
+        scheme.AddToPrice = request.AddToPrice;
+        scheme.ChargeBeforeVat = request.AddToPrice && request.ChargeBeforeVat;
+        scheme.IncludeInInvoiceDiscountBasis = request.IncludeInInvoiceDiscountBasis;
+        scheme.PdfInvoiceDiscountNote = Optional(request.PdfInvoiceDiscountNote, 200, "invoice-discount note");
+    }
+
+    /// <summary>
+    /// The parameters <see cref="QuotePricingService.InvoiceDiscountTotal"/> cannot do without. A quote
+    /// keeps its invoice total but reads the customer's share from the scheme, so the share is fixed once
+    /// a quote carries it: changing it would restate what those customers were offered.
+    /// </summary>
+    private static void ApplyInvoiceDiscount(IncentiveScheme scheme, UpsertIncentiveSchemeRequest request, int quotes)
+    {
+        var share = Percentage(Positive(request.Percent, "share the customer pays"), "share the customer pays");
+        if (quotes > 0 && share != scheme.Percent)
+        {
+            throw new ConflictException(
+                $"'{scheme.Label}' is on {quotes} quote(s), which show the share the customer pays, so that share cannot change. "
+                + "Add a new scheme with the new share and mark this one inactive.");
+        }
+
+        scheme.Percent = share;
+        scheme.Threshold = request.Threshold is { } threshold
+            ? Figure(NotNegative(threshold, "threshold"), "threshold")
+            : throw new BusinessRuleException("An invoice discount needs a threshold (0 for a single rate).");
+        scheme.RateBelowThreshold = Positive(request.RateBelowThreshold, "rate below the threshold");
+        scheme.RateAboveThreshold = Positive(request.RateAboveThreshold, "rate from the threshold up");
+        scheme.RoundingStep = Positive(request.RoundingStep, "rounding step");
+        scheme.RequiresVat = request.RequiresVat;
+        scheme.RequiresConfirmation = request.RequiresConfirmation;
+    }
+
+    private static IncentiveSchemeAdminDto ToDto(IncentiveScheme s, int quotes) =>
+        new(s.Id, s.Code, s.Label, s.Description, s.Kind, s.DefaultAmount, s.Percent, s.AddToPrice, s.ChargeBeforeVat,
+            s.IncludeInInvoiceDiscountBasis, s.RequiresVat, s.RequiresConfirmation, s.Threshold, s.RateBelowThreshold,
+            s.RateAboveThreshold, s.RoundingStep, s.PdfLabel, s.PdfInvoiceDiscountNote, s.SortOrder, s.Active, quotes);
 
     // ---- price lists ---------------------------------------------------------------------------
 
@@ -383,6 +524,15 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
     // ---- shared --------------------------------------------------------------------------------
 
     // A query, not DbSet.Find, so the tenant filter decides what exists.
+    /// <summary>A stable key in capitals: letters, digits and underscores.</summary>
+    private static string Code(string? value, string missing)
+    {
+        var code = Required(value, 50, missing).ToUpperInvariant();
+        return CodePattern().IsMatch(code)
+            ? code
+            : throw new BusinessRuleException($"'{code}' is not a code: use letters, digits and underscores.");
+    }
+
     private static async Task<T> FindAsync<T>(IQueryable<T> byId, string entity, int id, CancellationToken cancellationToken) where T : class =>
         await byId.FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException(entity, id);
 }

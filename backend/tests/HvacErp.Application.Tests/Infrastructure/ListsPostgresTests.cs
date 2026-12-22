@@ -13,8 +13,8 @@ namespace HvacErp.Application.Tests.Infrastructure;
 /// The quote, repair and installation lists on a real Postgres: every sort (the status order read from
 /// the lookup table, a repair's total summed from its lines), the search, the filters and the projections
 /// translate to SQL, and the totals count the caller's company only; the store column and filter for a
-/// member of two stores, which never reach a store outside theirs. Runs only when
-/// <c>POSTGRES_TEST_CONNECTION</c> is set.
+/// member of two stores, which never reach a store outside theirs; an incentive scheme's quote count,
+/// over every store of its company. Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
 /// </summary>
 public class ListsPostgresTests
 {
@@ -175,6 +175,62 @@ public class ListsPostgresTests
 
             // A member of the main store only does not see the branch even when asking for it.
             Assert.Equal(0, (await new RepairService(db, new FakeCurrentUser()).ListAsync(new RepairListQuery { StoreId = BranchId })).Total);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [Fact]
+    public async Task An_incentive_scheme_counts_its_quotes_in_every_store_of_its_company_only()
+    {
+        if (Server is null) return;
+
+        var database = $"hvac_erp_list_schemes_{Guid.NewGuid():N}";
+        await using var db = Open(database);
+        try
+        {
+            await db.Database.MigrateAsync();
+            await db.Database.ExecuteSqlRawAsync($"""
+                INSERT INTO stores (id, tenant_id, name, is_active, created_at) VALUES ({BranchId}, {Tenant.DefaultId}, 'Branch', true, now());
+                INSERT INTO tenants (id, name, is_active, created_at) VALUES ({OtherTenantId}, 'Other company', true, now());
+                INSERT INTO stores (id, tenant_id, name, is_active, created_at) VALUES ({OtherStoreId}, {OtherTenantId}, 'Elsewhere', true, now());
+                """);
+            var discount = new UpsertIncentiveSchemeRequest("DISCOUNT", "Invoice discount", IncentiveKinds.InvoiceDiscount, 1, Percent: 50m,
+                Threshold: 0m, RateBelowThreshold: 1.3m, RateAboveThreshold: 1.25m, RoundingStep: 0.01m);
+
+            static async Task CarryAsync(AppDbContext store, string client, int schemeId)
+            {
+                var quote = new Quote { Client = new Client { Code = client, FullName = client }, Number = 1, Version = 1 };
+                quote.Incentives.Add(new QuoteIncentive { IncentiveSchemeId = schemeId, Amount = 100m });
+                store.Add(quote);
+                await store.SaveChangesAsync();
+            }
+
+            // Working in the main store, the Admin still sees the branch's quote in the count.
+            var sut = new CatalogueService(db);
+            var scheme = await sut.CreateIncentiveSchemeAsync(discount);
+            await sut.CreateIncentiveSchemeAsync(new UpsertIncentiveSchemeRequest("FEE", "Fee", IncentiveKinds.QuoteAmount, 2));
+            await CarryAsync(db, "MAIN", scheme.Id);
+            await using (var branch = Open(database, FixedTenantContext.For(Tenant.DefaultId, BranchId)))
+            {
+                await CarryAsync(branch, "BRANCH", scheme.Id);
+            }
+            await using (var other = Open(database, FixedTenantContext.For(OtherTenantId, OtherStoreId)))
+            {
+                await CarryAsync(other, "OTHER", (await new CatalogueService(other).CreateIncentiveSchemeAsync(discount)).Id);
+            }
+
+            foreach (var sort in new[] { "sortOrder", "label:desc", "code", "kind" })
+            {
+                var page = await sut.ListIncentiveSchemesAsync(new ReferenceListQuery { Sort = sort });
+                // Next to the default schemes the migrations give the first company.
+                Assert.Equal([("DISCOUNT", 2), ("FEE", 0)],
+                    page.Items.Where(s => s.Code is "DISCOUNT" or "FEE").Select(s => (s.Code, s.Quotes)));
+            }
+            await Assert.ThrowsAsync<ConflictException>(() => sut.UpdateIncentiveSchemeAsync(scheme.Id, discount with { Percent = 40m }));
+            await Assert.ThrowsAsync<ConflictException>(() => sut.DeleteIncentiveSchemeAsync(scheme.Id));
         }
         finally
         {

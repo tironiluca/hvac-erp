@@ -1,0 +1,21 @@
+.incentive-example {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    font: var(--mat-sys-title-small);
+  }
+
+  mat-form-field {
+    max-width: 280px;
+  }
+}

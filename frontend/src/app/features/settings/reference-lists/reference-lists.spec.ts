@@ -1,4 +1,4 @@
-import { REFERENCE_LISTS, referenceBody } from './reference-lists';
+import { REFERENCE_LISTS, referenceBody, visibleFields } from './reference-lists';
 import { sortFields } from '../../../shared/data-table/data-table.model';
 
 describe('reference lists', () => {
@@ -71,6 +71,55 @@ describe('reference lists', () => {
     expect('active' in body).toBe(false);
   });
 
+  it('shows and sends only the parameters of an incentive scheme’s calculation', () => {
+    const config = REFERENCE_LISTS.incentiveSchemes;
+    const values = {
+      kind: 'InvoiceDiscount',
+      code: 'discount',
+      label: 'Discount',
+      sortOrder: 1,
+      percent: 8,
+      defaultAmount: 100,
+      addToPrice: true,
+      chargeBeforeVat: true,
+      customerShare: '50',
+      threshold: 2000,
+      rateBelowThreshold: 1.3,
+      rateAboveThreshold: 1.2,
+      roundingStep: 50,
+      requiresVat: true,
+      pdfInvoiceDiscountNote: 'Left over',
+    };
+
+    const discount = referenceBody(config, values);
+    expect(discount).toMatchObject({
+      percent: 50,
+      threshold: 2000,
+      requiresVat: true,
+      defaultAmount: null,
+      addToPrice: false,
+      chargeBeforeVat: false,
+      pdfInvoiceDiscountNote: null,
+    });
+    expect('customerShare' in discount).toBe(false);
+
+    const amount = referenceBody(config, { ...values, kind: 'QuoteAmount' });
+    expect(amount).toMatchObject({
+      percent: 8,
+      defaultAmount: 100,
+      chargeBeforeVat: true,
+      threshold: null,
+      roundingStep: null,
+      requiresVat: false,
+    });
+
+    const keys = (more: object) =>
+      visibleFields(config, { ...values, kind: 'QuoteAmount', ...more }).map((f) => f.key);
+    expect(keys({})).toContain('chargeBeforeVat');
+    expect(keys({ addToPrice: false })).not.toContain('chargeBeforeVat');
+    expect(keys({})).not.toContain('threshold');
+  });
+
   it('sorts only by the fields the API allows', () => {
     // ReferenceListService's and CatalogueService's ListSort keys; another one answers 400.
     const sorts = (kind: keyof typeof REFERENCE_LISTS) =>
@@ -81,6 +130,7 @@ describe('reference lists', () => {
     expect(sorts('productTypes')).toEqual(['name']);
     expect(sorts('serviceItems')).toEqual(['code', 'name', 'price']);
     expect(sorts('extraTypes')).toEqual(['code', 'defaultPrice', 'label', 'sortOrder']);
+    expect(sorts('incentiveSchemes')).toEqual(['code', 'kind', 'label', 'sortOrder']);
     expect(sorts('priceLists')).toEqual(['description']);
   });
 

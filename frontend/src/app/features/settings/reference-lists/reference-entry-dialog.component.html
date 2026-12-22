@@ -2,10 +2,13 @@
 
 <form [formGroup]="form" (ngSubmit)="submit()">
   <mat-dialog-content class="form-grid">
-    @for (field of config.fields; track field.key; let first = $first) {
+    @for (field of fields(); track field.key; let first = $first) {
+      @if (config.exampleBefore === field.key) {
+        <hvac-incentive-scheme-example class="span-2" [draft]="draft()" />
+      }
       @switch (field.type) {
         @case ('bool') {
-          <div class="reference-dialog__toggle">
+          <div class="reference-dialog__toggle" [class.span-2]="field.wide">
             <mat-slide-toggle [formControlName]="field.key">
               {{ 'referenceLists.fields.' + field.key | transloco }}
             </mat-slide-toggle>
@@ -64,6 +67,18 @@
                   }
                 </mat-select>
               }
+              @case ('choice') {
+                <mat-select
+                  [formControlName]="field.key"
+                  [attr.cdkFocusInitial]="first ? '' : null"
+                >
+                  @for (choice of field.choices; track choice) {
+                    <mat-option [value]="choice">{{
+                      'referenceLists.choices.' + field.key + '.' + choice | transloco
+                    }}</mat-option>
+                  }
+                </mat-select>
+              }
               @case ('int') {
                 <input
                   matInput
@@ -103,8 +118,10 @@
             @if (field.suffix) {
               <span matTextSuffix>{{ field.suffix }}</span>
             }
-            @if (isEdit && field.fixedOnEdit) {
-              <mat-hint>{{ 'referenceLists.fixedHint' | transloco }}</mat-hint>
+            @if (isFixed(field)) {
+              <mat-hint>{{
+                'referenceLists.' + (field.fixedHint ?? 'fixedHint') | transloco
+              }}</mat-hint>
             }
             @if (form.controls[field.key].invalid && form.controls[field.key].touched) {
               <mat-error>{{ 'referenceLists.invalid' | transloco }}</mat-error>

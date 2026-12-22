@@ -4,9 +4,9 @@ using HvacErp.Application.Dtos;
 namespace HvacErp.Application.Interfaces;
 
 /// <summary>
-/// The company's catalogue for its Admin: product types, service items, extra types and price lists
-/// (products come separately). Every change is audited; deletes are refused while a record names the
-/// entry.
+/// The company's catalogue for its Admin: product types, service items, extra types, incentive
+/// schemes and price lists (products come separately). Every change is audited; deletes are refused
+/// while a record names the entry.
 /// </summary>
 public interface ICatalogueService
 {
@@ -36,6 +36,15 @@ public interface ICatalogueService
     Task<ExtraTypeDto> UpdateExtraTypeAsync(int id, UpsertExtraTypeRequest request, CancellationToken cancellationToken = default);
     /// <summary>Deletes an extra type no quote names; <see cref="Common.ConflictException"/> otherwise.</summary>
     Task DeleteExtraTypeAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of incentive schemes (sort <c>sortOrder</c>, <c>label</c>, <c>code</c>, <c>kind</c>; filter <c>active</c>; search label, code), each with how many quotes carry it.</summary>
+    Task<PagedResult<IncentiveSchemeAdminDto>> ListIncentiveSchemesAsync(ReferenceListQuery query, CancellationToken cancellationToken = default);
+    /// <summary>Adds an incentive scheme with an upper-case code, unique in the company, and the parameters its kind needs.</summary>
+    Task<IncentiveSchemeAdminDto> CreateIncentiveSchemeAsync(UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Edits or retires an incentive scheme. Its code and kind cannot change, nor the share of an invoice discount a quote carries.</summary>
+    Task<IncentiveSchemeAdminDto> UpdateIncentiveSchemeAsync(int id, UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Deletes an incentive scheme no quote carries; <see cref="Common.ConflictException"/> otherwise.</summary>
+    Task DeleteIncentiveSchemeAsync(int id, CancellationToken cancellationToken = default);
 
     /// <summary>A page of price lists (sort <c>description</c>; search description), each with its discount ladder and product count.</summary>
     Task<PagedResult<PriceListAdminDto>> ListPriceListsAsync(PageRequest query, CancellationToken cancellationToken = default);

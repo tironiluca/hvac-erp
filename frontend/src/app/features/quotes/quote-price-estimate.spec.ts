@@ -8,6 +8,7 @@ import {
   EstimateCatalog,
   EstimateFormValue,
   estimateQuotePrice,
+  invoiceDiscountTotal,
 } from './quote-price-estimate';
 
 // Cases mirror backend QuotePricingServiceTests so the preview and the server engine stay aligned.
@@ -192,7 +193,7 @@ describe('pricing helpers', () => {
 
 // Mirrors the backend QuotePricingServiceTests incentive cases.
 describe('incentive schemes', () => {
-  const base = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false, sortOrder: 0 };
+  const base = { description: null, addToPrice: false, chargeBeforeVat: false, includeInInvoiceDiscountBasis: false, requiresVat: false, requiresConfirmation: false, sortOrder: 0, active: true };
   const warranty: IncentiveScheme = { ...base, id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true };
   const deduction: IncentiveScheme = { ...base, id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', includeInInvoiceDiscountBasis: true };
   const fee: IncentiveScheme = { ...base, id: 20, code: 'FEE', label: 'Fee', kind: 'QuoteAmount', defaultAmount: 80, addToPrice: true };
@@ -231,6 +232,13 @@ describe('incentive schemes', () => {
 
     // 1000 × 1.1 = 1100, + 80 (no indoor unit, so no base installation).
     expect(result.finalPrice).toBeCloseTo(1180, 6);
+  });
+
+  it('gives an exact multiple of the step a full step, as the server does in decimals', () => {
+    // 100 × 1.15 is 114.99999999999999 in floating point, which would round to 115 instead of 120.
+    const scheme = { ...discount, threshold: 0, rateAboveThreshold: 1.15, roundingStep: 5 };
+    expect(invoiceDiscountTotal(scheme, 100)).toBe(120);
+    expect(invoiceDiscountTotal(scheme, 101)).toBe(120);
   });
 
   it('grosses the invoice discount from the basis, adding back the manual discount and flagged amounts', () => {

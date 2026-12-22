@@ -49,7 +49,7 @@ pull request).
 | Free-hand floor-plan sketch | ✅ | |
 | Engineering hardening — tests, CI, authz, RLS, docs, observability, backplane, dashboard | ✅ | |
 | Company-agnostic product, English defaults | ✅ | §3 |
-| Incentive schemes as data | ✅ | §4 — admin screen in §12 |
+| Incentive schemes as data | ✅ | §4 — edited in Settings (§12) |
 | Main-ERP integration + mock ERP | ✅ | §5 — real adapter open |
 | Multi-tenant and multi-store | 🟡 | §6 — model, isolation, switcher, admin screens (company, stores, members, companies, set password) as a deployment → company → store settings tree, per-tenant look and ERP connection done; store column and filter in lists done; per-store overrides, installers per store, a second tenant open |
 | Statistics | ❌ | §7 |
@@ -57,7 +57,7 @@ pull request).
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges and community files done; docker quick start, concepts, FAQ open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
-| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, price lists and the structural lookups done; products, price history, incentive schemes and crews board open (today: SQL) |
+| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists and the structural lookups done; products, price history and crews board open (today: SQL) |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | ❌ | §13 |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
@@ -184,7 +184,7 @@ calculation `kind` and its parameters (see the README's *Incentive schemes*).
 - [x] Every quote amount is a fixed € or a % of the equipment list total, chosen per quote; the
   warranty covers the whole quote and is charged with the equipment before VAT (`charge_before_vat`,
   migration `QuoteLevelWarranty`).
-- Admin screen to edit `incentive_schemes` (today: SQL) — tracked in §12.
+- Admin screen to edit `incentive_schemes`: done in §12.
 
 ## 5. Main-ERP integration — push confirmed orders
 
@@ -780,10 +780,10 @@ Found by reading the code against a live-deployment threat model. Each item name
 Goal: nothing a business changes in normal operation needs SQL or a release.
 
 **Today** — members, stores, companies, installers, operators, client sources, product types,
-service items, extra types, price lists (with their discount ladder) and the structural lookups
-have their screens (below). The API has no write endpoint for products or incentive schemes:
-`seed` and the CSV import are their only writers. RLS already limits these tables to Admin writes, so the screens add no
-new policy shape.
+service items, extra types, incentive schemes, price lists (with their discount ladder) and the
+structural lookups have their screens (below). The API has no write endpoint for products: `seed` and
+the CSV import are their only writers. RLS already limits the table to Admin writes, so the screen
+adds no new policy shape.
 
 **Screens** (all `AdminOnly`, all on the §8 data table)
 - **Members** (§6, §11): the tenant's members — invite, role, stores, linked installer, disable;
@@ -838,7 +838,11 @@ new policy shape.
   item the pricing reads keeps its code and stays active; an extra type's code is fixed once added;
   product types and price lists are deleted only when nothing names them.*
 - [ ] Products (every field, photo, active flag) on the same screens; price history. ([#75](https://github.com/tironiluca/hvac-erp/issues/75))
-- [ ] Incentive schemes editor. ([#76](https://github.com/tironiluca/hvac-erp/issues/76))
+- [x] Incentive schemes editor. ([#76](https://github.com/tironiluca/hvac-erp/issues/76)) *Done:
+  Settings → Company → Catalogue → Incentive schemes, on `/api/admin/incentive-schemes` (`AdminOnly`,
+  no migration): a form per calculation with a worked example from the wizard preview's own functions.
+  Code and calculation are fixed once added; the customer's share of an invoice discount is fixed once
+  a quote carries it, because saved quotes read it from the scheme.*
 - [ ] Price-list import / export; reprice policy. ([#77](https://github.com/tironiluca/hvac-erp/issues/77))
 
 ## 13. Quote lifecycle — from enquiry to money

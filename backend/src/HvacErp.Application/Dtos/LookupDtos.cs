@@ -33,7 +33,8 @@ public record ExtraTypeDto(
 /// <summary>
 /// An incentive scheme with its calculation (<see cref="Domain.Entities.IncentiveScheme"/>). The quote
 /// wizard offers them on the quote, and its live price preview mirrors the server calculation from
-/// these parameters.
+/// these parameters. A retired one (<paramref name="Active"/> false) is listed so a quote that carries it
+/// can keep it; the wizard offers it only to those quotes.
 /// </summary>
 public record IncentiveSchemeDto(
     int Id,
@@ -52,7 +53,8 @@ public record IncentiveSchemeDto(
     decimal? RateBelowThreshold,
     decimal? RateAboveThreshold,
     decimal? RoundingStep,
-    int SortOrder);
+    int SortOrder,
+    bool Active);
 
 /// <summary>
 /// A row from one of the Phase 8c enum-replacement lookup tables. A retired row (<paramref name="Active"/> false) is

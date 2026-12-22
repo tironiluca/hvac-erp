@@ -1,3 +1,5 @@
+import { IncentiveScheme } from './lookup.model';
+
 /** A product type for the Admin, with how many service items it classifies (`ProductTypeAdminDto`). */
 export interface ProductTypeAdmin {
   id: number;
@@ -19,4 +21,13 @@ export interface PriceListAdmin {
   coversExternalCode: boolean;
   discountTiers: number[];
   products: number;
+}
+
+/** An incentive scheme for the Admin: its calculation, its PDF texts, quotes carrying it (`IncentiveSchemeAdminDto`). */
+export interface IncentiveSchemeAdmin extends IncentiveScheme {
+  /** Printed in the quote PDF's pricing summary; the block title of an invoice discount. */
+  pdfLabel?: string | null;
+  /** Printed inside the invoice-discount block of a quote that has both. */
+  pdfInvoiceDiscountNote?: string | null;
+  quotes: number;
 }

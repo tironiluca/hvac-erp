@@ -12,6 +12,7 @@ export type ReferenceListKind =
   | 'productTypes'
   | 'serviceItems'
   | 'extraTypes'
+  | 'incentiveSchemes'
   | 'priceLists';
 
 const PATHS: Record<ReferenceListKind, string> = {
@@ -21,6 +22,7 @@ const PATHS: Record<ReferenceListKind, string> = {
   productTypes: 'product-types',
   serviceItems: 'service-items',
   extraTypes: 'extra-types',
+  incentiveSchemes: 'incentive-schemes',
   priceLists: 'price-lists',
 };
 
@@ -37,7 +39,7 @@ export interface ListEntry {
 
 /**
  * The company's reference lists (installers, operators, client sources) and catalogue (product types,
- * service items, extra types, price lists), for its Admin. An entry a record names cannot be deleted
+ * service items, extra types, incentive schemes, price lists), for its Admin. An entry a record names cannot be deleted
  * (409): where the list allows, it is retired instead (`active` false), and pickers stop offering it.
  */
 @Injectable({ providedIn: 'root' })

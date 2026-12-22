@@ -2,11 +2,16 @@ import { formatNumber } from '@angular/common';
 import {
   ClientSource,
   ExtraType,
+  IncentiveKind,
   Installer,
   Operator,
   ServiceItem,
 } from '../../../core/models/lookup.model';
-import { PriceListAdmin, ProductTypeAdmin } from '../../../core/models/catalogue.model';
+import {
+  IncentiveSchemeAdmin,
+  PriceListAdmin,
+  ProductTypeAdmin,
+} from '../../../core/models/catalogue.model';
 import { ListEntry, ReferenceListKind } from '../../../core/services/reference-lists.service';
 import { joinDetails } from '../../../core/layout/compact-layout';
 import { DataTableColumn, DataTableSummary } from '../../../shared/data-table/data-table.model';
@@ -17,21 +22,33 @@ export const amount = (value: number) => `${formatNumber(value, 'en-US', '1.2-2'
 /** Where a select field's options come from. */
 export type ReferenceOptions = 'productTypes';
 
+/** The raw values of an entry's form, by field key. */
+export type ReferenceValues = Record<string, unknown>;
+
 /**
  * One field of an entry's form; its label is `referenceLists.fields.<key>`. `tiers` is a list of
- * percentages (a discount ladder).
+ * percentages (a discount ladder); `choice` picks one of `choices`, a fixed set of codes labelled
+ * `referenceLists.choices.<key>.<code>`.
  */
 export interface ReferenceField {
   key: string;
-  type: 'text' | 'email' | 'int' | 'decimal' | 'bool' | 'select' | 'tiers';
+  type: 'text' | 'email' | 'int' | 'decimal' | 'bool' | 'select' | 'choice' | 'tiers';
+  /** The entry's property, when it is not `key`: two fields can read one that means two things. */
+  property?: string;
+  /** Whether the field applies to the values entered so far; one that does not is hidden and sent empty. */
+  visible?: (values: ReferenceValues) => boolean;
   required?: boolean;
   maxLength?: number;
   min?: number;
   max?: number;
+  /** The most decimals a `decimal` takes. */
+  decimals?: number;
   /** Text the value must match (codes). */
   pattern?: RegExp;
-  /** Set when the entry is added, read-only after (codes). */
-  fixedOnEdit?: boolean;
+  /** Set when the entry is added, read-only after (codes): always, or for the entries it says. */
+  fixedOnEdit?: boolean | ((entry: ListEntry) => boolean);
+  /** Why it is read-only, as a key under `referenceLists` (default `fixedHint`). */
+  fixedHint?: string;
   /** Sent in capitals. */
   upper?: boolean;
   /** The value of a new entry. */
@@ -40,6 +57,8 @@ export interface ReferenceField {
   suffix?: '%' | '€';
   /** The options of a `select`. */
   options?: ReferenceOptions;
+  /** The codes of a `choice`. */
+  choices?: readonly string[];
   /** Takes the whole row of the form. */
   wide?: boolean;
 }
@@ -52,8 +71,12 @@ export interface ReferenceListConfig<T extends ListEntry = ListEntry> {
   columns: DataTableColumn<T>[];
   /** Columns shown as amounts (`1.234,50 €`). */
   amounts?: string[];
+  /** Columns holding one of a field's `choices`, shown by its label. */
+  choices?: string[];
   summary: DataTableSummary<T>;
   fields: ReferenceField[];
+  /** The key of the field a worked example goes before, recomputed as the form changes (incentive schemes). */
+  exampleBefore?: string;
   /** Whether entries are retired (`active`) rather than only deleted: a status filter, column and toggle. */
   retire: boolean;
   /** The entry's name in messages and the delete prompt. */
@@ -295,6 +318,175 @@ const EXTRA_TYPES: ReferenceListConfig<ExtraType> = {
 
 const percent = (value: number) => `${value}%`;
 
+const INCENTIVE_KINDS: readonly IncentiveKind[] = ['QuoteAmount', 'InvoiceDiscount'];
+const isKind = (kind: IncentiveKind) => (values: ReferenceValues) => values['kind'] === kind;
+const isQuoteAmount = isKind('QuoteAmount');
+const isInvoiceDiscount = isKind('InvoiceDiscount');
+/** The least a figure that must be above zero can be, at two decimals. */
+const ABOVE_ZERO = 0.01;
+
+const INCENTIVE_SCHEMES: ReferenceListConfig<IncentiveSchemeAdmin> = {
+  kind: 'incentiveSchemes',
+  sort: 'sortOrder',
+  columns: [
+    {
+      key: 'sortOrder',
+      header: 'referenceLists.fields.sortOrder',
+      sort: 'sortOrder',
+      value: (s) => s.sortOrder,
+      align: 'end',
+    },
+    { key: 'label', header: 'referenceLists.fields.label', sort: 'label', value: (s) => s.label },
+    { key: 'code', header: 'referenceLists.fields.code', sort: 'code', value: (s) => s.code },
+    {
+      key: 'kind',
+      header: 'referenceLists.fields.kind',
+      sort: 'kind',
+      exportValue: (s, t) => t(`referenceLists.choices.kind.${s.kind}`),
+    },
+    {
+      key: 'quotes',
+      header: 'referenceLists.fields.quoteCount',
+      value: (s) => s.quotes,
+      align: 'end',
+    },
+    STATUS,
+    STATUS_COMPACT,
+  ],
+  choices: ['kind'],
+  summary: {
+    header: 'referenceLists.fields.label',
+    sort: 'label',
+    primary: (s) => s.label,
+    secondary: (s) =>
+      joinDetails(
+        s.code,
+        s.percent != null
+          ? percent(s.percent)
+          : s.defaultAmount != null
+            ? amount(s.defaultAmount)
+            : null,
+      ),
+  },
+  fields: [
+    {
+      key: 'kind',
+      type: 'choice',
+      choices: INCENTIVE_KINDS,
+      required: true,
+      initial: 'QuoteAmount',
+      fixedOnEdit: true,
+      wide: true,
+    },
+    {
+      key: 'code',
+      type: 'text',
+      required: true,
+      maxLength: 50,
+      pattern: CODE,
+      fixedOnEdit: true,
+      upper: true,
+    },
+    { key: 'label', type: 'text', required: true, maxLength: 150 },
+    // What `QuotePricingService` reads for a quote amount…
+    {
+      key: 'defaultAmount',
+      type: 'decimal',
+      min: 0,
+      decimals: 2,
+      suffix: '€',
+      visible: isQuoteAmount,
+    },
+    {
+      key: 'percent',
+      type: 'decimal',
+      min: 0,
+      max: 100,
+      decimals: 2,
+      suffix: '%',
+      visible: isQuoteAmount,
+    },
+    { key: 'addToPrice', type: 'bool', initial: false, visible: isQuoteAmount },
+    {
+      key: 'chargeBeforeVat',
+      type: 'bool',
+      initial: false,
+      visible: (values) => isQuoteAmount(values) && values['addToPrice'] === true,
+    },
+    {
+      key: 'includeInInvoiceDiscountBasis',
+      type: 'bool',
+      initial: false,
+      visible: isQuoteAmount,
+      wide: true,
+    },
+    // …and for an invoice discount, whose `percent` is what the customer pays.
+    {
+      key: 'threshold',
+      type: 'decimal',
+      required: true,
+      min: 0,
+      decimals: 2,
+      suffix: '€',
+      visible: isInvoiceDiscount,
+    },
+    {
+      key: 'roundingStep',
+      type: 'decimal',
+      required: true,
+      min: ABOVE_ZERO,
+      decimals: 2,
+      suffix: '€',
+      visible: isInvoiceDiscount,
+    },
+    {
+      key: 'rateBelowThreshold',
+      type: 'decimal',
+      required: true,
+      min: ABOVE_ZERO,
+      decimals: 2,
+      visible: isInvoiceDiscount,
+    },
+    {
+      key: 'rateAboveThreshold',
+      type: 'decimal',
+      required: true,
+      min: ABOVE_ZERO,
+      decimals: 2,
+      visible: isInvoiceDiscount,
+    },
+    {
+      key: 'customerShare',
+      property: 'percent',
+      type: 'decimal',
+      required: true,
+      min: ABOVE_ZERO,
+      max: 100,
+      decimals: 2,
+      suffix: '%',
+      visible: isInvoiceDiscount,
+      // Saved quotes read the share from the scheme (`QuoteMappingExtensions.CustomerAmount`).
+      fixedOnEdit: (entry) => (entry as IncentiveSchemeAdmin).quotes > 0,
+      fixedHint: 'shareHint',
+    },
+    { key: 'sortOrder', type: 'int', required: true, min: 0, initial: 0 },
+    { key: 'requiresVat', type: 'bool', initial: false, visible: isInvoiceDiscount },
+    { key: 'requiresConfirmation', type: 'bool', initial: false, visible: isInvoiceDiscount },
+    { key: 'description', type: 'text', maxLength: 500, wide: true },
+    { key: 'pdfLabel', type: 'text', maxLength: 200, wide: true },
+    {
+      key: 'pdfInvoiceDiscountNote',
+      type: 'text',
+      maxLength: 200,
+      wide: true,
+      visible: isQuoteAmount,
+    },
+  ],
+  exampleBefore: 'description',
+  retire: true,
+  name: (s) => s.label,
+};
+
 const PRICE_LISTS: ReferenceListConfig<PriceListAdmin> = {
   kind: 'priceLists',
   sort: 'description',
@@ -363,6 +555,7 @@ export const REFERENCE_LISTS: Record<ReferenceListKind, ReferenceListConfig> = {
   productTypes: PRODUCT_TYPES as unknown as ReferenceListConfig,
   serviceItems: SERVICE_ITEMS as unknown as ReferenceListConfig,
   extraTypes: EXTRA_TYPES as unknown as ReferenceListConfig,
+  incentiveSchemes: INCENTIVE_SCHEMES as unknown as ReferenceListConfig,
   priceLists: PRICE_LISTS as unknown as ReferenceListConfig,
 };
 
@@ -370,36 +563,51 @@ type BodyValue = string | number | boolean | number[] | null;
 
 const isBlank = (raw: unknown) => raw === null || raw === undefined || raw === '';
 
+/** The fields that apply to the values entered so far. */
+export function visibleFields(
+  config: Pick<ReferenceListConfig, 'fields'>,
+  values: ReferenceValues,
+): ReferenceField[] {
+  return config.fields.filter((field) => field.visible?.(values) ?? true);
+}
+
 /**
  * The request body of a form's values: text trimmed (empty → null, codes in capitals), numbers as
  * numbers (empty → null), flags as flags, a ladder as its percentages in order, and `active` for a
- * list whose entries are retired.
+ * list whose entries are retired. A field that does not apply is sent empty (null, or false).
  */
 export function referenceBody(
   config: Pick<ReferenceListConfig, 'fields' | 'retire'>,
-  values: Record<string, unknown>,
+  values: ReferenceValues,
 ): Record<string, BodyValue> {
   const body: Record<string, BodyValue> = {};
   if (config.retire) {
     body['active'] = values['active'] !== false;
   }
+  const visible = new Set(visibleFields(config, values));
   for (const field of config.fields) {
+    const property = field.property ?? field.key;
+    if (!visible.has(field)) {
+      // A field that does apply may already have set the same property.
+      body[property] ??= field.type === 'bool' ? false : null;
+      continue;
+    }
     const raw = values[field.key];
     switch (field.type) {
       case 'int':
       case 'decimal':
       case 'select':
-        body[field.key] = isBlank(raw) ? null : Number(raw);
+        body[property] = isBlank(raw) ? null : Number(raw);
         break;
       case 'bool':
-        body[field.key] = raw === true;
+        body[property] = raw === true;
         break;
       case 'tiers':
-        body[field.key] = ((raw as unknown[] | null) ?? []).filter((v) => !isBlank(v)).map(Number);
+        body[property] = ((raw as unknown[] | null) ?? []).filter((v) => !isBlank(v)).map(Number);
         break;
       default: {
         const text = typeof raw === 'string' ? raw.trim() : '';
-        body[field.key] = text === '' ? null : field.upper ? text.toUpperCase() : text;
+        body[property] = text === '' ? null : field.upper ? text.toUpperCase() : text;
       }
     }
   }

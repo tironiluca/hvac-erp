@@ -40,6 +40,12 @@
       <ng-template [hvacCell]="key" let-entry>{{ entry[key] | number: '1.2-2' }} €</ng-template>
     }
 
+    @for (key of config.choices ?? []; track key) {
+      <ng-template [hvacCell]="key" let-entry>{{
+        'referenceLists.choices.' + key + '.' + entry[key] | transloco
+      }}</ng-template>
+    }
+
     <ng-template hvacCell="active" let-entry>
       <ng-container *ngTemplateOutlet="status; context: { $implicit: entry }" />
     </ng-template>

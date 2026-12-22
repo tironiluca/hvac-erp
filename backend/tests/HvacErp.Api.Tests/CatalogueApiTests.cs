@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HvacErp.Api.Tests;
 
 /// <summary>
-/// The company's catalogue (product types, service items, extra types, price lists) through the real
+/// The company's catalogue (product types, service items, extra types, incentive schemes, price lists) through the real
 /// HTTP pipeline: the Admin's alone, paged, and kept from deleting what a record names.
 /// </summary>
 public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -99,10 +99,44 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(["SCAFFOLD", "WIRING"], page!.Items.Select(e => e.Code));
     }
 
+    [Fact]
+    public async Task An_admin_keeps_incentive_schemes_and_the_lookup_flags_the_retired_ones()
+    {
+        var admin = factory.ClientAs("Admin", tenantId: 55);
+        var warranty = await ReadAsync<IncentiveSchemeAdminDto>(await admin.PostAsJsonAsync("/api/admin/incentive-schemes",
+            new { code = "warranty", label = "Warranty", kind = "QuoteAmount", sortOrder = 2, percent = 8, addToPrice = true, chargeBeforeVat = true }));
+        Assert.Equal(("WARRANTY", 8m, true, true, true, 0),
+            (warranty.Code, warranty.Percent, warranty.AddToPrice, warranty.ChargeBeforeVat, warranty.Active, warranty.Quotes));
+
+        var discount = new UpsertIncentiveSchemeRequest("DISCOUNT_50", "Invoice discount", IncentiveKinds.InvoiceDiscount, 1, Percent: 50m,
+            Threshold: 2000m, RateBelowThreshold: 1.3m, RateAboveThreshold: 1.2m, RoundingStep: 50m);
+        await ReadAsync<IncentiveSchemeAdminDto>(await admin.PostAsJsonAsync("/api/admin/incentive-schemes", discount));
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/admin/incentive-schemes", discount)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/incentive-schemes",
+            discount with { Code = "NO_STEP", Label = "No step", RoundingStep = null })).StatusCode);
+
+        var url = $"/api/admin/incentive-schemes/{warranty.Id}";
+        var edit = new UpsertIncentiveSchemeRequest("WARRANTY", "Warranty", IncentiveKinds.QuoteAmount, 2, Percent: 9.5m, AddToPrice: true);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, edit with { Kind = IncentiveKinds.InvoiceDiscount })).StatusCode);
+        var saved = await ReadAsync<IncentiveSchemeAdminDto>(await admin.PutAsJsonAsync(url, edit));
+        Assert.Equal((9.5m, false), (saved.Percent, saved.ChargeBeforeVat));
+
+        var page = await admin.GetFromJsonAsync<PagedResult<IncentiveSchemeAdminDto>>("/api/admin/incentive-schemes", JsonSerializerOptions.Web);
+        Assert.Equal(["DISCOUNT_50", "WARRANTY"], page!.Items.Select(s => s.Code));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/incentive-schemes?sort=percent")).StatusCode);
+
+        await ReadAsync<IncentiveSchemeAdminDto>(await admin.PutAsJsonAsync(url, edit with { Active = false }));
+        var offered = await admin.GetFromJsonAsync<List<IncentiveSchemeDto>>("/api/lookups/incentive-schemes", JsonSerializerOptions.Web);
+        Assert.Equal([("DISCOUNT_50", true), ("WARRANTY", false)], offered!.Select(s => (s.Code, s.Active)));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync(url)).StatusCode);
+    }
+
     [Theory]
     [InlineData("product-types")]
     [InlineData("service-items")]
     [InlineData("extra-types")]
+    [InlineData("incentive-schemes")]
     [InlineData("price-lists")]
     public async Task Only_an_admin_reads_or_changes_the_catalogue(string list)
     {

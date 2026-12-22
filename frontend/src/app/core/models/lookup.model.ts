@@ -150,6 +150,8 @@ export interface IncentiveScheme {
   rateAboveThreshold?: number | null;
   roundingStep?: number | null;
   sortOrder: number;
+  /** False once retired: offered only to the quotes that already carry it. */
+  active: boolean;
 }
 
 /** One row of a structural lookup as a platform administrator edits it (`/api/platform/lookups`). */

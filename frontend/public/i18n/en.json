@@ -359,6 +359,10 @@
         "title": "Extra types",
         "hint": "The extra works a quote can add, with their default prices."
       },
+      "incentiveSchemes": {
+        "title": "Incentive schemes",
+        "hint": "Tax incentives, fees and invoice discounts, with how each is calculated."
+      },
       "priceLists": {
         "title": "Price lists",
         "hint": "VAT, markup, fees and the discount ladder products are sold on."
@@ -749,6 +753,26 @@
     "removeStep": "Remove step",
     "tiersHint": "Applied in order, each on what the previous ones leave: 10% then 5% takes 14.5% off.",
     "fixedHint": "Fixed once the entry is added.",
+    "shareHint": "Fixed: quotes already show it.",
+    "choices": {
+      "kind": {
+        "QuoteAmount": "Amount on the quote",
+        "InvoiceDiscount": "Invoice discount"
+      }
+    },
+    "example": {
+      "title": "Worked example",
+      "equipmentTotal": "Equipment list total",
+      "quotePrice": "Quote price",
+      "fixed": "Fixed amount:",
+      "shown": "Shown on the quote, not charged.",
+      "beforeVat": "Charged with the equipment, before VAT.",
+      "afterVat": "Charged on top, after VAT.",
+      "inBasis": "Counts towards the invoice-discount basis.",
+      "raised": "Raised to the next {{step}} €:",
+      "customerPays": "The customer pays {{percent}}%:",
+      "incomplete": "Fill in the figures above to see an example."
+    },
     "fields": {
       "name": "Name",
       "crew": "Crew",
@@ -774,7 +798,23 @@
       "coversExternalCode": "Covers products with an external code",
       "discountTiers": "Discount ladder",
       "serviceItemCount": "Service items",
-      "productCount": "Products"
+      "productCount": "Products",
+      "kind": "Calculation",
+      "defaultAmount": "Proposed amount",
+      "percent": "Proposed % of the equipment list",
+      "addToPrice": "Charged to the customer",
+      "chargeBeforeVat": "Charged before VAT",
+      "includeInInvoiceDiscountBasis": "Counts towards the invoice-discount basis",
+      "threshold": "Threshold",
+      "roundingStep": "Raised to the next",
+      "rateBelowThreshold": "Multiplier below the threshold",
+      "rateAboveThreshold": "Multiplier from the threshold up",
+      "customerShare": "Share the customer pays",
+      "requiresVat": "Only on quotes with VAT",
+      "requiresConfirmation": "The customer confirms it separately",
+      "pdfLabel": "Text on the quote PDF",
+      "pdfInvoiceDiscountNote": "Note in the PDF’s invoice-discount box",
+      "quoteCount": "Quotes"
     },
     "installers": {
       "subtitle": "The people who install and repair. Installers with the same crew number work as one crew on the calendar.",
@@ -817,6 +857,13 @@
       "newTitle": "New extra type",
       "editTitle": "Edit extra type",
       "empty": "No extra types yet."
+    },
+    "incentiveSchemes": {
+      "subtitle": "Tax incentives, fees and invoice discounts a quote can carry, in this order. A change applies to quotes priced from then on.",
+      "new": "New scheme",
+      "newTitle": "New incentive scheme",
+      "editTitle": "Edit incentive scheme",
+      "empty": "No incentive schemes yet."
     },
     "priceLists": {
       "subtitle": "Each product is sold on one price list: its VAT, markup, fees and discount ladder. A list in use cannot be deleted.",

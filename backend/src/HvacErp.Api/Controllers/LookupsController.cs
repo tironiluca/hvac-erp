@@ -41,7 +41,7 @@ public class LookupsController(ILookupService lookups) : ControllerBase
     public async Task<ActionResult<List<ExtraTypeDto>>> GetExtraTypes(CancellationToken cancellationToken) =>
         Ok(await lookups.GetExtraTypesAsync(cancellationToken));
 
-    /// <summary>Incentive schemes a quote (or a quote line) can carry, with their calculation parameters.</summary>
+    /// <summary>Incentive schemes a quote can carry, with their calculation parameters; retired ones with <c>active</c> false, for the quotes that have them.</summary>
     [HttpGet("incentive-schemes")]
     public async Task<ActionResult<List<IncentiveSchemeDto>>> GetIncentiveSchemes(CancellationToken cancellationToken) =>
         Ok(await lookups.GetIncentiveSchemesAsync(cancellationToken));

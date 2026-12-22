@@ -1026,12 +1026,12 @@ type InstallationInput = {
 
 const REFERENCE_DEFAULT_SORT: Record<string, string> = {
   installers: 'name', operators: 'name', 'client-sources': 'description', 'product-types': 'name',
-  'service-items': 'name', 'extra-types': 'sortOrder', 'price-lists': 'description',
+  'service-items': 'name', 'extra-types': 'sortOrder', 'incentive-schemes': 'sortOrder', 'price-lists': 'description',
 };
 
 const REFERENCE_ENTITY: Record<string, string> = {
   installers: 'Installer', operators: 'Operator', 'client-sources': 'ClientSource', 'product-types': 'ProductType',
-  'service-items': 'ServiceItem', 'extra-types': 'ExtraType', 'price-lists': 'ProductPriceList',
+  'service-items': 'ServiceItem', 'extra-types': 'ExtraType', 'incentive-schemes': 'IncentiveScheme', 'price-lists': 'ProductPriceList',
 };
 
 function member(id: number, email: string, displayName: string, role: Member['role'], isYou: boolean): Member {

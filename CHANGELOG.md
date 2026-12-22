@@ -13,6 +13,11 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Incentive schemes editor** (Settings → Company → Catalogue; `/api/admin/incentive-schemes`): add,
+  edit, retire and delete schemes with only the parameters of their calculation and a live worked
+  example, instead of SQL ([#76](https://github.com/tironiluca/hvac-erp/issues/76)).
+  `GET /api/lookups/incentive-schemes` now lists retired schemes too, with `active` false. No
+  migration or new setting.
 - **Store column and filter in the lists**: quotes, repairs and installations show each row's store,
   sortable, with a store filter, for someone who works in several stores with *All stores* selected.
   The list APIs gained `sort=store`, `storeId` (within the caller's stores only) and `storeId` /
@@ -54,6 +59,11 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- The quote wizard's preview could show an invoice discount one rounding step below the saved quote when
+  the amount was an exact multiple of the step (floating point, e.g. 100 € × 1.15 raised to the next
+  5 €). Saved prices were right.
+- Saving a draft that carried a retired incentive scheme dropped the scheme, and its amount, from the
+  quote: the form was never told about it.
 - **npm advisories**: `parse5` 8.1.1 and `http-cache-semantics` 4.3.0 (both indirect) clear two high
   advisories published on 2026-12-22. Nothing to do for a deployment.
 - PDF templates now offer bundled Carlito, Liberation Sans/Serif/Mono and Lato, with legacy

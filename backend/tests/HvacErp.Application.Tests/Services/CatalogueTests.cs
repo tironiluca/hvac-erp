@@ -11,7 +11,8 @@ namespace HvacErp.Application.Tests.Services;
 
 /// <summary>
 /// The company's catalogue for its Admin: product types, service items (with the rows the pricing
-/// engine reads), extra types (with their fixed code) and price lists with their discount ladder.
+/// engine reads), extra types (with their fixed code), incentive schemes (with the parameters each
+/// calculation needs) and price lists with their discount ladder.
 /// </summary>
 public class CatalogueTests
 {
@@ -30,6 +31,110 @@ public class CatalogueTests
     private static UpsertPriceListRequest PriceList(string description, params decimal[] tiers) =>
         new(description, Vat: 22m, Markup: 30m, InitialDiscount: 0m, TransportFee: 50m, WasteDisposalFee: 15m,
             DepositFee: 100m, CoversExternalCode: false, tiers);
+
+    private static UpsertIncentiveSchemeRequest InvoiceDiscount(string code = "DISCOUNT", string label = "Invoice discount") =>
+        new(code, label, IncentiveKinds.InvoiceDiscount, SortOrder: 5, Percent: 50m, Threshold: 2000m, RateBelowThreshold: 1.3m,
+            RateAboveThreshold: 1.2m, RoundingStep: 50m, RequiresVat: true, RequiresConfirmation: true, PdfLabel: "DISCOUNT");
+
+    private async Task PutOnQuoteAsync(int schemeId, decimal amount)
+    {
+        var quote = new Quote { Client = TestDb.AddClient(_db), Number = 1 };
+        quote.Incentives.Add(new QuoteIncentive { IncentiveSchemeId = schemeId, Amount = amount });
+        _db.Quotes.Add(quote);
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task An_incentive_scheme_keeps_only_the_parameters_of_its_calculation()
+    {
+        var discount = await _sut.CreateIncentiveSchemeAsync(InvoiceDiscount(" discount_50 ") with
+        {
+            DefaultAmount = 10m, AddToPrice = true, ChargeBeforeVat = true, IncludeInInvoiceDiscountBasis = true, PdfInvoiceDiscountNote = "Ignored",
+        });
+        Assert.Equal(("DISCOUNT_50", 50m, 2000m, 1.3m, 1.2m, 50m, true, true, "DISCOUNT", 0),
+            (discount.Code, discount.Percent, discount.Threshold, discount.RateBelowThreshold, discount.RateAboveThreshold,
+                discount.RoundingStep, discount.RequiresVat, discount.RequiresConfirmation, discount.PdfLabel, discount.Quotes));
+        Assert.Equal((null, false, false, false, null),
+            (discount.DefaultAmount, discount.AddToPrice, discount.ChargeBeforeVat, discount.IncludeInInvoiceDiscountBasis, discount.PdfInvoiceDiscountNote));
+
+        var shown = await _sut.CreateIncentiveSchemeAsync(new UpsertIncentiveSchemeRequest("FEE", "Paperwork fee", IncentiveKinds.QuoteAmount, 1,
+            DefaultAmount: 80m, ChargeBeforeVat: true, IncludeInInvoiceDiscountBasis: true, RequiresVat: true, Threshold: 5m, RoundingStep: 5m,
+            PdfInvoiceDiscountNote: " Paperwork included "));
+        Assert.Equal((80m, null, true, "Paperwork included"), (shown.DefaultAmount, shown.Percent, shown.IncludeInInvoiceDiscountBasis, shown.PdfInvoiceDiscountNote));
+        // Not charged, so "before VAT" means nothing.
+        Assert.Equal((false, false, false, null, null), (shown.AddToPrice, shown.ChargeBeforeVat, shown.RequiresVat, shown.Threshold, shown.RoundingStep));
+
+        Assert.Equal(["FEE", "DISCOUNT_50"], (await _sut.ListIncentiveSchemesAsync(new ReferenceListQuery())).Items.Select(s => s.Code));
+        Assert.Equal(["DISCOUNT_50"], (await _sut.ListIncentiveSchemesAsync(new ReferenceListQuery { Search = "invoice" })).Items.Select(s => s.Code));
+    }
+
+    public static TheoryData<UpsertIncentiveSchemeRequest, string> InvalidSchemes => new()
+    {
+        { InvoiceDiscount() with { Kind = "Cashback" }, "not a calculation" },
+        { InvoiceDiscount() with { Code = "TWO WORDS" }, "not a code" },
+        { InvoiceDiscount() with { Label = " " }, "needs a label" },
+        { InvoiceDiscount() with { Percent = null }, "share the customer pays" },
+        { InvoiceDiscount() with { Percent = 0m }, "share the customer pays" },
+        { InvoiceDiscount() with { Percent = 100.5m }, "0 to 100" },
+        { InvoiceDiscount() with { Threshold = null }, "threshold" },
+        { InvoiceDiscount() with { RateBelowThreshold = 0m }, "rate below" },
+        { InvoiceDiscount() with { RateAboveThreshold = null }, "rate from" },
+        { InvoiceDiscount() with { RoundingStep = 0m }, "rounding step" },
+        // The columns hold two decimals: 0.001 would be stored as 0, 1.225 as 1.23.
+        { InvoiceDiscount() with { RoundingStep = 0.001m }, "two decimals" },
+        { InvoiceDiscount() with { RateBelowThreshold = 1.225m }, "two decimals" },
+        { InvoiceDiscount() with { Threshold = 10_000_000_000m }, "too large" },
+        { new("FEE", "Fee", IncentiveKinds.QuoteAmount, 0, DefaultAmount: -1m), "negative" },
+        { new("FEE", "Fee", IncentiveKinds.QuoteAmount, 0, Percent: 101m), "0 to 100" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidSchemes), DisableDiscoveryEnumeration = true)]
+    public async Task An_incentive_scheme_the_pricing_could_not_use_is_refused(UpsertIncentiveSchemeRequest request, string reason)
+    {
+        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.CreateIncentiveSchemeAsync(request));
+        Assert.Contains(reason, error.Message);
+        Assert.Empty(_db.IncentiveSchemes);
+    }
+
+    [Fact]
+    public async Task An_incentive_scheme_keeps_its_code_and_calculation_and_a_unique_label()
+    {
+        var discount = await _sut.CreateIncentiveSchemeAsync(InvoiceDiscount());
+        await _sut.CreateIncentiveSchemeAsync(new UpsertIncentiveSchemeRequest("FEE", "Fee", IncentiveKinds.QuoteAmount, 0));
+
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CreateIncentiveSchemeAsync(InvoiceDiscount("discount", "Other")));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CreateIncentiveSchemeAsync(InvoiceDiscount("OTHER", "INVOICE discount")));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount(label: "fee")));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount("RENAMED")));
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount() with { Kind = IncentiveKinds.QuoteAmount }));
+
+        // The share is free until a quote carries the scheme.
+        Assert.Equal(65m, (await _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount() with { Percent = 65m })).Percent);
+    }
+
+    [Fact]
+    public async Task An_incentive_scheme_on_a_quote_keeps_the_customers_share_and_is_retired_not_deleted()
+    {
+        var discount = await _sut.CreateIncentiveSchemeAsync(InvoiceDiscount());
+        var spare = await _sut.CreateIncentiveSchemeAsync(InvoiceDiscount("SPARE", "Spare"));
+        await PutOnQuoteAsync(discount.Id, 1500m);
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() =>
+            _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount() with { Percent = 40m }));
+        Assert.Contains("on 1 quote(s)", error.Message);
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.DeleteIncentiveSchemeAsync(discount.Id));
+        await _sut.DeleteIncentiveSchemeAsync(spare.Id);
+
+        // Everything a saved quote does not read back can still change.
+        var retired = await _sut.UpdateIncentiveSchemeAsync(discount.Id, InvoiceDiscount() with { RateAboveThreshold = 1.25m, Active = false });
+        Assert.Equal((1.25m, 50m, false, 1), (retired.RateAboveThreshold, retired.Percent, retired.Active, retired.Quotes));
+        var listed = Assert.Single((await _sut.ListIncentiveSchemesAsync(new ReferenceListQuery { Active = false })).Items);
+        Assert.Equal(("DISCOUNT", 1), (listed.Code, listed.Quotes));
+        // A draft carrying a retired scheme keeps it: without the row, the quote form would drop it on save.
+        Assert.False(Assert.Single(await new LookupService(_db).GetIncentiveSchemesAsync()).Active);
+    }
 
     [Fact]
     public async Task Product_types_count_their_service_items_and_one_in_use_cannot_be_deleted()

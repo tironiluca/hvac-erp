@@ -141,10 +141,23 @@ export function defaultQuoteAmount(scheme: IncentiveScheme): { mode: AmountMode;
  * exact multiple, as legacy did).
  */
 export function invoiceDiscountTotal(scheme: IncentiveScheme, basis: number): number {
-  const rate = basis < (scheme.threshold ?? 0) ? (scheme.rateBelowThreshold ?? 1) : (scheme.rateAboveThreshold ?? 1);
-  const grossed = basis * rate;
-  const step = scheme.roundingStep ?? 1;
-  return grossed + (step - (grossed % step));
+  // In whole millionths: the server counts in decimals, and in floating point 100 × 1.15 falls just
+  // short of 115, which would lose the full step an exact multiple gets.
+  const grossed = Math.round(basis * invoiceDiscountRate(scheme, basis) * MICRO);
+  const step = Math.round((scheme.roundingStep ?? 1) * MICRO);
+  return (grossed + (step - (grossed % step))) / MICRO;
+}
+
+const MICRO = 1_000_000;
+
+/** The multiplier an invoice discount applies to a basis: one below the threshold, one from it up. */
+export function invoiceDiscountRate(scheme: IncentiveScheme, basis: number): number {
+  return basis < (scheme.threshold ?? 0) ? (scheme.rateBelowThreshold ?? 1) : (scheme.rateAboveThreshold ?? 1);
+}
+
+/** The customer's share of an invoice discount's total (mirrors `QuoteIncentive.CustomerAmount`). */
+export function invoiceDiscountShare(scheme: IncentiveScheme, grossedTotal: number): number {
+  return round2((grossedTotal * (scheme.percent ?? 100)) / 100);
 }
 
 /** Per-outlet ducted price; the ×1.1 is embedded VAT, so callers add it after the blend. */
@@ -281,7 +294,7 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     invoiceDiscount = {
       schemeId: discount.scheme.id,
       grossedTotal,
-      customerAmount: round2((grossedTotal * (discount.scheme.percent ?? 100)) / 100),
+      customerAmount: invoiceDiscountShare(discount.scheme, grossedTotal),
     };
   }
 

@@ -178,8 +178,11 @@ export class QuoteFormComponent {
   protected serviceItemsList = signal<ServiceItemLookup[]>([]);
   protected extraTypes = signal<ExtraType[]>([]);
   protected incentiveSchemes = signal<IncentiveScheme[]>([]);
-  /** Schemes offered on the quote, in the order of the `incentives` form array. */
-  protected quoteSchemes = computed(() => this.incentiveSchemes());
+  /**
+   * Schemes offered on the quote, in the order of the `incentives` form array: the active ones, plus
+   * any retired one the quote already carries. Set with the array, so the two always line up.
+   */
+  protected readonly quoteSchemes = signal<readonly IncentiveScheme[]>([]);
   protected readonly amountModes: readonly AmountMode[] = ['Fixed', 'Percent'];
 
   // Phase 8c lookup tables — option set + order from the server, labels via Transloco.
@@ -765,12 +768,9 @@ export class QuoteFormComponent {
 
   /** (Re)builds the quote-level incentives form array from the lookup, overlaying the loaded quote's selections. */
   private buildIncentivesArray(): void {
-    const schemes = this.quoteSchemes();
-    if (schemes.length === 0) {
-      return;
-    }
-
     const saved = new Map(this.pendingIncentives.map((i) => [i.incentiveSchemeId, i]));
+    const schemes = this.incentiveSchemes().filter((s) => s.active !== false || saved.has(s.id));
+    this.quoteSchemes.set(schemes);
     this.form.controls.incentives.clear({ emitEvent: false });
     for (const scheme of schemes) {
       const line = saved.get(scheme.id);

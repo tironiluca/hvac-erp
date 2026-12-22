@@ -9,9 +9,10 @@ namespace HvacErp.Api.Controllers;
 
 /// <summary>
 /// The company's catalogue for its Admin (<c>/api/admin/…</c>): product types, service items, extra
-/// types and price lists with their discount ladder. Lists are paged; an entry a record names cannot
-/// be deleted, and service items and extra types are retired (<c>active</c> false) instead. The quote
-/// and repair forms read the same entries through <c>/api/lookups</c>.
+/// types, incentive schemes and price lists with their discount ladder. Lists are paged; an entry a
+/// record names cannot be deleted, and service items, extra types and incentive schemes are retired
+/// (<c>active</c> false) instead. The quote and repair forms read the same entries through
+/// <c>/api/lookups</c>.
 /// </summary>
 [ApiController]
 [Authorize(Policy = Policies.AdminOnly)]
@@ -84,6 +85,33 @@ public class CatalogueController(ICatalogueService catalogue) : ControllerBase
     public async Task<IActionResult> DeleteExtraType(int id, CancellationToken cancellationToken)
     {
         await catalogue.DeleteExtraTypeAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>A page of incentive schemes: sort <c>sortOrder</c> (default), <c>label</c>, <c>code</c>, <c>kind</c>; filter <c>active</c>; search label and code. Each carries how many quotes have it.</summary>
+    [HttpGet("incentive-schemes")]
+    public async Task<ActionResult<PagedResult<IncentiveSchemeAdminDto>>> ListIncentiveSchemes([FromQuery] ReferenceListQuery query, CancellationToken cancellationToken) =>
+        Ok(await catalogue.ListIncentiveSchemesAsync(query, cancellationToken));
+
+    /// <summary>Adds an incentive scheme. 400 when a parameter its kind needs is missing or out of range; 409 when the code or label is taken.</summary>
+    [HttpPost("incentive-schemes")]
+    public async Task<ActionResult<IncentiveSchemeAdminDto>> CreateIncentiveScheme(UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken) =>
+        Ok(await catalogue.CreateIncentiveSchemeAsync(request, cancellationToken));
+
+    /// <summary>
+    /// Edits an incentive scheme, or retires it (<c>active</c> false). Quotes priced from now on use the new
+    /// parameters. Its code and kind are fixed (400 when changed); 409 when the label is taken, or when
+    /// changing the customer's share of an invoice discount a quote carries.
+    /// </summary>
+    [HttpPut("incentive-schemes/{id:int}")]
+    public async Task<ActionResult<IncentiveSchemeAdminDto>> UpdateIncentiveScheme(int id, UpsertIncentiveSchemeRequest request, CancellationToken cancellationToken) =>
+        Ok(await catalogue.UpdateIncentiveSchemeAsync(id, request, cancellationToken));
+
+    /// <summary>Deletes an incentive scheme no quote carries; 409 otherwise.</summary>
+    [HttpDelete("incentive-schemes/{id:int}")]
+    public async Task<IActionResult> DeleteIncentiveScheme(int id, CancellationToken cancellationToken)
+    {
+        await catalogue.DeleteIncentiveSchemeAsync(id, cancellationToken);
         return NoContent();
     }
 

@@ -54,7 +54,7 @@ export class LookupsService {
     return this.http.get<ExtraType[]>(`${this.baseUrl}/extra-types`);
   }
 
-  /** Active incentive schemes with their calculation parameters, in display order. */
+  /** Incentive schemes with their calculation parameters, in display order; retired ones with `active` false. */
   getIncentiveSchemes(): Observable<IncentiveScheme[]> {
     return this.http.get<IncentiveScheme[]>(`${this.baseUrl}/incentive-schemes`);
   }

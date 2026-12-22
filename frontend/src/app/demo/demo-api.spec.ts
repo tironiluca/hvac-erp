@@ -93,6 +93,8 @@ describe('DemoApi lists', () => {
   it('serves the admin reference lists', () => {
     const page = get<PagedResult<{ name: string }>>(api(), '/admin/installers?size=100');
     expect(page.total).toBe(data.reference['installers'].length);
+    const schemes = get<PagedResult<{ code: string; quotes: number }>>(api(), '/admin/incentive-schemes');
+    expect(schemes.items[0]).toMatchObject({ code: 'ENERGY_TAX_DEDUCTION', quotes: 65 });
   });
 });
 
