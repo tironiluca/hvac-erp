@@ -1017,7 +1017,35 @@
     "deleteError": "Impossibile eliminare il cliente",
     "export": "Esporta dati",
     "exportHint": "Tutto ciò che è registrato su questo cliente, in tutti i negozi, in un file (per una richiesta di accesso ai dati). L'esportazione viene registrata nel registro modifiche.",
-    "exportError": "Impossibile esportare i dati del cliente"
+    "exportError": "Impossibile esportare i dati del cliente",
+    "page": {
+      "open": "Apri la scheda di {{ name }}",
+      "back": "Tutti i clienti",
+      "edit": "Modifica cliente",
+      "details": "Contatti",
+      "appointments": "Appuntamenti",
+      "noAppointments": "Nessuna installazione o visita di riparazione",
+      "upcoming": "In programma",
+      "appointmentKinds": {
+        "Installation": "Installazione",
+        "RepairVisit": "Visita di riparazione"
+      },
+      "noQuotes": "Nessun preventivo",
+      "noRepairs": "Nessuna riparazione",
+      "documents": "Documenti",
+      "noDocuments": "Nessun PDF o foto",
+      "documentKinds": {
+        "QuotePdf": "PDF del preventivo",
+        "QuoteAttachment": "Allegato",
+        "InstallationPdf": "Ordine di lavoro installazione",
+        "RepairPdf": "Ordine di lavoro riparazione"
+      },
+      "showAll": "Mostra tutti ({{ count }})",
+      "showLess": "Mostra meno",
+      "newestOnly": "I {{ count }} più recenti di {{ total }}.",
+      "missing": "Questo cliente non esiste o appartiene a un'altra azienda.",
+      "loadError": "Impossibile caricare il cliente"
+    }
   },
   "quotes": {
     "title": "Preventivi",

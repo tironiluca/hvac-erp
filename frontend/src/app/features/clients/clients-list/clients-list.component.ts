@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { joinDetails } from '../../../core/layout/compact-layout';
 import { Client } from '../../../core/models/client.model';
@@ -21,7 +22,10 @@ import {
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
-import { ClientFormDialogComponent } from '../client-form-dialog/client-form-dialog.component';
+import {
+  ClientFormDialogComponent,
+  ClientFormDialogData,
+} from '../client-form-dialog/client-form-dialog.component';
 
 const COLUMNS: DataTableColumn<Client>[] = [
   { key: 'code', header: 'clients.code', sort: 'code', value: (c) => c.code },
@@ -59,6 +63,7 @@ const SUMMARY: DataTableSummary<Client> = {
 export class ClientsListComponent {
   private readonly clientsService = inject(ClientsService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   protected readonly columns = COLUMNS;
   protected readonly summary = SUMMARY;
@@ -89,21 +94,20 @@ export class ClientsListComponent {
     this.query.setFilter('city', (event.target as HTMLInputElement).value);
   }
 
+  protected openClient(client: Pick<Client, 'id'>): void {
+    this.router.navigate(['/clients', client.id]);
+  }
+
+  /** A new client opens on their page, where a quote or a repair can start. */
   protected openCreateDialog(): void {
-    this.openDialog({});
-  }
-
-  protected openEditDialog(client: Client): void {
-    this.openDialog({ client });
-  }
-
-  private openDialog(data: { client?: Client }): void {
     this.dialog
-      .open(ClientFormDialogComponent, { data })
+      .open<ClientFormDialogComponent, ClientFormDialogData, Client>(ClientFormDialogComponent, {
+        data: {},
+      })
       .afterClosed()
-      .subscribe((result) => {
-        if (result) {
-          this.clients.reload();
+      .subscribe((client) => {
+        if (client) {
+          this.openClient(client);
         }
       });
   }

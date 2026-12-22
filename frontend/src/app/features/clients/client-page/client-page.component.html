@@ -1,0 +1,212 @@
+<div class="hvac-page client">
+  @if (state() === 'loading') {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else if (state() === 'ready' && overview(); as o) {
+    <header class="hvac-page__header">
+      <div class="client__title">
+        <a
+          mat-icon-button
+          routerLink="/clients"
+          [matTooltip]="'clients.page.back' | transloco"
+          [attr.aria-label]="'clients.page.back' | transloco"
+        >
+          <mat-icon>arrow_back</mat-icon>
+        </a>
+        <div>
+          <h1>{{ o.client.fullName }}</h1>
+          <p class="hvac-page__subtitle">{{ joinDetails(o.client.code, o.client.city) }}</p>
+        </div>
+      </div>
+      @if (canEdit()) {
+        <div class="hvac-page__actions">
+          <button mat-stroked-button type="button" (click)="edit()">
+            <mat-icon>edit</mat-icon>
+            {{ 'clients.page.edit' | transloco }}
+          </button>
+          <a mat-stroked-button routerLink="/repairs/new" [queryParams]="{ clientId: o.client.id }">
+            <mat-icon>build</mat-icon>
+            {{ 'repairs.new' | transloco }}
+          </a>
+          <a mat-flat-button routerLink="/quotes/new" [queryParams]="{ clientId: o.client.id }">
+            <mat-icon>add</mat-icon>
+            {{ 'quotes.new' | transloco }}
+          </a>
+        </div>
+      }
+    </header>
+
+    <div class="client__panels">
+      <section class="hvac-card" [attr.aria-label]="'clients.page.details' | transloco">
+        <h2 class="hvac-card__title">{{ 'clients.page.details' | transloco }}</h2>
+        <dl class="client__details">
+          @if (o.client.mobile; as mobile) {
+            <dt>{{ 'clients.mobile' | transloco }}</dt>
+            <dd>
+              <a class="client__link" [href]="'tel:' + mobile">{{ mobile }}</a>
+            </dd>
+          }
+          @if (o.client.phone; as phone) {
+            <dt>{{ 'clients.phone' | transloco }}</dt>
+            <dd>
+              <a class="client__link" [href]="'tel:' + phone">{{ phone }}</a>
+            </dd>
+          }
+          @if (o.client.email; as email) {
+            <dt>{{ 'clients.email' | transloco }}</dt>
+            <dd>
+              <a class="client__link" [href]="'mailto:' + email">{{ email }}</a>
+            </dd>
+          }
+          <dt>{{ 'clients.address' | transloco }}</dt>
+          <dd>{{ place(o.client.address, o.client.city) || '—' }}</dd>
+          @if (place(o.client.shippingAddress, o.client.shippingCity); as shipping) {
+            <dt>{{ 'clients.shippingAddress' | transloco }}</dt>
+            <dd>{{ shipping }}</dd>
+          }
+          @if (o.client.taxCode; as taxCode) {
+            <dt>{{ 'clients.taxCode' | transloco }}</dt>
+            <dd>{{ taxCode }}</dd>
+          }
+          @if (o.client.sourceDescription; as source) {
+            <dt>{{ 'clients.source' | transloco }}</dt>
+            <dd>{{ source }}</dd>
+          }
+          @if (o.referredByClientName; as referrer) {
+            <dt>{{ 'clients.referredBy' | transloco }}</dt>
+            <dd>
+              <a class="client__link" [routerLink]="['/clients', o.client.referredByClientId]">{{
+                referrer
+              }}</a>
+            </dd>
+          }
+        </dl>
+      </section>
+
+      <hvac-record-panel
+        title="clients.page.appointments"
+        empty="clients.page.noAppointments"
+        [total]="o.appointments.total"
+      >
+        <ng-template [hvacRecordRow]="appointments()" let-a>
+          <a class="client__record" [routerLink]="appointmentLink(a)">
+            <span class="client__what">
+              <!-- A calendar day, stored as midnight UTC: the same day wherever it is read. -->
+              {{ a.date | date: 'dd/MM/yyyy' : 'UTC' }}
+              @if (a.slot) {
+                · {{ 'installations.slots.' + a.slot | transloco }}
+              }
+            </span>
+            <span class="client__meta">
+              {{ 'clients.page.appointmentKinds.' + a.kind | transloco }} {{ a.reference }}
+              @if (a.installers.length) {
+                · {{ a.installers.join(', ') }}
+              }
+              @if (a.notes) {
+                · {{ a.notes }}
+              }
+            </span>
+            @if (a.upcoming) {
+              <mat-chip class="status-chip status-chip--scheduled">{{
+                'clients.page.upcoming' | transloco
+              }}</mat-chip>
+            }
+          </a>
+        </ng-template>
+      </hvac-record-panel>
+
+      <hvac-record-panel
+        title="quotes.title"
+        empty="clients.page.noQuotes"
+        [total]="o.quotes.total"
+      >
+        <ng-template [hvacRecordRow]="o.quotes.items" let-q>
+          <a class="client__record" [routerLink]="['/quotes', q.id]">
+            <span class="client__what">
+              {{ quoteLabel(q) }} · {{ q.finalPrice | number: '1.2-2' }} €
+            </span>
+            <span class="client__meta">
+              {{ q.createdAt | date: 'dd/MM/yyyy' }} ·
+              {{ 'quotes.departments.' + q.department | transloco }}
+            </span>
+            <mat-chip [class]="'status-chip status-chip--' + quoteStatusKey(q.currentStatus)">
+              {{ 'quotes.statuses.' + quoteStatusKey(q.currentStatus) | transloco }}
+            </mat-chip>
+          </a>
+        </ng-template>
+      </hvac-record-panel>
+
+      <hvac-record-panel
+        title="repairs.title"
+        empty="clients.page.noRepairs"
+        [total]="o.repairs.total"
+      >
+        <ng-template [hvacRecordRow]="o.repairs.items" let-r>
+          <a class="client__record" [routerLink]="['/repairs', r.id]">
+            <span class="client__what">#{{ r.id }} · {{ r.description }}</span>
+            <span class="client__meta">
+              {{ r.insertedAt | date: 'dd/MM/yyyy' }} · {{ 'repairs.types.' + r.type | transloco }}
+              @if (r.brand) {
+                · {{ r.brand }}
+              }
+              · {{ r.total | number: '1.2-2' }} €
+            </span>
+            <mat-chip [class]="'status-chip ' + repairStatusColorClass(r.status)">
+              {{ 'repairs.statuses.' + r.status | transloco }}
+            </mat-chip>
+          </a>
+        </ng-template>
+      </hvac-record-panel>
+
+      <!-- Null while the deployment switches the F-Gas module off. -->
+      @if (o.fGasRecords; as fgas) {
+        <hvac-record-panel title="fgas.title" empty="fgas.empty" [total]="fgas.total">
+          <ng-template [hvacRecordRow]="fgas.items" let-f>
+            <a class="client__record" [routerLink]="fgasLink(f)">
+              <span class="client__what"
+                >{{ f.gasType }} · {{ f.kilogramsOfGas | number: '1.2-2' }} kg</span
+              >
+              <span class="client__meta">
+                {{ f.recordedAt | date: 'dd/MM/yyyy' }} · {{ f.reference }}
+                @if (f.isRefill) {
+                  · {{ 'fgas.refill' | transloco }}
+                }
+                @if (f.hasExtraCharge) {
+                  · {{ 'fgas.extraCharge' | transloco }}
+                }
+              </span>
+            </a>
+          </ng-template>
+        </hvac-record-panel>
+      }
+
+      <hvac-record-panel
+        title="clients.page.documents"
+        empty="clients.page.noDocuments"
+        [total]="o.documents.total"
+      >
+        <ng-template [hvacRecordRow]="o.documents.items" let-doc>
+          <button type="button" class="client__record" (click)="open(doc)">
+            <span class="client__what">
+              {{ doc.fileName || ('clients.page.documentKinds.' + doc.kind | transloco) }}
+            </span>
+            <span class="client__meta">
+              {{ doc.reference }} · {{ doc.date | date: 'dd/MM/yyyy' }}
+            </span>
+            <mat-icon class="client__open">open_in_new</mat-icon>
+          </button>
+        </ng-template>
+      </hvac-record-panel>
+    </div>
+  } @else {
+    <div class="client__unavailable" role="alert">
+      <p>
+        {{
+          (state() === 'missing' ? 'clients.page.missing' : 'clients.page.loadError') | transloco
+        }}
+      </p>
+      <a mat-stroked-button routerLink="/clients">{{ 'clients.page.back' | transloco }}</a>
+    </div>
+  }
+</div>

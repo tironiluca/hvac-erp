@@ -57,4 +57,22 @@ public class ClientsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(reason, await response.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task The_overview_is_open_to_every_role_and_misses_with_a_404()
+    {
+        await SeedAsync(factory.ClientAs("Sales"), "OV", 1);
+        var client = Assert.Single((await factory.ClientAs("Sales").GetFromJsonAsync<PagedResult<ClientDto>>("/api/clients?search=OV1"))!.Items);
+
+        foreach (var role in (string[])["Sales", "Warehouse", "Admin"])
+        {
+            using var page = JsonDocument.Parse(await factory.ClientAs(role).GetStringAsync($"/api/clients/{client.Id}/overview"));
+            Assert.Equal("OV1", page.RootElement.GetProperty("client").GetProperty("code").GetString());
+            Assert.Equal(0, page.RootElement.GetProperty("quotes").GetProperty("total").GetInt32());
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Sales").GetAsync("/api/clients/987654/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Sales", tenantId: 26).GetAsync($"/api/clients/{client.Id}/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync($"/api/clients/{client.Id}/overview")).StatusCode);
+    }
 }

@@ -62,9 +62,7 @@ export function searchEntries(result: GlobalSearchResult, term: string): SearchE
         ...(c.city ? [{ text: c.city }] : []),
         ...(c.phone ? [{ text: c.phone }] : []),
       ],
-      // There is no client page: the list opened on the client's code shows its row.
-      commands: ['/clients'],
-      queryParams: { search: c.code },
+      commands: ['/clients', c.id],
     })),
     ...more('clients', result.clients.hasMore),
     ...result.quotes.items.map<SearchEntry>((q) => ({

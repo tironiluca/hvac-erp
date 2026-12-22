@@ -61,7 +61,7 @@ pull request).
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates and comparison done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
-| Installed equipment, warranty, maintenance contracts | ❌ | §16 |
+| Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | ❌ | §17 — records exist, the register does not; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
@@ -1010,7 +1010,10 @@ as a repair type but each is created by hand.
 **Steps**
 - [ ] Sites; address migration from clients and quotes. ([#95](https://github.com/tironiluca/hvac-erp/issues/95))
 - [ ] Installed units, created at job completion; QR label PDF; unit page. ([#96](https://github.com/tironiluca/hvac-erp/issues/96))
-- [ ] Client page. ([#97](https://github.com/tironiluca/hvac-erp/issues/97))
+- [x] Client page. ([#97](https://github.com/tironiluca/hvac-erp/issues/97)) *Done: `/clients/{id}`
+  ([features.md](features.md#client-page)) with contact details, appointments, quotes, repairs, F-Gas
+  records and documents, reached from the list, the global search, quotes and repairs. The steps that
+  add sites, units, payments (§13) and messages (§18) each add their panel to it.*
 - [ ] Repairs linked to units; warranty state and claim tracking. ([#98](https://github.com/tironiluca/hvac-erp/issues/98))
 - [ ] Plans, contracts, the generator job, renewal reminders. ([#99](https://github.com/tironiluca/hvac-erp/issues/99))
 - [ ] Campaign filters. ([#100](https://github.com/tironiluca/hvac-erp/issues/100))

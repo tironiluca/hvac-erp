@@ -1017,7 +1017,35 @@
     "deleteError": "Could not delete the client",
     "export": "Export data",
     "exportHint": "Everything held about this client, in every store, as a file (for a data-access request). The export is recorded in the audit log.",
-    "exportError": "Could not export the client's data"
+    "exportError": "Could not export the client's data",
+    "page": {
+      "open": "Open the page of {{ name }}",
+      "back": "All clients",
+      "edit": "Edit client",
+      "details": "Contact details",
+      "appointments": "Appointments",
+      "noAppointments": "No installations or repair visits yet",
+      "upcoming": "Upcoming",
+      "appointmentKinds": {
+        "Installation": "Installation",
+        "RepairVisit": "Repair visit"
+      },
+      "noQuotes": "No quotes yet",
+      "noRepairs": "No repairs yet",
+      "documents": "Documents",
+      "noDocuments": "No PDFs or photos yet",
+      "documentKinds": {
+        "QuotePdf": "Quote PDF",
+        "QuoteAttachment": "Attachment",
+        "InstallationPdf": "Installation work order",
+        "RepairPdf": "Repair work order"
+      },
+      "showAll": "Show all {{ count }}",
+      "showLess": "Show fewer",
+      "newestOnly": "The newest {{ count }} of {{ total }}.",
+      "missing": "This client does not exist, or belongs to another company.",
+      "loadError": "Could not load the client"
+    }
   },
   "quotes": {
     "title": "Quotes",

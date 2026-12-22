@@ -60,8 +60,7 @@ describe('global search entries', () => {
     expect(entries.map((e) => e.kind)).toEqual(['clients', 'clients', 'quotes', 'repairs']);
     expect(entries[0]).toMatchObject({
       title: 'Mario Rossi',
-      commands: ['/clients'],
-      queryParams: { search: 'CP1' },
+      commands: ['/clients', 1],
     });
     expect(entries[0].details.map((d) => d.text)).toEqual(['CP1', 'Milano', '333 1']);
     expect(entries[1]).toMatchObject({

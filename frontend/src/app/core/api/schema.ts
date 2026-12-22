@@ -1068,6 +1068,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The client page in one call: the registry entry and the newest quotes, appointments (installations
+         *     and repair visits), repairs, F-Gas records and documents that name the client, each with how many
+         *     there are in all. Only records of the stores the caller is working in. Documents carry no link:
+         *     each opens through its record's own endpoint. 404 when the client is missing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClientOverviewDto"];
+                        "application/json": components["schemas"]["ClientOverviewDto"];
+                        "text/json": components["schemas"]["ClientOverviewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/export": {
         parameters: {
             query?: never;
@@ -5680,6 +5725,44 @@ export interface components {
             /** @description The status code they move to. */
             status: string;
         };
+        /** @description A day somebody goes, or went, to the client. */
+        ClientAppointmentDto: {
+            /** @description Which record it is on. */
+            kind: components["schemas"]["ClientAppointmentKind"];
+            /**
+             * Format: int32
+             * @description The installation's id, or the repair's.
+             */
+            recordId: number;
+            /** @description The quote's number (`12/1`) or the repair's (`#45`). */
+            reference: string;
+            /**
+             * Format: date-time
+             * @description The calendar day.
+             */
+            date: string;
+            /** @description The part of the day, for an installation. */
+            slot: string | null;
+            /** @description Who goes. */
+            installers: string[];
+            /** @description The appointment's own notes. */
+            notes: string | null;
+        };
+        /** @description One kind of record on the client page. */
+        ClientAppointmentDtoClientRecordsDto: {
+            /** @description The newest ones, up to a fixed number. */
+            items: components["schemas"]["ClientAppointmentDto"][];
+            /**
+             * Format: int32
+             * @description How many there are in all.
+             */
+            total: number;
+        };
+        /**
+         * @description What an appointment on the client page is.
+         * @enum {string}
+         */
+        ClientAppointmentKind: "Installation" | "RepairVisit";
         /**
          * @description Everything held about one client, for a data-access request: their registry entry and every quote,
          *     order sent to the ERP, repair, installation and F-Gas record that names them. Documents are listed
@@ -5708,6 +5791,45 @@ export interface components {
             /** @description Every F-Gas record of those quotes and repairs. */
             fGasRecords: components["schemas"]["FGasRecordDto"][];
         };
+        /** @description A document of the client; its short-lived link comes from its record's own endpoint. */
+        ClientDocumentDto: {
+            /** @description What it is. */
+            kind: components["schemas"]["ClientDocumentKind"];
+            /**
+             * Format: int32
+             * @description The quote's, installation's or repair's id.
+             */
+            recordId: number;
+            /**
+             * Format: int32
+             * @description The attachment's id, for an uploaded file.
+             */
+            attachmentId: number | null;
+            /** @description The quote's number (`12/1`) or the repair's (`#45`). */
+            reference: string;
+            /** @description The name it was uploaded with, for an uploaded file. */
+            fileName: string | null;
+            /**
+             * Format: date-time
+             * @description When the file was uploaded, or the date of the record a PDF was made from.
+             */
+            date: string;
+        };
+        /** @description One kind of record on the client page. */
+        ClientDocumentDtoClientRecordsDto: {
+            /** @description The newest ones, up to a fixed number. */
+            items: components["schemas"]["ClientDocumentDto"][];
+            /**
+             * Format: int32
+             * @description How many there are in all.
+             */
+            total: number;
+        };
+        /**
+         * @description What a document on the client page is, which says the endpoint its link comes from.
+         * @enum {string}
+         */
+        ClientDocumentKind: "QuotePdf" | "QuoteAttachment" | "InstallationPdf" | "RepairPdf";
         /** @description A client as returned by the API. */
         ClientDto: {
             /** Format: int32 */
@@ -5773,6 +5895,54 @@ export interface components {
             sentAt: string | null;
             /** @description The order exactly as sent (frozen at confirmation). */
             payload: unknown;
+        };
+        /** @description An F-Gas record with the quote or repair it is on. */
+        ClientFGasRecordDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            quoteId: number | null;
+            /** Format: int32 */
+            repairId: number | null;
+            /** @description The quote's number (`12/1`) or the repair's (`#45`). */
+            reference: string;
+            gasType: string;
+            /** Format: double */
+            kilogramsOfGas: number;
+            isRefill: boolean;
+            hasExtraCharge: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        /** @description One kind of record on the client page. */
+        ClientFGasRecordDtoClientRecordsDto: {
+            /** @description The newest ones, up to a fixed number. */
+            items: components["schemas"]["ClientFGasRecordDto"][];
+            /**
+             * Format: int32
+             * @description How many there are in all.
+             */
+            total: number;
+        };
+        /**
+         * @description The client page: the registry entry and, of every kind of record that names the client, the newest
+         *     ones. Only the records of the stores the caller is working in, as in the lists.
+         */
+        ClientOverviewDto: {
+            /** @description The registry entry. */
+            client: components["schemas"]["ClientDto"];
+            /** @description The name of the client who referred them, if any. */
+            referredByClientName: string | null;
+            /** @description Their quotes, newest first. */
+            quotes: components["schemas"]["QuoteListItemDtoClientRecordsDto"];
+            /** @description Installations and repair visits together, latest date first (so the coming ones lead). */
+            appointments: components["schemas"]["ClientAppointmentDtoClientRecordsDto"];
+            /** @description Their repairs and revisions, newest first. */
+            repairs: components["schemas"]["RepairListItemDtoClientRecordsDto"];
+            /** @description The F-Gas records of those quotes and repairs, newest first; null while the F-Gas module is off. */
+            fGasRecords: components["schemas"]["ClientFGasRecordDtoClientRecordsDto"] | null;
+            /** @description Generated PDFs and uploaded photos, by name and without links: each opens through its record's own endpoint. */
+            documents: components["schemas"]["ClientDocumentDtoClientRecordsDto"];
         };
         /** @description A client marketing source; `Active` false once retired. */
         ClientSourceDto: {
@@ -7025,6 +7195,16 @@ export interface components {
             storeId: number;
             storeName: string;
         };
+        /** @description One kind of record on the client page. */
+        QuoteListItemDtoClientRecordsDto: {
+            /** @description The newest ones, up to a fixed number. */
+            items: components["schemas"]["QuoteListItemDto"][];
+            /**
+             * Format: int32
+             * @description How many there are in all.
+             */
+            total: number;
+        };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         QuoteListItemDtoPagedResult: {
             /** @description The rows of this page, in the requested order. */
@@ -7189,6 +7369,16 @@ export interface components {
             /** Format: int32 */
             storeId: number;
             storeName: string;
+        };
+        /** @description One kind of record on the client page. */
+        RepairListItemDtoClientRecordsDto: {
+            /** @description The newest ones, up to a fixed number. */
+            items: components["schemas"]["RepairListItemDto"][];
+            /**
+             * Format: int32
+             * @description How many there are in all.
+             */
+            total: number;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         RepairListItemDtoPagedResult: {

@@ -89,3 +89,99 @@ public record ClientErpOrderDto(
     DateTime CreatedAt,
     DateTime? SentAt,
     System.Text.Json.JsonElement Payload);
+
+/// <summary>
+/// The client page: the registry entry and, of every kind of record that names the client, the newest
+/// ones. Only the records of the stores the caller is working in, as in the lists.
+/// </summary>
+/// <param name="Client">The registry entry.</param>
+/// <param name="ReferredByClientName">The name of the client who referred them, if any.</param>
+/// <param name="Quotes">Their quotes, newest first.</param>
+/// <param name="Appointments">Installations and repair visits together, latest date first (so the coming ones lead).</param>
+/// <param name="Repairs">Their repairs and revisions, newest first.</param>
+/// <param name="FGasRecords">The F-Gas records of those quotes and repairs, newest first; null while the F-Gas module is off.</param>
+/// <param name="Documents">Generated PDFs and uploaded photos, by name and without links: each opens through its record's own endpoint.</param>
+public record ClientOverviewDto(
+    ClientDto Client,
+    string? ReferredByClientName,
+    ClientRecordsDto<QuoteListItemDto> Quotes,
+    ClientRecordsDto<ClientAppointmentDto> Appointments,
+    ClientRecordsDto<RepairListItemDto> Repairs,
+    ClientRecordsDto<ClientFGasRecordDto>? FGasRecords,
+    ClientRecordsDto<ClientDocumentDto> Documents);
+
+/// <summary>One kind of record on the client page.</summary>
+/// <param name="Items">The newest ones, up to a fixed number.</param>
+/// <param name="Total">How many there are in all.</param>
+public record ClientRecordsDto<T>(IReadOnlyList<T> Items, int Total);
+
+/// <summary>What an appointment on the client page is.</summary>
+public enum ClientAppointmentKind
+{
+    /// <summary>The installation of a confirmed quote.</summary>
+    Installation,
+
+    /// <summary>A visit planned on a repair.</summary>
+    RepairVisit,
+}
+
+/// <summary>A day somebody goes, or went, to the client.</summary>
+/// <param name="Kind">Which record it is on.</param>
+/// <param name="RecordId">The installation's id, or the repair's.</param>
+/// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
+/// <param name="Date">The calendar day.</param>
+/// <param name="Slot">The part of the day, for an installation.</param>
+/// <param name="Installers">Who goes.</param>
+/// <param name="Notes">The appointment's own notes.</param>
+public record ClientAppointmentDto(
+    ClientAppointmentKind Kind,
+    int RecordId,
+    string Reference,
+    DateTime Date,
+    string? Slot,
+    IReadOnlyList<string> Installers,
+    string? Notes);
+
+/// <summary>An F-Gas record with the quote or repair it is on.</summary>
+/// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
+public record ClientFGasRecordDto(
+    int Id,
+    int? QuoteId,
+    int? RepairId,
+    string Reference,
+    string GasType,
+    decimal KilogramsOfGas,
+    bool IsRefill,
+    bool HasExtraCharge,
+    DateTime RecordedAt);
+
+/// <summary>What a document on the client page is, which says the endpoint its link comes from.</summary>
+public enum ClientDocumentKind
+{
+    /// <summary>A quote's generated PDF.</summary>
+    QuotePdf,
+
+    /// <summary>A photo or file uploaded on a quote.</summary>
+    QuoteAttachment,
+
+    /// <summary>An installation's generated work order.</summary>
+    InstallationPdf,
+
+    /// <summary>A repair's generated work order.</summary>
+    RepairPdf,
+}
+
+/// <summary>A document of the client; its short-lived link comes from its record's own endpoint.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="RecordId">The quote's, installation's or repair's id.</param>
+/// <param name="AttachmentId">The attachment's id, for an uploaded file.</param>
+/// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
+/// <param name="FileName">The name it was uploaded with, for an uploaded file.</param>
+/// <param name="Date">When the file was uploaded, or the date of the record a PDF was made from.</param>
+public record ClientDocumentDto(
+    ClientDocumentKind Kind,
+    int RecordId,
+    int? AttachmentId,
+    string Reference,
+    string? FileName,
+    DateTime Date);

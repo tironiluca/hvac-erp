@@ -3,6 +3,7 @@
 What each part of HVAC ERP does, screen by screen. Configuration is in [configuration.md](configuration.md); the ERP connection has its own page, [erp-integration.md](erp-integration.md); companies, stores, roles and sign-in are in [tenancy-and-access.md](tenancy-and-access.md).
 
 - [Screenshots](#screenshots)
+- [Client page](#client-page)
 - [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Installation calendar](#installation-calendar)
 - [Lists](#lists): [paging and filters](#paging-sorting-and-filters), [columns](#columns), [saved views](#saved-views), [exports](#table-exports), [bulk actions](#bulk-actions), [phones](#lists-on-phones)
@@ -23,6 +24,19 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 | **Dark mode** | **On a phone** |
 
 The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes them again.
+
+## Client page
+
+`/clients/{id}` is where a customer opens from the clients list, the global search, a quote or a repair, and after *New client*. It shows their contact details (numbers to call, who referred them) and, newest first, everything done for them:
+
+| Panel | What is in it |
+|---|---|
+| Appointments | Installations and repair visits together: the coming ones first, starting with the next, then the past ones |
+| Quotes, Repairs & Revisions | As in their lists, with status and amount |
+| F-Gas Records | Those of the client's quotes and repairs; hidden while the `FGas` [module](#module-switches) is off |
+| Documents | Quote PDFs, work orders and uploaded photos; each opens through its own record ([documents](#documents)) |
+
+A panel shows five records and *Show all* the rest, up to the newest 50 of each kind, with the total beside its title. The page reads `GET /api/clients/{id}/overview`, open to every role. A client belongs to the company and their records to a store, so the page shows the records of the stores the user is working in. Sales and Admin users edit the client there and start a quote or a repair with the client filled in (`/quotes/new?clientId=…`, `/repairs/new?clientId=…`).
 
 ## Quotes
 
@@ -133,7 +147,7 @@ Below 720 px wide, the clients, quotes, repairs, installations, stores and membe
 
 ## Global search
 
-The toolbar's search button, `Ctrl+K` (`⌘K` on a Mac) or `/` outside a field opens one box over clients (name, code, phone, mobile, tax code), quotes (by number: `12`, `12/1` or `12/1.2`) and repairs and revisions (by number or words of the description), up to five of each, within the company and the stores the person works in (`GET /api/search?q=&limit=`, any signed-in role). The arrow keys move through the results, Enter opens one: a quote or a repair on its page, a client in the client list narrowed to its code; *Show all in the list* opens that list searched with the same words. Text needs two characters; a single digit still finds a quote or repair by number. Matching is a case-insensitive substring, served by `pg_trgm` trigram indexes on `lower(column)` (migration `GlobalSearchIndexes`, which enables the extension, in the `extensions` schema where there is one, as on Supabase).
+The toolbar's search button, `Ctrl+K` (`⌘K` on a Mac) or `/` outside a field opens one box over clients (name, code, phone, mobile, tax code), quotes (by number: `12`, `12/1` or `12/1.2`) and repairs and revisions (by number or words of the description), up to five of each, within the company and the stores the person works in (`GET /api/search?q=&limit=`, any signed-in role). The arrow keys move through the results, Enter opens one: each on its own page; *Show all in the list* opens that list searched with the same words. Text needs two characters; a single digit still finds a quote or repair by number. Matching is a case-insensitive substring, served by `pg_trgm` trigram indexes on `lower(column)` (migration `GlobalSearchIndexes`, which enables the extension, in the `extensions` schema where there is one, as on Supabase).
 
 ## Settings
 
@@ -183,8 +197,8 @@ Every change a person makes to a company's access (stores, members, their stores
 
 ### Client data export
 
-For a data-access request, a company's Admin exports everything held about a client from the client dialog (*Export data*, `GET /api/clients/{id}/export`, `AdminOnly`): the registry entry and every quote (with its lines, status history and attachment names), order sent to the ERP (with the payload as sent), repair, installation and F-Gas record naming them, as one JSON file. Documents are listed by name; no link is included. Store-owned records are filtered to the caller's stores, so the export is refused (400, with the reason) while some of the company's stores are outside the Admin's own; the SPA asks for it without the selected store. Each export is logged as an *Exported* entry. Anonymising a client on an erasure request is not built yet (roadmap §11 and §22).
+For a data-access request, a company's Admin exports everything held about a client from *Edit client* on the client's page (*Export data*, `GET /api/clients/{id}/export`, `AdminOnly`): the registry entry and every quote (with its lines, status history and attachment names), order sent to the ERP (with the payload as sent), repair, installation and F-Gas record naming them, as one JSON file. Documents are listed by name; no link is included. Store-owned records are filtered to the caller's stores, so the export is refused (400, with the reason) while some of the company's stores are outside the Admin's own; the SPA asks for it without the selected store. Each export is logged as an *Exported* entry. Anonymising a client on an erasure request is not built yet (roadmap §11 and §22).
 
 ## Accessibility
 
-The screens meet WCAG 2.1 AA as axe-core checks it (`frontend/scripts/a11y-audit.mjs`: the dashboard, the four lists, the quote, repair and installation forms, the calendar's week and month views, the search and client dialogs, the settings screens, the security page and the sign-in pages, in light and dark and on a phone; no violations). The shell has a *Skip to content* link as the first Tab stop, one banner (the toolbar), one labelled navigation and one `main`; the menu is a labelled dialog on phones. Every icon-only control is named (a tooltip is not a name), every spinner says *Loading*, the floor-plan colours are named and announce which is selected, and form pages step headings one level at a time. Contrast comes from the Material 3 roles; the calendar's days of other months are muted by colour, not by fading the cell. `npm run check:a11y` holds the template part in CI; run the audit after a layout change.
+The screens meet WCAG 2.1 AA as axe-core checks it (`frontend/scripts/a11y-audit.mjs`: the dashboard, the four lists, the client page, the quote, repair and installation forms, the calendar's week and month views, the search and client dialogs, the settings screens, the security page and the sign-in pages, in light and dark and on a phone; no violations). The shell has a *Skip to content* link as the first Tab stop, one banner (the toolbar), one labelled navigation and one `main`; the menu is a labelled dialog on phones. Every icon-only control is named (a tooltip is not a name), every spinner says *Loading*, the floor-plan colours are named and announce which is selected, and form pages step headings one level at a time. Contrast comes from the Material 3 roles; the calendar's days of other months are muted by colour, not by fading the cell. `npm run check:a11y` holds the template part in CI; run the audit after a layout change.

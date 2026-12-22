@@ -18,7 +18,7 @@
     [query]="query"
     [list]="clients"
     [selection]="selection"
-    (rowClick)="openEditDialog($event)"
+    (rowClick)="openClient($event)"
   >
     <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ 'clients.source' | transloco }}</mat-label>

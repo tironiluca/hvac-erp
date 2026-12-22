@@ -1,6 +1,7 @@
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
+import { ClientOverview } from '../core/models/client.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
 import { PagedResult } from '../core/models/paging.model';
 
@@ -202,6 +203,20 @@ describe('DemoApi edits', () => {
     expect(get<{ fullName: string }>(demo, `/clients/${created.id}`).fullName).toBe('Zeta Renamed');
     expect(call(demo, 'DELETE', `/clients/${created.id}`).status).toBe(204);
     expect(call(demo, 'GET', `/clients/${created.id}`).status).toBe(404);
+  });
+
+  it('answers a client\'s page with their records and nobody else\'s', () => {
+    const demo = api();
+    const id = data.installations.map((i) => data.quotes.find((q) => q.id === i.quoteId)!.clientId)[0];
+    const page = get<ClientOverview>(demo, `/clients/${id}/overview`);
+
+    expect(page.client.id).toBe(id);
+    expect(page.quotes.total).toBe(data.quotes.filter((q) => q.clientId === id).length);
+    expect(page.quotes.items.every((q) => q.clientId === id)).toBe(true);
+    expect(page.appointments.items.some((a) => a.kind === 'Installation')).toBe(true);
+    const dates = page.appointments.items.map((a) => a.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(call(demo, 'GET', '/clients/999999/overview').status).toBe(404);
   });
 
   it('refuses to delete a client with quotes', () => {

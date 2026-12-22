@@ -1,0 +1,31 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.record-panel {
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.record-panel__count {
+  margin-inline-start: 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-panel__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+
+  li + li {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.record-panel__note {
+  margin: 8px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}

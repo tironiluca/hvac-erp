@@ -337,6 +337,11 @@ export class QuoteFormComponent {
       });
     } else {
       this.loading.set(false);
+      // "New quote" on a client's page.
+      const clientId = Number(this.route.snapshot.queryParamMap.get('clientId'));
+      if (clientId) {
+        this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
+      }
     }
   }
 

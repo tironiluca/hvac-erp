@@ -56,9 +56,12 @@ test('add a client', async () => {
   await dialog.getByLabel('City', { exact: true }).fill('Springfield');
   await dialog.getByRole('button', { name: 'Save' }).click();
 
-  await expect(dialog).toBeHidden();
+  // Saved, the client opens on their own page; the list finds them and leads back to it.
+  await expect(page.getByRole('heading', { level: 1, name: clientName })).toBeVisible();
+  await page.getByRole('link', { name: 'All clients' }).click();
   await page.getByLabel('Search by name, code, or phone').fill(clientName);
-  await expect(page.getByRole('row', { name: clientName })).toBeVisible();
+  await page.getByRole('row', { name: clientName }).click();
+  await expect(page.getByRole('region', { name: 'Contact details' })).toContainText('Springfield');
 });
 
 test('create a quote through the wizard', async () => {

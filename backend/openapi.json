@@ -1695,6 +1695,47 @@
         }
       }
     },
+    "/api/clients/{id}/overview": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "The client page in one call: the registry entry and the newest quotes, appointments (installations\nand repair visits), repairs, F-Gas records and documents that name the client, each with how many\nthere are in all. Only records of the stores the caller is working in. Documents carry no link:\neach opens through its record's own endpoint. 404 when the client is missing.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOverviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOverviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOverviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clients/{id}/export": {
       "get": {
         "tags": [
@@ -7847,6 +7888,92 @@
         "additionalProperties": false,
         "description": "Moves several repairs to one `repair_statuses` code at once (a list's bulk action)."
       },
+      "ClientAppointmentDto": {
+        "required": [
+          "kind",
+          "recordId",
+          "reference",
+          "date",
+          "slot",
+          "installers",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientAppointmentKind"
+              }
+            ],
+            "description": "Which record it is on."
+          },
+          "recordId": {
+            "type": "integer",
+            "description": "The installation's id, or the repair's.",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote's number (`12/1`) or the repair's (`#45`)."
+          },
+          "date": {
+            "type": "string",
+            "description": "The calendar day.",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "The part of the day, for an installation.",
+            "nullable": true
+          },
+          "installers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who goes."
+          },
+          "notes": {
+            "type": "string",
+            "description": "The appointment's own notes.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A day somebody goes, or went, to the client."
+      },
+      "ClientAppointmentDtoClientRecordsDto": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientAppointmentDto"
+            },
+            "description": "The newest ones, up to a fixed number."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of record on the client page."
+      },
+      "ClientAppointmentKind": {
+        "enum": [
+          "Installation",
+          "RepairVisit"
+        ],
+        "type": "string",
+        "description": "What an appointment on the client page is."
+      },
       "ClientDataExportDto": {
         "required": [
           "exportedAt",
@@ -7922,6 +8049,87 @@
         },
         "additionalProperties": false,
         "description": "Everything held about one client, for a data-access request: their registry entry and every quote,\norder sent to the ERP, repair, installation and F-Gas record that names them. Documents are listed\nby name (each opens from its record); no link is included."
+      },
+      "ClientDocumentDto": {
+        "required": [
+          "kind",
+          "recordId",
+          "attachmentId",
+          "reference",
+          "fileName",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDocumentKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "recordId": {
+            "type": "integer",
+            "description": "The quote's, installation's or repair's id.",
+            "format": "int32"
+          },
+          "attachmentId": {
+            "type": "integer",
+            "description": "The attachment's id, for an uploaded file.",
+            "format": "int32",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote's number (`12/1`) or the repair's (`#45`)."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name it was uploaded with, for an uploaded file.",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "When the file was uploaded, or the date of the record a PDF was made from.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A document of the client; its short-lived link comes from its record's own endpoint."
+      },
+      "ClientDocumentDtoClientRecordsDto": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientDocumentDto"
+            },
+            "description": "The newest ones, up to a fixed number."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of record on the client page."
+      },
+      "ClientDocumentKind": {
+        "enum": [
+          "QuotePdf",
+          "QuoteAttachment",
+          "InstallationPdf",
+          "RepairPdf"
+        ],
+        "type": "string",
+        "description": "What a document on the client page is, which says the endpoint its link comes from."
       },
       "ClientDto": {
         "required": [
@@ -8085,6 +8293,152 @@
         },
         "additionalProperties": false,
         "description": "An order sent to the ERP for one of the client's quotes."
+      },
+      "ClientFGasRecordDto": {
+        "required": [
+          "id",
+          "quoteId",
+          "repairId",
+          "reference",
+          "gasType",
+          "kilogramsOfGas",
+          "isRefill",
+          "hasExtraCharge",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quoteId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "repairId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote's number (`12/1`) or the repair's (`#45`)."
+          },
+          "gasType": {
+            "type": "string"
+          },
+          "kilogramsOfGas": {
+            "type": "number",
+            "format": "double"
+          },
+          "isRefill": {
+            "type": "boolean"
+          },
+          "hasExtraCharge": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An F-Gas record with the quote or repair it is on."
+      },
+      "ClientFGasRecordDtoClientRecordsDto": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientFGasRecordDto"
+            },
+            "description": "The newest ones, up to a fixed number."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of record on the client page."
+      },
+      "ClientOverviewDto": {
+        "required": [
+          "client",
+          "referredByClientName",
+          "quotes",
+          "appointments",
+          "repairs",
+          "fGasRecords",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "client": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDto"
+              }
+            ],
+            "description": "The registry entry."
+          },
+          "referredByClientName": {
+            "type": "string",
+            "description": "The name of the client who referred them, if any.",
+            "nullable": true
+          },
+          "quotes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuoteListItemDtoClientRecordsDto"
+              }
+            ],
+            "description": "Their quotes, newest first."
+          },
+          "appointments": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientAppointmentDtoClientRecordsDto"
+              }
+            ],
+            "description": "Installations and repair visits together, latest date first (so the coming ones lead)."
+          },
+          "repairs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepairListItemDtoClientRecordsDto"
+              }
+            ],
+            "description": "Their repairs and revisions, newest first."
+          },
+          "fGasRecords": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientFGasRecordDtoClientRecordsDto"
+              }
+            ],
+            "description": "The F-Gas records of those quotes and repairs, newest first; null while the F-Gas module is off.",
+            "nullable": true
+          },
+          "documents": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDocumentDtoClientRecordsDto"
+              }
+            ],
+            "description": "Generated PDFs and uploaded photos, by name and without links: each opens through its record's own endpoint."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The client page: the registry entry and, of every kind of record that names the client, the newest\nones. Only the records of the stores the caller is working in, as in the lists."
       },
       "ClientSourceDto": {
         "required": [
@@ -11257,6 +11611,29 @@
         "additionalProperties": false,
         "description": "A quote row in the list view, with the store it belongs to."
       },
+      "QuoteListItemDtoClientRecordsDto": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteListItemDto"
+            },
+            "description": "The newest ones, up to a fixed number."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of record on the client page."
+      },
       "QuoteListItemDtoPagedResult": {
         "required": [
           "items",
@@ -11710,6 +12087,29 @@
         },
         "additionalProperties": false,
         "description": "A repair row in the list view, with the store it belongs to."
+      },
+      "RepairListItemDtoClientRecordsDto": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepairListItemDto"
+            },
+            "description": "The newest ones, up to a fixed number."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of record on the client page."
       },
       "RepairListItemDtoPagedResult": {
         "required": [

@@ -61,7 +61,6 @@ describe('ClientsListComponent', () => {
     const component = fixture.componentInstance as unknown as {
       setSource(id: number | null): void;
       setCity(event: Event): void;
-      openEditDialog(client: Client): void;
       openCreateDialog(): void;
     };
     return { fixture, component, el: fixture.nativeElement as HTMLElement };
@@ -113,16 +112,23 @@ describe('ClientsListComponent', () => {
     expect(navigatedTo()).toMatchObject({ page: null, city: 'Bergamo' });
   });
 
-  it('reloads the page after the dialog saved a client, not after it was cancelled', () => {
+  it("opens a client's page from their row", () => {
+    const { el } = setup();
+
+    el.querySelector<HTMLElement>('tr.mat-mdc-row')!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['/clients', 1]);
+  });
+
+  it('opens the page of the client just created, and stays when the dialog was cancelled', () => {
     const { component } = setup();
-    expect(list).toHaveBeenCalledTimes(1);
 
     dialogResult = undefined;
-    component.openEditDialog(client(1));
-    expect(list).toHaveBeenCalledTimes(1);
-
-    dialogResult = client(1);
     component.openCreateDialog();
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(navigate).not.toHaveBeenCalled();
+
+    dialogResult = client(9);
+    component.openCreateDialog();
+    expect(navigate).toHaveBeenCalledWith(['/clients', 9]);
   });
 });

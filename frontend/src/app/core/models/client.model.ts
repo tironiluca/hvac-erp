@@ -1,4 +1,6 @@
-import type { ApiQuery, ApiSchemas } from '../api/api-types';
+import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
+import { QuoteListItem } from './quote.model';
+import { RepairListItem } from './repair.model';
 
 export type Client = ApiSchemas['ClientDto'];
 
@@ -13,3 +15,18 @@ export type ClientListQuery = ApiQuery<'/api/clients'>;
  * them. Saved as a file as it comes; the SPA reads only what names the file.
  */
 export type ClientDataExport = ApiSchemas['ClientDataExportDto'];
+
+/** The client page (`GET /api/clients/{id}/overview`): the client and the newest records naming them. */
+export type ClientOverview = Narrow<
+  ApiSchemas['ClientOverviewDto'],
+  {
+    quotes: { items: QuoteListItem[]; total: number };
+    repairs: { items: RepairListItem[]; total: number };
+  }
+>;
+
+export type ClientAppointment = ApiSchemas['ClientAppointmentDto'];
+
+export type ClientFGasRecord = ApiSchemas['ClientFGasRecordDto'];
+
+export type ClientDocument = ApiSchemas['ClientDocumentDto'];

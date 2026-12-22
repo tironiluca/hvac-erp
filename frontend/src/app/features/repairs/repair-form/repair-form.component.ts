@@ -186,6 +186,11 @@ export class RepairFormComponent {
       });
     } else {
       this.loading.set(false);
+      // "New repair" on a client's page.
+      const clientId = Number(this.route.snapshot.queryParamMap.get('clientId'));
+      if (clientId) {
+        this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
+      }
     }
   }
 

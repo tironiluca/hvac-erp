@@ -27,7 +27,7 @@ const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : 'http://localhost:4200';
 const routes = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--base');
 const ROUTES = [
-  '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']),
+  '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1',
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations/new', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
@@ -46,6 +46,15 @@ const page1 = (items) => ({ items, total: items.length, page: 1, size: 25 });
 const api = {
   '/api/me': { email: user.email, role: 'Admin', isPlatformAdmin: true, tenantId: 1, storeId: 1, modules: ['Erp', 'FGas'], tenants: [{ id: 1, name: 'Demo', role: 'Admin', stores: [{ id: 1, name: 'Main', city: null }] }] },
   '/api/clients': page1([{ id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', phone: '555 0100', mobile: null, sourceName: 'Web' }]),
+  '/api/clients/1/overview': {
+    client: { id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', address: '1 Main St', phone: '555 0100', mobile: null, email: 'client@example.com' },
+    referredByClientName: null,
+    quotes: { total: 1, items: [{ id: 5, number: 12, version: 1, revision: 0, department: 'Store', currentStatus: 'Draft', finalPrice: 2400, createdAt: '2026-12-01T10:00:00Z' }] },
+    appointments: { total: 1, items: [{ kind: 'Installation', recordId: 3, reference: '12/1', date: '2099-01-05T00:00:00Z', slot: 'Morning', installers: ['Alex'], notes: null }] },
+    repairs: { total: 1, items: [{ id: 9, type: 'Repair', description: 'No cooling', brand: 'Acme', status: 'New', total: 120, insertedAt: '2026-12-01T10:00:00Z' }] },
+    fGasRecords: { total: 0, items: [] },
+    documents: { total: 1, items: [{ kind: 'QuotePdf', recordId: 5, attachmentId: null, reference: '12/1', fileName: null, date: '2026-12-01T10:00:00Z' }] },
+  },
   '/api/quotes': page1([{ id: 5, displayNumber: '12/1', clientName: 'Sample Client', department: 'Store', currentStatus: 'Draft', finalPrice: 2400, createdAt: '2026-12-01T10:00:00Z' }]),
   '/api/repairs': page1([{ id: 9, type: 'Repair', clientName: 'Sample Client', brand: 'Acme', status: 'New', urgent: true, total: 120, insertedAt: '2026-12-01T10:00:00Z' }]),
   '/api/installations': page1([]),

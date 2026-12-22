@@ -68,6 +68,7 @@ describe('QuoteFormComponent', () => {
     params: Record<string, string> = {},
     loaded: QuoteDetail = detail(),
     modules?: AppModule[],
+    query: Record<string, string> = {},
   ) {
     quotes = {
       getById: vi.fn(() => of(loaded)),
@@ -88,7 +89,7 @@ describe('QuoteFormComponent', () => {
       imports: [QuoteFormComponent, TranslocoTestingModule.forRoot({ langs: { it: {} }, translocoConfig: { availableLangs: ['it'], defaultLang: 'it' } })],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(query) } } },
         { provide: QuotesService, useValue: quotes },
         ...(modules ? [{ provide: CurrentUserService, useValue: { moduleOn: (m: AppModule) => modules.includes(m) } }] : []),
         { provide: ClientsService, useValue: { getById: () => of(client), search: () => of([]) } },
@@ -118,6 +119,13 @@ describe('QuoteFormComponent', () => {
     // Constructed but not rendered: the logic under test is form state + pricing, not the template.
     return TestBed.createComponent(QuoteFormComponent).componentInstance;
   }
+
+  it("starts with the client whose page asked for the quote", () => {
+    const form = setup({}, detail(), undefined, { clientId: String(client.id) }) as unknown as {
+      clientControl: { value: unknown };
+    };
+    expect(form.clientControl.value).toEqual(client);
+  });
 
   it('renders the warranty with its mode and value for a saved quote', () => {
     setup(

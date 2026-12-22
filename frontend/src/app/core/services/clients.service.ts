@@ -6,6 +6,7 @@ import {
   Client,
   ClientDataExport,
   ClientListQuery,
+  ClientOverview,
   UpsertClientRequest,
 } from '../models/client.model';
 import { EVERY_STORE } from '../interceptors/tenant.interceptor';
@@ -32,6 +33,11 @@ export class ClientsService {
   /** Gets one client. */
   getById(id: number): Observable<Client> {
     return this.http.get<Client>(`${this.baseUrl}/${id}`);
+  }
+
+  /** The client page: the client and the newest quotes, appointments, repairs, F-Gas records and documents. */
+  getOverview(id: number): Observable<ClientOverview> {
+    return this.http.get<ClientOverview>(`${this.baseUrl}/${id}/overview`);
   }
 
   /** Creates a client (409 when the code is taken). */

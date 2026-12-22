@@ -11,7 +11,7 @@ namespace HvacErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/clients")]
-public class ClientsController(IClientService clients, IClientDataService clientData) : ControllerBase
+public class ClientsController(IClientService clients, IClientDataService clientData, IClientOverviewService overviews) : ControllerBase
 {
     /// <summary>
     /// One page of clients: <c>page</c> (from 1), <c>size</c> (1–100, default 25), <c>sort</c>
@@ -28,6 +28,16 @@ public class ClientsController(IClientService clients, IClientDataService client
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ClientDto>> GetById(int id, CancellationToken cancellationToken) =>
         Ok(await clients.GetByIdAsync(id, cancellationToken));
+
+    /// <summary>
+    /// The client page in one call: the registry entry and the newest quotes, appointments (installations
+    /// and repair visits), repairs, F-Gas records and documents that name the client, each with how many
+    /// there are in all. Only records of the stores the caller is working in. Documents carry no link:
+    /// each opens through its record's own endpoint. 404 when the client is missing.
+    /// </summary>
+    [HttpGet("{id:int}/overview")]
+    public async Task<ActionResult<ClientOverviewDto>> GetOverview(int id, CancellationToken cancellationToken) =>
+        Ok(await overviews.GetAsync(id, cancellationToken));
 
     /// <summary>
     /// Everything held about one client, for a data-access request: the registry entry and every quote,

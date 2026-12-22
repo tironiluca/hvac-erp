@@ -13,6 +13,9 @@
         <mat-chip [class]="'status-chip status-chip--' + statusKey(q.currentStatus)">
           {{ 'quotes.statuses.' + statusKey(q.currentStatus) | transloco }}
         </mat-chip>
+        <a mat-icon-button [routerLink]="['/clients', q.clientId]" [matTooltip]="'clients.page.open' | transloco: { name: q.clientName }" [attr.aria-label]="'clients.page.open' | transloco: { name: q.clientName }">
+          <mat-icon>person</mat-icon>
+        </a>
       } @else {
         <h1>{{ 'quotes.newTitle' | transloco }}</h1>
       }

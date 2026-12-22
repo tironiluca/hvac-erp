@@ -1,6 +1,13 @@
 import { AuditAction, AuditChange, AuditEntry } from '../core/models/audit.model';
 import { CompanyBranding, CurrentUser, PortalBranding } from '../core/models/branding.model';
-import { Client, ClientDataExport } from '../core/models/client.model';
+import {
+  Client,
+  ClientAppointment,
+  ClientDataExport,
+  ClientDocument,
+  ClientFGasRecord,
+  ClientOverview,
+} from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import { ErpConnection } from '../core/models/erp-export.model';
 import { FGasRecord } from '../core/models/fgas-record.model';
@@ -141,6 +148,7 @@ export class DemoApi {
       }),
     );
     this.on('GET', '/clients/{id}/export', (m) => this.clientExport(+m[1]));
+    this.on('GET', '/clients/{id}/overview', (m) => this.found(this.clientOverview(+m[1])));
     this.on('GET', '/clients/{id}', (m) => this.found(this.clients.find((c) => c.id === +m[1])));
     this.on('POST', '/clients', (_, r) => ok(this.saveClient(null, r.body as Client)));
     this.on('PUT', '/clients/{id}', (m, r) => this.withRow(this.clients, +m[1], () => ok(this.saveClient(+m[1], r.body as Client))));
@@ -722,6 +730,57 @@ export class DemoApi {
           .filter((r) => String(r.id) === t || [r.clientName, r.brand, r.description].some((v) => lower(v).includes(t)))
           .map((r) => ({ id: r.id, type: r.type, status: r.status, clientName: r.clientName, description: r.description, insertedAt: r.insertedAt })),
       ),
+    };
+  }
+
+  /** Mirrors `ClientOverviewService`. */
+  private clientOverview(id: number): ClientOverview | undefined {
+    const client = this.clients.find((c) => c.id === id);
+    if (!client) return undefined;
+    const quotes = this.quotes.filter((q) => q.clientId === id);
+    const repairs = this.repairs.filter((r) => r.clientId === id);
+    const installations = this.installations.filter((i) => quotes.some((q) => q.id === i.quoteId));
+    const numberOf = (quoteId: number) => displayNumber(quotes.find((q) => q.id === quoteId)!);
+    const newest = <T>(rows: T[], date: (row: T) => string) => ({
+      items: [...rows].sort((a, b) => date(b).localeCompare(date(a))).slice(0, 50),
+      total: rows.length,
+    });
+
+    const appointments: ClientAppointment[] = [
+      ...installations.map((i) => ({
+        kind: 'Installation' as const, recordId: i.id, reference: i.quoteNumber, date: i.date, slot: i.slot,
+        installers: i.installers.map((x) => x.name).sort(), notes: i.notes ?? null,
+      })),
+      ...repairs.flatMap((r) => r.scheduleEntries.map((e) => ({
+        kind: 'RepairVisit' as const, recordId: r.id, reference: `#${r.id}`, date: e.date, slot: null,
+        installers: e.installerName ? [e.installerName] : [], notes: e.notes ?? null,
+      }))),
+    ];
+    const fgas: ClientFGasRecord[] = this.fgas
+      .filter((f) => quotes.some((q) => q.id === f.quoteId) || repairs.some((r) => r.id === f.repairId))
+      .map((f) => ({ ...f, reference: f.quoteId ? numberOf(f.quoteId) : `#${f.repairId}` }));
+    const documents: ClientDocument[] = [
+      ...quotes.filter((q) => q.hasPdf).map((q) => ({
+        kind: 'QuotePdf' as const, recordId: q.id, attachmentId: null, reference: displayNumber(q), fileName: null, date: q.createdAt,
+      })),
+      ...quotes.flatMap((q) => q.attachments.map((a) => ({
+        kind: 'QuoteAttachment' as const, recordId: q.id, attachmentId: a.id, reference: displayNumber(q), fileName: a.fileName, date: a.uploadedAt,
+      }))),
+      ...installations.filter((i) => i.hasReportPdf).map((i) => ({
+        kind: 'InstallationPdf' as const, recordId: i.id, attachmentId: null, reference: i.quoteNumber, fileName: null, date: i.date,
+      })),
+      ...repairs.filter((r) => r.hasPdf).map((r) => ({
+        kind: 'RepairPdf' as const, recordId: r.id, attachmentId: null, reference: `#${r.id}`, fileName: null, date: r.insertedAt,
+      })),
+    ];
+    return {
+      client,
+      referredByClientName: this.clients.find((c) => c.id === client.referredByClientId)?.fullName ?? null,
+      quotes: newest(quotes.map((q) => this.quoteListItem(q)), (q) => q.createdAt),
+      appointments: newest(appointments, (a) => a.date),
+      repairs: newest(repairs.map((r) => this.repairListItem(r)), (r) => r.insertedAt),
+      fGasRecords: newest(fgas, (f) => f.recordedAt),
+      documents: newest(documents, (d) => d.date),
     };
   }
 

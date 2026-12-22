@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using HvacErp.Application.Dtos;
 using HvacErp.Application.Pdf;
 using HvacErp.Application.Pricing;
 using HvacErp.Application.Services;
@@ -43,6 +44,18 @@ public class PostgresIntegrationTests
             Assert.NotEmpty(dashboard.OpenRepairsByStatus);
             Assert.True(dashboard.Quotes.AwaitingSurvey + dashboard.Quotes.AwaitingRecall + dashboard.Quotes.AwaitingConfirmation > 0);
             Assert.NotEmpty(dashboard.RecentActivity);
+
+            // The client page's own queries, for a client with an installation: each must run as SQL.
+            var user = new FakeCurrentUser();
+            var overview = new ClientOverviewService(
+                db,
+                new ClientService(db),
+                new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user),
+                new RepairService(db, user));
+            var installed = await db.ScheduledInstallations.OrderBy(i => i.Id).Select(i => i.Quote.ClientId).FirstAsync();
+            var page = await overview.GetAsync(installed);
+            Assert.NotEmpty(page.Quotes.Items);
+            Assert.Contains(page.Appointments.Items, a => a.Kind == ClientAppointmentKind.Installation);
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         }
         finally
