@@ -114,6 +114,8 @@ export interface ReferenceListConfig<T extends ListEntry = ListEntry> {
   filters?: readonly ReferenceFilter[];
   /** Whether an entry has a photo (products). */
   photo?: boolean;
+  /** Whether an entry's past prices are kept (products). */
+  priceHistory?: boolean;
   /** The key of the field a worked example goes before, recomputed as the form changes (incentive schemes). */
   exampleBefore?: string;
   /** Whether entries are retired (`active`) rather than only deleted: a status filter, column and toggle. */
@@ -349,6 +351,7 @@ const PRODUCTS: ReferenceListConfig<ProductAdmin> = {
     { key: 'refWarranty', type: 'text', maxLength: 500 },
   ],
   photo: true,
+  priceHistory: true,
   retire: true,
   name: (p) => `${p.brand} ${p.model}`,
 };

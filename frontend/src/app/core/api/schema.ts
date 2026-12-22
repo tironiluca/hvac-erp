@@ -3595,6 +3595,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/products/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the product cost over time, newest first: the prices now, then each earlier set, with when they were set and by whom. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProductPriceDto"][];
+                        "application/json": components["schemas"]["ProductPriceDto"][];
+                        "text/json": components["schemas"]["ProductPriceDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/products/{id}/photo/url": {
         parameters: {
             query?: never;
@@ -7493,6 +7533,26 @@ export interface components {
             /** Format: int32 */
             stock: number;
             discountTiers: components["schemas"]["DiscountTierDto"][];
+        };
+        /** @description What a product cost from a moment on, until the next change of its prices. */
+        ProductPriceDto: {
+            /**
+             * Format: date-time
+             * @description When these prices were set (UTC).
+             */
+            validFrom: string;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            pricePrepared: number | null;
+            /** Format: double */
+            priceNotPrepared: number | null;
+            /** Format: double */
+            hydronicPrice: number | null;
+            /** Format: double */
+            extraPrice: number;
+            /** @description Who set them; null for an import, and for the prices a product had when the history began. */
+            changedBy: string | null;
         };
         /** @description A product price list. */
         ProductPriceListDto: {

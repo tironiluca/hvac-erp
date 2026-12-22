@@ -66,7 +66,12 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Single((await admin.GetFromJsonAsync<List<ProductDto>>("/api/lookups/products?category=Outdoor", JsonSerializerOptions.Web))!);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/admin/price-lists/{retail.Id}")).StatusCode);
 
-        await ReadAsync<ProductAdminDto>(await admin.PutAsJsonAsync(url, request with { Active = false }));
+        await ReadAsync<ProductAdminDto>(await admin.PutAsJsonAsync(url, request with { Active = false, Price = 950m }));
+        var prices = await admin.GetFromJsonAsync<List<ProductPriceDto>>($"{url}/prices", JsonSerializerOptions.Web);
+        Assert.Equal([950m, 900m], prices!.Select(p => p.Price));
+        Assert.All(prices!, p => Assert.False(string.IsNullOrEmpty(p.ChangedBy)));
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Admin", tenantId: 56).GetAsync($"{url}/prices")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.ClientAs("Sales", tenantId: 55).GetAsync($"{url}/prices")).StatusCode);
         Assert.Empty((await admin.GetFromJsonAsync<List<ProductDto>>("/api/lookups/products?category=Outdoor", JsonSerializerOptions.Web))!);
 
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{url}/photo/url")).StatusCode);

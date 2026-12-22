@@ -57,7 +57,7 @@ pull request).
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
-| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products and the structural lookups done; price history and crews board open |
+| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
@@ -846,8 +846,12 @@ adds no new policy shape.
   Settings → Company → Catalogue → Products, on `/api/admin/products` (`AdminOnly`, no migration),
   filtered by type of unit, price list and status. A product on a quote is retired, not deleted, and
   a quote cannot be newly given a retired one (400). The photo is a private file behind a signed link.*
-- [ ] Price history of the products: a table of its own (migration), with an index for the products
-  list's default order. ([#75](https://github.com/tironiluca/hvac-erp/issues/75))
+- [x] Price history of the products. ([#75](https://github.com/tironiluca/hvac-erp/issues/75)) *Done:
+  `product_prices` (migration `ProductPriceHistory`) gets a row whenever a product is added or one of
+  its prices changes, whoever does it (screen, import, seed), and starts with the prices of the day the
+  migration runs; shown at the end of the product's form. The API alone writes it. The same migration
+  indexes the products list's default order. Loading a price list ahead of its start date is left to
+  the price-list import (#77).*
 - [x] Incentive schemes editor. ([#76](https://github.com/tironiluca/hvac-erp/issues/76)) *Done:
   Settings → Company → Catalogue → Incentive schemes, on `/api/admin/incentive-schemes` (`AdminOnly`,
   no migration): a form per calculation with a worked example from the wizard preview's own functions.

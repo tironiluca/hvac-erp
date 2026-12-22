@@ -56,6 +56,35 @@ public class ProductAdminTests
     }
 
     [Fact]
+    public async Task Each_change_of_a_price_is_dated_and_other_changes_are_not()
+    {
+        var product = await _sut.CreateAsync(Outdoor(price: 900m));
+        await _sut.UpdateAsync(product.Id, Outdoor(price: 900.00m) with { Stock = 3, Color = "White" });
+        await _sut.UpdateAsync(product.Id, Outdoor(price: 950m) with { PricePrepared = 920m });
+        await _sut.UpdateAsync(product.Id, Outdoor(price: 950m));
+        await _sut.CreateAsync(Outdoor(model: "RXF50", price: 1200m)); // another product's prices stay its own
+
+        var prices = await _sut.GetPricesAsync(product.Id);
+
+        Assert.Equal([(950m, null), (950m, 920m), (900m, (decimal?)null)], prices.Select(p => (p.Price, p.PricePrepared)));
+        Assert.Equal(prices.Select(p => p.ValidFrom).OrderDescending(), prices.Select(p => p.ValidFrom));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetPricesAsync(404));
+    }
+
+    [Fact]
+    public async Task A_price_changed_outside_the_screen_is_dated_too()
+    {
+        // As an import or a seed does: the products themselves, through the context.
+        _db.Products.Add(new Product { PriceList = _retail, Brand = "Acme", Model = "A1", Price = 100m });
+        await _db.SaveChangesAsync();
+        var product = await _db.Products.SingleAsync();
+        product.ExtraPrice = 15m;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal([15m, 0m], (await _sut.GetPricesAsync(product.Id)).Select(p => p.ExtraPrice));
+    }
+
+    [Fact]
     public async Task What_the_catalogue_could_not_sell_is_refused()
     {
         foreach (var bad in new[]

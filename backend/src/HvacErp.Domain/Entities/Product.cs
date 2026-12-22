@@ -50,6 +50,34 @@ public class Product : ITenantOwned
     public bool Active { get; set; } = true;
 
     public ICollection<QuoteProduct> QuoteProducts { get; set; } = new List<QuoteProduct>();
+    public ICollection<ProductPrice> Prices { get; set; } = new List<ProductPrice>();
+}
+
+/// <summary>
+/// What a product cost from a moment on, until the next of its rows. The latest one repeats the prices
+/// on the product, which are those a quote reads. <c>AppDbContext</c> adds one whenever a product is
+/// added or one of its prices changes, whoever makes the change: a screen, an import, a seed.
+/// </summary>
+public class ProductPrice : ITenantOwned
+{
+    public int TenantId { get; set; }
+
+    public int Id { get; set; }
+
+    public int ProductId { get; set; }
+    public Product Product { get; set; } = null!;
+
+    /// <summary>When these prices were set (UTC).</summary>
+    public DateTime ValidFrom { get; set; }
+
+    public decimal Price { get; set; }
+    public decimal? PricePrepared { get; set; }
+    public decimal? PriceNotPrepared { get; set; }
+    public decimal? HydronicPrice { get; set; }
+    public decimal ExtraPrice { get; set; }
+
+    /// <summary>Who set them; null for a command (import, seed) and for the prices a product had when the history began.</summary>
+    public string? ChangedBy { get; set; }
 }
 
 /// <summary>Stored values of <see cref="Product.Category"/>.</summary>

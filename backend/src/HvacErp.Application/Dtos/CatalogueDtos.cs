@@ -167,6 +167,18 @@ public class ProductListQuery : ReferenceListQuery
     public int? PriceListId { get; set; }
 }
 
+/// <summary>What a product cost from a moment on, until the next change of its prices.</summary>
+/// <param name="ValidFrom">When these prices were set (UTC).</param>
+/// <param name="ChangedBy">Who set them; null for an import, and for the prices a product had when the history began.</param>
+public record ProductPriceDto(
+    DateTime ValidFrom,
+    decimal Price,
+    decimal? PricePrepared,
+    decimal? PriceNotPrepared,
+    decimal? HydronicPrice,
+    decimal ExtraPrice,
+    string? ChangedBy);
+
 /// <summary>A product for its Admin: every field of the catalogue entry.</summary>
 /// <param name="PriceList">The description of its price list.</param>
 /// <param name="Category"><c>Outdoor</c> or <c>Indoor</c>: which of the wizard's lists offers it; null: neither.</param>

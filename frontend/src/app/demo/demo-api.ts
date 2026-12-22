@@ -1,5 +1,6 @@
 import { AuditAction, AuditChange, AuditEntry } from '../core/models/audit.model';
 import { CompanyBranding, CurrentUser, PortalBranding } from '../core/models/branding.model';
+import { ProductPrice } from '../core/models/catalogue.model';
 import {
   Client,
   ClientAppointment,
@@ -63,6 +64,10 @@ const DEMO_NAME = 'Demo user';
 const DEMO_USER_ID = memberUserId(1);
 
 type Row = { id: number } & Record<string, unknown>;
+/** Records added during the visit are numbered from here on. */
+const FIRST_NEW_ID = 100_000;
+const PRICE_FIELDS = ['price', 'pricePrepared', 'priceNotPrepared', 'hydronicPrice', 'extraPrice'] as const;
+
 type Handler = (match: RegExpExecArray, request: DemoRequest) => DemoResponse;
 
 const ok = (body: unknown): DemoResponse => ({ status: 200, body });
@@ -94,7 +99,8 @@ export class DemoApi {
   private readonly templates: PdfTemplate[];
   private readonly members: Member[];
   private readonly repairEvents: ActivityItem[] = [];
-  private nextId = 100_000;
+  private readonly productPrices = new Map<number, ProductPrice[]>();
+  private nextId = FIRST_NEW_ID;
   private readonly routes: [string, RegExp, Handler][] = [];
 
   constructor(raw: DemoData, now: () => Date = () => new Date()) {
@@ -374,6 +380,8 @@ export class DemoApi {
     }
     this.on('DELETE', '/quotes/{id}/attachments/{a}', () => notInDemo());
     this.on('PUT', '/admin/products/{id}/photo', () => notInDemo());
+    this.on('GET', '/admin/products/{id}/prices', (m) =>
+      this.withRow(this.reference['products'], +m[1], (row) => ok(this.pricesOf(row))));
 
     // F-Gas records
     this.on('GET', '/fgas-records', (_, r) => {
@@ -532,6 +540,7 @@ export class DemoApi {
       if (!rows) return notInDemo();
       return this.withRow(rows, +m[2], (row) => {
         const before = { ...row };
+        if (m[1] === 'products') this.datePrices(before, r.body as Row);
         Object.assign(row, r.body);
         if (m[1] === 'products') this.offerProduct(row);
         this.log(REFERENCE_ENTITY[m[1]] ?? m[1], row.id, 'Updated', diff(before, row));
@@ -912,6 +921,33 @@ export class DemoApi {
     };
     this.log('Client', id, 'Exported');
     return ok(body);
+  }
+
+  /** A product's prices over time, newest first: until one is edited here, what the demo invents for last year. */
+  private pricesOf(product: Row): ProductPrice[] {
+    let prices = this.productPrices.get(product.id);
+    if (!prices) {
+      const now = pricesIn(product, DEMO_NAME, this.now().toISOString());
+      const setOn = addDays(day(now.validFrom), -80);
+      prices =
+        product.id >= FIRST_NEW_ID
+          ? [now]
+          : [
+              { ...now, validFrom: `${setOn}T08:30:00Z` },
+              { ...now, validFrom: `${addDays(setOn, -300)}T08:30:00Z`, price: Math.round(now.price * 0.95), changedBy: null },
+            ];
+      this.productPrices.set(product.id, prices);
+    }
+    return prices;
+  }
+
+  /** Dates a change of a product's prices, as the API does; other changes leave its history alone. */
+  private datePrices(before: Row, after: Row): void {
+    const history = this.pricesOf(before);
+    const now = pricesIn({ ...before, ...after }, DEMO_NAME, this.now().toISOString());
+    if (PRICE_FIELDS.some((field) => now[field] !== history[0][field])) {
+      this.productPrices.set(before.id, [now, ...history]);
+    }
   }
 
   /** Completes a saved product as the API answers it, and offers it to the quote wizard. */
@@ -1351,6 +1387,19 @@ function byFollowUp(a: QuoteFollowUp, b: QuoteFollowUp): number {
   return a.doneAt || b.doneAt
     ? Number(!!a.doneAt) - Number(!!b.doneAt) || (b.doneAt ?? '').localeCompare(a.doneAt ?? '')
     : a.dueDate.localeCompare(b.dueDate) || a.id - b.id;
+}
+
+function pricesIn(product: Row, changedBy: string, validFrom: string): ProductPrice {
+  const p = product as unknown as ProductPrice;
+  return {
+    validFrom,
+    price: p.price,
+    pricePrepared: p.pricePrepared ?? null,
+    priceNotPrepared: p.priceNotPrepared ?? null,
+    hydronicPrice: p.hydronicPrice ?? null,
+    extraPrice: p.extraPrice ?? 0,
+    changedBy,
+  };
 }
 
 function displayNumber(q: { number: number; version: number; revision: number }): string {

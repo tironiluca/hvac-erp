@@ -13,6 +13,11 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Price history of a product** (`GET /api/admin/products/{id}/prices`): what it cost and since when,
+  with who changed it, at the end of its form in Settings; edits and imports are both recorded
+  ([#75](https://github.com/tironiluca/hvac-erp/issues/75), [features.md](docs/features.md#catalogue)).
+  **Deployment**: apply the migration `ProductPriceHistory` **before** the new version starts; without
+  its table, no product can be added and no price changed. The history starts with the prices of that day.
 - **Quote follow-ups** (`/api/quotes/{id}/follow-ups`): something to do about a quote by a day, for
   oneself or a colleague, added by hand or by a recall that sets the day to call again; *My follow-ups*
   on the dashboard and a *Follow-ups due* filter in the quotes list

@@ -12,6 +12,9 @@ public interface IProductAdminService
     /// <summary>A page of products (sort <c>brand</c>, <c>model</c>, <c>price</c>, <c>stock</c>; filters <c>active</c>, <c>category</c>, <c>priceListId</c>; every word of the search in the brand, the model or the EAN).</summary>
     Task<PagedResult<ProductAdminDto>> ListAsync(ProductListQuery query, CancellationToken cancellationToken = default);
 
+    /// <summary>What the product cost over time, newest first: the prices now and each earlier set, with when they were set and by whom.</summary>
+    Task<List<ProductPriceDto>> GetPricesAsync(int id, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a product; <see cref="ConflictException"/> when its price list already has that brand and model.</summary>
     Task<ProductAdminDto> CreateAsync(UpsertProductRequest request, CancellationToken cancellationToken = default);
 

@@ -239,6 +239,11 @@ public class MultiTenancyPostgresTests
                 FROM clients c JOIN stores s ON s.tenant_id = c.tenant_id;
                 INSERT INTO quote_status_events (tenant_id, quote_id, status, occurred_at) SELECT tenant_id, id, 'Draft', now() FROM quotes;
                 INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT tenant_id, id, now(), now() FROM quotes;
+                INSERT INTO product_price_lists (id, tenant_id, description, vat, markup, initial_discount, transport_fee, waste_disposal_fee, deposit_fee, covers_external_code)
+                VALUES (901, 1, 'Alfa', 22, 0, 0, 0, 0, 0, false), (902, 2, 'Beta', 22, 0, 0, 0, 0, 0, false);
+                INSERT INTO products (tenant_id, price_list_id, brand, model, price, extra_price, stock, is_hydronic, wifi, active)
+                SELECT tenant_id, id, 'Acme', 'A1', 100, 0, 0, false, false, true FROM product_price_lists WHERE id IN (901, 902);
+                INSERT INTO product_prices (tenant_id, product_id, valid_from, price, extra_price) SELECT tenant_id, id, now(), price, extra_price FROM products;
                 """);
 
             // Tenants: each side sees its own company and nothing of the other.
@@ -255,6 +260,8 @@ public class MultiTenancyPostgresTests
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM quote_follow_ups"));
             Assert.Equal(2L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM quote_follow_ups"));
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM clients")); // clients are the tenant's
+            Assert.Equal(1L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM product_prices"));
+            Assert.Equal(0L, await As<long>(db, alfaClerk, "SELECT count(*) FROM product_prices")); // the Admin's history
 
             // No membership, or a disabled profile: nothing, not even the shared lookups.
             foreach (var nobody in new[] { stranger, disabled })
@@ -280,6 +287,13 @@ public class MultiTenancyPostgresTests
             // Not even the table's owner can hang a follow-up on another company's quote.
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
                 "INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT 2, id, now(), now() FROM quotes WHERE tenant_id = 1"));
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO product_prices (tenant_id, product_id, valid_from, price, extra_price) SELECT 2, id, now(), 1, 0 FROM products WHERE tenant_id = 1"));
+            // A history the API alone writes: not even the company's Admin may, through the Data API.
+            var rewritten = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAs(db, alfaAdmin, "UPDATE product_prices SET price = 1"));
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, rewritten.SqlState);
+            Assert.Equal(1, await db.Database.ExecuteSqlRawAsync("DELETE FROM products WHERE tenant_id = 2")); // takes its history with it
+            Assert.Equal(1L, await Scalar<long>(db, "SELECT count(*) FROM product_prices"));
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "DELETE FROM clients")); // master data: Admin only
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE clients SET full_name = 'Alfa client (edited)'"));
             await AssertDeniedAs(db, alfaAdmin, "INSERT INTO vat_options (code, label, sort_order, active, blend_shape, machines_multiplier, installation_multiplier) VALUES ('X', 'X', 9, true, 'None', 1, 1)");

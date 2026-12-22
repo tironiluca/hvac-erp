@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { ApiQuery } from '../api/api-types';
-import { ProductAdmin } from '../models/catalogue.model';
+import { ProductAdmin, ProductPrice } from '../models/catalogue.model';
 import { PagedResult, pageParams } from '../models/paging.model';
 import { DocumentUrl } from '../utils/open-document';
 
@@ -70,6 +70,11 @@ export class ReferenceListsService {
 
   delete(kind: ReferenceListKind, id: number): Observable<void> {
     return this.http.delete<void>(`${this.url(kind)}/${id}`);
+  }
+
+  /** What a product cost over time, newest first. */
+  productPrices(id: number): Observable<ProductPrice[]> {
+    return this.http.get<ProductPrice[]>(`${this.url('products')}/${id}/prices`);
   }
 
   /** A link to a product's photo that works for a few minutes. */

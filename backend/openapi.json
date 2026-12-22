@@ -4926,6 +4926,56 @@
         }
       }
     },
+    "/api/admin/products/{id}/prices": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "What the product cost over time, newest first: the prices now, then each earlier set, with when they were set and by whom.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductPriceDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductPriceDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductPriceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/products/{id}/photo/url": {
       "get": {
         "tags": [
@@ -11879,6 +11929,55 @@
         },
         "additionalProperties": false,
         "description": "An HVAC unit with its price variants and discount ladder."
+      },
+      "ProductPriceDto": {
+        "required": [
+          "validFrom",
+          "price",
+          "pricePrepared",
+          "priceNotPrepared",
+          "hydronicPrice",
+          "extraPrice",
+          "changedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "validFrom": {
+            "type": "string",
+            "description": "When these prices were set (UTC).",
+            "format": "date-time"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePrepared": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "priceNotPrepared": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "hydronicPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "extraPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "changedBy": {
+            "type": "string",
+            "description": "Who set them; null for an import, and for the prices a product had when the history began.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a product cost from a moment on, until the next change of its prices."
       },
       "ProductPriceListDto": {
         "required": [

@@ -776,7 +776,8 @@
       "prices": "Prezzi",
       "technical": "Dati tecnici",
       "warehouse": "Magazzino e garanzia",
-      "photo": "Foto"
+      "photo": "Foto",
+      "priceHistory": "Storico prezzi"
     },
     "photo": {
       "add": "Aggiungi foto",
@@ -787,6 +788,11 @@
       "alt": "Foto del prodotto",
       "tooLarge": "La foto può pesare al massimo 5 MB.",
       "error": "Impossibile salvare la foto."
+    },
+    "prices": {
+      "none": "Nessun prezzo registrato.",
+      "by": "da {{name}}",
+      "error": "Impossibile caricare lo storico prezzi."
     },
     "choices": {
       "kind": {

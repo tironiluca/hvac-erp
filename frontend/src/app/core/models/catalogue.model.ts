@@ -7,6 +7,9 @@ export type ProductAdmin = Narrow<
   { category: ProductCategory | null }
 >;
 
+/** What a product cost from `validFrom` on, until the next change (`ProductPriceDto`). */
+export type ProductPrice = ApiSchemas['ProductPriceDto'];
+
 /** A product type for the Admin, with how many service items it classifies (`ProductTypeAdminDto`). */
 export type ProductTypeAdmin = ApiSchemas['ProductTypeAdminDto'];
 

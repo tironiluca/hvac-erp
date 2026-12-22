@@ -154,6 +154,13 @@
       }
     }
 
+    @if (config.priceHistory && data.entry; as entry) {
+      <h3 class="span-2 reference-dialog__part">
+        {{ 'referenceLists.parts.priceHistory' | transloco }}
+      </h3>
+      <hvac-product-prices class="span-2" [productId]="entry.id" />
+    }
+
     @if (config.retire) {
       <div class="span-2">
         <mat-slide-toggle formControlName="active">{{

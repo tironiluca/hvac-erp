@@ -115,6 +115,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ProductPriceList> ProductPriceLists => Set<ProductPriceList>();
     public DbSet<PriceListDiscountTier> PriceListDiscountTiers => Set<PriceListDiscountTier>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
     public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
     public DbSet<ExtraType> ExtraTypes => Set<ExtraType>();
     public DbSet<IncentiveScheme> IncentiveSchemes => Set<IncentiveScheme>();
@@ -187,6 +188,7 @@ public class AppDbContext : DbContext, IAppDbContext
     /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        ProductPriceRecorder.Record(this, _user?.Name);
         ApplyTenantRules();
         var audit = CaptureAudit(acceptAllChangesOnSuccess);
         if (audit is null)
@@ -206,6 +208,7 @@ public class AppDbContext : DbContext, IAppDbContext
     /// <inheritdoc />
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        ProductPriceRecorder.Record(this, _user?.Name);
         ApplyTenantRules();
         var audit = CaptureAudit(acceptAllChangesOnSuccess);
         if (audit is null)

@@ -776,7 +776,8 @@
       "prices": "Prices",
       "technical": "Technical data",
       "warehouse": "Warehouse and warranty",
-      "photo": "Photo"
+      "photo": "Photo",
+      "priceHistory": "Price history"
     },
     "photo": {
       "add": "Add photo",
@@ -787,6 +788,11 @@
       "alt": "Photo of the product",
       "tooLarge": "The photo must be at most 5 MB.",
       "error": "Could not save the photo."
+    },
+    "prices": {
+      "none": "No price recorded yet.",
+      "by": "by {{name}}",
+      "error": "Could not load the price history."
     },
     "choices": {
       "kind": {

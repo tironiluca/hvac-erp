@@ -111,7 +111,11 @@ describe('DemoApi lists', () => {
     expect(added).toMatchObject({ priceList: data.reference['price-lists'][0]['description'], hasPhoto: false });
     expect(get<unknown[]>(demo, '/lookups/products?category=Outdoor&search=z-35 zephyr')).toHaveLength(1);
 
-    call(demo, 'PUT', `/admin/products/${added.id}`, { ...added, active: false });
+    call(demo, 'PUT', `/admin/products/${added.id}`, { ...added, price: 950 });
+    call(demo, 'PUT', `/admin/products/${added.id}`, { ...added, price: 950, active: false });
+    const prices = (id: number) => get<{ price: number }[]>(demo, `/admin/products/${id}/prices`).map((p) => p.price);
+    expect(prices(added.id)).toEqual([950, 900]);
+    expect(prices(data.products[0].id)[0]).toBe(data.products[0].price);
     expect(get<unknown[]>(demo, '/lookups/products?search=zephyr')).toHaveLength(0);
     expect(get<PagedResult<unknown>>(demo, '/admin/products?search=35 zephyr&active=false').total).toBe(1);
 

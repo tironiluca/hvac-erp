@@ -1,0 +1,27 @@
+@if (prices.hasValue()) {
+  <ol class="product-prices">
+    @for (p of prices.value(); track $index) {
+      <li>
+        <strong>{{ p.price | number: '1.2-2' }} €</strong>
+        <span class="product-prices__since">
+          {{ p.validFrom | date: 'dd/MM/yyyy HH:mm' }}
+          @if (p.changedBy; as name) {
+            {{ 'referenceLists.prices.by' | transloco: { name } }}
+          }
+        </span>
+        @for (other of others(p); track other.field) {
+          <span class="product-prices__other"
+            >{{ 'referenceLists.fields.' + other.field | transloco }}:
+            {{ other.amount | number: '1.2-2' }} €</span
+          >
+        }
+      </li>
+    } @empty {
+      <li class="product-prices__since">{{ 'referenceLists.prices.none' | transloco }}</li>
+    }
+  </ol>
+} @else if (prices.isLoading()) {
+  <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="24" />
+} @else {
+  <p class="product-prices__since">{{ 'referenceLists.prices.error' | transloco }}</p>
+}

@@ -1207,7 +1207,65 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("PriceListId")
                         .HasDatabaseName("ix_products_price_list_id");
 
+                    b.HasIndex("TenantId", "Brand", "Model", "Id")
+                        .HasDatabaseName("ix_products_tenant_id_brand_model_id");
+
                     b.ToTable("products", (string)null);
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ProductPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChangedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("changed_by");
+
+                    b.Property<decimal>("ExtraPrice")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("extra_price");
+
+                    b.Property<decimal?>("HydronicPrice")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("hydronic_price");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price");
+
+                    b.Property<decimal?>("PriceNotPrepared")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_not_prepared");
+
+                    b.Property<decimal?>("PricePrepared")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_prepared");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_prices");
+
+                    b.HasIndex("ProductId", "ValidFrom")
+                        .HasDatabaseName("ix_product_prices_product_id_valid_from");
+
+                    b.ToTable("product_prices", (string)null);
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.ProductPriceList", b =>
@@ -2862,6 +2920,18 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("PriceList");
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.ProductPrice", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Product", "Product")
+                        .WithMany("Prices")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_prices_products_product_id");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.Quote", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.Client", "Client")
@@ -3264,6 +3334,8 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Product", b =>
                 {
+                    b.Navigation("Prices");
+
                     b.Navigation("QuoteProducts");
                 });
 

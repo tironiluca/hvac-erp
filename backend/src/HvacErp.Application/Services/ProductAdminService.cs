@@ -64,6 +64,17 @@ public class ProductAdminService(IAppDbContext context, IFileStorageService stor
     }
 
     /// <inheritdoc />
+    public async Task<List<ProductPriceDto>> GetPricesAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await FindAsync(id, cancellationToken);
+        return await context.ProductPrices.Where(p => p.ProductId == id)
+            .OrderByDescending(p => p.ValidFrom).ThenByDescending(p => p.Id)
+            .Select(p => new ProductPriceDto(
+                p.ValidFrom, p.Price, p.PricePrepared, p.PriceNotPrepared, p.HydronicPrice, p.ExtraPrice, p.ChangedBy))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<ProductAdminDto> CreateAsync(UpsertProductRequest request, CancellationToken cancellationToken = default)
     {
         var product = new Product();

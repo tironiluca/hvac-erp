@@ -25,6 +25,7 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { IncentiveSchemeExampleComponent } from './incentive-scheme-example.component';
 import { ProductPhotoComponent } from './product-photo.component';
+import { ProductPricesComponent } from './product-prices.component';
 import {
   loadOptions,
   MAX_DISCOUNT_TIERS,
@@ -69,6 +70,7 @@ export type ReferenceEntryDialogResult = 'saved' | 'deleted';
     TranslocoModule,
     IncentiveSchemeExampleComponent,
     ProductPhotoComponent,
+    ProductPricesComponent,
   ],
   templateUrl: './reference-entry-dialog.component.html',
   styleUrl: './reference-entry-dialog.component.scss',

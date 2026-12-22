@@ -40,6 +40,11 @@ public class ProductsController(IProductAdminService products) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>What the product cost over time, newest first: the prices now, then each earlier set, with when they were set and by whom.</summary>
+    [HttpGet("{id:int}/prices")]
+    public async Task<ActionResult<List<ProductPriceDto>>> GetPrices(int id, CancellationToken cancellationToken) =>
+        Ok(await products.GetPricesAsync(id, cancellationToken));
+
     /// <summary>A link to the product's photo that works for a few minutes; 404 when it has none.</summary>
     [HttpGet("{id:int}/photo/url")]
     public async Task<ActionResult<DocumentUrlDto>> GetPhotoUrl(int id, CancellationToken cancellationToken) =>
