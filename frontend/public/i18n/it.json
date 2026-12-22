@@ -380,6 +380,10 @@
       "priceLists": {
         "title": "Listini",
         "hint": "IVA, ricarico, spese e scala sconti con cui si vendono i prodotti."
+      },
+      "crews": {
+        "title": "Squadre",
+        "hint": "Trascina gli installatori tra le squadre oppure usa il menu di spostamento."
       }
     },
     "stores": {
@@ -1546,5 +1550,12 @@
     "zoomIn": "Ingrandisci",
     "zoomOut": "Riduci",
     "resetView": "Reimposta zoom"
+  },
+  "crews": {
+    "move": "Sposta {{name}} in una squadra",
+    "new": "Nuova squadra {{n}}",
+    "empty": "Nessun installatore in questa squadra.",
+    "moved": "Squadra aggiornata per {{name}}.",
+    "error": "Impossibile aggiornare la squadra."
   }
 }

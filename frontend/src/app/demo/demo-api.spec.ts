@@ -66,6 +66,22 @@ describe('demo dates', () => {
 });
 
 describe('DemoApi lists', () => {
+  it('reassigns and unassigns a crew in both installer lists', () => {
+    const demo = api();
+    type InstallerRow = { id: number; crew: number | null };
+    const lookup = () => get<InstallerRow[]>(demo, '/lookups/installers');
+    const installer = lookup()[0];
+    const url = `/admin/installers/${installer.id}/crew`;
+    expect(call(demo, 'PUT', url, { crew: 100 }).status).toBe(400);
+    expect(call(demo, 'PUT', '/admin/installers/999999/crew', { crew: 2 }).status).toBe(404);
+    for (const crew of [installer.crew === 2 ? 3 : 2, null]) {
+      expect(call(demo, 'PUT', url, { crew }).body).toMatchObject({ id: installer.id, crew });
+      expect(lookup().find((row) => row.id === installer.id)?.crew).toBe(crew);
+      const reference = get<PagedResult<InstallerRow>>(demo, '/admin/installers?size=100');
+      expect(reference.items.find((row) => row.id === installer.id)?.crew).toBe(crew);
+    }
+  });
+
   it('pages, sorts and searches clients as the API does', () => {
     const demo = api();
     const first = get<PagedResult<{ fullName: string }>>(demo, '/clients?page=1&size=10');

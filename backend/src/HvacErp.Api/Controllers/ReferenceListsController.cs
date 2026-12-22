@@ -32,6 +32,11 @@ public class ReferenceListsController(IReferenceListService lists) : ControllerB
     public async Task<ActionResult<InstallerDto>> UpdateInstaller(int id, UpsertInstallerRequest request, CancellationToken cancellationToken) =>
         Ok(await lists.UpdateInstallerAsync(id, request, cancellationToken));
 
+    /// <summary>Moves an installer to crew 1–99, or unassigns them when crew is null.</summary>
+    [HttpPut("installers/{id:int}/crew")]
+    public async Task<ActionResult<InstallerDto>> SetInstallerCrew(int id, SetInstallerCrewRequest request, CancellationToken cancellationToken) =>
+        Ok(await lists.SetInstallerCrewAsync(id, request.Crew, cancellationToken));
+
     /// <summary>Deletes an installer no repair visit, installation or member names; 409 otherwise.</summary>
     [HttpDelete("installers/{id:int}")]
     public async Task<IActionResult> DeleteInstaller(int id, CancellationToken cancellationToken)

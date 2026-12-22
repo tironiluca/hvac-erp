@@ -5106,6 +5106,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/installers/{id}/crew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Moves an installer to crew 1–99, or unassigns them when crew is null. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetInstallerCrewRequest"];
+                    "text/json": components["schemas"]["SetInstallerCrewRequest"];
+                    "application/*+json": components["schemas"]["SetInstallerCrewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallerDto"];
+                        "application/json": components["schemas"]["InstallerDto"];
+                        "text/json": components["schemas"]["InstallerDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operators": {
         parameters: {
             query?: never;
@@ -8499,6 +8545,11 @@ export interface components {
              * @description The page size used.
              */
             size: number;
+        };
+        /** @description Assigns an installer to a crew, or clears the assignment when Crew is null. */
+        SetInstallerCrewRequest: {
+            /** Format: int32 */
+            crew?: number | null;
         };
         /** @description A lookup status code with how many records currently sit in it. */
         StatusCountDto: {

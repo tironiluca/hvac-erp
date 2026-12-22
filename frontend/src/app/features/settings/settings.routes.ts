@@ -108,6 +108,11 @@ export const SETTINGS_ROUTES: Routes = [
           },
           ...REFERENCE_LIST_ROUTES,
           {
+            path: 'crews',
+            data: { crumb: 'settingsTree.sections.crews.title' },
+            loadComponent: () => import('./crews/crews.component').then((m) => m.CrewsComponent),
+          },
+          {
             path: 'erp-connection',
             canActivate: [moduleGuard('Erp')],
             data: { crumb: 'settingsTree.sections.erpConnection.title' },

@@ -51,6 +51,25 @@ public class ReferenceListsApiTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
+    public async Task Crew_moves_preserve_other_fields_and_require_an_admin_in_the_same_company()
+    {
+        var admin = factory.ClientAs("Admin", tenantId: 48);
+        var installer = await ReadAsync<InstallerDto>(await admin.PostAsJsonAsync("/api/admin/installers",
+            new UpsertInstallerRequest("Lee", "555 01", null, "North", null, Active: false)));
+        var url = $"/api/admin/installers/{installer.Id}/crew";
+        var move = new SetInstallerCrewRequest(99);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.ClientAs("Operator", tenantId: 48).PutAsJsonAsync(url, move)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Admin", tenantId: 49).PutAsJsonAsync(url, move)).StatusCode);
+        Assert.Equal(installer with { Crew = 99 }, await ReadAsync<InstallerDto>(await admin.PutAsJsonAsync(url, move)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new SetInstallerCrewRequest(100))).StatusCode);
+        var roster = await admin.GetFromJsonAsync<List<InstallerDto>>("/api/lookups/installers", JsonSerializerOptions.Web);
+        Assert.Equal(installer with { Crew = 99 }, Assert.Single(roster!));
+        Assert.Equal(installer, await ReadAsync<InstallerDto>(await admin.PutAsJsonAsync(url, new SetInstallerCrewRequest(null))));
+    }
+
+    [Fact]
     public async Task An_operator_named_on_a_quote_is_retired_not_deleted()
     {
         const int tenantId = 42, storeId = 142;

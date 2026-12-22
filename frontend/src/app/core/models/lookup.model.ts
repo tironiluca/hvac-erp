@@ -8,6 +8,9 @@ export interface ReferenceEntry {
 
 export type ClientSource = ApiSchemas['ClientSourceDto'];
 
+/** Highest crew number accepted by the installer API. */
+export const MAX_CREW = 99;
+
 export type Installer = ApiSchemas['InstallerDto'];
 
 export type Operator = ApiSchemas['OperatorDto'];

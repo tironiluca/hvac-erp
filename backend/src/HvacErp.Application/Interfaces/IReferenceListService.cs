@@ -16,6 +16,8 @@ public interface IReferenceListService
     Task<InstallerDto> CreateInstallerAsync(UpsertInstallerRequest request, CancellationToken cancellationToken = default);
     /// <summary>Edits an installer. 409 when the name is taken.</summary>
     Task<InstallerDto> UpdateInstallerAsync(int id, UpsertInstallerRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Sets only the crew, preserving any other edits to the installer.</summary>
+    Task<InstallerDto> SetInstallerCrewAsync(int id, int? crew, CancellationToken cancellationToken = default);
     /// <summary>Deletes an installer no record names; 409 otherwise (retire them instead).</summary>
     Task DeleteInstallerAsync(int id, CancellationToken cancellationToken = default);
 

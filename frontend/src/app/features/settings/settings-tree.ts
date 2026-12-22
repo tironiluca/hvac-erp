@@ -80,6 +80,7 @@ export const SETTINGS_LEVELS: readonly SettingsLevel[] = [
         key: 'lists',
         sections: [
           { path: 'installers', icon: 'engineering', key: 'installers' },
+          { path: 'crews', icon: 'groups', key: 'crews' },
           { path: 'operators', icon: 'support_agent', key: 'operators' },
           { path: 'client-sources', icon: 'campaign', key: 'clientSources' },
         ],

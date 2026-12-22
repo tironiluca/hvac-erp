@@ -13,6 +13,7 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- Company Admins can assign installers to crews on a board using drag-and-drop or a keyboard-accessible move menu (#33).
 - **Refrigerants, operations, technicians and certificates on F-Gas records**: a record names a
   refrigerant of a shared list (Settings → Deployment → Lookups, with its global warming potential)
   instead of free text, and an operation (initial charge, top-up, recovery, leak check with its result,

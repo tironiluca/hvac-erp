@@ -837,7 +837,7 @@ adds no new policy shape.
   only to them, and the API refuses one newly chosen (400). The label is what PDFs and the ERP
   export print; screens keep naming codes through translations. Lookups are not audited (the audit
   log is per company).*
-- [ ] Crews board: drag installers between crews (today: the crew number in the installer form). ([#33](https://github.com/tironiluca/hvac-erp/issues/33))
+- [x] Crews board: drag installers between crews or use the keyboard move menu under Settings → Company. ([#33](https://github.com/tironiluca/hvac-erp/issues/33))
 - [x] Product types, service items, extra types, price lists and their discount ladder. *Done:
   Settings → Company → Catalogue, on `/api/admin/{product-types,service-items,extra-types,price-lists}`
   (`AdminOnly`, migration `CatalogueAdmin`: `active` on service items, one index per list). Service

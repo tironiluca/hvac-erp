@@ -21,6 +21,7 @@ import {
   FGasRecordType,
   Installer,
   LookupItem,
+  MAX_CREW,
   Refrigerant,
   Operator,
   Product,
@@ -543,6 +544,20 @@ export class DemoApi {
     );
 
     // Reference lists and the catalogue (`/admin/installers`, `/admin/service-items`, …)
+    this.on('PUT', '/admin/installers/{id}/crew', (m, r) =>
+      this.withRow(this.reference['installers'], +m[1], (installer) => {
+        const crew = (r.body as { crew?: number | null } | null)?.crew ?? null;
+        if (crew !== null && (!Number.isInteger(crew) || crew < 1 || crew > MAX_CREW)) {
+          return problem(400, `A crew is a number from 1 to ${MAX_CREW}.`);
+        }
+        const before = { ...installer };
+        installer['crew'] = crew;
+        const lookup = this.get<Installer[]>('/lookups/installers')?.find((row) => row.id === installer.id);
+        if (lookup) lookup.crew = crew;
+        this.log('Installer', installer.id, 'Updated', diff(before, installer));
+        return ok(installer);
+      }),
+    );
     this.on('GET', '/admin/{kind}', (m, r) => {
       const rows = this.reference[m[1]];
       if (!rows) return notFound();

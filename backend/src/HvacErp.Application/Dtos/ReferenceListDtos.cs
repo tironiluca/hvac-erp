@@ -25,6 +25,9 @@ public record UpsertInstallerRequest(
     string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active = true,
     string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
 
+/// <summary>Assigns an installer to a crew, or clears the assignment when Crew is null.</summary>
+public record SetInstallerCrewRequest([property: System.Text.Json.Serialization.JsonRequired] int? Crew);
+
 /// <summary>Adds or edits a sales operator.</summary>
 /// <param name="Code">Short code, unique in the company.</param>
 /// <param name="Name">Full name.</param>

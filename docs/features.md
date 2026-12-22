@@ -186,6 +186,8 @@ Is white-label and editable at runtime — there are no compile-time brand const
 
 ### Reference lists
 
+Under **Settings → Company → Crews board**, drag an active installer to another crew or use their move menu to assign, unassign or start a crew. The Admin-only `PUT /api/admin/installers/{id}/crew` changes only the crew number.
+
 A company's Admin keeps its **installers** (name, crew, department, mobile, e-mail, [F-Gas certificate](#f-gas-register) with its last day of validity), **operators** (code, name, extension, e-mail) and **client sources** under **Settings → Company → Reference lists** (`/api/admin/installers`, `/api/admin/operators`, `/api/admin/client-sources`: paged `GET`, `POST`, `PUT /{id}`, `DELETE /{id}`, all `AdminOnly`). Names, operator codes and source descriptions are unique within the company, ignoring case. An entry a record names — an installer on a repair visit, an installation, an F-Gas record or a member; an operator on a quote; a source on a client — cannot be deleted (409, with the count): switch **Active** off instead. A retired entry stays on those records and in `GET /api/lookups/*` (with `active` false), but the pickers (quote, repair, installation and client forms, the member dialog, the calendar's installer filter) offer only active entries plus the one a record already names, and the calendar shows no row for a crew of retired installers. The API holds the same line whoever calls it: creating or editing a client, quote, installation, repair visit or member with a retired entry it did not already name is refused (400); one it already names may stay. Deleting an operator or an installer checks the records of every store. Every change is in the audit log.
 
 ### Catalogue

@@ -6923,6 +6923,81 @@
         }
       }
     },
+    "/api/admin/installers/{id}/crew": {
+      "put": {
+        "tags": [
+          "ReferenceLists"
+        ],
+        "summary": "Moves an installer to crew 1–99, or unassigns them when crew is null.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetInstallerCrewRequest"
+                  }
+                ],
+                "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetInstallerCrewRequest"
+                  }
+                ],
+                "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetInstallerCrewRequest"
+                  }
+                ],
+                "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallerDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallerDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallerDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/operators": {
       "get": {
         "tags": [
@@ -14300,6 +14375,18 @@
         },
         "additionalProperties": false,
         "description": "One page of a list, with the number of rows matching the request across every page."
+      },
+      "SetInstallerCrewRequest": {
+        "type": "object",
+        "properties": {
+          "crew": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
       },
       "StatusCountDto": {
         "required": [

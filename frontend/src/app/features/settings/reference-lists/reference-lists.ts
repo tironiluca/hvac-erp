@@ -5,6 +5,7 @@ import {
   ExtraType,
   IncentiveKind,
   Installer,
+  MAX_CREW,
   Operator,
   ProductCategory,
   ServiceItem,
@@ -130,7 +131,6 @@ export interface ReferenceListConfig<T extends ListEntry = ListEntry> {
 }
 
 /** Limits the API enforces (`ReferenceListService`). */
-export const MAX_CREW = 99;
 export const MAX_CERTIFICATE = 50;
 
 const STATUS: DataTableColumn<ListEntry> = {

@@ -380,6 +380,10 @@
       "priceLists": {
         "title": "Price lists",
         "hint": "VAT, markup, fees and the discount ladder products are sold on."
+      },
+      "crews": {
+        "title": "Crews board",
+        "hint": "Drag installers between crews or use the move menu."
       }
     },
     "stores": {
@@ -1546,5 +1550,12 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "resetView": "Reset zoom"
+  },
+  "crews": {
+    "move": "Move {{name}} to a crew",
+    "new": "New crew {{n}}",
+    "empty": "No installers in this crew.",
+    "moved": "Crew updated for {{name}}.",
+    "error": "Could not update the crew."
   }
 }
