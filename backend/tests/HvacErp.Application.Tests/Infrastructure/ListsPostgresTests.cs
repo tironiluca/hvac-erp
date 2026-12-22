@@ -89,6 +89,7 @@ public class ListsPostgresTests
 
             if (quote.CurrentStatus == QuoteStatusCodes.Confirmed)
             {
+                quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = quote.CreatedAt });
                 var installation = new ScheduledInstallation
                 {
                     Quote = quote, Date = Start.AddDays(n), ReportPdfPath = n % 8 == 3 ? $"installations/{n}.pdf" : null,
@@ -162,6 +163,7 @@ public class ListsPostgresTests
                 {
                     Client = client, Number = 1, Version = 1, CreatedAt = Start, CurrentStatus = QuoteStatusCodes.Confirmed, FinalPrice = 1m,
                 };
+                quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = Start });
                 branch.AddRange(
                     quote,
                     new ScheduledInstallation { Quote = quote, Date = Start },
@@ -193,6 +195,17 @@ public class ListsPostgresTests
             Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);
             Assert.Equal(0, (await gas.ListRegisterAsync(new FGasRegisterQuery { StoreId = BranchId })).Total);
             Assert.Empty(await gas.GetRegisterTotalsAsync(new FGasRegisterQuery { StoreId = OtherStoreId }));
+
+            var statistics = new StatisticsService(both, TimeProvider.System);
+            var from = DateOnly.FromDateTime(Start);
+            var to = from.AddDays(3);
+            var sales = await statistics.GetAsync(from, to);
+            Assert.Equal(Rows + 1, sales.IssuedCount);
+            Assert.Equal(Rows / 4 + 1, sales.CohortConfirmedCount);
+            Assert.Equal(Rows / 4 + 1, sales.PurchaseCount);
+            Assert.Equal(1m, (await statistics.GetAsync(from, to, storeId: BranchId)).PurchaseValue);
+            Assert.Equal(0, (await statistics.GetAsync(from, to, storeId: OtherStoreId)).PurchaseCount);
+            Assert.Equal(0, (await new StatisticsService(db, TimeProvider.System).GetAsync(from, to, storeId: BranchId)).IssuedCount);
 
             // Another company's store: the filter narrows, it never widens.
             Assert.Equal(0, (await quotes.ListAsync(new QuoteListQuery { StoreId = OtherStoreId })).Total);

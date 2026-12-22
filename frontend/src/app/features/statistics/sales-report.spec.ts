@@ -1,0 +1,27 @@
+import { monthKey, rate, salesRows, validSalesRange } from './sales-report';
+
+describe('period sales report', () => {
+  it('does not present a zero denominator as a conversion rate', () => {
+    expect(rate(0, 0)).toBeNull();
+    expect(rate(1, 4)).toBe(0.25);
+    expect(monthKey(2027, 1)).toBe('2027-01');
+  });
+
+  it('validates inclusive dates and leap days', () => {
+    expect(validSalesRange('2024-02-29', '2024-02-29')).toBe(true);
+    expect(validSalesRange('2024-01-01', '2024-12-31')).toBe(true);
+    expect(validSalesRange('2024-01-01', '2025-01-01')).toBe(false);
+    expect(validSalesRange('2026-02-30', '2026-03-01')).toBe(false);
+    expect(validSalesRange('2026-01-02', '2026-01-01')).toBe(false);
+  });
+
+  it('exports separate cohort conversions and purchases', () => {
+    const rows = salesRows({
+      from: '2026-12-01', to: '2026-12-31', issuedCount: 4, issuedValue: 400,
+      cohortConfirmedCount: 1, cohortConfirmedValue: 100, purchaseCount: 2, purchaseValue: 600,
+      months: [{ year: 2026, month: 12, issuedCount: 4, issuedValue: 400, confirmedCount: 1, confirmedValue: 100 }],
+    }, key => key);
+    expect(rows).toContainEqual(['statistics.countConversionPercent', '2026-12-01 – 2026-12-31', 25]);
+    expect(rows).toContainEqual(['statistics.purchases', '2026-12-01 – 2026-12-31', 2]);
+  });
+});

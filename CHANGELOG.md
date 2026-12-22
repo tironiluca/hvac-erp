@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Period sales reports**: scoped SQL aggregate API, count and value conversion by created quote
+  cohort, first-confirmation purchases, monthly trends, agent/store/department/source filters and CSV.
+  Quote versions/revisions count separately; amounts are stored quote totals, not payments.
+  **Deployment**: no migration or configuration changes.
 - **Statistics report preview**: current scoped quote and repair counts, weekly scheduled installation
   chart, and aggregate-only CSV. Confirmed quotes count as purchases; conversion and sales value
   reporting follow. **Deployment**: no migration or configuration changes.

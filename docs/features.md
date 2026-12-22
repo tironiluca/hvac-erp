@@ -29,13 +29,24 @@ The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes
 
 ## Statistics and reports
 
-Open **Statistics** from the navigation. The report uses the same server-side scoped dashboard
+Open **Statistics** from the navigation. The operational snapshot uses the same server-side scoped dashboard
 aggregates as the home page: current quote pipeline and open repair counts, confirmations in the
 last 30 days, and scheduled installations for the chosen week (including zero-count days).
 Change the company or store using the global switcher. Previous and next week change only the
 installation counts. Export CSV saves only the displayed aggregate counts and their time basis,
-not client details. Confirmed quotes count as purchases; conversion, amounts and period-based
-sales reporting are still planned in [roadmap §7](ROADMAP.md#7-statistics).
+not client details.
+
+The sales report reads `GET /api/statistics`: an inclusive UTC date range of up to 366 days (both
+dates omitted means the last 30 UTC days), with optional store, agent, department and client source
+filters. All filters narrow the caller's current store scope. A quote record created within the
+period counts once; a version or revision is a separate record. The count/value conversion numerator
+is the subset with a confirmation before the end of the period, independent of when in the period
+they were created. Purchase metrics count each quote's first confirmation within the selected period,
+even for quotes created before it; a repeated confirmation does not create another purchase.
+The monthly chart groups the cohort by creation month with empty months shown as zero. Amounts use
+the current stored final price in EUR, not historical issued amounts, payments or external ERP
+acceptance. A zero denominator has no conversion rate. Sales CSV includes the applied period and
+filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roadmap §7](ROADMAP.md#7-statistics).
 
 ## Installable app
 

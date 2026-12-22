@@ -6071,6 +6071,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days. */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    storeId?: number;
+                    operatorId?: number;
+                    department?: string;
+                    sourceId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StatisticsDto"];
+                        "application/json": components["schemas"]["StatisticsDto"];
+                        "text/json": components["schemas"]["StatisticsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/company": {
         parameters: {
             query?: never;
@@ -8816,6 +8861,41 @@ export interface components {
         SetInstallerCrewRequest: {
             /** Format: int32 */
             crew?: number | null;
+        };
+        /** @description Period sales metrics for the caller's stores. */
+        StatisticsDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            issuedCount: number;
+            /** Format: double */
+            issuedValue: number;
+            /** Format: int32 */
+            cohortConfirmedCount: number;
+            /** Format: double */
+            cohortConfirmedValue: number;
+            /** Format: int32 */
+            purchaseCount: number;
+            /** Format: double */
+            purchaseValue: number;
+            months: components["schemas"]["StatisticsMonthDto"][];
+        };
+        /** @description Quotes created in a UTC calendar month within the selected period, with their confirmations by the period end. */
+        StatisticsMonthDto: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            /** Format: int32 */
+            issuedCount: number;
+            /** Format: double */
+            issuedValue: number;
+            /** Format: int32 */
+            confirmedCount: number;
+            /** Format: double */
+            confirmedValue: number;
         };
         /** @description A lookup status code with how many records currently sit in it. */
         StatusCountDto: {

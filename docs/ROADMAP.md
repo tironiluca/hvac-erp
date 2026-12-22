@@ -411,9 +411,12 @@ the tenant / store context of §6. "Purchase" = confirmed quote; external ERP ac
 **Steps**
 - [x] Purchase definition: a confirmed quote (not a deposit or external ERP acceptance).
 - [x] Initial Statistics screen: scoped dashboard counts, weekly installations by day and aggregate CSV.
-- [ ] Dedicated period-based statistics service + endpoint + tests on seeded demo data; define cohorts,
-  revisions and value calculations before publishing conversion rates. ([#68](https://github.com/tironiluca/hvac-erp/issues/68))
-- [ ] Statistics page (tiles, charts, filters, CSV) and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
+- [x] Dedicated period-based sales service and endpoint, scoped filters, cohort conversion count and value,
+  first-confirmation purchases, month trend, tests against Postgres and the demo. Records (including
+  revisions and versions) created within the UTC days compose the cohort; confirmations by period end.
+  Values are the current recorded final prices, not historical issued values or payments. ([#68](https://github.com/tironiluca/hvac-erp/issues/68))
+- [x] Sales report with period, store, agent, department and client source filters, monthly count chart and CSV.
+- [ ] Additional metrics: time to close, recall and revision effectiveness, ageing, incentives, product and operations breakdowns, and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
 - [ ] Once their data exists: lost reasons and win rate by reason (§13), margin and discount depth
   (§13), cash collected vs. outstanding (§13), first-time-fix rate and time on site (§15),
   maintenance renewal rate and contract revenue (§16), stock turns (§19). ([#70](https://github.com/tironiluca/hvac-erp/issues/70))

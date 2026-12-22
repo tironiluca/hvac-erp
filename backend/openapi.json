@@ -8364,6 +8364,85 @@
         }
       }
     },
+    "/api/statistics": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "operatorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/company": {
       "get": {
         "tags": [
@@ -14832,6 +14911,101 @@
         "additionalProperties": false,
         "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
       },
+      "StatisticsDto": {
+        "required": [
+          "from",
+          "to",
+          "issuedCount",
+          "issuedValue",
+          "cohortConfirmedCount",
+          "cohortConfirmedValue",
+          "purchaseCount",
+          "purchaseValue",
+          "months"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "issuedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "issuedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "cohortConfirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cohortConfirmedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "purchaseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purchaseValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsMonthDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Period sales metrics for the caller's stores."
+      },
+      "StatisticsMonthDto": {
+        "required": [
+          "year",
+          "month",
+          "issuedCount",
+          "issuedValue",
+          "confirmedCount",
+          "confirmedValue"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "issuedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "issuedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmedValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Quotes created in a UTC calendar month within the selected period, with their confirmations by the period end."
+      },
       "StatusCountDto": {
         "required": [
           "status",
@@ -16320,6 +16494,10 @@
     {
       "name": "Search",
       "description": "The toolbar's global search (`/api/search`), readable by any signed-in user."
+    },
+    {
+      "name": "Statistics",
+      "description": "Sales statistics for the caller's company and stores."
     },
     {
       "name": "TenantAdmin",

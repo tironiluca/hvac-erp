@@ -4,6 +4,7 @@ import { DemoData, shiftDates, weeksSince } from './demo-data';
 import { ClientOverview } from '../core/models/client.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
+import type { Statistics } from '../core/models/statistics.model';
 import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
@@ -62,6 +63,26 @@ describe('demo dates', () => {
     const before = get<unknown[]>(api(), '/installations/calendar?from=2026-12-21&to=2026-12-27').length;
     const shifted = get<unknown[]>(api(later), '/installations/calendar?from=2027-03-22&to=2027-03-28').length;
     expect(shifted).toBe(before);
+  });
+});
+
+describe('DemoApi statistics', () => {
+  it('counts seeded created quotes and distinct first-confirmation purchases in the requested period', () => {
+    const from = data.recordedAt.slice(0, 7) + '-01';
+    const to = data.recordedAt.slice(0, 10);
+    const start = Date.parse(from);
+    const end = Date.parse(to) + 86_400_000;
+    const created = data.quotes.filter(q => Date.parse(q.createdAt) >= start && Date.parse(q.createdAt) < end);
+    const count = data.quotes.filter(q => {
+      const first = Math.min(...q.statusEvents.filter(e => e.status === 'Confirmed').map(e => Date.parse(e.occurredAt)));
+      return first >= start && first < end;
+    }).length;
+    const report = get<Statistics>(api(), `/statistics?from=${from}&to=${to}`);
+    expect(report.issuedCount).toBe(created.length);
+    expect(report.purchaseCount).toBe(count);
+    expect(report.months.reduce((sum, month) => sum + month.issuedCount, 0)).toBe(created.length);
+    expect(get<Statistics>(api(), `/statistics?from=${from}&to=${to}&storeId=987654`).issuedCount).toBe(0);
+    expect(call(api(), 'GET', '/statistics?from=2026-01-01').status).toBe(400);
   });
 });
 

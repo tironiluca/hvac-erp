@@ -11,6 +11,8 @@ import {
   ClientOverview,
 } from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
+import type { Statistics, StatisticsMonth } from '../core/models/statistics.model';
+import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
 import { PagedResult } from '../core/models/paging.model';
@@ -168,6 +170,7 @@ export class DemoApi {
   private register(): void {
     this.on('GET', '/me', () => ok(this.me()));
     this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'), r.params.get('today'))));
+    this.on('GET', '/statistics', (_, r) => this.statistics(r.params));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
     // Clients
@@ -880,6 +883,51 @@ export class DemoApi {
   }
 
   /** Mirrors `DashboardService`. */
+  private statistics(params: URLSearchParams): DemoResponse {
+    const now = this.now().toISOString().slice(0, 10);
+    const from = params.get('from') ?? (params.has('to') ? '' : addDays(now, -29));
+    const to = params.get('to') ?? (params.has('from') ? '' : now);
+    if (!validSalesRange(from, to)) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
+    const start = Date.parse(from);
+    const end = Date.parse(to) + 86_400_000;
+    const matches = (key: string, value: unknown) => !params.has(key) || params.get(key) === String(value);
+    const quotes = this.quotes.filter(q => matches('storeId', q.storeId) && matches('operatorId', q.operatorId) &&
+      matches('department', q.department) && matches('sourceId', this.clients.find(c => c.id === q.clientId)?.sourceId));
+    const months: StatisticsMonth[] = [];
+    let cursor = new Date(from.slice(0, 7) + '-01T00:00:00Z');
+    while (cursor.getTime() < end) {
+      months.push({
+        year: cursor.getUTCFullYear(), month: cursor.getUTCMonth() + 1,
+        issuedCount: 0, issuedValue: 0, confirmedCount: 0, confirmedValue: 0,
+      });
+      cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    }
+    const result: Statistics = { from, to, issuedCount: 0, issuedValue: 0, cohortConfirmedCount: 0,
+      cohortConfirmedValue: 0, purchaseCount: 0, purchaseValue: 0, months };
+    for (const q of quotes) {
+      const firstConfirm = Math.min(...q.statusEvents.filter(e => e.status === 'Confirmed').map(e => Date.parse(e.occurredAt)));
+      if (firstConfirm >= start && firstConfirm < end) {
+        result.purchaseCount++;
+        result.purchaseValue += q.finalPrice;
+      }
+      const created = new Date(q.createdAt);
+      if (created.getTime() < start || created.getTime() >= end) continue;
+      const month = months.find(m => m.year === created.getUTCFullYear() && m.month === created.getUTCMonth() + 1);
+      if (!month) continue;
+      month.issuedCount++;
+      month.issuedValue += q.finalPrice;
+      result.issuedCount++;
+      result.issuedValue += q.finalPrice;
+      if (firstConfirm < end) {
+        month.confirmedCount++;
+        month.confirmedValue += q.finalPrice;
+        result.cohortConfirmedCount++;
+        result.cohortConfirmedValue += q.finalPrice;
+      }
+    }
+    return ok(result);
+  }
+
   private dashboard(weekStart: string | null, today: string | null): Dashboard {
     const now = this.now();
     const dueBy = day(today) || toLocalDateIso(now);

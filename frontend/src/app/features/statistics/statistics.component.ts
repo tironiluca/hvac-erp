@@ -9,10 +9,11 @@ import { exportFile } from '../../shared/data-table/table-export';
 import { toLocalDateIso } from '../../core/utils/date.util';
 import { reportRows, reportSnapshot, ReportSnapshot } from './report';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
+import { SalesReportComponent } from './sales-report.component';
 
 @Component({
   selector: 'hvac-statistics',
-  imports: [DatePipe, MatButtonModule, TranslocoModule],
+  imports: [DatePipe, MatButtonModule, TranslocoModule, SalesReportComponent],
   templateUrl: './statistics.component.html',
   styleUrl: './statistics.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
