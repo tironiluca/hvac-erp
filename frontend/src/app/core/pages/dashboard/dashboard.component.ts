@@ -5,12 +5,17 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslocoModule } from '@jsverse/transloco';
+import { MatButtonModule } from '@angular/material/button';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { finalize, Observable } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { CurrentUserService } from '../../services/current-user.service';
 import { CalendarPrefsService } from '../../services/calendar-prefs.service';
 import { DashboardService, startOfWeek } from '../../services/dashboard.service';
-import { ActivityItem, Dashboard } from '../../models/dashboard.model';
+import { QuotesService } from '../../services/quotes.service';
+import { SnackbarService } from '../../services/snackbar.service';
+import { toLocalDateIso } from '../../utils/date.util';
+import { ActivityItem, Dashboard, DashboardFollowUp } from '../../models/dashboard.model';
 import { RepairStatus } from '../../models/repair.model';
 import { repairStatusColorClass } from '../../../features/repairs/repair-status';
 import { visibleNavItems } from '../../shell/nav-items';
@@ -25,7 +30,16 @@ const QUOTE_STATUS_KEY: Record<string, string> = {
 
 @Component({
   selector: 'hvac-dashboard',
-  imports: [RouterLink, DatePipe, MatCardModule, MatIconModule, MatChipsModule, MatProgressSpinnerModule, TranslocoModule],
+  imports: [
+    RouterLink,
+    DatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatChipsModule,
+    MatProgressSpinnerModule,
+    TranslocoModule,
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,8 +49,16 @@ export class DashboardComponent {
   private currentUser = inject(CurrentUserService);
   private dashboardService = inject(DashboardService);
   private prefs = inject(CalendarPrefsService);
+  private quotes = inject(QuotesService);
+  private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
+  private readonly today = new Date();
 
   protected readonly isAdmin = this.currentUser.isAdmin;
+  /** Follow-ups belong to those who work on quotes: Sales and Admin. */
+  protected readonly followsUp = computed(() => ['Sales', 'Admin'].includes(this.currentUser.role() ?? ''));
+  /** The follow-up being marked done, by id. */
+  protected readonly finishing = signal<number | null>(null);
   protected loading = signal(true);
   protected failed = signal(false);
   protected data = signal<Dashboard | null>(null);
@@ -68,7 +90,7 @@ export class DashboardComponent {
   );
 
   constructor() {
-    this.dashboardService.get(startOfWeek(new Date(), this.prefs.weekStart())).subscribe({
+    this.load().subscribe({
       next: (d) => {
         this.data.set(d);
         this.loading.set(false);
@@ -78,6 +100,33 @@ export class DashboardComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  protected overdue(followUp: DashboardFollowUp): boolean {
+    return followUp.dueDate.slice(0, 10) < toLocalDateIso(this.today);
+  }
+
+  /** Marks a follow-up done and reads the dashboard again: the next one due may take its place. */
+  protected finish(followUp: DashboardFollowUp): void {
+    if (this.finishing() !== null) return;
+    this.finishing.set(followUp.id);
+    this.quotes
+      .setFollowUpDone(followUp.quoteId, followUp.id, true)
+      .pipe(finalize(() => this.finishing.set(null)))
+      .subscribe({
+        next: () => {
+          this.snackbar.success(this.transloco.translate('quotes.followUps.finished'));
+          this.load().subscribe({
+            next: (d) => this.data.set(d),
+            error: () => this.snackbar.error(this.transloco.translate('dashboard.loadError')),
+          });
+        },
+        error: () => this.snackbar.error(this.transloco.translate('quotes.followUps.saveError')),
+      });
+  }
+
+  private load(): Observable<Dashboard> {
+    return this.dashboardService.get(startOfWeek(this.today, this.prefs.weekStart()), this.today);
   }
 
   protected quoteStatusKey(status: string): string {

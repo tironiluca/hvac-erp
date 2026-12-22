@@ -37,6 +37,7 @@ public class TenancyCoverageTests
         var classified = MultiTenancy.TenantOwnedTables.Concat(MultiTenancy.SecuredTables.Except(["tenants"]))
             .Concat(TenantSettings.SecuredTables)
             .Concat(AuditTrail.SecuredTables)
+            .Concat(QuoteFollowUps.SecuredTables)
             .ToHashSet();
         Assert.Empty(tenantOwned.Except(classified));
         Assert.Empty(classified.Except(tenantOwned));
@@ -69,7 +70,7 @@ public class TenancyCoverageTests
             .OrderBy(k => k.Table).ThenBy(k => k.Column)
             .ToList();
 
-        Assert.Equal(expected, MultiTenancy.ForeignKeys.OrderBy(k => k.Table).ThenBy(k => k.Column));
+        Assert.Equal(expected, MultiTenancy.ForeignKeys.Concat(QuoteFollowUps.ForeignKeys).OrderBy(k => k.Table).ThenBy(k => k.Column));
     }
 
     [Fact]
@@ -82,8 +83,9 @@ public class TenancyCoverageTests
             .. MultiTenancy.ChildTables.Select(c => c.Table), .. MultiTenancy.AppendOnlyChildTables.Select(c => c.Table),
             .. TenantSettings.CatalogueTables, .. TenantSettings.ServerOnlyTables,
             .. AuditTrail.SecuredTables,
+            .. QuoteFollowUps.ChildTables.Select(c => c.Table),
         ];
-        string[] laterTenantOwned = [.. MultiTenancy.TenantOwnedTables, .. TenantSettings.SecuredTables, .. AuditTrail.SecuredTables];
+        string[] laterTenantOwned = [.. MultiTenancy.TenantOwnedTables, .. TenantSettings.SecuredTables, .. AuditTrail.SecuredTables, .. QuoteFollowUps.SecuredTables];
 
         Assert.Equal(laterTenantOwned.Order(), withPolicies.Order());
         Assert.Equal(withPolicies.Length, withPolicies.Distinct().Count());

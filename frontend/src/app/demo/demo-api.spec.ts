@@ -5,6 +5,7 @@ import { ClientOverview } from '../core/models/client.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
 import { PagedResult } from '../core/models/paging.model';
+import { toLocalDateIso } from '../core/utils/date.util';
 
 const data = recorded as unknown as DemoData;
 
@@ -144,6 +145,33 @@ describe('DemoApi screens', () => {
 });
 
 describe('DemoApi edits', () => {
+  it('follows quotes up: due on the dashboard and in the list until done', () => {
+    type FollowUps = { followUps: { overdue: number; today: number; items: { id: number; quoteId: number }[] } };
+    const demo = api();
+    const today = toLocalDateIso(new Date(data.recordedAt));
+    const dashboard = () => get<FollowUps>(demo, `/dashboard?today=${today}`).followUps;
+    const listed = (mine: boolean) =>
+      get<PagedResult<{ id: number }>>(demo, `/quotes?followUpBy=${today}&followUpMine=${mine}`).items.map((q) => q.id);
+    expect(dashboard()).toMatchObject({ overdue: 1, today: 2 });
+
+    // A recall with a day to call again adds one; given to somebody else, it is no longer mine.
+    const quote = data.quotes.find((q) => !q.confirmed && !listed(false).includes(q.id))!;
+    call(demo, 'POST', `/quotes/${quote.id}/recall`, { notes: 'No answer', followUpDate: today });
+    expect(listed(true)).toContain(quote.id);
+    const [added] = get<{ followUps: { id: number }[] }>(demo, `/quotes/${quote.id}`).followUps;
+    const path = `/quotes/${quote.id}/follow-ups/${added.id}`;
+    const owners = get<{ id: string; name: string }[]>(demo, `/quotes/${quote.id}/follow-ups/owners`);
+    call(demo, 'PUT', path, { dueDate: today, ownerId: owners.find((o) => o.name === 'Sales colleague')!.id });
+    expect(listed(true)).not.toContain(quote.id);
+    expect(listed(false)).toContain(quote.id);
+
+    call(demo, 'POST', `${path}/done`);
+    expect(listed(false)).not.toContain(quote.id);
+    const [first] = dashboard().items;
+    call(demo, 'POST', `/quotes/${first.quoteId}/follow-ups/${first.id}/done`);
+    expect(dashboard()).toMatchObject({ overdue: 0, today: 2 });
+  });
+
   it('prices a saved quote with the form\'s own estimate', () => {
     // The seed's prices are invented; a save re-prices, as the API's QuotePricingService does.
     const demo = api();

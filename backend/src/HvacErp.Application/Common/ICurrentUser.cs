@@ -23,6 +23,9 @@ public interface ICurrentUser
 /// <summary>Role checks over <see cref="ICurrentUser"/> for Application-layer authorization.</summary>
 public static class CurrentUserExtensions
 {
+    /// <summary>The caller's profile id (<see cref="Domain.Entities.AppUser.Id"/>), or null when nobody is behind the call.</summary>
+    public static Guid? ProfileId(this ICurrentUser user) => Guid.TryParse(user.Id, out var id) ? id : null;
+
     /// <summary>
     /// Application-layer role gate for sub-operations, backing up the controller policies (defense in
     /// depth). A null <see cref="ICurrentUser.Id"/> means a trusted system context (seeding, background

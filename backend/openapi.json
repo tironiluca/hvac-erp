@@ -2013,10 +2013,18 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Quote pipeline, open repairs by status, the week's installations from weekStart\n(a local date-only value; defaults to the current week's Monday) and recent activity.",
+        "summary": "Quote pipeline, open repairs by status, the week's installations from weekStart\n(a local date-only value; defaults to the current week's Monday), recent activity, and the\ncaller's own follow-ups due by today (a local date-only value; defaults to\ntoday in UTC).",
         "parameters": [
           {
             "name": "weekStart",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "today",
             "in": "query",
             "schema": {
               "type": "string",
@@ -5059,12 +5067,350 @@
         }
       }
     },
+    "/api/quotes/{quoteId}/follow-ups/owners": {
+      "get": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Who a follow-up of this quote can be given to: active members in Sales or Admin who work in the\nquote's store, by name.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUpOwnerDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUpOwnerDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUpOwnerDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{quoteId}/follow-ups": {
+      "post": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Adds a follow-up, for the caller unless `ownerId` names someone else. 400 without a due day,\nfor a note over 2000 characters, or for an owner the quote's follow-ups cannot be given to.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{quoteId}/follow-ups/{id}": {
+      "put": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Changes a follow-up's day, note or owner (kept when `ownerId` is omitted). The same 400s as adding one.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveFollowUpRequest"
+                  }
+                ],
+                "description": "A follow-up to add or change."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Removes a follow-up added by mistake.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/quotes/{quoteId}/follow-ups/{id}/done": {
+      "post": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Marks a follow-up done. One already done stays as it was.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "QuoteFollowUps"
+        ],
+        "summary": "Puts a follow-up back among those to do.",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteFollowUpDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quotes": {
       "get": {
         "tags": [
           "Quotes"
         ],
-        "summary": "One page of quotes: `page` (from 1), `size` (1–100, default 25), `sort`\n(`createdAt`, `number`, `client`, `department`, `status`,\n`finalPrice` or `store`, optionally `:asc` / `:desc`; default newest first),\n`search` (client name or code, case-insensitive, or the quote number), and the filters\n`clientId`, `status`, `department` and `storeId` (within the caller's stores).\nReturns the rows with the total matching across every page; 400 for a page or size out of range\nor a sort the list does not offer.",
+        "summary": "One page of quotes: `page` (from 1), `size` (1–100, default 25), `sort`\n(`createdAt`, `number`, `client`, `department`, `status`,\n`finalPrice` or `store`, optionally `:asc` / `:desc`; default newest first),\n`search` (client name or code, case-insensitive, or the quote number), and the filters\n`clientId`, `status`, `department`, `storeId` (within the caller's stores) and\n`followUpBy` (a follow-up still to do by that day; the caller's own with `followUpMine`).\nReturns the rows with the total matching across every page; 400 for a page or size out of range\nor a sort the list does not offer.",
         "parameters": [
           {
             "name": "clientId",
@@ -5098,6 +5444,23 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "followUpBy",
+            "in": "query",
+            "description": "Only quotes with a follow-up still to do, due on this day or before it (a date-only value).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "followUpMine",
+            "in": "query",
+            "description": "With HvacErp.Application.Dtos.QuoteListQuery.FollowUpBy: true counts only the caller's own follow-ups.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -5593,7 +5956,7 @@
         "tags": [
           "Quotes"
         ],
-        "summary": "Records a customer recall, with optional notes.",
+        "summary": "Records a customer recall, with optional notes and, in `followUpDate`, the day to call again:\nit becomes a follow-up of the caller's.",
         "parameters": [
           {
             "name": "id",
@@ -5614,7 +5977,7 @@
                     "$ref": "#/components/schemas/RecallQuoteRequest"
                   }
                 ],
-                "description": "Notes for a quote recall."
+                "description": "A quote recall."
               }
             },
             "text/json": {
@@ -5624,7 +5987,7 @@
                     "$ref": "#/components/schemas/RecallQuoteRequest"
                   }
                 ],
-                "description": "Notes for a quote recall."
+                "description": "A quote recall."
               }
             },
             "application/*+json": {
@@ -5634,7 +5997,7 @@
                     "$ref": "#/components/schemas/RecallQuoteRequest"
                   }
                 ],
-                "description": "Notes for a quote recall."
+                "description": "A quote recall."
               }
             }
           }
@@ -8907,7 +9270,8 @@
           "urgentOpenRepairs",
           "weekInstallations",
           "recentActivity",
-          "erpExportsFailed"
+          "erpExportsFailed",
+          "followUps"
         ],
         "type": "object",
         "properties": {
@@ -8954,10 +9318,91 @@
             "type": "integer",
             "description": "Confirmed orders that did not reach the main ERP and need attention.",
             "format": "int32"
+          },
+          "followUps": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardFollowUpsDto"
+              }
+            ],
+            "description": "The caller's own quote follow-ups due today or overdue."
           }
         },
         "additionalProperties": false,
         "description": "Everything the home dashboard shows, in one round trip."
+      },
+      "DashboardFollowUpDto": {
+        "required": [
+          "id",
+          "quoteId",
+          "quoteNumber",
+          "clientName",
+          "clientPhone",
+          "dueDate",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quoteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quoteNumber": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "clientPhone": {
+            "type": "string",
+            "description": "The client's mobile number, else their phone.",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The day it is due (date-only).",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "One quote to chase."
+      },
+      "DashboardFollowUpsDto": {
+        "required": [
+          "overdue",
+          "today",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "overdue": {
+            "type": "integer",
+            "description": "Due before today and not done.",
+            "format": "int32"
+          },
+          "today": {
+            "type": "integer",
+            "description": "Due today and not done.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFollowUpDto"
+            },
+            "description": "The first of them, oldest due day first (up to 8)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the caller has to chase today."
       },
       "DashboardInstallationDto": {
         "required": [
@@ -9812,6 +10257,24 @@
         },
         "additionalProperties": false,
         "description": "What the register's records of one gas add up to."
+      },
+      "FollowUpOwnerDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Someone a quote's follow-up can be given to."
       },
       "GlobalSearchDto": {
         "required": [
@@ -11606,7 +12069,8 @@
           "extras",
           "statusEvents",
           "attachments",
-          "floorPlanSketch"
+          "floorPlanSketch",
+          "followUps"
         ],
         "type": "object",
         "properties": {
@@ -11774,7 +12238,13 @@
               "$ref": "#/components/schemas/QuoteAttachmentDto"
             }
           },
-          "floorPlanSketch": { }
+          "floorPlanSketch": { },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteFollowUpDto"
+            }
+          }
         },
         "additionalProperties": false,
         "description": "The full quote as shown in the wizard, including derived lifecycle flags."
@@ -11838,6 +12308,70 @@
         },
         "additionalProperties": false,
         "description": "One extra-work line on a quote. Price is resolved server-side from the HvacErp.Domain.Entities.ExtraType."
+      },
+      "QuoteFollowUpDto": {
+        "required": [
+          "id",
+          "dueDate",
+          "note",
+          "ownerId",
+          "ownerName",
+          "doneAt",
+          "doneBy",
+          "createdAt",
+          "createdBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The day it is due (date-only).",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "description": "What to do or say.",
+            "nullable": true
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "Who does it; null once that person's profile is gone.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "Their name, or e-mail address.",
+            "nullable": true
+          },
+          "doneAt": {
+            "type": "string",
+            "description": "When it was done; null while it is still to do.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "doneBy": {
+            "type": "string",
+            "description": "Who marked it done.",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was added.",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "Who added it.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Something to do about a quote by a day, or that was done."
       },
       "QuoteIncentiveDto": {
         "required": [
@@ -12269,11 +12803,18 @@
         "properties": {
           "notes": {
             "type": "string",
+            "description": "What was said.",
+            "nullable": true
+          },
+          "followUpDate": {
+            "type": "string",
+            "description": "The day to call again (date-only): adds a follow-up for the caller, with the same notes.",
+            "format": "date-time",
             "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "Notes for a quote recall."
+        "description": "A quote recall."
       },
       "RepairDetailDto": {
         "required": [
@@ -12775,6 +13316,32 @@
         },
         "additionalProperties": false,
         "description": "How many failed exports went back in the queue."
+      },
+      "SaveFollowUpRequest": {
+        "required": [
+          "dueDate"
+        ],
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "description": "The day it is due (date-only).",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "description": "What to do or say, up to 2000 characters.",
+            "nullable": true
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "Who does it. Omitted: the caller for a new one, whoever it was for a change.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A follow-up to add or change."
       },
       "ScheduledInstallationDto": {
         "required": [
@@ -14498,6 +15065,10 @@
     {
       "name": "Products",
       "description": "The products of the company's catalogue for its Admin (`/api/admin/products`): every field and\na photo. A product a quote names is retired (`active` false), not deleted. The quote wizard\nsearches the active ones through `/api/lookups/products`."
+    },
+    {
+      "name": "QuoteFollowUps",
+      "description": "What there is to do about a quote (`/api/quotes/{quoteId}/follow-ups`). The quote itself lists\nthem (`followUps`); the dashboard has the caller's own that are due."
     },
     {
       "name": "Quotes",

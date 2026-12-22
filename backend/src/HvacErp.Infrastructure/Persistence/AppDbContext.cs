@@ -138,6 +138,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<MockErpOrder> MockErpOrders => Set<MockErpOrder>();
     public DbSet<QuoteStatusEvent> QuoteStatusEvents => Set<QuoteStatusEvent>();
     public DbSet<QuoteAttachment> QuoteAttachments => Set<QuoteAttachment>();
+    public DbSet<QuoteFollowUp> QuoteFollowUps => Set<QuoteFollowUp>();
 
     public DbSet<Repair> Repairs => Set<Repair>();
     public DbSet<RepairServiceItem> RepairServiceItems => Set<RepairServiceItem>();

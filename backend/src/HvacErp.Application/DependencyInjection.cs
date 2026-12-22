@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IQuoteService, QuoteService>();
         services.AddScoped<IQuotePdfService, QuotePdfService>();
         services.AddScoped<IQuoteAttachmentService, QuoteAttachmentService>();
+        services.AddScoped<IQuoteFollowUpService, QuoteFollowUpService>();
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IRepairService, RepairService>();
         services.AddScoped<IRepairPdfService, RepairPdfService>();

@@ -104,6 +104,28 @@
   color: var(--mat-sys-primary);
   font-size: 0.8rem;
   font-weight: 500;
+
+  &--late {
+    color: var(--mat-sys-error);
+  }
+}
+
+// A follow-up: its quote's link, then the call and done buttons beside it.
+.dashboard__follow-up {
+  display: flex;
+  align-items: center;
+
+  > a:first-child {
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  > a[mat-icon-button] {
+    display: inline-flex;
+    padding: 8px;
+    border-radius: 50%;
+  }
 }
 
 .dashboard__what {

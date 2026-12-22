@@ -189,6 +189,11 @@ const api = {
       { kind: 'Repair', entityId: 22, reference: '#22', clientName: name(5), status: 'InProgress', occurredAt: ago(1, 1), changedBy: 'Andrea' },
     ],
     erpExportsFailed: 0,
+    followUps: {
+      overdue: 0,
+      today: 1,
+      items: [{ id: 1, quoteId: 3, quoteNumber: '103/1', clientName: name(3), clientPhone: '555 0103', dueDate: iso(today), note: 'Call again about the indoor unit' }],
+    },
   },
   '/api/clients': page(clients),
   '/api/quotes': page(quotes),

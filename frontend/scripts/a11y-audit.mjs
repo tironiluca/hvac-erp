@@ -67,7 +67,7 @@ const api = {
   '/api/audit-entries': page1([]),
   '/api/admin/installers': page1([]),
   '/api/erp-exports': { enabled: true, failed: 0, pending: 0, sent: 0, truncated: false, items: [] },
-  '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1 },
+  '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1, followUps: { overdue: 1, today: 0, items: [{ id: 1, quoteId: 5, quoteNumber: '12/1', clientName: 'Sample Client', clientPhone: '555 0100', dueDate: '2026-12-10T00:00:00Z', note: 'Call again' }] } },
 };
 
 const browser = await chromium.launch();

@@ -26,7 +26,8 @@ public class QuotesController(
     /// (<c>createdAt</c>, <c>number</c>, <c>client</c>, <c>department</c>, <c>status</c>,
     /// <c>finalPrice</c> or <c>store</c>, optionally <c>:asc</c> / <c>:desc</c>; default newest first),
     /// <c>search</c> (client name or code, case-insensitive, or the quote number), and the filters
-    /// <c>clientId</c>, <c>status</c>, <c>department</c> and <c>storeId</c> (within the caller's stores).
+    /// <c>clientId</c>, <c>status</c>, <c>department</c>, <c>storeId</c> (within the caller's stores) and
+    /// <c>followUpBy</c> (a follow-up still to do by that day; the caller's own with <c>followUpMine</c>).
     /// Returns the rows with the total matching across every page; 400 for a page or size out of range
     /// or a sort the list does not offer.
     /// </summary>
@@ -101,7 +102,10 @@ public class QuotesController(
         return NoContent();
     }
 
-    /// <summary>Records a customer recall, with optional notes.</summary>
+    /// <summary>
+    /// Records a customer recall, with optional notes and, in <c>followUpDate</c>, the day to call again:
+    /// it becomes a follow-up of the caller's.
+    /// </summary>
     [HttpPost("{id:int}/recall")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
     public async Task<IActionResult> Recall(int id, RecallQuoteRequest request, CancellationToken cancellationToken)

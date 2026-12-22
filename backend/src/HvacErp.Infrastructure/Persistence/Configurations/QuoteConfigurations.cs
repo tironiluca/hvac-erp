@@ -176,6 +176,30 @@ public class QuoteAttachmentConfiguration : IEntityTypeConfiguration<QuoteAttach
     }
 }
 
+/// <summary>EF Core mapping for <see cref="QuoteFollowUp"/>.</summary>
+public class QuoteFollowUpConfiguration : IEntityTypeConfiguration<QuoteFollowUp>
+{
+    public void Configure(EntityTypeBuilder<QuoteFollowUp> builder)
+    {
+        builder.Property(f => f.Note).HasMaxLength(QuoteFollowUp.NoteMaxLength);
+        builder.Property(f => f.DoneBy).HasMaxLength(200);
+        builder.Property(f => f.CreatedBy).HasMaxLength(200);
+
+        // "Mine, due": the dashboard's question, over the few still to do.
+        builder.HasIndex(f => new { f.TenantId, f.OwnerId, f.DueDate }).HasFilter("done_at IS NULL");
+
+        builder.HasOne(f => f.Quote)
+            .WithMany(q => q.FollowUps)
+            .HasForeignKey(f => f.QuoteId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(f => f.Owner)
+            .WithMany()
+            .HasForeignKey(f => f.OwnerId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
 /// <summary>EF Core mapping for <see cref="IncentiveScheme"/>.</summary>
 public class IncentiveSchemeConfiguration : IEntityTypeConfiguration<IncentiveScheme>
 {

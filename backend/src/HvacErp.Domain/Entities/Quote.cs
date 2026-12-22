@@ -83,6 +83,7 @@ public class Quote : IStoreOwned
     public ICollection<QuoteIncentive> Incentives { get; set; } = new List<QuoteIncentive>();
     public ICollection<QuoteStatusEvent> StatusEvents { get; set; } = new List<QuoteStatusEvent>();
     public ICollection<QuoteAttachment> Attachments { get; set; } = new List<QuoteAttachment>();
+    public ICollection<QuoteFollowUp> FollowUps { get; set; } = new List<QuoteFollowUp>();
     public ICollection<FGasRecord> FGasRecords { get; set; } = new List<FGasRecord>();
     public ICollection<Repair> Repairs { get; set; } = new List<Repair>();
     public ICollection<ScheduledInstallation> ScheduledInstallations { get; set; } = new List<ScheduledInstallation>();
@@ -233,4 +234,37 @@ public class QuoteAttachment : ITenantOwned
     /// <summary>Storage path of the file (a private document).</summary>
     public string FilePath { get; set; } = string.Empty;
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Something to do about a quote by a day: call back, send the document they asked for, chase an answer.
+/// Kept once done, so the quote shows who chased it and when.
+/// </summary>
+public class QuoteFollowUp : ITenantOwned
+{
+    /// <summary>Longest <see cref="Note"/>, that of a status event's notes: a recall writes both.</summary>
+    public const int NoteMaxLength = 2000;
+
+    public int TenantId { get; set; }
+
+    public int Id { get; set; }
+
+    public int QuoteId { get; set; }
+    public Quote Quote { get; set; } = null!;
+
+    /// <summary>The calendar day it is due, as midnight UTC of that day.</summary>
+    public DateTime DueDate { get; set; }
+
+    public string? Note { get; set; }
+
+    /// <summary>Who does it; null once that person's profile is gone.</summary>
+    public Guid? OwnerId { get; set; }
+    public AppUser? Owner { get; set; }
+
+    /// <summary>When it was done; null while it is still to do.</summary>
+    public DateTime? DoneAt { get; set; }
+    public string? DoneBy { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public string? CreatedBy { get; set; }
 }

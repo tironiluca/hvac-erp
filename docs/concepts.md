@@ -37,7 +37,7 @@ stateDiagram-v2
 
 1. **Draft.** The wizard prices units, work, extras and incentives as you type, and the server works out the final price on save. The quote prints as a PDF.
 2. **Survey done.** Somebody has seen the site.
-3. **Recalled.** The office has called the client back, with notes on what was said.
+3. **Recalled.** The office has called the client back, with notes on what was said and, if they need time, the day to call again ([follow-ups](features.md#follow-ups)).
 4. **Confirmed.** The client said yes.
 
 This is the usual order and not an obligation: a draft can be confirmed at once, and every step is recorded with who took it and when. Which transitions should be refused is [still open](https://github.com/tironiluca/hvac-erp/issues/57).

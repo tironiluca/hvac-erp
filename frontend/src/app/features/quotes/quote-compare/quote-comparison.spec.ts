@@ -52,6 +52,7 @@ function quote(overrides: Partial<QuoteDetail> = {}): QuoteDetail {
     ],
     extras: [],
     statusEvents: [],
+    followUps: [],
     attachments: [],
     ...overrides,
   } as QuoteDetail;

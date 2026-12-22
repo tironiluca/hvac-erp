@@ -58,7 +58,7 @@ pull request).
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products and the structural lookups done; price history and crews board open |
-| Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates and comparison done; the rest open |
+| Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
@@ -862,8 +862,8 @@ chasing it, getting a yes, collecting the deposit) happen in the product.
 
 **Today** — four statuses (`Draft`, `SurveyDone`, `Recalled`, `Confirmed`) and any transition is
 accepted; a quote that will never close stays open forever, so the dashboard's pipeline and "oldest
-open" only grow. A recall stores a note but no date to call back. *New revision*, *New version* and
-*Duplicate* are actions on a quote; one made from scratch is still numbered by "same client, same
+open" only grow. A recall stores a note and, if wanted, a follow-up with the day to call again.
+*New revision*, *New version* and *Duplicate* are actions on a quote; one made from scratch is still numbered by "same client, same
 outdoor unit" (`QuoteNumberingService`). `ManualDiscount` is unbounded and no cost is stored, so margin is unknown.
 Nothing records a payment.
 
@@ -900,7 +900,11 @@ Nothing records a payment.
 **Steps**
 - [ ] Transition table + enforcement + `Sent` / `Lost` / `Expired` / `Cancelled`, lost reasons,
   `valid_until` and the expiry job; delete guard from §11. ([#78](https://github.com/tironiluca/hvac-erp/issues/78))
-- [ ] Follow-ups + dashboard tile. ([#79](https://github.com/tironiluca/hvac-erp/issues/79))
+- [x] Follow-ups + dashboard tile. ([#79](https://github.com/tironiluca/hvac-erp/issues/79)) *Done:
+  `quote_follow_ups` (day due, note, owner, done at and by), added by a recall with a day to call
+  again or by hand, for oneself or a colleague of the quote's store; *My follow-ups* on the dashboard
+  and a *Follow-ups due* filter on the quotes ([features.md](features.md#follow-ups)). The daily
+  digest by e-mail comes with the outbox (§18, #111).*
 - [x] Duplicate / new revision / new version actions, comparison view. ([#80](https://github.com/tironiluca/hvac-erp/issues/80)) *Done:
   `POST /api/quotes/{id}/revisions`, `/versions` and `/duplicates` make a draft at today's prices in
   the original's store, `GET …/series` lists a number's versions and revisions, and

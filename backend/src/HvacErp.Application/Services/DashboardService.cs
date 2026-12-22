@@ -9,13 +9,14 @@ using HvacErp.Domain.Enums;
 namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="IDashboardService"/>: a handful of small aggregate queries, no tracking.</summary>
-public class DashboardService(IAppDbContext context, TimeProvider clock, IModuleSwitches? modules = null) : IDashboardService
+public class DashboardService(IAppDbContext context, TimeProvider clock, IModuleSwitches? modules = null, ICurrentUser? currentUser = null) : IDashboardService
 {
     private const int OldestOpenCount = 5;
     private const int ActivityCount = 10;
+    private const int FollowUpCount = 8;
 
     /// <inheritdoc />
-    public async Task<DashboardDto> GetAsync(DateTime? weekStart, CancellationToken cancellationToken = default)
+    public async Task<DashboardDto> GetAsync(DateTime? weekStart, DateTime? today = null, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var from = (weekStart ?? MondayOf(now)).Date;
@@ -32,7 +33,41 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
             // while the module is switched off: nobody could act on them).
             (modules ?? AllModulesOn.Instance).IsEnabled(AppModules.Erp)
                 ? await context.ErpOrderExports.CountAsync(e => e.Status == ErpExportStatuses.Failed, cancellationToken)
-                : 0);
+                : 0,
+            await GetFollowUpsAsync(QuoteFollowUpService.Day(today ?? now), cancellationToken));
+    }
+
+    private async Task<DashboardFollowUpsDto> GetFollowUpsAsync(DateTime today, CancellationToken cancellationToken)
+    {
+        if (currentUser?.ProfileId() is not { } me)
+        {
+            return new DashboardFollowUpsDto(0, 0, []);
+        }
+
+        // Through the quotes, so the caller's stores apply (a follow-up is filtered by company only).
+        var due = context.Quotes.AsNoTracking()
+            .SelectMany(q => q.FollowUps.Where(f => f.OwnerId == me && f.DoneAt == null && f.DueDate <= today));
+
+        var first = await due
+            .OrderBy(f => f.DueDate).ThenBy(f => f.Id)
+            .Take(FollowUpCount)
+            .Select(f => new
+            {
+                f.Id, f.QuoteId, f.Quote.Number, f.Quote.Version, f.Quote.Revision,
+                f.Quote.Client.FullName, f.Quote.Client.Mobile, f.Quote.Client.Phone, f.DueDate, f.Note,
+            })
+            .ToListAsync(cancellationToken);
+        // Counted only when the list may not hold them all.
+        var total = first.Count < FollowUpCount ? first.Count : await due.CountAsync(cancellationToken);
+        var overdue = first.Count < FollowUpCount
+            ? first.Count(f => f.DueDate < today)
+            : await due.CountAsync(f => f.DueDate < today, cancellationToken);
+
+        return new DashboardFollowUpsDto(overdue, total - overdue, first
+            .Select(f => new DashboardFollowUpDto(
+                f.Id, f.QuoteId, QuoteMappingExtensions.DisplayNumber(f.Number, f.Version, f.Revision), f.FullName,
+                string.IsNullOrWhiteSpace(f.Mobile) ? f.Phone : f.Mobile, f.DueDate, f.Note))
+            .ToList());
     }
 
     private static DateTime MondayOf(DateTime date) =>

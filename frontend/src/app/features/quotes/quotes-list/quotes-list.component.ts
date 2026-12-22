@@ -7,9 +7,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoModule } from '@jsverse/transloco';
-import { QuoteDepartment, QuoteListItem, QuoteStatus } from '../../../core/models/quote.model';
+import {
+  QuoteDepartment,
+  QuoteListItem,
+  QuoteListQuery,
+  QuoteStatus,
+} from '../../../core/models/quote.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { QuotesService } from '../../../core/services/quotes.service';
+import { toLocalDateIso } from '../../../core/utils/date.util';
 import {
   DataTableCellDirective,
   DataTableSummaryCellDirective,
@@ -35,6 +41,8 @@ export const QUOTE_STATUSES: readonly QuoteStatus[] = [
   'Confirmed',
 ];
 const DEPARTMENTS: readonly QuoteDepartment[] = ['Store', 'Field'];
+/** Whose follow-ups, due today or overdue, a quote must have. */
+const FOLLOW_UPS = ['mine', 'all'] as const;
 
 const COLUMNS: DataTableColumn<QuoteListItem>[] = [
   { key: 'number', header: 'quotes.number', sort: 'number', value: quoteLabel },
@@ -76,8 +84,8 @@ const COLUMNS: DataTableColumn<QuoteListItem>[] = [
 const SUMMARY: DataTableSummary<QuoteListItem> = { header: 'quotes.client', sort: 'client' };
 
 /**
- * The quotes: paged, sorted and searched on the server, filtered by status and department, and by store
- * while the user sees several.
+ * The quotes: paged, sorted and searched on the server, filtered by status, department and follow-ups
+ * due, and by store while the user sees several.
  */
 @Component({
   selector: 'hvac-quotes-list',
@@ -111,15 +119,32 @@ export class QuotesListComponent {
   protected readonly summary = SUMMARY;
   protected readonly statuses = QUOTE_STATUSES;
   protected readonly departments = DEPARTMENTS;
+  protected readonly followUps = FOLLOW_UPS;
   protected readonly statusKey = quoteStatusKey;
   protected readonly quoteLabel = quoteLabel;
   protected readonly query = injectListQuery({
     viewId: 'quotes',
     sort: 'createdAt:desc',
     sortable: sortFields([...COLUMNS, storeColumn<QuoteListItem>()], SUMMARY),
-    filters: { status: QUOTE_STATUSES, department: DEPARTMENTS, storeId: 'int' },
+    filters: {
+      status: QUOTE_STATUSES,
+      department: DEPARTMENTS,
+      followUp: FOLLOW_UPS,
+      storeId: 'int',
+    },
   });
-  protected readonly quotes = injectPagedList(this.query.request, (request) =>
+  /** The URL says whose follow-ups; the API also takes the day they are due by: today, here. */
+  private readonly request = computed<QuoteListQuery>(() => {
+    const { followUp, ...rest } = this.query.request();
+    return {
+      ...rest,
+      ...(followUp && {
+        followUpBy: toLocalDateIso(new Date()),
+        followUpMine: followUp === 'mine',
+      }),
+    };
+  });
+  protected readonly quotes = injectPagedList(this.request, (request) =>
     this.quotesService.list(request),
   );
   /** Ticked rows, for "Export selected". */

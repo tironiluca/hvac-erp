@@ -35,7 +35,7 @@ function detail(overrides: Partial<QuoteDetail> = {}): QuoteDetail {
     predisposed: true, vat: 'Exempt', manualDiscount: 0, machinesPrice: 1000, installationPrice: 0, rounding: 0,
     finalPrice: 1000, incentives: [],
     products: [{ id: 1, productId: 1, brand: 'Daikin', model: 'EXT', role: 'ExternalUnit', quantity: 1, price: 1000, discountedPrice: 1000 }],
-    ductedUnits: [], serviceItems: [], extras: [], statusEvents: [], attachments: [],
+    ductedUnits: [], serviceItems: [], extras: [], statusEvents: [], attachments: [], followUps: [],
     ...overrides,
   } as QuoteDetail;
 }
@@ -62,6 +62,7 @@ describe('QuoteFormComponent', () => {
     createVersion: ReturnType<typeof vi.fn>;
     duplicate: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    recall: ReturnType<typeof vi.fn>;
   };
 
   function setup(
@@ -77,6 +78,7 @@ describe('QuoteFormComponent', () => {
       createVersion: vi.fn(() => of(detail({ id: 79, version: 2 }))),
       duplicate: vi.fn(() => of(detail({ id: 80, number: 13 }))),
       delete: vi.fn(() => of(undefined)),
+      recall: vi.fn(() => of(undefined)),
       create: vi.fn(() => of(detail({ id: 77 }))),
       update: vi.fn(() => of(detail())),
       getErpExport: vi.fn(() => of(null)),
@@ -389,6 +391,19 @@ describe('QuoteFormComponent', () => {
     expect(fixture.componentInstance['erpExport']()?.invoiceNumber).toBe('FT-2026-000001');
     expect(state().textContent).toContain('quotes.erp.state.Invoiced');
     expect(state().querySelector('button')).toBeNull(); // invoiced: nothing more to ask
+  });
+
+  it('records a recall with its notes and the day to call again, and nothing when cancelled', () => {
+    const component = setup({ id: '5' }, detail({ currentStatus: 'SurveyDone', surveyDone: true }));
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open');
+
+    open.mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    component['recall']();
+    expect(quotes.recall).not.toHaveBeenCalled();
+
+    open.mockReturnValue({ afterClosed: () => of({ note: 'No answer', dueDate: '2099-01-02' }) } as never);
+    component['recall']();
+    expect(quotes.recall).toHaveBeenCalledWith(5, { notes: 'No answer', followUpDate: '2099-01-02' });
   });
 
   it('locks the form when editing a confirmed quote', () => {

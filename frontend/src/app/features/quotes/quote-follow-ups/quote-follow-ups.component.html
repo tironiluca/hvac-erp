@@ -1,0 +1,68 @@
+<section class="follow-ups" [attr.aria-label]="'quotes.followUps.title' | transloco">
+  <h2>{{ 'quotes.followUps.title' | transloco }}</h2>
+
+  @if (followUps().length === 0) {
+    <p class="follow-ups__muted">{{ 'quotes.followUps.empty' | transloco }}</p>
+  } @else {
+    <ul class="follow-ups__list">
+      @for (f of followUps(); track f.id) {
+        <li class="follow-ups__item" [class.follow-ups__item--done]="f.doneAt">
+          <button
+            mat-icon-button
+            type="button"
+            [disabled]="saving()"
+            (click)="toggleDone(f)"
+            [attr.aria-label]="(f.doneAt ? 'quotes.followUps.reopen' : 'quotes.followUps.finish') | transloco"
+          >
+            <mat-icon>{{ f.doneAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+          </button>
+          <div class="follow-ups__text">
+            <span class="follow-ups__when" [class.follow-ups__when--late]="overdue(f)">
+              {{ f.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
+              @if (overdue(f)) {
+                <span>· {{ 'quotes.followUps.overdue' | transloco }}</span>
+              }
+              @if (f.ownerName) {
+                <span class="follow-ups__owner">· {{ f.ownerName }}</span>
+              }
+            </span>
+            @if (f.note) {
+              <span class="follow-ups__note">{{ f.note }}</span>
+            }
+            @if (f.doneAt; as doneAt) {
+              <span class="follow-ups__muted">{{
+                (f.doneBy ? 'quotes.followUps.doneBy' : 'quotes.followUps.done')
+                  | transloco: { date: (doneAt | date: 'dd/MM/yyyy'), name: f.doneBy }
+              }}</span>
+            }
+          </div>
+          @if (!f.doneAt) {
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="saving()"
+              (click)="edit(f)"
+              [attr.aria-label]="'quotes.followUps.edit' | transloco"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+          }
+          <button
+            mat-icon-button
+            type="button"
+            [disabled]="saving()"
+            (click)="remove(f)"
+            [attr.aria-label]="'quotes.followUps.remove' | transloco"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <button mat-stroked-button type="button" [disabled]="saving()" (click)="edit()">
+    <mat-icon>add</mat-icon>
+    {{ 'quotes.followUps.add' | transloco }}
+  </button>
+</section>

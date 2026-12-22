@@ -1365,12 +1365,15 @@ export interface paths {
         };
         /**
          * Quote pipeline, open repairs by status, the week's installations from weekStart
-         *     (a local date-only value; defaults to the current week's Monday) and recent activity.
+         *     (a local date-only value; defaults to the current week's Monday), recent activity, and the
+         *     caller's own follow-ups due by today (a local date-only value; defaults to
+         *     today in UTC).
          */
         get: {
             parameters: {
                 query?: {
                     weekStart?: string;
+                    today?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3703,6 +3706,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{quoteId}/follow-ups/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a follow-up of this quote can be given to: active members in Sales or Admin who work in the
+         *     quote's store, by name.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FollowUpOwnerDto"][];
+                        "application/json": components["schemas"]["FollowUpOwnerDto"][];
+                        "text/json": components["schemas"]["FollowUpOwnerDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{quoteId}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adds a follow-up, for the caller unless `ownerId` names someone else. 400 without a due day,
+         *     for a note over 2000 characters, or for an owner the quote's follow-ups cannot be given to.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveFollowUpRequest"];
+                    "text/json": components["schemas"]["SaveFollowUpRequest"];
+                    "application/*+json": components["schemas"]["SaveFollowUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuoteFollowUpDto"];
+                        "application/json": components["schemas"]["QuoteFollowUpDto"];
+                        "text/json": components["schemas"]["QuoteFollowUpDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{quoteId}/follow-ups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a follow-up's day, note or owner (kept when `ownerId` is omitted). The same 400s as adding one. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveFollowUpRequest"];
+                    "text/json": components["schemas"]["SaveFollowUpRequest"];
+                    "application/*+json": components["schemas"]["SaveFollowUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuoteFollowUpDto"];
+                        "application/json": components["schemas"]["QuoteFollowUpDto"];
+                        "text/json": components["schemas"]["QuoteFollowUpDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes a follow-up added by mistake. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{quoteId}/follow-ups/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marks a follow-up done. One already done stays as it was. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuoteFollowUpDto"];
+                        "application/json": components["schemas"]["QuoteFollowUpDto"];
+                        "text/json": components["schemas"]["QuoteFollowUpDto"];
+                    };
+                };
+            };
+        };
+        /** Puts a follow-up back among those to do. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quoteId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuoteFollowUpDto"];
+                        "application/json": components["schemas"]["QuoteFollowUpDto"];
+                        "text/json": components["schemas"]["QuoteFollowUpDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes": {
         parameters: {
             query?: never;
@@ -3715,7 +3944,8 @@ export interface paths {
          *     (`createdAt`, `number`, `client`, `department`, `status`,
          *     `finalPrice` or `store`, optionally `:asc` / `:desc`; default newest first),
          *     `search` (client name or code, case-insensitive, or the quote number), and the filters
-         *     `clientId`, `status`, `department` and `storeId` (within the caller's stores).
+         *     `clientId`, `status`, `department`, `storeId` (within the caller's stores) and
+         *     `followUpBy` (a follow-up still to do by that day; the caller's own with `followUpMine`).
          *     Returns the rows with the total matching across every page; 400 for a page or size out of range
          *     or a sort the list does not offer.
          */
@@ -3733,6 +3963,10 @@ export interface paths {
                      *     outside the caller's stores matches nothing.
                      */
                     storeId?: number;
+                    /** @description Only quotes with a follow-up still to do, due on this day or before it (a date-only value). */
+                    followUpBy?: string;
+                    /** @description With HvacErp.Application.Dtos.QuoteListQuery.FollowUpBy: true counts only the caller's own follow-ups. */
+                    followUpMine?: boolean;
                     /** @description 1-based page number; a page past the last one is empty, not an error. */
                     page?: number;
                     /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
@@ -4112,7 +4346,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Records a customer recall, with optional notes. */
+        /**
+         * Records a customer recall, with optional notes and, in `followUpDate`, the day to call again:
+         *     it becomes a follow-up of the caller's.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6206,6 +6443,40 @@ export interface components {
              * @description Confirmed orders that did not reach the main ERP and need attention.
              */
             erpExportsFailed: number;
+            /** @description The caller's own quote follow-ups due today or overdue. */
+            followUps: components["schemas"]["DashboardFollowUpsDto"];
+        };
+        /** @description One quote to chase. */
+        DashboardFollowUpDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            quoteId: number;
+            quoteNumber: string;
+            clientName: string;
+            /** @description The client's mobile number, else their phone. */
+            clientPhone: string | null;
+            /**
+             * Format: date-time
+             * @description The day it is due (date-only).
+             */
+            dueDate: string;
+            note: string | null;
+        };
+        /** @description What the caller has to chase today. */
+        DashboardFollowUpsDto: {
+            /**
+             * Format: int32
+             * @description Due before today and not done.
+             */
+            overdue: number;
+            /**
+             * Format: int32
+             * @description Due today and not done.
+             */
+            today: number;
+            /** @description The first of them, oldest due day first (up to 8). */
+            items: components["schemas"]["DashboardFollowUpDto"][];
         };
         /** @description A scheduled installation row on the dashboard (no sketch / PDF payload). */
         DashboardInstallationDto: {
@@ -6591,6 +6862,12 @@ export interface components {
              * @description The part of them that was refills.
              */
             refillKilograms: number;
+        };
+        /** @description Someone a quote's follow-up can be given to. */
+        FollowUpOwnerDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /** @description What the toolbar search found, by kind; each group is empty when the term cannot match it. */
         GlobalSearchDto: {
@@ -7336,6 +7613,7 @@ export interface components {
             statusEvents: components["schemas"]["QuoteStatusEventDto"][];
             attachments: components["schemas"]["QuoteAttachmentDto"][];
             floorPlanSketch: unknown;
+            followUps: components["schemas"]["QuoteFollowUpDto"][];
         };
         /** @description An extra-work line on a quote. */
         QuoteExtraDto: {
@@ -7357,6 +7635,39 @@ export interface components {
             extraTypeId: number;
             /** Format: double */
             quantity: number;
+        };
+        /** @description Something to do about a quote by a day, or that was done. */
+        QuoteFollowUpDto: {
+            /** Format: int32 */
+            id: number;
+            /**
+             * Format: date-time
+             * @description The day it is due (date-only).
+             */
+            dueDate: string;
+            /** @description What to do or say. */
+            note: string | null;
+            /**
+             * Format: uuid
+             * @description Who does it; null once that person's profile is gone.
+             */
+            ownerId: string | null;
+            /** @description Their name, or e-mail address. */
+            ownerName: string | null;
+            /**
+             * Format: date-time
+             * @description When it was done; null while it is still to do.
+             */
+            doneAt: string | null;
+            /** @description Who marked it done. */
+            doneBy: string | null;
+            /**
+             * Format: date-time
+             * @description When it was added.
+             */
+            createdAt: string;
+            /** @description Who added it. */
+            createdBy: string | null;
         };
         /**
          * @description An incentive on a quote. For a `QuoteAmount` scheme, HvacErp.Application.Dtos.QuoteIncentiveDto.Mode / HvacErp.Application.Dtos.QuoteIncentiveDto.Value
@@ -7530,9 +7841,15 @@ export interface components {
             notes: string | null;
             changedBy: string | null;
         };
-        /** @description Notes for a quote recall. */
+        /** @description A quote recall. */
         RecallQuoteRequest: {
+            /** @description What was said. */
             notes?: string | null;
+            /**
+             * Format: date-time
+             * @description The day to call again (date-only): adds a follow-up for the caller, with the same notes.
+             */
+            followUpDate?: string | null;
         };
         /** @description The full repair with lines, appointments and status history. */
         RepairDetailDto: {
@@ -7708,6 +8025,21 @@ export interface components {
              * @description Exports the worker will send again from the first attempt.
              */
             requeued: number;
+        };
+        /** @description A follow-up to add or change. */
+        SaveFollowUpRequest: {
+            /**
+             * Format: date-time
+             * @description The day it is due (date-only).
+             */
+            dueDate: string;
+            /** @description What to do or say, up to 2000 characters. */
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description Who does it. Omitted: the caller for a new one, whoever it was for a change.
+             */
+            ownerId?: string | null;
         };
         /** @description A scheduled installation as shown on the calendar; `RowVersion` is the optimistic-concurrency token. */
         ScheduledInstallationDto: {

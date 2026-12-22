@@ -49,6 +49,7 @@ public interface IAppDbContext
     DbSet<ErpOrderExport> ErpOrderExports { get; }
     DbSet<QuoteStatusEvent> QuoteStatusEvents { get; }
     DbSet<QuoteAttachment> QuoteAttachments { get; }
+    DbSet<QuoteFollowUp> QuoteFollowUps { get; }
 
     DbSet<Repair> Repairs { get; }
     DbSet<RepairServiceItem> RepairServiceItems { get; }

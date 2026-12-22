@@ -13,6 +13,12 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Quote follow-ups** (`/api/quotes/{id}/follow-ups`): something to do about a quote by a day, for
+  oneself or a colleague, added by hand or by a recall that sets the day to call again; *My follow-ups*
+  on the dashboard and a *Follow-ups due* filter in the quotes list
+  ([#79](https://github.com/tironiluca/hvac-erp/issues/79), [features.md](docs/features.md#follow-ups)).
+  **Deployment**: apply the migration `QuoteFollowUps` **before** the new version starts; without its
+  table, quotes and the dashboard do not open.
 - **Client page** (`/clients/{id}`, `GET /api/clients/{id}/overview`): contact details and every
   appointment, quote, repair, F-Gas record and document of a customer, in place of the edit dialog the
   clients list used to open; a quote or a repair starts from it with the client filled in
@@ -105,6 +111,7 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- Cancelling *Recall client* no longer marks the quote as recalled.
 - The calendar's month view can be scrolled sideways from the keyboard on a narrow screen.
 - A new deployment refused every quote with an installation: the first company had no service items
   unless `seed`, with its sample data, was run. `migrate` now adds what the pricing needs while nobody has

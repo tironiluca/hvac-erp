@@ -19,6 +19,18 @@
           <span class="dashboard__kpi-label">{{ 'dashboard.' + tile.key | transloco }}</span>
         </a>
       }
+      @if (followsUp()) {
+        <a
+          class="dashboard__kpi"
+          [class.dashboard__kpi--alert]="d.followUps.overdue > 0"
+          routerLink="/quotes"
+          [queryParams]="{ followUp: 'mine' }"
+        >
+          <mat-icon>event_available</mat-icon>
+          <span class="dashboard__kpi-value">{{ d.followUps.overdue + d.followUps.today }}</span>
+          <span class="dashboard__kpi-label">{{ 'dashboard.followUpsDue' | transloco }}</span>
+        </a>
+      }
       <a
         class="dashboard__kpi"
         [class.dashboard__kpi--alert]="d.urgentOpenRepairs > 0"
@@ -39,6 +51,54 @@
     </section>
 
     <div class="dashboard__panels">
+      @if (followsUp() && d.followUps.items.length > 0) {
+        <section class="hvac-card dashboard__panel">
+          <h2 class="hvac-card__title">{{ 'dashboard.followUps' | transloco }}</h2>
+          <p class="hvac-card__hint">
+            {{ 'dashboard.followUpsHint' | transloco: { today: d.followUps.today, overdue: d.followUps.overdue } }}
+          </p>
+          <ul class="dashboard__list">
+            @for (f of d.followUps.items; track f.id) {
+              <li class="dashboard__follow-up">
+                <a [routerLink]="['/quotes', f.quoteId]">
+                  <span class="dashboard__when" [class.dashboard__when--late]="overdue(f)">
+                    {{ f.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
+                    @if (overdue(f)) {
+                      <span>· {{ 'quotes.followUps.overdue' | transloco }}</span>
+                    }
+                  </span>
+                  <span class="dashboard__what">{{ f.clientName }}</span>
+                  <span class="dashboard__meta">
+                    {{ f.quoteNumber }}
+                    @if (f.note) {
+                      <span>· {{ f.note }}</span>
+                    }
+                  </span>
+                </a>
+                @if (f.clientPhone; as phone) {
+                  <a
+                    mat-icon-button
+                    [href]="'tel:' + phone"
+                    [attr.aria-label]="'dashboard.call' | transloco: { name: f.clientName, phone }"
+                  >
+                    <mat-icon>call</mat-icon>
+                  </a>
+                }
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="finishing() !== null"
+                  (click)="finish(f)"
+                  [attr.aria-label]="'dashboard.finish' | transloco: { name: f.clientName }"
+                >
+                  <mat-icon>check</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <section class="hvac-card dashboard__panel">
         <h2 class="hvac-card__title">{{ 'dashboard.weekInstallations' | transloco }}</h2>
         <p class="hvac-card__hint">

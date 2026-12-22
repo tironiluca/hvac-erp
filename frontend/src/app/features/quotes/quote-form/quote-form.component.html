@@ -571,6 +571,8 @@
           <p class="quote-form__recall-notes">{{ 'quotes.recallNotes' | transloco }}: {{ q.recallNotes }}</p>
         }
 
+        <hvac-quote-follow-ups [quoteId]="q.id" [followUps]="q.followUps" (changed)="reloadQuote(q.id)" />
+
         <h2>{{ 'quotes.attachments' | transloco }}</h2>
         <div class="attachments">
           @for (attachment of q.attachments; track attachment.id) {

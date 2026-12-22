@@ -29,6 +29,7 @@ const base = {
   serviceItems: [],
   extras: [],
   statusEvents: [],
+  followUps: [],
   attachments: [],
 };
 const quotes = [

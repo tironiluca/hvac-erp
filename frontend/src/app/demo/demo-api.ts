@@ -26,8 +26,17 @@ import {
 } from '../core/models/lookup.model';
 import { CompanyDetail, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
 import { PdfTemplate } from '../core/models/pdf-template.model';
-import { QuoteDetail, QuoteListItem, QuoteStatus, UpsertQuoteRequest } from '../core/models/quote.model';
+import {
+  QuoteDetail,
+  QuoteFollowUp,
+  QuoteListItem,
+  QuoteStatus,
+  RecallQuoteRequest,
+  SaveFollowUpRequest,
+  UpsertQuoteRequest,
+} from '../core/models/quote.model';
 import { AddRepairScheduleEntryRequest, RepairDetail, RepairListItem, UpsertRepairRequest } from '../core/models/repair.model';
+import { toLocalDateIso } from '../core/utils/date.util';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 
@@ -50,6 +59,8 @@ export const NOT_IN_DEMO =
 
 const DEMO_USER = 'demo@example.com';
 const DEMO_NAME = 'Demo user';
+/** The signed-in visitor of `DemoAuthService`. */
+const DEMO_USER_ID = memberUserId(1);
 
 type Row = { id: number } & Record<string, unknown>;
 type Handler = (match: RegExpExecArray, request: DemoRequest) => DemoResponse;
@@ -94,6 +105,7 @@ export class DemoApi {
     }
     this.clients = data.clients;
     this.quotes = data.quotes;
+    this.addFollowUps();
     this.repairs = data.repairs;
     this.installations = data.installations;
     this.fgas = data.fgasRecords;
@@ -133,7 +145,7 @@ export class DemoApi {
 
   private register(): void {
     this.on('GET', '/me', () => ok(this.me()));
-    this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'))));
+    this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'), r.params.get('today'))));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
     // Clients
@@ -162,8 +174,11 @@ export class DemoApi {
     });
 
     // Quotes
-    this.on('GET', '/quotes', (_, r) =>
-      this.page(this.quotes.map((q) => this.quoteListItem(q)), r.params, {
+    this.on('GET', '/quotes', (_, r) => {
+      const by = r.params.get('followUpBy');
+      const mine = r.params.get('followUpMine') === 'true';
+      const quotes = by ? this.quotes.filter((q) => q.followUps.some((f) => isDue(f, day(by), mine))) : this.quotes;
+      return this.page(quotes.map((q) => this.quoteListItem(q)), r.params, {
         sorts: {
           createdAt: (q) => q.createdAt,
           number: (q) => q.number * 10_000 + q.version * 100 + q.revision,
@@ -181,8 +196,8 @@ export class DemoApi {
           department: (q, v) => q.department === v,
           storeId: (q, v) => String(q.storeId) === v,
         },
-      }),
-    );
+      });
+    });
     this.on('GET', '/quotes/{id}/erp-export', () => ok(null));
     this.on('GET', '/quotes/{id}', (m) => this.found(this.quotes.find((q) => q.id === +m[1])));
     this.on('POST', '/quotes', (_, r) => ok(this.saveQuote(null, r.body as UpsertQuoteRequest)));
@@ -198,7 +213,31 @@ export class DemoApi {
     this.on('POST', '/quotes/{id}/versions', (m) => this.copyQuote(+m[1], 'version'));
     this.on('POST', '/quotes/{id}/duplicates', (m, r) => this.copyQuote(+m[1], 'duplicate', (r.body as { clientId?: number })?.clientId));
     this.on('POST', '/quotes/{id}/survey', (m) => this.moveQuote(+m[1], 'SurveyDone'));
-    this.on('POST', '/quotes/{id}/recall', (m, r) => this.moveQuote(+m[1], 'Recalled', (r.body as { notes?: string })?.notes));
+    this.on('POST', '/quotes/{id}/recall', (m, r) => {
+      const { notes, followUpDate } = r.body as RecallQuoteRequest;
+      const quote = this.quotes.find((q) => q.id === +m[1]);
+      if (quote && followUpDate) this.putFollowUp(quote, { dueDate: followUpDate, note: notes });
+      return this.moveQuote(+m[1], 'Recalled', notes ?? undefined);
+    });
+    this.on('GET', '/quotes/{id}/follow-ups/owners', () =>
+      ok(this.members.filter((x) => x.role !== 'Warehouse').map((x) => ({ id: x.userId, name: x.displayName }))));
+    this.on('POST', '/quotes/{id}/follow-ups', (m, r) =>
+      this.withRow(this.quotes, +m[1], (q) => ok(this.putFollowUp(q, r.body as SaveFollowUpRequest))));
+    this.on('PUT', '/quotes/{id}/follow-ups/{followUp}', (m, r) =>
+      this.withFollowUp(m, (q, f) => ok(this.putFollowUp(q, r.body as SaveFollowUpRequest, f))));
+    for (const [method, done] of [['POST', true], ['DELETE', false]] as const) {
+      this.on(method, '/quotes/{id}/follow-ups/{followUp}/done', (m) =>
+        this.withFollowUp(m, (q, f) => {
+          Object.assign(f, { doneAt: done ? this.now().toISOString() : null, doneBy: done ? DEMO_NAME : null });
+          q.followUps.sort(byFollowUp);
+          return ok(f);
+        }));
+    }
+    this.on('DELETE', '/quotes/{id}/follow-ups/{followUp}', (m) =>
+      this.withFollowUp(m, (q, f) => {
+        q.followUps = q.followUps.filter((x) => x !== f);
+        return noContent();
+      }));
     this.on('POST', '/quotes/{id}/confirm', (m) => this.moveQuote(+m[1], 'Confirmed'));
     this.on('POST', '/quotes/{id}/incentives/{scheme}/confirmation', (m) =>
       this.withRow(this.quotes, +m[1], (q) => {
@@ -707,8 +746,13 @@ export class DemoApi {
   }
 
   /** Mirrors `DashboardService`. */
-  private dashboard(weekStart: string | null): Dashboard {
+  private dashboard(weekStart: string | null, today: string | null): Dashboard {
     const now = this.now();
+    const dueBy = day(today) || toLocalDateIso(now);
+    const due = this.quotes
+      .flatMap((q) => q.followUps.filter((f) => isDue(f, dueBy, true)).map((f) => ({ q, f })))
+      .sort((a, b) => a.f.dueDate.localeCompare(b.f.dueDate));
+    const overdue = due.filter(({ f }) => day(f.dueDate) < dueBy).length;
     const from = day(weekStart) || mondayOf(now);
     const to = addDays(from, 7);
     const count = (status: QuoteStatus) => this.quotes.filter((q) => q.currentStatus === status).length;
@@ -758,6 +802,17 @@ export class DemoApi {
         .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
         .slice(0, 10),
       erpExportsFailed: 0,
+      followUps: {
+        overdue,
+        today: due.length - overdue,
+        items: due.slice(0, 8).map(({ q, f }) => {
+          const client = this.clients.find((c) => c.id === q.clientId);
+          return {
+            id: f.id, quoteId: q.id, quoteNumber: displayNumber(q), clientName: q.clientName,
+            clientPhone: client?.mobile || client?.phone || null, dueDate: f.dueDate, note: f.note,
+          };
+        }),
+      },
     };
   }
 
@@ -967,6 +1022,7 @@ export class DemoApi {
         confirmed: false,
         hasPdf: false,
         attachments: [],
+        followUps: [],
         statusEvents: [{ id: this.id(), status: 'Draft', occurredAt: now, changedBy: DEMO_NAME }],
       }),
       number,
@@ -1076,6 +1132,44 @@ export class DemoApi {
       }
       Object.assign(copy, { storeId: (source as { storeId?: number }).storeId });
       return ok(copy);
+    });
+  }
+
+  /** A few of the oldest open quotes to chase, around today: the recorded data has none. */
+  private addFollowUps(): void {
+    for (const quote of this.quotes) quote.followUps ??= [];
+    const open = this.quotes.filter((q) => !q.confirmed).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    [
+      { days: -2, note: 'Asked to think about the indoor unit: call again' },
+      { days: 0, note: 'Send the brochure of the quieter model' },
+      { days: 0, note: 'Wants to know when the work could start' },
+      { days: 4, note: 'Back from holiday' },
+    ].forEach(({ days, note }, i) => {
+      if (open[i]) this.putFollowUp(open[i], { dueDate: addDays(toLocalDateIso(this.now()), days), note });
+    });
+  }
+
+  private putFollowUp(quote: QuoteDetail, body: SaveFollowUpRequest, before?: QuoteFollowUp): QuoteFollowUp {
+    const ownerId = body.ownerId ?? before?.ownerId ?? DEMO_USER_ID;
+    const saved: QuoteFollowUp = {
+      id: before?.id ?? this.id(),
+      createdAt: before?.createdAt ?? this.now().toISOString(),
+      createdBy: DEMO_NAME,
+      dueDate: `${day(body.dueDate)}T00:00:00Z`,
+      note: body.note ?? null,
+      ownerId,
+      ownerName: this.members?.find((x) => x.userId === ownerId)?.displayName ?? DEMO_NAME,
+      doneAt: null,
+      doneBy: null,
+    };
+    quote.followUps = [...quote.followUps.filter((f) => f !== before), saved].sort(byFollowUp);
+    return saved;
+  }
+
+  private withFollowUp(m: RegExpMatchArray, change: (q: QuoteDetail, f: QuoteFollowUp) => DemoResponse): DemoResponse {
+    return this.withRow(this.quotes, +m[1], (q) => {
+      const followUp = q.followUps.find((f) => f.id === +m[2]);
+      return followUp ? change(q, followUp) : notFound();
     });
   }
 
@@ -1239,8 +1333,24 @@ const REFERENCE_ENTITY: Record<string, string> = {
   'service-items': 'ServiceItem', 'extra-types': 'ExtraType', 'incentive-schemes': 'IncentiveScheme', 'price-lists': 'ProductPriceList',
 };
 
+function memberUserId(id: number): string {
+  return `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`;
+}
+
 function member(id: number, email: string, displayName: string, role: Member['role'], isYou: boolean): Member {
-  return { id, userId: `demo-${id}`, email, displayName, role, allStores: true, storeIds: [], installerId: null, isActive: true, isYou };
+  return { id, userId: memberUserId(id), email, displayName, role, allStores: true, storeIds: [], installerId: null, isActive: true, isYou };
+}
+
+/** Still to do by `today`, by anyone or by the demo's own user. */
+function isDue(f: QuoteFollowUp, today: string, mine: boolean): boolean {
+  return !f.doneAt && day(f.dueDate) <= today && (!mine || f.ownerId === DEMO_USER_ID);
+}
+
+/** Still to do first, by day; then done, the latest first. */
+function byFollowUp(a: QuoteFollowUp, b: QuoteFollowUp): number {
+  return a.doneAt || b.doneAt
+    ? Number(!!a.doneAt) - Number(!!b.doneAt) || (b.doneAt ?? '').localeCompare(a.doneAt ?? '')
+    : a.dueDate.localeCompare(b.dueDate) || a.id - b.id;
 }
 
 function displayNumber(q: { number: number; version: number; revision: number }): string {

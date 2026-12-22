@@ -8,6 +8,7 @@ namespace HvacErp.Application.Dtos;
 /// <param name="WeekInstallations">Installations scheduled in the 7 days from <paramref name="WeekStart"/>.</param>
 /// <param name="RecentActivity">Latest quote / repair status changes, newest first.</param>
 /// <param name="ErpExportsFailed">Confirmed orders that did not reach the main ERP and need attention.</param>
+/// <param name="FollowUps">The caller's own quote follow-ups due today or overdue.</param>
 public record DashboardDto(
     DateTime WeekStart,
     QuotePipelineDto Quotes,
@@ -15,7 +16,26 @@ public record DashboardDto(
     int UrgentOpenRepairs,
     List<DashboardInstallationDto> WeekInstallations,
     List<ActivityItemDto> RecentActivity,
-    int ErpExportsFailed);
+    int ErpExportsFailed,
+    DashboardFollowUpsDto FollowUps);
+
+/// <summary>What the caller has to chase today.</summary>
+/// <param name="Overdue">Due before today and not done.</param>
+/// <param name="Today">Due today and not done.</param>
+/// <param name="Items">The first of them, oldest due day first (up to 8).</param>
+public record DashboardFollowUpsDto(int Overdue, int Today, List<DashboardFollowUpDto> Items);
+
+/// <summary>One quote to chase.</summary>
+/// <param name="ClientPhone">The client's mobile number, else their phone.</param>
+/// <param name="DueDate">The day it is due (date-only).</param>
+public record DashboardFollowUpDto(
+    int Id,
+    int QuoteId,
+    string QuoteNumber,
+    string ClientName,
+    string? ClientPhone,
+    DateTime DueDate,
+    string? Note);
 
 /// <summary>Quote follow-up counts — each open status is the step the quote is waiting on.</summary>
 /// <param name="AwaitingSurvey">Draft quotes: the site survey is next.</param>

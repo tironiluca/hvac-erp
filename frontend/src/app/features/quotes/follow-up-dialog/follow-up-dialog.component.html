@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>{{ title | transloco }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ (recall ? 'quotes.recallNotes' : 'quotes.followUps.note') | transloco }}</mat-label>
+      <textarea matInput formControlName="note" rows="3" maxlength="2000"></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ (recall ? 'quotes.followUps.callAgain' : 'quotes.followUps.dueDate') | transloco }}</mat-label>
+      <input matInput [matDatepicker]="picker" [min]="min" formControlName="dueDate" />
+      <mat-datepicker-toggle matSuffix [for]="picker" />
+      <mat-datepicker #picker />
+      @if (form.controls.dueDate.invalid) {
+        <mat-error>{{
+          (form.controls.dueDate.hasError('matDatepickerMin')
+            ? 'quotes.followUps.duePast'
+            : 'quotes.followUps.dueRequired'
+          ) | transloco
+        }}</mat-error>
+      } @else if (recall) {
+        <mat-hint>{{ 'quotes.followUps.callAgainHint' | transloco }}</mat-hint>
+      }
+    </mat-form-field>
+
+    @if (!recall) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'quotes.followUps.owner' | transloco }}</mat-label>
+        <mat-select formControlName="ownerId">
+          @if (unlistedMe(); as me) {
+            <mat-option [value]="me">{{ 'quotes.followUps.me' | transloco }}</mat-option>
+          }
+          @for (owner of owners(); track owner.id) {
+            <mat-option [value]="owner.id">{{ owner.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+    <button mat-flat-button color="primary" type="submit">{{ 'common.save' | transloco }}</button>
+  </mat-dialog-actions>
+</form>

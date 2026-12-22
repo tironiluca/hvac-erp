@@ -103,6 +103,21 @@ describe('QuotesListComponent', () => {
     });
   });
 
+  it('asks for the quotes with a follow-up due by today, the user\'s own or anyone\'s', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 0, 30) });
+    try {
+      setup({ followUp: 'mine' });
+      const shared = { page: 1, size: 25, sort: 'createdAt:desc', followUpBy: '2026-12-22' };
+      expect(list).toHaveBeenCalledWith({ ...shared, followUpMine: true });
+
+      TestBed.resetTestingModule();
+      setup({ followUp: 'all' });
+      expect(list).toHaveBeenCalledWith({ ...shared, followUpMine: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('filters through the URL from the first page, and opens a quote', () => {
     const { el, component } = setup({ page: '2' });
 

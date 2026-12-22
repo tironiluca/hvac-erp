@@ -4,7 +4,7 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 
 - [Screenshots](#screenshots)
 - [Client page](#client-page)
-- [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
+- [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Installation calendar](#installation-calendar)
 - [Lists](#lists): [paging and filters](#paging-sorting-and-filters), [columns](#columns), [saved views](#saved-views), [exports](#table-exports), [bulk actions](#bulk-actions), [phones](#lists-on-phones)
 - [Global search](#global-search)
@@ -58,6 +58,17 @@ A quote with other versions or revisions lists them under its title (`GET /api/q
 
 A quote made from scratch with *New quote* for a client quoted before in the store is still numbered by its outdoor unit: the same unit makes a revision of the latest quote that has it, another unit a new version.
 
+### Follow-ups
+
+A follow-up is something to do about a quote by a certain day: call again, send a drawing. It has the day it is due, a note and an owner, and is listed on the quote until someone marks it done; then it moves below those still to do, with who did it and when, and can be put back.
+
+- **From a recall**: *Recall client* asks for the notes and, if wanted, the day to call again, which adds a follow-up for whoever made the call.
+- **By hand**: *Add follow-up* on the quote, for oneself or for a colleague: anyone in Sales or Admin who works in the quote's store.
+- **On the dashboard**: *My follow-ups* shows the user their own that are due today or overdue, oldest first, with a button to call the client and one to mark it done.
+- **In the quotes list**: *Follow-ups due* keeps the quotes with one due, one's own or everyone's.
+
+Sales and Admin users work with them; the other roles see them on the quote. A due day is a calendar day, and "today" is the user's own (`GET /api/dashboard?today=…`, `GET /api/quotes?followUpBy=…&followUpMine=…`). Confirming a quote leaves its follow-ups as they are, since some are about what comes next, and a copy of a quote starts without any. The endpoints are under `/api/quotes/{id}/follow-ups`. Nothing is sent by e-mail yet.
+
 ### Incentive schemes
 
 Tax incentives, fees, invoice discounts and per-line options (an energy-efficiency deduction, equipment take-back, a 50% invoice discount, an extended warranty for the whole quote) are rows in `incentive_schemes`, not code. Each row picks one of two built-in calculations and stores its parameters, so a rate, threshold or rounding change is an edit in the settings:
@@ -92,7 +103,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | Endpoint | Sort (default first) | Filters | Search |
 | --- | --- | --- | --- |
 | `GET /api/clients` | `fullName`, `code`, `city`, `source` | `sourceId`, `city` | name, code, phone, mobile |
-| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId` | number, client name or code |
+| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine` | number, client name or code |
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
 | `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf`, `storeId` | quote number, client name or code |
 | `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `isRefill`, `storeId` | client name or code, gas, quote or repair number |
@@ -109,7 +120,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 
 The catalogue is not a list screen but is searched the same way: the quote wizard's outdoor and indoor unit fields are type-ahead pickers that ask `GET /api/lookups/products?category=&search=&limit=` for the first 20 matches (each word of the search must match the brand, the model or the EAN; active units only; `limit` 1–200, default 50, ordered by brand and model), and a saved quote loads just its own units with `?ids=…` (retired ones included).
 
-The installation calendar needs every appointment of the weeks it shows rather than a page: it reads `GET /api/installations/calendar?from=…&to=…` (both required, at most 93 days apart). In the app each list is an `hvac-data-table`: click a header to sort, page 25 / 50 / 100 rows at a time, search as you type, filter above the table (clients: source, and city as a whole name; quotes: status and department; repairs: status, type and priority; installations: from / to day and work order). Where you are is in the address (`/clients?page=2&sort=code:desc&sourceId=3`), so a view can be bookmarked, shared, reloaded and gone back to with the browser's Back button.
+The installation calendar needs every appointment of the weeks it shows rather than a page: it reads `GET /api/installations/calendar?from=…&to=…` (both required, at most 93 days apart). In the app each list is an `hvac-data-table`: click a header to sort, page 25 / 50 / 100 rows at a time, search as you type, filter above the table (clients: source, and city as a whole name; quotes: status, department and follow-ups due; repairs: status, type and priority; installations: from / to day and work order). Where you are is in the address (`/clients?page=2&sort=code:desc&sourceId=3`), so a view can be bookmarked, shared, reloaded and gone back to with the browser's Back button.
 
 Quote, repair and installation rows carry their store (`storeId`, `storeName`). Someone who works in several stores and has *All stores* selected in the switcher sees a **Store** column after the client, sortable by the store's name, and a store filter; with one store in view both stay hidden, since every row is of that store. `storeId` only narrows what the caller already sees: a store outside their stores matches nothing, it never widens the tenancy filter ([tenancy-and-access.md](tenancy-and-access.md)).
 

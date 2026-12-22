@@ -25,6 +25,12 @@ public class QuoteListQuery : PageRequest
     /// outside the caller's stores matches nothing.
     /// </summary>
     public int? StoreId { get; set; }
+
+    /// <summary>Only quotes with a follow-up still to do, due on this day or before it (a date-only value).</summary>
+    public DateTime? FollowUpBy { get; set; }
+
+    /// <summary>With <see cref="FollowUpBy"/>: true counts only the caller's own follow-ups.</summary>
+    public bool? FollowUpMine { get; set; }
 }
 
 /// <summary>A quote row in the list view, with the store it belongs to.</summary>
@@ -88,7 +94,38 @@ public record QuoteDetailDto(
     List<QuoteStatusEventDto> StatusEvents,
     List<QuoteAttachmentDto> Attachments,
     // Free-hand floor-plan sketch (vector JSON). Null when never drawn.
-    JsonElement? FloorPlanSketch);
+    JsonElement? FloorPlanSketch,
+    // Still to do first, by due day; then those done, newest first.
+    List<QuoteFollowUpDto> FollowUps);
+
+/// <summary>Something to do about a quote by a day, or that was done.</summary>
+/// <param name="DueDate">The day it is due (date-only).</param>
+/// <param name="Note">What to do or say.</param>
+/// <param name="OwnerId">Who does it; null once that person's profile is gone.</param>
+/// <param name="OwnerName">Their name, or e-mail address.</param>
+/// <param name="DoneAt">When it was done; null while it is still to do.</param>
+/// <param name="DoneBy">Who marked it done.</param>
+/// <param name="CreatedAt">When it was added.</param>
+/// <param name="CreatedBy">Who added it.</param>
+public record QuoteFollowUpDto(
+    int Id,
+    DateTime DueDate,
+    string? Note,
+    Guid? OwnerId,
+    string? OwnerName,
+    DateTime? DoneAt,
+    string? DoneBy,
+    DateTime CreatedAt,
+    string? CreatedBy);
+
+/// <summary>A follow-up to add or change.</summary>
+/// <param name="DueDate">The day it is due (date-only).</param>
+/// <param name="Note">What to do or say, up to 2000 characters.</param>
+/// <param name="OwnerId">Who does it. Omitted: the caller for a new one, whoever it was for a change.</param>
+public record SaveFollowUpRequest(DateTime DueDate, string? Note = null, Guid? OwnerId = null);
+
+/// <summary>Someone a quote's follow-up can be given to.</summary>
+public record FollowUpOwnerDto(Guid Id, string Name);
 
 /// <summary>An external / internal unit line on a quote, with list and net price.</summary>
 public record QuoteProductDto(
@@ -220,8 +257,10 @@ public record UpsertQuoteRequest(
 /// <summary>Who a duplicated quote is for: <see cref="ClientId"/>, or the same client when omitted.</summary>
 public record DuplicateQuoteRequest(int? ClientId = null);
 
-/// <summary>Notes for a quote recall.</summary>
-public record RecallQuoteRequest(string? Notes);
+/// <summary>A quote recall.</summary>
+/// <param name="Notes">What was said.</param>
+/// <param name="FollowUpDate">The day to call again (date-only): adds a follow-up for the caller, with the same notes.</param>
+public record RecallQuoteRequest(string? Notes, DateTime? FollowUpDate = null);
 
 /// <summary>Public URL of a generated quote PDF.</summary>
 public record QuotePdfResponse(string Url);

@@ -238,6 +238,7 @@ public class MultiTenancyPostgresTests
                 SELECT c.tenant_id, s.id, 1, 1, 0, c.id, 'Store', now(), false, 'Standard22', 0, 0, 0, 0, 0, 'Draft'
                 FROM clients c JOIN stores s ON s.tenant_id = c.tenant_id;
                 INSERT INTO quote_status_events (tenant_id, quote_id, status, occurred_at) SELECT tenant_id, id, 'Draft', now() FROM quotes;
+                INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT tenant_id, id, now(), now() FROM quotes;
                 """);
 
             // Tenants: each side sees its own company and nothing of the other.
@@ -251,6 +252,8 @@ public class MultiTenancyPostgresTests
             // Stores: the clerk of store 1 sees its quote and that quote's history, not store 2's.
             Assert.Equal("1", await As<string>(db, alfaClerk, "SELECT string_agg(store_id::text, ',') FROM quotes"));
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM quote_status_events"));
+            Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM quote_follow_ups"));
+            Assert.Equal(2L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM quote_follow_ups"));
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM clients")); // clients are the tenant's
 
             // No membership, or a disabled profile: nothing, not even the shared lookups.
@@ -272,6 +275,11 @@ public class MultiTenancyPostgresTests
             await AssertDeniedAs(db, alfaStock, "INSERT INTO clients (tenant_id, code, full_name) VALUES (1, 'W', 'by the warehouse')");
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE quotes SET manual_discount = 1 WHERE store_id = 2"));
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE quotes SET manual_discount = 1 WHERE store_id = 1"));
+            Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE quote_follow_ups SET done_at = now()")); // of their own store only
+            Assert.Equal(0, await ExecuteAs(db, alfaStock, "UPDATE quote_follow_ups SET done_at = now()"));
+            // Not even the table's owner can hang a follow-up on another company's quote.
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT 2, id, now(), now() FROM quotes WHERE tenant_id = 1"));
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "DELETE FROM clients")); // master data: Admin only
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE clients SET full_name = 'Alfa client (edited)'"));
             await AssertDeniedAs(db, alfaAdmin, "INSERT INTO vat_options (code, label, sort_order, active, blend_shape, machines_multiplier, installation_multiplier) VALUES ('X', 'X', 9, true, 'None', 1, 1)");

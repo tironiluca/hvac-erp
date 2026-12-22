@@ -13,9 +13,12 @@ public class DashboardController(IDashboardService dashboard) : ControllerBase
 {
     /// <summary>
     /// Quote pipeline, open repairs by status, the week's installations from <paramref name="weekStart"/>
-    /// (a local date-only value; defaults to the current week's Monday) and recent activity.
+    /// (a local date-only value; defaults to the current week's Monday), recent activity, and the
+    /// caller's own follow-ups due by <paramref name="today"/> (a local date-only value; defaults to
+    /// today in UTC).
     /// </summary>
     [HttpGet]
-    public async Task<ActionResult<DashboardDto>> Get([FromQuery] DateTime? weekStart, CancellationToken cancellationToken) =>
-        Ok(await dashboard.GetAsync(weekStart, cancellationToken));
+    public async Task<ActionResult<DashboardDto>> Get(
+        [FromQuery] DateTime? weekStart, [FromQuery] DateTime? today, CancellationToken cancellationToken) =>
+        Ok(await dashboard.GetAsync(weekStart, today, cancellationToken));
 }

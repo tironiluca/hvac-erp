@@ -71,6 +71,14 @@ public class QuoteService(
             query = query.Where(q => q.StoreId == storeId);
         }
 
+        if (request.FollowUpBy is { } followUpBy)
+        {
+            var day = QuoteFollowUpService.Day(followUpBy);
+            var mine = request.FollowUpMine == true;
+            var me = currentUser.ProfileId();
+            query = query.Where(q => q.FollowUps.Any(f => f.DoneAt == null && f.DueDate <= day && (!mine || f.OwnerId == me)));
+        }
+
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);
     }
 
@@ -196,6 +204,10 @@ public class QuoteService(
     {
         var quote = await GetTrackedAsync(id, cancellationToken);
         AppendStatusEvent(quote, QuoteStatusCodes.Recalled, request.Notes);
+        if (request.FollowUpDate is { } date)
+        {
+            quote.FollowUps.Add(QuoteFollowUpService.New(date, request.Notes, currentUser));
+        }
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -386,6 +398,7 @@ public class QuoteService(
             .Include(q => q.Incentives).ThenInclude(i => i.IncentiveScheme)
             .Include(q => q.StatusEvents)
             .Include(q => q.Attachments)
+            .Include(q => q.FollowUps).ThenInclude(f => f.Owner)
             .FirstOrDefaultAsync(q => q.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Quote), id);
 

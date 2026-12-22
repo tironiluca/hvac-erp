@@ -12,7 +12,8 @@ export type QuoteStatus = 'Draft' | 'SurveyDone' | 'Recalled' | 'Confirmed';
 /**
  * A page of quotes: `search` matches the number or the client's name or code; sortable by `createdAt`
  * (the default, newest first), `number`, `client`, `department`, `status`, `finalPrice` and `store`;
- * `storeId` narrows to one of the user's stores.
+ * `storeId` narrows to one of the user's stores, and `followUpBy` to quotes with a follow-up still to do
+ * by that day (`followUpMine`: the user's own).
  */
 export type QuoteListQuery = Narrow<
   ApiQuery<'/api/quotes'>,
@@ -98,6 +99,14 @@ export type UpsertQuoteRequest = Narrow<
 >;
 
 export type RecallQuoteRequest = ApiSchemas['RecallQuoteRequest'];
+
+/** Something to do about a quote by a day (`dueDate`, date-only); done once `doneAt` is set. */
+export type QuoteFollowUp = ApiSchemas['QuoteFollowUpDto'];
+
+export type SaveFollowUpRequest = ApiSchemas['SaveFollowUpRequest'];
+
+/** Someone a quote's follow-up can be given to. */
+export type FollowUpOwner = ApiSchemas['FollowUpOwnerDto'];
 
 export type QuotePdfResponse = ApiSchemas['QuotePdfResponse'];
 

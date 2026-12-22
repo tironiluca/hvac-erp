@@ -17,7 +17,7 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1567,6 +1567,70 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.QuoteFollowUp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("DoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_at");
+
+                    b.Property<string>("DoneBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("done_by");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("QuoteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("quote_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quote_follow_ups");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_quote_follow_ups_owner_id");
+
+                    b.HasIndex("QuoteId")
+                        .HasDatabaseName("ix_quote_follow_ups_quote_id");
+
+                    b.HasIndex("TenantId", "OwnerId", "DueDate")
+                        .HasDatabaseName("ix_quote_follow_ups_tenant_id_owner_id_due_date")
+                        .HasFilter("done_at IS NULL");
+
+                    b.ToTable("quote_follow_ups", (string)null);
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.QuoteIncentive", b =>
                 {
                     b.Property<int>("Id")
@@ -2880,6 +2944,26 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Quote");
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.QuoteFollowUp", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.AppUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_quote_follow_ups_users_owner_id");
+
+                    b.HasOne("HvacErp.Domain.Entities.Quote", "Quote")
+                        .WithMany("FollowUps")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quote_follow_ups_quotes_quote_id");
+
+                    b.Navigation("Owner");
+
+                    b.Navigation("Quote");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.QuoteIncentive", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.IncentiveScheme", "IncentiveScheme")
@@ -3199,6 +3283,8 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Extras");
 
                     b.Navigation("FGasRecords");
+
+                    b.Navigation("FollowUps");
 
                     b.Navigation("Incentives");
 

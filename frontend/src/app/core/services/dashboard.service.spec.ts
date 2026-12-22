@@ -23,10 +23,11 @@ describe('DashboardService', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
 
-    TestBed.inject(DashboardService).get(new Date(2026, 10, 2)).subscribe();
+    TestBed.inject(DashboardService).get(new Date(2026, 10, 2), new Date(2026, 10, 5, 0, 30)).subscribe();
 
     const req = http.expectOne((r) => r.url === `${environment.apiUrl}/dashboard`);
     expect(req.request.params.get('weekStart')).toBe('2026-11-02T00:00:00');
+    expect(req.request.params.get('today')).toBe('2026-11-05');
     http.verify();
   });
 });
