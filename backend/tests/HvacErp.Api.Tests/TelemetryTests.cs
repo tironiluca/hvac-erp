@@ -48,27 +48,28 @@ public sealed class TelemetryApiFactory : ApiFactory
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Spans)));
     }
 
-    /// <summary>The server spans of <paramref name="path"/> that have ended so far, oldest first.</summary>
-    public IReadOnlyList<Activity> ServerSpans(string path) =>
-        Spans.Where(s => s.Kind == ActivityKind.Server && (s.GetTagItem("url.path") as string) == path).ToList();
-
     /// <summary>
-    /// The server span of the next request to <paramref name="path"/> after the <paramref name="seen"/>
-    /// already recorded, once it has ended (spans end after the response); null after a second. The
-    /// tests share the factory, so without <paramref name="seen"/> another test's span would do.
+    /// Sends a GET and returns its answer with the server span it left, once that has ended (spans end
+    /// after the response); no span after a second. The request carries a trace id of its own to be told
+    /// by: ASP.NET's activities are process-wide, so the exporter also collects what other test
+    /// classes ask of their own servers at the same time.
     /// </summary>
-    public async Task<Activity?> ServerSpanAsync(string path, int seen = 0)
+    public async Task<(HttpResponseMessage Response, Activity? Span)> GetTracedAsync(string url)
     {
+        var trace = ActivityTraceId.CreateRandom();
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
+        var response = await CreateClient().SendAsync(request);
+
         for (var i = 0; i < 50; i++)
         {
-            var spans = ServerSpans(path);
-            if (spans.Count > seen)
+            if (Spans.FirstOrDefault(s => s.Kind == ActivityKind.Server && s.TraceId == trace) is { } span)
             {
-                return spans[seen];
+                return (response, span);
             }
             await Task.Delay(20);
         }
-        return null;
+        return (response, null);
     }
 }
 
@@ -77,22 +78,20 @@ public class TelemetryTests(TelemetryApiFactory factory) : IClassFixture<Telemet
     [Fact]
     public async Task A_request_is_traced()
     {
-        var seen = factory.ServerSpans("/api/branding").Count;
-        using var response = await factory.CreateClient().GetAsync("/api/branding");
+        var (response, span) = await factory.GetTracedAsync("/api/branding");
 
-        var span = await factory.ServerSpanAsync("/api/branding", seen);
+        using var _ = response;
         Assert.NotNull(span);
+        Assert.Equal("/api/branding", span.GetTagItem("url.path"));
         Assert.Equal((int)response.StatusCode, span.GetTagItem("http.response.status_code"));
     }
 
     [Fact]
     public async Task A_token_in_the_query_string_never_reaches_a_span()
     {
-        var seen = factory.ServerSpans("/api/branding").Count;
-        using var response = await factory.CreateClient().GetAsync("/api/branding?access_token=secret-token-value");
+        var (response, span) = await factory.GetTracedAsync("/api/branding?access_token=secret-token-value");
 
-        // This request's own span, so the check below covers it and not only an earlier test's.
-        var span = await factory.ServerSpanAsync("/api/branding", seen);
+        using var _ = response;
         Assert.NotNull(span);
         Assert.DoesNotContain(factory.Spans.SelectMany(s => s.TagObjects), t => t.Value?.ToString()?.Contains("secret-token-value") == true);
     }
@@ -100,9 +99,10 @@ public class TelemetryTests(TelemetryApiFactory factory) : IClassFixture<Telemet
     [Fact]
     public async Task Health_probes_are_not_traced()
     {
-        using var response = await factory.CreateClient().GetAsync("/health/live");
-        await factory.ServerSpanAsync("/api/does-not-exist-just-wait");
+        var (response, span) = await factory.GetTracedAsync("/health/live");
 
+        using var _ = response;
+        Assert.Null(span);
         Assert.DoesNotContain(factory.Spans, s => (s.GetTagItem("url.path") as string)?.StartsWith("/health") == true);
     }
 }
