@@ -16,7 +16,7 @@
     [label]="'settingsTree.sections.' + config.kind + '.title'"
     searchLabel="referenceLists.search"
     [emptyText]="texts + '.empty'"
-    [columns]="config.columns"
+    [columns]="columns()"
     [summary]="config.summary"
     [query]="query"
     [list]="entries"
@@ -36,7 +36,7 @@
       </mat-form-field>
     }
 
-    @for (filter of config.filters ?? []; track filter.key) {
+    @for (filter of filters(); track filter.key) {
       <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'referenceLists.fields.' + filter.key | transloco }}</mat-label>
         <mat-select
@@ -67,6 +67,10 @@
         entry[key] ? ('referenceLists.choices.' + key + '.' + entry[key] | transloco) : ''
       }}</ng-template>
     }
+
+    <ng-template hvacCell="store" let-entry>{{
+      entry.storeName ?? ('referenceLists.everyStore' | transloco)
+    }}</ng-template>
 
     <ng-template hvacCell="fGasCertificate" let-entry>
       @if (entry.fGasCertificateNumber) {

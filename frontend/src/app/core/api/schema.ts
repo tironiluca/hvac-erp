@@ -2242,7 +2242,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Installers and their crews, retired ones included (`active` false): offer only active ones for a new choice. */
+        /** Installers and their crews, retired ones included (`active` false): offer only active ones, of the record's store or of every store (`storeId` null), for a new choice. */
         get: {
             parameters: {
                 query?: never;
@@ -4970,10 +4970,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A page of installers: sort `name` (default), `crew`, `department`; filter `active`; search name, e-mail, mobile. */
+        /** A page of installers: sort `name` (default), `crew`, `department`, `store`; filter `active`, `storeId` (who works for that store); search name, e-mail, mobile. */
         get: {
             parameters: {
                 query?: {
+                    /** @description Only installers who work for this store: its own and those of every store. */
+                    storeId?: number;
                     /** @description True: only entries in use; false: only retired ones; absent: both. */
                     active?: boolean;
                     /** @description 1-based page number; a page past the last one is empty, not an error. */
@@ -5005,7 +5007,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Adds an installer. 409 when the name is taken. */
+        /** Adds an installer, for one store or for every store. 409 when the name is taken. */
         post: {
             parameters: {
                 query?: never;
@@ -5048,7 +5050,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edits an installer, or retires them (`active` false). 409 when the name is taken. */
+        /**
+         * Edits an installer, or retires them (`active` false). A change of store applies to new
+         *     assignments: the records that name them keep them. 409 when the name is taken.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -7376,6 +7381,13 @@ export interface components {
             fGasCertificateNumber: string | null;
             /** Format: date-time */
             fGasCertificateExpiresOn: string | null;
+            /**
+             * Format: int32
+             * @description The only store whose records may newly name them; null: every store.
+             */
+            storeId: number | null;
+            /** @description That store's name. */
+            storeName: string | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         InstallerDtoPagedResult: {
@@ -7982,6 +7994,11 @@ export interface components {
             attachments: components["schemas"]["QuoteAttachmentDto"][];
             floorPlanSketch: unknown;
             followUps: components["schemas"]["QuoteFollowUpDto"][];
+            /**
+             * Format: int32
+             * @description The store it belongs to: which installers its records may be given.
+             */
+            storeId: number;
         };
         /** @description An extra-work line on a quote. */
         QuoteExtraDto: {
@@ -8275,6 +8292,11 @@ export interface components {
             scheduleEntries: components["schemas"]["RepairScheduleEntryDto"][];
             statusEvents: components["schemas"]["RepairStatusEventDto"][];
             floorPlanSketch: unknown;
+            /**
+             * Format: int32
+             * @description The store it belongs to: which installers its visits may be given.
+             */
+            storeId: number;
         };
         /** @description A repair row in the list view, with the store it belongs to. */
         RepairListItemDto: {
@@ -8888,6 +8910,11 @@ export interface components {
              * @description The last day it is valid; needs the number.
              */
             fGasCertificateExpiresOn?: string | null;
+            /**
+             * Format: int32
+             * @description The only store they work for; absent: every store of the company.
+             */
+            storeId?: number | null;
         };
         /** @description Adds or edits a sales operator. */
         UpsertOperatorRequest: {

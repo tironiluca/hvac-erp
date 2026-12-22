@@ -72,13 +72,23 @@
           </mat-form-field>
         }
         @default {
-          <mat-form-field appearance="outline" [class.span-2]="field.wide">
+          <!-- An empty choice that means something says so, instead of looking unfilled. -->
+          <mat-form-field
+            appearance="outline"
+            [class.span-2]="field.wide"
+            [floatLabel]="field.noneLabel ? 'always' : 'auto'"
+          >
             <mat-label>{{ 'referenceLists.fields.' + field.key | transloco }}</mat-label>
             @switch (field.type) {
               @case ('select') {
-                <mat-select [formControlName]="field.key">
+                <mat-select
+                  [formControlName]="field.key"
+                  [placeholder]="field.noneLabel ? ('referenceLists.' + field.noneLabel | transloco) : ''"
+                >
                   @if (!field.required) {
-                    <mat-option [value]="null">{{ 'referenceLists.none' | transloco }}</mat-option>
+                    <mat-option [value]="null">{{
+                      'referenceLists.' + (field.noneLabel ?? 'none') | transloco
+                    }}</mat-option>
                   }
                   @for (option of options(field); track option.id) {
                     <mat-option [value]="option.id">{{ option.name }}</mat-option>

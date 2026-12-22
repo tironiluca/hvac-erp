@@ -12,6 +12,13 @@ public class Installer : ITenantOwned
     public string? Department { get; set; }
     public int? Crew { get; set; }
 
+    /// <summary>
+    /// The only store they (and so their crew) work for; null: every store of the company. It decides which
+    /// records may newly name them, never who can see them: a record keeps the installers it has.
+    /// </summary>
+    public int? StoreId { get; set; }
+    public Store? Store { get; set; }
+
     /// <summary>Their personal F-Gas certificate, and the last day it is valid.</summary>
     public string? FGasCertificateNumber { get; set; }
     public DateTime? FGasCertificateExpiresOn { get; set; }

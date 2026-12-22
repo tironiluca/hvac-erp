@@ -10,11 +10,11 @@ namespace HvacErp.Application.Interfaces;
 /// </summary>
 public interface IReferenceListService
 {
-    /// <summary>A page of installers: sort <c>name</c> (default), <c>crew</c>, <c>department</c>; search name, e-mail, mobile.</summary>
-    Task<PagedResult<InstallerDto>> ListInstallersAsync(ReferenceListQuery query, CancellationToken cancellationToken = default);
-    /// <summary>Adds an installer. 409 when the name is taken.</summary>
+    /// <summary>A page of installers: sort <c>name</c> (default), <c>crew</c>, <c>department</c>, <c>store</c>; search name, e-mail, mobile.</summary>
+    Task<PagedResult<InstallerDto>> ListInstallersAsync(InstallerListQuery query, CancellationToken cancellationToken = default);
+    /// <summary>Adds an installer. 404 for an unknown store, 409 when the name is taken.</summary>
     Task<InstallerDto> CreateInstallerAsync(UpsertInstallerRequest request, CancellationToken cancellationToken = default);
-    /// <summary>Edits an installer. 409 when the name is taken.</summary>
+    /// <summary>Edits an installer. 404 for an unknown store, 409 when the name is taken.</summary>
     Task<InstallerDto> UpdateInstallerAsync(int id, UpsertInstallerRequest request, CancellationToken cancellationToken = default);
     /// <summary>Sets only the crew, preserving any other edits to the installer.</summary>
     Task<InstallerDto> SetInstallerCrewAsync(int id, int? crew, CancellationToken cancellationToken = default);

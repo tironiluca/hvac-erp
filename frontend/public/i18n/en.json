@@ -405,7 +405,11 @@
       "inheritsHint": "This store uses the settings of {{company}}: a store cannot override them yet.",
       "fromCompany": "company setting",
       "notFound": "This store does not belong to the current company.",
-      "back": "Back to the stores"
+      "back": "Back to the stores",
+      "installers": "Installers",
+      "installersHint": "Offered on this store's installations and repairs: its own installers, and those of every store.",
+      "installersEmpty": "No installer works for this store yet.",
+      "manageInstallers": "Manage installers"
     }
   },
   "pdfTemplates": {
@@ -899,7 +903,8 @@
       "coverCode": "Cover code",
       "refWarranty": "Warranty",
       "fGasCertificateNumber": "F-Gas certificate",
-      "fGasCertificateExpiresOn": "Valid until"
+      "fGasCertificateExpiresOn": "Valid until",
+      "storeId": "Works for"
     },
     "installers": {
       "subtitle": "The people who install and repair. Installers with the same crew number work as one crew on the calendar.",
@@ -969,7 +974,9 @@
       "valid": "until {{date}}",
       "expiring": "until {{date}}, about to expire",
       "expired": "expired on {{date}}"
-    }
+    },
+    "everyStore": "Every store",
+    "storeHint": "Not offered on new jobs of other stores."
   },
   "structuralLookups": {
     "subtitle": "Shared by every company. Screens name each row in the user’s language; the label is what PDFs and the ERP export print, the order sorts lists and pickers, and a retired row is no longer offered for new records (records that use it keep it).",
@@ -1456,7 +1463,8 @@
       "noCrew": "No installer assigned",
       "conflict": "Another user moved this appointment — calendar refreshed",
       "moveError": "Could not move the appointment",
-      "more": "+{{count}} more"
+      "more": "+{{count}} more",
+      "crewOfAnotherStore": "That row is not a crew of this appointment's store."
     }
   },
   "fgas": {

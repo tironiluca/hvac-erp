@@ -12,7 +12,8 @@ public class LookupService(IAppDbContext context) : ILookupService
     public async Task<List<InstallerDto>> GetInstallersAsync(CancellationToken cancellationToken = default) =>
         await context.Installers.OrderBy(i => i.Name)
             .Select(i => new InstallerDto(
-                i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn))
+                i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn,
+                i.StoreId, i.Store == null ? null : i.Store.Name))
             .ToListAsync(cancellationToken);
 
     public async Task<List<OperatorDto>> GetOperatorsAsync(CancellationToken cancellationToken = default) =>

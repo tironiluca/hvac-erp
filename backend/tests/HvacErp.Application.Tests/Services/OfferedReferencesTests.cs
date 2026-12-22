@@ -11,7 +11,7 @@ namespace HvacErp.Application.Tests.Services;
 /// <summary>
 /// The server side of the pickers' rule: a retired installer, operator, client source, product, service item,
 /// extra type, VAT option, quote department, repair status or day slot stays on the records that already name it, but a record cannot be newly given one —
-/// whoever calls the API.
+/// whoever calls the API. An installer who works for one store is likewise offered only there.
 /// </summary>
 public class OfferedReferencesTests
 {
@@ -209,6 +209,48 @@ public class OfferedReferencesTests
             repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(gone.Id, DateTime.UtcNow, null)));
         var visit = await repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(null, DateTime.UtcNow, "Anyone"));
         Assert.Null(visit.InstallerId);
+    }
+
+    [Fact]
+    public async Task An_installer_of_another_store_cannot_be_newly_named_but_stays_where_they_are()
+    {
+        TestDb.SeedDaySlots(_db);
+        TestDb.SeedFGasLookups(_db);
+        TestDb.EnsureTenant(_db);
+        _db.Stores.AddRange(new Store { Id = Store.DefaultId, Name = "Centre" }, new Store { Id = 2, Name = "Airport" });
+        var here = new Installer { Name = "Aldo", Crew = 1, StoreId = Store.DefaultId };
+        var anywhere = new Installer { Name = "Bruno", Crew = 1 };
+        var elsewhere = new Installer { Name = "Carla", Crew = 1, StoreId = 2 };
+        _db.Installers.AddRange(here, anywhere, elsewhere);
+        var quote = new Quote { Client = TestDb.AddClient(_db), Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
+        var repair = new Repair { Client = quote.Client, Description = "Noise", Type = RepairType.Repair };
+        _db.AddRange(quote, repair);
+        await _db.SaveChangesAsync();
+        var installations = new InstallationService(_db, _admin, new RecordingCalendarNotifier());
+        var repairs = new RepairService(_db, _admin);
+        var records = new FGasRecordService(_db, _admin, TimeProvider.System);
+        var date = DateTime.UtcNow.Date.AddDays(3);
+        UpsertScheduledInstallationRequest Job(params int[] crew) => new(quote.Id, date, DaySlotCodes.Morning, null, [.. crew]);
+        UpsertFGasRecordRequest Check(int technician) =>
+            new(null, repair.Id, "R32", FGasRecordTypeCodes.LeakCheck, 0m, false, technician, false);
+
+        var refused = await Assert.ThrowsAsync<BusinessRuleException>(() => installations.CreateAsync(Job(here.Id, elsewhere.Id)));
+        Assert.Contains("'Carla' works for another store", refused.Message);
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(elsewhere.Id, date, null)));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => records.CreateAsync(Check(elsewhere.Id)));
+
+        var job = await installations.CreateAsync(Job(here.Id, anywhere.Id));
+        await repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(anywhere.Id, date, null));
+        await records.CreateAsync(Check(here.Id));
+
+        // Moved to the other store: still on the job, also when it is moved to another day.
+        here.StoreId = 2;
+        await _db.SaveChangesAsync();
+        var moved = await installations.RescheduleAsync(job.Id,
+            new RescheduleInstallationRequest(date.AddDays(1), DaySlotCodes.Morning, [here.Id, anywhere.Id], job.RowVersion));
+        Assert.Equal([here.Id, anywhere.Id], moved.Installers.Select(i => i.Id).Order());
+        await Assert.ThrowsAsync<BusinessRuleException>(() => installations.UpdateAsync(job.Id, Job(here.Id, elsewhere.Id)));
     }
 
     [Fact]

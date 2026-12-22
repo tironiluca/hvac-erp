@@ -106,7 +106,7 @@ public class TenantAdministrationService(
         EnsureAdmin();
         var email = NormalizeEmail(request.Email);
         var stores = await ResolveStoresAsync(request.AllStores, request.StoreIds, cancellationToken);
-        await context.EnsureOfferedInstallerAsync(request.InstallerId, null, cancellationToken);
+        await context.EnsureOfferedInstallerAsync(request.InstallerId, null, null, cancellationToken);
 
         var user = await context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email, cancellationToken);
         if (user is not null && await context.TenantMemberships.AnyAsync(m => m.UserId == user.Id, cancellationToken))
@@ -158,7 +158,7 @@ public class TenantAdministrationService(
         var membership = await MembersQuery().FirstOrDefaultAsync(m => m.Id == membershipId, cancellationToken)
             ?? throw new NotFoundException("Member", membershipId);
         var stores = await ResolveStoresAsync(request.AllStores, request.StoreIds, cancellationToken);
-        await context.EnsureOfferedInstallerAsync(request.InstallerId, membership.InstallerId, cancellationToken);
+        await context.EnsureOfferedInstallerAsync(request.InstallerId, membership.InstallerId, null, cancellationToken);
 
         if (membership.Role == UserRole.Admin && request.Role != UserRole.Admin)
         {

@@ -92,6 +92,37 @@
         }
       </section>
 
+      <section class="hvac-card">
+        <div class="store-settings__card-header">
+          <h2 class="hvac-card__title">{{ 'settingsTree.store.installers' | transloco }}</h2>
+          <a mat-button [routerLink]="installersLink" [queryParams]="{ storeId: store.id }">{{
+            'settingsTree.store.manageInstallers' | transloco
+          }}</a>
+        </div>
+        <p class="hvac-card__hint">{{ 'settingsTree.store.installersHint' | transloco }}</p>
+        @if (installers().length === 0) {
+          <p class="hvac-card__hint">{{ 'settingsTree.store.installersEmpty' | transloco }}</p>
+        } @else {
+          <ul class="store-settings__people">
+            @for (installer of installers(); track installer.id) {
+              <li>
+                <span class="store-settings__person-name">{{ installer.name }}</span>
+                <span class="store-settings__muted">
+                  {{
+                    installer.crew
+                      ? ('installations.calendar.crew' | transloco: { n: installer.crew })
+                      : ('installations.calendar.noCrewLane' | transloco)
+                  }}
+                  @if (installer.storeId === null) {
+                    · {{ 'settingsTree.store.allStores' | transloco }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
       <section class="hvac-card store-settings__wide">
         <h2 class="hvac-card__title">{{ 'settingsTree.store.inherits' | transloco }}</h2>
         <p class="hvac-card__hint">

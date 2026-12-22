@@ -123,6 +123,8 @@ export class DemoApi {
     this.fgas = data.fgasRecords;
     this.products = data.products;
     this.reference = data.reference as Record<string, Row[]>;
+    // One list for Settings and the pickers, so an installer's new crew or store shows on the calendar.
+    this.responses.set('/lookups/installers', this.reference['installers']);
     this.audit = data.auditEntries;
     this.responses.set('/erp-exports', data.erpExports);
     this.templates = (this.get<{ id: number }[]>('/pdf-templates') ?? [])
@@ -552,8 +554,6 @@ export class DemoApi {
         }
         const before = { ...installer };
         installer['crew'] = crew;
-        const lookup = this.get<Installer[]>('/lookups/installers')?.find((row) => row.id === installer.id);
-        if (lookup) lookup.crew = crew;
         this.log('Installer', installer.id, 'Updated', diff(before, installer));
         return ok(installer);
       }),
@@ -563,7 +563,7 @@ export class DemoApi {
       if (!rows) return notFound();
       const keys = Object.keys(rows[0] ?? {});
       return this.page(rows, r.params, {
-        sorts: Object.fromEntries(keys.map((k) => [k, (row: Row) => row[k]])),
+        sorts: { ...Object.fromEntries(keys.map((k) => [k, (row: Row) => row[k]])), store: (row: Row) => row['storeName'] },
         defaultSort: REFERENCE_DEFAULT_SORT[m[1]] ?? 'id',
         // Products are searched word by word, the other lists by the whole phrase.
         search: (row, t) =>
@@ -574,6 +574,7 @@ export class DemoApi {
           active: (row, v) => String(row['active'] ?? true) === v,
           category: (row, v) => row['category'] === v,
           priceListId: (row, v) => String(row['priceListId']) === v,
+          storeId: (row, v) => row['storeId'] == null || String(row['storeId']) === v,
         },
       });
     });
@@ -581,6 +582,7 @@ export class DemoApi {
       const rows = this.reference[m[1]];
       if (!rows) return notInDemo();
       const row = { active: true, ...(r.body as object), id: this.id() } as Row;
+      if (m[1] === 'installers') this.nameStore(row);
       rows.push(row);
       if (m[1] === 'products') this.offerProduct(row);
       this.log(REFERENCE_ENTITY[m[1]] ?? m[1], row.id, 'Created');
@@ -594,6 +596,7 @@ export class DemoApi {
         if (m[1] === 'products') this.datePrices(before, r.body as Row);
         Object.assign(row, r.body);
         if (m[1] === 'products') this.offerProduct(row);
+        if (m[1] === 'installers') this.nameStore(row);
         this.log(REFERENCE_ENTITY[m[1]] ?? m[1], row.id, 'Updated', diff(before, row));
         return ok(row);
       });
@@ -721,6 +724,11 @@ export class DemoApi {
     return ok({ items: result.slice((page - 1) * size, page * size), total: result.length, page, size });
   }
 
+  /** Gives an installer the name of the store they work for, if one. */
+  private nameStore(row: Row): void {
+    row['storeName'] = row['storeId'] == null ? null : this.storeOf(row['storeId'] as number).storeName;
+  }
+
   /** The store a row belongs to; the demo's quotes and repairs predate stores and go to the first. */
   private storeOf(storeId: number | undefined): { storeId: number; storeName: string } {
     const stores = this.get<StoreDetail[]>('/admin/stores') ?? [];
@@ -831,7 +839,7 @@ export class DemoApi {
       role: 'Admin',
       isPlatformAdmin: true,
       tenantId: company.id,
-      storeId: stores[0]?.id ?? null,
+      storeId: stores.length === 1 ? stores[0].id : null, // several and none selected: all of them
       tenants: [{ id: company.id, name: company.name, role: 'Admin', stores: stores.map((s) => ({ id: s.id, name: s.name, city: s.city })) }],
       modules: ['Erp', 'FGas'],
     };

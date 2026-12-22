@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -17,7 +17,6 @@ import {
 } from '../../../core/services/reference-lists.service';
 import { Installer } from '../../../core/models/lookup.model';
 import { CertificateState, certificateState } from '../../../core/utils/certificate.util';
-import { LookupsService } from '../../../core/services/lookups.service';
 import { DataTableCellDirective } from '../../../shared/data-table/data-table-cell.directive';
 import { DataTableComponent } from '../../../shared/data-table/data-table.component';
 import { sortFields } from '../../../shared/data-table/data-table.model';
@@ -28,7 +27,14 @@ import {
   ReferenceEntryDialogData,
   ReferenceEntryDialogResult,
 } from './reference-entry-dialog.component';
-import { loadOptions, REFERENCE_LISTS, ReferenceFilter, ReferenceOption } from './reference-lists';
+import {
+  REFERENCE_LISTS,
+  ReferenceFilter,
+  ReferenceOption,
+  ReferenceOptionsLoader,
+  severalStores,
+  STORE_COLUMN,
+} from './reference-lists';
 
 /**
  * One of the company's lists (the route's `data.list`): a reference list (installers, operators,
@@ -57,7 +63,7 @@ import { loadOptions, REFERENCE_LISTS, ReferenceFilter, ReferenceOption } from '
 export class ReferenceListComponent {
   private readonly lists = inject(ReferenceListsService);
   private readonly dialog = inject(MatDialog);
-  private readonly lookups = inject(LookupsService);
+  private readonly loader = inject(ReferenceOptionsLoader);
 
   protected readonly config =
     REFERENCE_LISTS[inject(ActivatedRoute).snapshot.data['list'] as ReferenceListKind];
@@ -80,12 +86,24 @@ export class ReferenceListComponent {
     combineLatest(
       (this.config.filters ?? []).flatMap((filter) =>
         filter.options
-          ? [loadOptions(filter.options, this.lookups).pipe(map((o) => [filter.key, o] as const))]
+          ? [this.loader.load(filter.options).pipe(map((o) => [filter.key, o] as const))]
           : [],
       ),
     ).pipe(map((lists) => Object.fromEntries(lists) as Record<string, ReferenceOption[]>)),
     { initialValue: {} as Record<string, ReferenceOption[]> },
   );
+
+  /** The columns and filters, without the store's while the company has one store only. */
+  protected readonly columns = computed(() =>
+    this.config.columns.filter((c) => c.key !== STORE_COLUMN || this.hasStores()),
+  );
+  protected readonly filters = computed(() =>
+    (this.config.filters ?? []).filter((f) => f.options !== 'stores' || this.hasStores()),
+  );
+  private readonly hasStores = computed(() => {
+    const filter = this.config.filters?.find((f) => f.options === 'stores');
+    return !!filter && severalStores(this.options(filter));
+  });
 
   /** Whether an installer's F-Gas certificate still counts. */
   protected certificateState(installer: Installer): CertificateState {

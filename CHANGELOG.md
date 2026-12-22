@@ -13,6 +13,15 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Installers and crews per store**: an installer works for every store, as before, or for one. The jobs
+  of the other stores no longer offer them, and the API refuses them there (400); jobs they are already on
+  keep them. The calendar and the crews board keep each store's crews apart, so two stores can both have
+  a crew 1. Moving an appointment within a crew's row now keeps whoever is on it instead of putting the
+  whole crew back. The choice appears once a company has several stores
+  ([#66](https://github.com/tironiluca/hvac-erp/issues/66),
+  [features.md](docs/features.md#installation-calendar)). **Deployment**: apply the migration
+  `InstallerStores` **before** the new version starts; without its column, whatever shows installers
+  (dashboard, calendar, repairs, F-Gas records, members, their settings) does not work.
 - Company Admins can assign installers to crews on a board using drag-and-drop or a keyboard-accessible move menu (#33).
 - **Refrigerants, operations, technicians and certificates on F-Gas records**: a record names a
   refrigerant of a shared list (Settings → Deployment → Lookups, with its global warming potential)

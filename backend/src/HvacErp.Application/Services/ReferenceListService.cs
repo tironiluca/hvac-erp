@@ -16,7 +16,8 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
     private static readonly ListSort<Installer> InstallerSort = new ListSort<Installer>(i => i.Id, "name")
         .Add("name", i => i.Name)
         .AddOptional("crew", i => i.Crew)
-        .AddOptional("department", i => i.Department);
+        .AddOptional("department", i => i.Department)
+        .AddOptional("store", i => i.Store == null ? null : i.Store.Name);
 
     private static readonly ListSort<Operator> OperatorSort = new ListSort<Operator>(o => o.Id, "name")
         .Add("name", o => o.Name)
@@ -28,12 +29,16 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
     // ---- installers ----------------------------------------------------------------------------
 
     /// <inheritdoc />
-    public async Task<PagedResult<InstallerDto>> ListInstallersAsync(ReferenceListQuery query, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<InstallerDto>> ListInstallersAsync(InstallerListQuery query, CancellationToken cancellationToken = default)
     {
         var installers = context.Installers.AsQueryable();
         if (query.Active is { } active)
         {
             installers = installers.Where(i => i.Active == active);
+        }
+        if (query.StoreId is { } storeId)
+        {
+            installers = installers.Where(i => i.StoreId == null || i.StoreId == storeId);
         }
         if (query.SearchTerm is { } search)
         {
@@ -44,7 +49,8 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
         }
         return await installers.ToPageAsync(query, InstallerSort,
             i => new InstallerDto(
-                i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn), cancellationToken);
+                i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn,
+                i.StoreId, i.Store == null ? null : i.Store.Name), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -97,7 +103,7 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
     }
 
     private async Task<Installer> FindInstallerAsync(int id, CancellationToken cancellationToken) =>
-        await context.Installers.FirstOrDefaultAsync(i => i.Id == id, cancellationToken)
+        await context.Installers.Include(i => i.Store).FirstOrDefaultAsync(i => i.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Installer), id);
 
     private async Task ApplyAsync(Installer installer, UpsertInstallerRequest request, CancellationToken cancellationToken)
@@ -108,19 +114,38 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
         {
             throw new ConflictException($"There is already an installer called '{name}'.");
         }
+        var store = await StoreAsync(request.StoreId, installer.StoreId, cancellationToken);
 
         installer.Name = name;
         installer.Mobile = Optional(request.Mobile, 30, "mobile");
         installer.Email = Email(request.Email);
         installer.Department = Optional(request.Department, 100, "department");
         installer.Crew = ValidCrew(request.Crew);
+        installer.StoreId = store?.Id;
+        installer.Store = store;
         installer.FGasCertificateNumber = certificate;
         installer.FGasCertificateExpiresOn = CompanyIdentity.CertificateExpiry(certificate, request.FGasCertificateExpiresOn);
         installer.Active = request.Active;
     }
 
-    private static InstallerDto ToDto(Installer i) => 
-        new(i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn);
+    /// <summary>The store an installer works for; one newly given must be in use, <paramref name="current"/> may stay.</summary>
+    private async Task<Store?> StoreAsync(int? id, int? current, CancellationToken cancellationToken)
+    {
+        if (id is not { } storeId)
+        {
+            return null;
+        }
+
+        var store = await context.Stores.FirstOrDefaultAsync(s => s.Id == storeId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Store), storeId);
+        return store.IsActive || store.Id == current
+            ? store
+            : throw new BusinessRuleException($"'{store.Name}' is no longer active, so an installer cannot be assigned to it.");
+    }
+
+    private static InstallerDto ToDto(Installer i) =>
+        new(i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn,
+            i.StoreId, i.Store?.Name);
 
     // ---- operators -----------------------------------------------------------------------------
 

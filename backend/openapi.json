@@ -3267,7 +3267,7 @@
         "tags": [
           "Lookups"
         ],
-        "summary": "Installers and their crews, retired ones included (`active` false): offer only active ones for a new choice.",
+        "summary": "Installers and their crews, retired ones included (`active` false): offer only active ones, of the record's store or of every store (`storeId` null), for a new choice.",
         "responses": {
           "200": {
             "description": "OK",
@@ -6695,8 +6695,17 @@
         "tags": [
           "ReferenceLists"
         ],
-        "summary": "A page of installers: sort `name` (default), `crew`, `department`; filter `active`; search name, e-mail, mobile.",
+        "summary": "A page of installers: sort `name` (default), `crew`, `department`, `store`; filter `active`, `storeId` (who works for that store); search name, e-mail, mobile.",
         "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "description": "Only installers who work for this store: its own and those of every store.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "active",
             "in": "query",
@@ -6767,7 +6776,7 @@
         "tags": [
           "ReferenceLists"
         ],
-        "summary": "Adds an installer. 409 when the name is taken.",
+        "summary": "Adds an installer, for one store or for every store. 409 when the name is taken.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6831,7 +6840,7 @@
         "tags": [
           "ReferenceLists"
         ],
-        "summary": "Edits an installer, or retires them (`active` false). 409 when the name is taken.",
+        "summary": "Edits an installer, or retires them (`active` false). A change of store applies to new\nassignments: the records that name them keep them. 409 when the name is taken.",
         "parameters": [
           {
             "name": "id",
@@ -11274,7 +11283,9 @@
           "crew",
           "active",
           "fGasCertificateNumber",
-          "fGasCertificateExpiresOn"
+          "fGasCertificateExpiresOn",
+          "storeId",
+          "storeName"
         ],
         "type": "object",
         "properties": {
@@ -11312,6 +11323,17 @@
           "fGasCertificateExpiresOn": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The only store whose records may newly name them; null: every store.",
+            "format": "int32",
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string",
+            "description": "That store's name.",
             "nullable": true
           }
         },
@@ -12726,7 +12748,8 @@
           "statusEvents",
           "attachments",
           "floorPlanSketch",
-          "followUps"
+          "followUps",
+          "storeId"
         ],
         "type": "object",
         "properties": {
@@ -12900,6 +12923,11 @@
             "items": {
               "$ref": "#/components/schemas/QuoteFollowUpDto"
             }
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The store it belongs to: which installers its records may be given.",
+            "format": "int32"
           }
         },
         "additionalProperties": false,
@@ -13537,7 +13565,8 @@
           "serviceItems",
           "scheduleEntries",
           "statusEvents",
-          "floorPlanSketch"
+          "floorPlanSketch",
+          "storeId"
         ],
         "type": "object",
         "properties": {
@@ -13631,7 +13660,12 @@
               "$ref": "#/components/schemas/RepairStatusEventDto"
             }
           },
-          "floorPlanSketch": { }
+          "floorPlanSketch": { },
+          "storeId": {
+            "type": "integer",
+            "description": "The store it belongs to: which installers its visits may be given.",
+            "format": "int32"
+          }
         },
         "additionalProperties": false,
         "description": "The full repair with lines, appointments and status history."
@@ -15136,6 +15170,12 @@
             "type": "string",
             "description": "The last day it is valid; needs the number.",
             "format": "date-time",
+            "nullable": true
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The only store they work for; absent: every store of the company.",
+            "format": "int32",
             "nullable": true
           }
         },

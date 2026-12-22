@@ -34,9 +34,10 @@ const PATHS: Record<ReferenceListKind, string> = {
 
 /**
  * A page request of a reference list: `active` keeps only active (true) or retired (false) entries;
- * `category` and `priceListId` are the products' own filters.
+ * `category` and `priceListId` are the products' own filters, `storeId` the installers'.
  */
-export type ReferenceListQuery = ApiQuery<'/api/admin/products'>;
+export type ReferenceListQuery = ApiQuery<'/api/admin/products'> &
+  Pick<ApiQuery<'/api/admin/installers'>, 'storeId'>;
 
 /** Any entry of those lists: retired ones carry `active` false (lists without retiring have none). */
 export interface ListEntry {

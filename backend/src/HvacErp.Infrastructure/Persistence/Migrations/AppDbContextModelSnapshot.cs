@@ -973,12 +973,19 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<int?>("StoreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("store_id");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("integer")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id")
                         .HasName("pk_installers");
+
+                    b.HasIndex("StoreId")
+                        .HasDatabaseName("ix_installers_store_id");
 
                     b.HasIndex("TenantId", "Name", "Id")
                         .HasDatabaseName("ix_installers_tenant_id_name_id");
@@ -3117,6 +3124,17 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Installer");
 
                     b.Navigation("ScheduledInstallation");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.Installer", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_installers_stores_store_id");
+
+                    b.Navigation("Store");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.PriceListDiscountTier", b =>

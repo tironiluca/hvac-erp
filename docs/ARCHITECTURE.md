@@ -259,6 +259,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
 - **Ducted outlets are child rows** (`DuctedUnitOutlet`: position, system type, vent count); pricing is
   summed per outlet.
 - **Crew assignment is many-to-many** (`InstallationInstaller`); crews come from `Installer.Crew`.
+- **An installer's store limits where they are offered, not who sees them.** `Installer.StoreId` is
+  optional (null = every store) and the entity stays `ITenantOwned`, so records of any store can show
+  their name. `OfferedReferences.EnsureOfferedInstallersAsync` takes the record's store and refuses a
+  *new* assignment of another store's installer.
 - **Roles belong to memberships, not to users.** `tenant_memberships.role` is the role in that
   tenant; `users` only identifies the person (plus `is_active` and `is_platform_admin`).
 - **Tenant isolation is not left to EF relationships.** The composite keys are plain SQL next to

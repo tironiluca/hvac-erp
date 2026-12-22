@@ -12,6 +12,13 @@ public class ReferenceListQuery : PageRequest
     public bool? Active { get; set; }
 }
 
+/// <summary>Which installers the Admin's list shows, beside the paging, sort and search every list has.</summary>
+public class InstallerListQuery : ReferenceListQuery
+{
+    /// <summary>Only installers who work for this store: its own and those of every store.</summary>
+    public int? StoreId { get; set; }
+}
+
 /// <summary>Adds or edits an installer.</summary>
 /// <param name="Name">Shown on the calendar, work orders and repairs; unique in the company.</param>
 /// <param name="Mobile">Optional.</param>
@@ -21,9 +28,10 @@ public class ReferenceListQuery : PageRequest
 /// <param name="Active">False retires them: they stay on the records that name them and are no longer offered.</param>
 /// <param name="FGasCertificateNumber">Their personal F-Gas certificate, copied on each F-Gas record they sign; optional.</param>
 /// <param name="FGasCertificateExpiresOn">The last day it is valid; needs the number.</param>
+/// <param name="StoreId">The only store they work for; absent: every store of the company.</param>
 public record UpsertInstallerRequest(
     string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active = true,
-    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null, int? StoreId = null);
 
 /// <summary>Assigns an installer to a crew, or clears the assignment when Crew is null.</summary>
 public record SetInstallerCrewRequest([property: System.Text.Json.Serialization.JsonRequired] int? Crew);

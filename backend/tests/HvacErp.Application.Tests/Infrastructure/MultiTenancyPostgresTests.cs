@@ -292,6 +292,9 @@ public class MultiTenancyPostgresTests
                 "INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT 2, id, now(), now() FROM quotes WHERE tenant_id = 1"));
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
                 "INSERT INTO product_prices (tenant_id, product_id, valid_from, price, extra_price) SELECT 2, id, now(), 1, 0 FROM products WHERE tenant_id = 1"));
+            // Nor send an installer to work in another company's store.
+            await db.Database.ExecuteSqlRawAsync("INSERT INTO installers (tenant_id, name, active, store_id) VALUES (1, 'Aldo', true, 2)");
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE installers SET store_id = 3 WHERE name = 'Aldo'"));
             // A history the API alone writes: not even the company's Admin may, through the Data API.
             var rewritten = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAs(db, alfaAdmin, "UPDATE product_prices SET price = 1"));
             Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, rewritten.SqlState);

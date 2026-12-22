@@ -33,6 +33,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { FGasRecord } from '../../core/models/fgas-record.model';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { certificateState } from '../../core/utils/certificate.util';
+import { selectableEntries } from '../reference-lists/selectable.pipe';
 import { FGasVoidDialogComponent } from './fgas-void-dialog.component';
 
 const INITIAL_CHARGE = 'InitialCharge';
@@ -72,6 +73,8 @@ const offered = <T extends { active: boolean }>(entries$: Observable<T[]>): Obse
 export class FGasRecordsSectionComponent {
   quoteId = input<number | null>(null);
   repairId = input<number | null>(null);
+  /** The store of the quote or repair: technicians who work only for another one are not offered. */
+  storeId = input<number | null>(null);
 
   private fgasService = inject(FGasRecordsService);
   private lookups = inject(LookupsService);
@@ -85,9 +88,12 @@ export class FGasRecordsSectionComponent {
   protected readonly types = toSignal(offered(this.lookups.getFGasRecordTypes()), {
     initialValue: [],
   });
-  protected readonly technicians = toSignal(offered(this.lookups.getInstallers()), {
+  private readonly installers = toSignal(offered(this.lookups.getInstallers()), {
     initialValue: [],
   });
+  protected readonly technicians = computed(() =>
+    selectableEntries(this.installers(), null, this.storeId()),
+  );
 
   protected loading = signal(true);
   protected adding = signal(false);

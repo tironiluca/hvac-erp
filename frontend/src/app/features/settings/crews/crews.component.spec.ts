@@ -6,23 +6,16 @@ import { Installer } from '../../../core/models/lookup.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ReferenceListsService } from '../../../core/services/reference-lists.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { anInstaller } from '../../../testing/api-fixtures';
 import { CrewsComponent } from './crews.component';
 
 describe('CrewsComponent', () => {
-  const installer: Installer = {
-    id: 7,
-    name: 'Lee',
-    active: true,
-    mobile: null,
-    email: null,
-    department: null,
-    crew: null,
-    fGasCertificateNumber: null,
-    fGasCertificateExpiresOn: null,
-  };
+  const installer = anInstaller({ id: 7, name: 'Lee' });
   const other: Installer = { ...installer, id: 9, name: 'Sam', crew: 2 };
 
-  function setup() {
+  function setup(
+    installers = [installer, other, { ...installer, id: 10, crew: 3, active: false }],
+  ) {
     const response = new Subject<Installer>();
     const setInstallerCrew = vi.fn(() => response);
     const snackbar = { success: vi.fn(), error: vi.fn() };
@@ -39,8 +32,7 @@ describe('CrewsComponent', () => {
         {
           provide: LookupsService,
           useValue: {
-            getInstallers: () =>
-              of([installer, other, { ...installer, id: 10, crew: 3, active: false }]),
+            getInstallers: () => of(installers),
           },
         },
         { provide: ReferenceListsService, useValue: { setInstallerCrew } },
@@ -108,5 +100,29 @@ describe('CrewsComponent', () => {
     expect(snackbar.error).toHaveBeenCalled();
     fixture.componentInstance.move(other, null);
     expect(setInstallerCrew).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps each store's crews apart, with their own free number", () => {
+    const at = (id: number, crew: number | null, storeId: number | null, storeName: string | null) =>
+      anInstaller({ id, name: `I${id}`, crew, storeId, storeName });
+    const { fixture, columns } = setup([
+      at(1, 1, 5, 'Centre'),
+      at(2, 1, 4, 'Airport'),
+      at(3, 2, 4, 'Airport'),
+      at(4, null, null, null),
+    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    const names = [...el.querySelectorAll('.store')].map((h) => h.textContent!.trim());
+
+    expect(names).toEqual(['referenceLists.everyStore', 'Airport', 'Centre']);
+    expect(columns()).toEqual([['I4'], [], ['I2'], ['I3'], [], ['I1']]);
+    const boards = (fixture.componentInstance as unknown as { boards(): { nextCrew: number }[] }).boards();
+    expect(boards.map((b) => b.nextCrew)).toEqual([1, 3, 2]);
+  });
+
+  it('names no store while everybody works for every store', () => {
+    const el = setup().fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.store')).toBeNull();
+    expect(el.querySelectorAll('.board')).toHaveLength(1);
   });
 });

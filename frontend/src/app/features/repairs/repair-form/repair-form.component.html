@@ -188,7 +188,7 @@
             <mat-label>{{ 'repairs.installer' | transloco }}</mat-label>
             <mat-select [formControl]="scheduleInstallerId">
               <mat-option [value]="null"></mat-option>
-              @for (installer of installers() | selectable: scheduleInstallerId.value; track installer.id) {
+              @for (installer of installers() | selectable: scheduleInstallerId.value : repair()?.storeId; track installer.id) {
                 <mat-option [value]="installer.id">{{ installer.name }}</mat-option>
               }
             </mat-select>
@@ -214,7 +214,7 @@
         </div>
 
         @if (fgasOn()) {
-          <hvac-fgas-records-section [repairId]="r.id" />
+          <hvac-fgas-records-section [repairId]="r.id" [storeId]="r.storeId" />
         }
       </div>
     }

@@ -1,4 +1,5 @@
 import { formatDate, formatNumber } from '@angular/common';
+import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   ClientSource,
@@ -17,6 +18,7 @@ import {
   ProductTypeAdmin,
 } from '../../../core/models/catalogue.model';
 import { LookupsService } from '../../../core/services/lookups.service';
+import { TenantAdminService } from '../../../core/services/tenant-admin.service';
 import { ListEntry, ReferenceListKind } from '../../../core/services/reference-lists.service';
 import { joinDetails } from '../../../core/layout/compact-layout';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
@@ -26,28 +28,41 @@ import { DataTableColumn, DataTableSummary } from '../../../shared/data-table/da
 export const amount = (value: number) => `${formatNumber(value, 'en-US', '1.2-2')} €`;
 
 /** Where the options of a select field or filter come from. */
-export type ReferenceOptions = 'productTypes' | 'priceLists';
+export type ReferenceOptions = 'productTypes' | 'priceLists' | 'stores';
 
 /** One choice of a select field or filter. */
 export interface ReferenceOption {
   id: number;
   name: string;
+  /** False when it is no longer in use: a form offers it only to the entry that has it. */
+  active?: boolean;
 }
 
-/** Loads the options of a select field or filter. */
-export function loadOptions(
-  source: ReferenceOptions,
-  lookups: LookupsService,
-): Observable<ReferenceOption[]> {
-  switch (source) {
-    case 'productTypes':
-      return lookups.getProductTypes();
-    case 'priceLists':
-      return lookups
-        .getProductPriceLists()
-        .pipe(map((lists) => lists.map(({ id, description }) => ({ id, name: description }))));
+/** Loads the options of the select fields and filters. */
+@Injectable({ providedIn: 'root' })
+export class ReferenceOptionsLoader {
+  private readonly lookups = inject(LookupsService);
+  private readonly admin = inject(TenantAdminService);
+
+  load(source: ReferenceOptions): Observable<ReferenceOption[]> {
+    switch (source) {
+      case 'productTypes':
+        return this.lookups.getProductTypes();
+      case 'priceLists':
+        return this.lookups
+          .getProductPriceLists()
+          .pipe(map((lists) => lists.map(({ id, description }) => ({ id, name: description }))));
+      case 'stores':
+        return this.admin
+          .getStores()
+          .pipe(map((stores) => stores.map((s) => ({ id: s.id, name: s.name, active: s.isActive }))));
+    }
   }
 }
+
+/** Whether a company has several stores to tell apart: with one, no list or form mentions it. */
+export const severalStores = (options: readonly ReferenceOption[] | undefined): boolean =>
+  (options?.length ?? 0) > 1;
 
 /** The raw values of an entry's form, by field key. */
 export type ReferenceValues = Record<string, unknown>;
@@ -86,8 +101,10 @@ export interface ReferenceField {
   hint?: string;
   /** Opens a titled part of a long form, as a key under `referenceLists.parts`. */
   part?: string;
-  /** The options of a `select`. */
+  /** The options of a `select`; one of the company's `stores` shows only when it has several. */
   options?: ReferenceOptions;
+  /** What choosing none means, as a key under `referenceLists` (default `none`). */
+  noneLabel?: string;
   /** The codes of a `choice`. */
   choices?: readonly string[];
   /** Takes the whole row of the form. */
@@ -145,6 +162,9 @@ const STATUS_COMPACT: DataTableColumn<ListEntry> = {
   align: 'end',
 };
 
+/** The column naming the store an entry is for, shown only when the company has several. */
+export const STORE_COLUMN = 'store';
+
 const INSTALLERS: ReferenceListConfig<Installer> = {
   kind: 'installers',
   sort: 'name',
@@ -162,6 +182,12 @@ const INSTALLERS: ReferenceListConfig<Installer> = {
       header: 'referenceLists.fields.department',
       sort: 'department',
       value: (i) => i.department,
+    },
+    {
+      key: STORE_COLUMN,
+      header: 'referenceLists.fields.storeId',
+      sort: 'store',
+      exportValue: (i, t) => i.storeName ?? t('referenceLists.everyStore'),
     },
     { key: 'mobile', header: 'referenceLists.fields.mobile', value: (i) => i.mobile },
     { key: 'email', header: 'referenceLists.fields.email', value: (i) => i.email },
@@ -182,12 +208,21 @@ const INSTALLERS: ReferenceListConfig<Installer> = {
     header: 'referenceLists.fields.name',
     sort: 'name',
     primary: (i) => i.name,
-    secondary: (i) => joinDetails(i.crew ? `#${i.crew}` : null, i.department, i.mobile),
+    secondary: (i) =>
+      joinDetails(i.crew ? `#${i.crew}` : null, i.department, i.storeName, i.mobile),
   },
   fields: [
     { key: 'name', type: 'text', required: true, maxLength: 100, wide: true },
     { key: 'crew', type: 'int', min: 1, max: MAX_CREW },
     { key: 'department', type: 'text', maxLength: 100 },
+    {
+      key: 'storeId',
+      type: 'select',
+      options: 'stores',
+      noneLabel: 'everyStore',
+      hint: 'storeHint',
+      wide: true,
+    },
     { key: 'mobile', type: 'text', maxLength: 30 },
     { key: 'email', type: 'email', maxLength: 150 },
     {
@@ -203,6 +238,7 @@ const INSTALLERS: ReferenceListConfig<Installer> = {
       visible: (v) => String(v['fGasCertificateNumber'] ?? '').trim() !== '',
     },
   ],
+  filters: [{ key: 'storeId', options: 'stores' }],
   retire: true,
   name: (i) => i.name,
 };

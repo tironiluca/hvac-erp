@@ -17,17 +17,20 @@ namespace HvacErp.Api.Controllers;
 [Route("api/admin")]
 public class ReferenceListsController(IReferenceListService lists) : ControllerBase
 {
-    /// <summary>A page of installers: sort <c>name</c> (default), <c>crew</c>, <c>department</c>; filter <c>active</c>; search name, e-mail, mobile.</summary>
+    /// <summary>A page of installers: sort <c>name</c> (default), <c>crew</c>, <c>department</c>, <c>store</c>; filter <c>active</c>, <c>storeId</c> (who works for that store); search name, e-mail, mobile.</summary>
     [HttpGet("installers")]
-    public async Task<ActionResult<PagedResult<InstallerDto>>> ListInstallers([FromQuery] ReferenceListQuery query, CancellationToken cancellationToken) =>
+    public async Task<ActionResult<PagedResult<InstallerDto>>> ListInstallers([FromQuery] InstallerListQuery query, CancellationToken cancellationToken) =>
         Ok(await lists.ListInstallersAsync(query, cancellationToken));
 
-    /// <summary>Adds an installer. 409 when the name is taken.</summary>
+    /// <summary>Adds an installer, for one store or for every store. 409 when the name is taken.</summary>
     [HttpPost("installers")]
     public async Task<ActionResult<InstallerDto>> CreateInstaller(UpsertInstallerRequest request, CancellationToken cancellationToken) =>
         Ok(await lists.CreateInstallerAsync(request, cancellationToken));
 
-    /// <summary>Edits an installer, or retires them (<c>active</c> false). 409 when the name is taken.</summary>
+    /// <summary>
+    /// Edits an installer, or retires them (<c>active</c> false). A change of store applies to new
+    /// assignments: the records that name them keep them. 409 when the name is taken.
+    /// </summary>
     [HttpPut("installers/{id:int}")]
     public async Task<ActionResult<InstallerDto>> UpdateInstaller(int id, UpsertInstallerRequest request, CancellationToken cancellationToken) =>
         Ok(await lists.UpdateInstallerAsync(id, request, cancellationToken));

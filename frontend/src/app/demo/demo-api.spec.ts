@@ -66,6 +66,16 @@ describe('demo dates', () => {
 });
 
 describe('DemoApi lists', () => {
+  it('gives an installer a store, on the calendar too', () => {
+    const demo = api();
+    type InstallerRow = { id: number; storeId: number | null; storeName: string | null };
+    const lookup = () => get<InstallerRow[]>(demo, '/lookups/installers');
+    const [{ id }] = lookup();
+    const store = get<{ id: number; name: string }[]>(demo, '/admin/stores')[0];
+    expect(call(demo, 'PUT', `/admin/installers/${id}`, { storeId: store.id }).status).toBe(200);
+    expect(lookup().find((i) => i.id === id)).toMatchObject({ storeId: store.id, storeName: store.name });
+  });
+
   it('reassigns and unassigns a crew in both installer lists', () => {
     const demo = api();
     type InstallerRow = { id: number; crew: number | null };

@@ -32,21 +32,21 @@ public class ReferenceListTests
         await _sut.CreateInstallerAsync(new UpsertInstallerRequest("Bianchi", null, "luca@example.test", "North", 2));
         await _sut.CreateInstallerAsync(new UpsertInstallerRequest("Verdi", null, null, null, null, Active: false));
 
-        var all = await _sut.ListInstallersAsync(new ReferenceListQuery());
+        var all = await _sut.ListInstallersAsync(new InstallerListQuery());
         Assert.Equal(["Bianchi", "Rossi", "Verdi"], all.Items.Select(i => i.Name));
         Assert.Equal(3, all.Total);
 
-        var active = await _sut.ListInstallersAsync(new ReferenceListQuery { Active = true });
+        var active = await _sut.ListInstallersAsync(new InstallerListQuery { Active = true });
         Assert.Equal(["Bianchi", "Rossi"], active.Items.Select(i => i.Name));
-        var retired = await _sut.ListInstallersAsync(new ReferenceListQuery { Active = false });
+        var retired = await _sut.ListInstallersAsync(new InstallerListQuery { Active = false });
         Assert.Equal(["Verdi"], retired.Items.Select(i => i.Name));
 
-        Assert.Equal(["Bianchi"], (await _sut.ListInstallersAsync(new ReferenceListQuery { Search = "LUCA@" })).Items.Select(i => i.Name));
-        Assert.Equal(["Rossi"], (await _sut.ListInstallersAsync(new ReferenceListQuery { Search = "333" })).Items.Select(i => i.Name));
+        Assert.Equal(["Bianchi"], (await _sut.ListInstallersAsync(new InstallerListQuery { Search = "LUCA@" })).Items.Select(i => i.Name));
+        Assert.Equal(["Rossi"], (await _sut.ListInstallersAsync(new InstallerListQuery { Search = "333" })).Items.Select(i => i.Name));
 
-        var byCrew = await _sut.ListInstallersAsync(new ReferenceListQuery { Sort = "crew:desc" });
+        var byCrew = await _sut.ListInstallersAsync(new InstallerListQuery { Sort = "crew:desc" });
         Assert.Equal(["Bianchi", "Rossi", "Verdi"], byCrew.Items.Select(i => i.Name));
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ListInstallersAsync(new ReferenceListQuery { Sort = "mobile" }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ListInstallersAsync(new InstallerListQuery { Sort = "mobile" }));
     }
 
     [Fact]
@@ -67,6 +67,35 @@ public class ReferenceListTests
         Assert.False(retired.Active);
         Assert.Null(retired.Crew);
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.UpdateInstallerAsync(404, new UpsertInstallerRequest("X", null, null, null, null)));
+    }
+
+    [Fact]
+    public async Task An_installer_works_for_every_store_or_for_one()
+    {
+        _db.Stores.AddRange(
+            new Store { Id = 1, Name = "Centre" }, new Store { Id = 2, Name = "Airport" }, new Store { Id = 3, Name = "Closed", IsActive = false });
+        await _db.SaveChangesAsync();
+        var everywhere = await _sut.CreateInstallerAsync(new UpsertInstallerRequest("Anna", null, null, null, null));
+        var centre = await _sut.CreateInstallerAsync(new UpsertInstallerRequest("Bruno", null, null, null, 1, StoreId: 1));
+        var airport = await _sut.CreateInstallerAsync(new UpsertInstallerRequest("Carla", null, null, null, 1, StoreId: 2));
+        Assert.Equal((null, null), (everywhere.StoreId, everywhere.StoreName));
+        Assert.Equal((2, "Airport"), (airport.StoreId, airport.StoreName));
+
+        // Who works for a store: its own and those of every store.
+        Assert.Equal(["Anna", "Carla"], (await _sut.ListInstallersAsync(new InstallerListQuery { StoreId = 2 })).Items.Select(i => i.Name));
+        Assert.Equal(["Carla", "Bruno", "Anna"], (await _sut.ListInstallersAsync(new InstallerListQuery { Sort = "store" })).Items.Select(i => i.Name));
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.CreateInstallerAsync(new UpsertInstallerRequest("Dino", null, null, null, null, StoreId: 404)));
+        var closed = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            _sut.CreateInstallerAsync(new UpsertInstallerRequest("Dino", null, null, null, null, StoreId: 3)));
+        Assert.Contains("Closed", closed.Message);
+
+        // A store closed since stays on those who have it; leaving it out sends them back to every store.
+        (await _db.Stores.SingleAsync(s => s.Id == 1)).IsActive = false;
+        await _db.SaveChangesAsync();
+        Assert.Equal("Centre", (await _sut.UpdateInstallerAsync(centre.Id, new UpsertInstallerRequest("Bruno", null, null, null, 2, StoreId: 1))).StoreName);
+        Assert.Null((await _sut.UpdateInstallerAsync(centre.Id, new UpsertInstallerRequest("Bruno", null, null, null, 2))).StoreName);
+        Assert.Equal([null, null, (string?)"Airport"], (await new LookupService(_db).GetInstallersAsync()).Select(i => i.StoreName));
     }
 
     [Fact]

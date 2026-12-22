@@ -8,12 +8,16 @@ namespace HvacErp.Application.Common;
 /// department, repair status, day slot) a record may be given — the server side of the
 /// pickers' rule. Each must exist (404), and one newly put on the record must be active (400); one the
 /// record already names may stay, so retiring an entry never blocks editing the records that name it.
+/// An installer who works for one store is offered only on that store's records.
 /// </summary>
 public static class OfferedReferences
 {
-    /// <summary>Checks the installers of <paramref name="ids"/> that <paramref name="current"/> does not already hold.</summary>
+    /// <summary>
+    /// Checks the installers of <paramref name="ids"/> that <paramref name="current"/> does not already hold,
+    /// for a record of the store <paramref name="storeId"/> (null: the record is of no store in particular).
+    /// </summary>
     public static async Task EnsureOfferedInstallersAsync(
-        this IAppDbContext context, IEnumerable<int> ids, IEnumerable<int> current, CancellationToken cancellationToken)
+        this IAppDbContext context, IEnumerable<int> ids, IEnumerable<int> current, int? storeId, CancellationToken cancellationToken)
     {
         var added = ids.Distinct().Except(current).ToList();
         if (added.Count == 0)
@@ -22,16 +26,24 @@ public static class OfferedReferences
         }
 
         var found = await context.Installers.Where(i => added.Contains(i.Id))
-            .Select(i => new Offered(i.Id, i.Name, i.Active))
+            .Select(i => new { Offered = new Offered(i.Id, i.Name, i.Active), i.StoreId })
             .ToListAsync(cancellationToken);
-        EnsureActive(nameof(Installer), added, found);
+        EnsureActive(nameof(Installer), added, found.ConvertAll(i => i.Offered));
+
+        var elsewhere = found.Where(i => storeId is not null && i.StoreId is not null && i.StoreId != storeId)
+            .Select(i => $"'{i.Offered.Name}'").ToList();
+        if (elsewhere.Count > 0)
+        {
+            throw new BusinessRuleException(
+                $"{string.Join(", ", elsewhere)} {(elsewhere.Count == 1 ? "works" : "work")} for another store, so cannot be newly assigned here.");
+        }
     }
 
-    /// <summary>One installer, unless it is <paramref name="current"/> or none.</summary>
+    /// <summary>One installer, unless it is <paramref name="current"/> or none; <paramref name="storeId"/> as above.</summary>
     public static Task EnsureOfferedInstallerAsync(
-        this IAppDbContext context, int? id, int? current, CancellationToken cancellationToken) =>
+        this IAppDbContext context, int? id, int? current, int? storeId, CancellationToken cancellationToken) =>
         id is { } installerId && installerId != current
-            ? context.EnsureOfferedInstallersAsync([installerId], [], cancellationToken)
+            ? context.EnsureOfferedInstallersAsync([installerId], [], storeId, cancellationToken)
             : Task.CompletedTask;
 
     /// <summary>An operator, unless it is <paramref name="current"/> or none.</summary>

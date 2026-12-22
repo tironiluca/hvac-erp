@@ -9,6 +9,7 @@ import { FGasRecordType, Installer, Refrigerant } from '../../core/models/lookup
 import { LookupsService } from '../../core/services/lookups.service';
 import { FGasRecordsService } from '../../core/services/fgas-records.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { anInstaller } from '../../testing/api-fixtures';
 import { FGasRecordsSectionComponent } from './fgas-records-section.component';
 
 const record = (id: number, extra: Partial<FGasRecord> = {}): FGasRecord => ({
@@ -42,17 +43,13 @@ const type = (code: string, movement: FGasRecordType['movement']): FGasRecordTyp
   sortOrder: 0,
   active: true,
 });
-const technician = (id: number, expiresOn: string): Installer => ({
-  id,
-  name: `Technician ${id}`,
-  mobile: null,
-  email: null,
-  department: null,
-  crew: null,
-  active: true,
-  fGasCertificateNumber: `P-${id}`,
-  fGasCertificateExpiresOn: expiresOn,
-});
+const technician = (id: number, expiresOn: string): Installer =>
+  anInstaller({
+    id,
+    name: `Technician ${id}`,
+    fGasCertificateNumber: `P-${id}`,
+    fGasCertificateExpiresOn: expiresOn,
+  });
 const R32: Refrigerant = {
   code: 'R32',
   label: 'R32',
@@ -66,7 +63,11 @@ const LOOKUPS = {
   getFGasRecordTypes: () =>
     of([type('InitialCharge', 'Charge'), type('Recovery', 'Recovery'), type('LeakCheck', 'None')]),
   getInstallers: () =>
-    of([technician(1, '2999-12-31T00:00:00Z'), technician(2, '2020-01-01T00:00:00Z')]),
+    of([
+      technician(1, '2999-12-31T00:00:00Z'),
+      technician(2, '2020-01-01T00:00:00Z'),
+      { ...technician(3, '2999-12-31T00:00:00Z'), storeId: 5, storeName: 'Airport' },
+    ]),
 };
 
 describe('FGasRecordsSectionComponent', () => {
@@ -139,6 +140,7 @@ describe('FGasRecordsSectionComponent', () => {
       const section = fixture.componentInstance as unknown as {
         form: FGasRecordsSectionComponent['form'];
         refrigerants: () => Refrigerant[];
+        technicians: () => Installer[];
       };
       const el = fixture.nativeElement as HTMLElement;
       const fill = (values: Parameters<typeof section.form.patchValue>[0]) => {
@@ -150,7 +152,7 @@ describe('FGasRecordsSectionComponent', () => {
         fixture.detectChanges();
         return create$.mock.calls.at(-1)?.[0];
       };
-      return { section, el, fill, send, create$ };
+      return { section, fixture, el, fill, send, create$ };
     }
 
     it('starts a quote on its first charge, a repair on nothing, with the gases still offered', () => {
@@ -185,6 +187,15 @@ describe('FGasRecordsSectionComponent', () => {
         technicianId: 1,
       });
       expect(el.querySelector('.mat-form-field-invalid')).toBeNull();
+    });
+
+    it("offers the technicians of the record's store and those of every store", () => {
+      const { section, fixture } = open('quoteId');
+      const offeredIds = () => section.technicians().map((t) => t.id);
+      fixture.componentRef.setInput('storeId', 5);
+      expect(offeredIds()).toEqual([1, 2, 3]);
+      fixture.componentRef.setInput('storeId', 6);
+      expect(offeredIds()).toEqual([1, 2]);
     });
 
     it('warns when the technician has no valid certificate', () => {

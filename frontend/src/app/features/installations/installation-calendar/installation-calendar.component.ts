@@ -24,6 +24,7 @@ import { CalendarPrefsService } from '../../../core/services/calendar-prefs.serv
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { Installer } from '../../../core/models/lookup.model';
 import {
   DaySlot,
@@ -33,10 +34,12 @@ import {
 } from '../../../core/models/installation.model';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
+import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
 
 type ViewMode = 'week' | 'month';
-/** A crew number, or the bucket for appointments whose installers have no crew. */
-type LaneId = number | 'none';
+/** A crew lane's id, or the bucket for appointments whose installers have no crew working there. */
+type LaneId = string;
+const NO_CREW: LaneId = 'none';
 
 const HALF_DAY_SLOTS: DaySlot[] = ['Morning', 'Afternoon'];
 const SLOT_SORT: Record<DaySlot, number> = { FullDay: 0, Morning: 1, Afternoon: 2 };
@@ -67,7 +70,8 @@ interface WeekCell {
 
 interface WeekLane {
   laneId: LaneId;
-  isNoCrew: boolean;
+  /** The crew; null for the "no crew" lane. */
+  crew: CrewLane | null;
   color: string;
   cells: WeekCell[];
 }
@@ -111,6 +115,7 @@ export class InstallationCalendarComponent {
   private transloco = inject(TranslocoService);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private currentUser = inject(CurrentUserService);
   private destroyRef = inject(DestroyRef);
 
   protected loading = signal(true);
@@ -127,7 +132,7 @@ export class InstallationCalendarComponent {
 
   protected allInstallers = signal<Installer[]>([]);
   protected installerFilter = new FormControl<number[]>([], { nonNullable: true });
-  protected crewFilter = new FormControl<number | null>(null);
+  protected crewFilter = new FormControl<LaneId | null>(null);
 
   private readonly filterTick = signal(0);
 
@@ -170,20 +175,30 @@ export class InstallationCalendarComponent {
   });
 
   // ---- crews / filtering -------------------------------------------------
-  protected readonly crews = computed(() => {
-    // Crews of installers still working: a retired installer's crew number is not offered.
-    const set = new Set<number>();
-    for (const i of this.allInstallers()) {
-      if (i.crew != null && i.active !== false) set.add(i.crew);
-    }
-    return [...set].sort((a, b) => a - b);
+  /** The stores whose appointments the calendar shows: the selected one, else all of the user's. */
+  private readonly storesInView = computed(() => {
+    const store = this.currentUser.currentStore();
+    return store ? [store] : this.currentUser.stores();
+  });
+  protected readonly severalStores = computed(() => this.currentUser.listStores().length > 1);
+
+  /** Crews of installers still working in the stores in view. */
+  protected readonly crews = computed(() =>
+    crewLanes(
+      this.allInstallers(),
+      this.storesInView().map((s) => s.id),
+    ),
+  );
+
+  /** The installers the filter offers: those who work for a store in view. */
+  protected readonly installersInView = computed(() => {
+    const stores = new Set(this.storesInView().map((s) => s.id));
+    return this.allInstallers().filter((i) => i.storeId === null || stores.has(i.storeId));
   });
 
-  private readonly crewByInstaller = computed(() => {
-    const map = new Map<number, number | undefined>();
-    for (const i of this.allInstallers()) map.set(i.id, i.crew ?? undefined);
-    return map;
-  });
+  private readonly installerById = computed(
+    () => new Map(this.allInstallers().map((i) => [i.id, i] as const)),
+  );
 
   private readonly visibleInstallations = computed(() => {
     this.filterTick();
@@ -192,12 +207,11 @@ export class InstallationCalendarComponent {
     const items = this.installations();
     if (selected.size === 0 && crew == null) return items;
 
-    const crewOf = this.crewByInstaller();
     return items.filter((i) =>
       i.installers.some(
         (ins) =>
           (selected.size === 0 || selected.has(ins.id)) &&
-          (crew == null || crewOf.get(ins.id) === crew),
+          (crew == null || this.crewLaneOf(ins.id, i)?.id === crew),
       ),
     );
   });
@@ -210,27 +224,30 @@ export class InstallationCalendarComponent {
     const days = this.gridDays();
 
     const crewFilter = this.crewFilter.value;
-    const laneIds: LaneId[] =
-      crewFilter != null ? [crewFilter] : [...this.crews(), 'none'];
+    const crews: (CrewLane | null)[] =
+      crewFilter != null ? this.crews().filter((c) => c.id === crewFilter) : [...this.crews(), null];
 
-    return laneIds.map((laneId) => ({
-      laneId,
-      isNoCrew: laneId === 'none',
-      color: this.laneColor(laneId),
-      cells: days.map((day) => {
-        const dayKey = dateKey(day);
-        const cellItems = items
-          .filter((i) => i.date.slice(0, 10) === dayKey && this.laneOf(i) === laneId)
-          .sort((a, b) => SLOT_SORT[a.slot] - SLOT_SORT[b.slot]);
-        const collapsed = cellItems.some((i) => i.slot === 'FullDay');
-        const rows: SlotDrop[] = collapsed
-          ? [this.slotDrop(dayKey, laneId, 'FullDay', cellItems)]
-          : HALF_DAY_SLOTS.map((slot) =>
-              this.slotDrop(dayKey, laneId, slot, cellItems.filter((i) => i.slot === slot)),
-            );
-        return { day, dayKey, isToday: dayKey === todayKey, collapsed, rows };
-      }),
-    }));
+    return crews.map((crew) => {
+      const laneId = crew?.id ?? NO_CREW;
+      return {
+        laneId,
+        crew,
+        color: this.laneColor(laneId),
+        cells: days.map((day) => {
+          const dayKey = dateKey(day);
+          const cellItems = items
+            .filter((i) => i.date.slice(0, 10) === dayKey && this.laneOf(i) === laneId)
+            .sort((a, b) => SLOT_SORT[a.slot] - SLOT_SORT[b.slot]);
+          const collapsed = cellItems.some((i) => i.slot === 'FullDay');
+          const rows: SlotDrop[] = collapsed
+            ? [this.slotDrop(dayKey, laneId, 'FullDay', cellItems)]
+            : HALF_DAY_SLOTS.map((slot) =>
+                this.slotDrop(dayKey, laneId, slot, cellItems.filter((i) => i.slot === slot)),
+              );
+          return { day, dayKey, isToday: dayKey === todayKey, collapsed, rows };
+        }),
+      };
+    });
   });
 
   // ---- month grid (one cell per day) -----------------------------------
@@ -382,12 +399,17 @@ export class InstallationCalendarComponent {
     const installation = event.item.data as ScheduledInstallation;
     const target = event.container.data;
 
-    const targetInstallerIds =
-      target.laneId === 'none'
-        ? installation.installers.map((i) => i.id)
-        : this.installerIdsForCrew(target.laneId);
+    const crew = this.crews().find((c) => c.id === target.laneId);
+    if (crew && laneOfCrew(this.crews(), crew.crew, installation.storeId) !== crew) {
+      this.snackbar.error(this.transloco.translate('installations.calendar.crewOfAnotherStore'));
+      return;
+    }
+    // Another day or time in the same row keeps whoever is on the job; another row puts its crew on it.
+    const sameCrew = !crew || this.laneOf(installation) === crew.id;
+    const targetInstallerIds = sameCrew
+      ? installation.installers.map((i) => i.id)
+      : membersOfCrew(this.allInstallers(), crew.crew, installation.storeId);
 
-    const sameCrew = target.laneId === 'none' || this.laneOf(installation) === target.laneId;
     if (installation.date.slice(0, 10) === target.dayKey && installation.slot === target.slot && sameCrew) {
       return;
     }
@@ -466,24 +488,40 @@ export class InstallationCalendarComponent {
     return { id: `${dayKey}::${laneId}::${slot}`, dayKey, laneId, slot, items };
   }
 
-  /** Lane bucket for an appointment: the (lowest) crew among its installers, else "none". */
+  /**
+   * Lane bucket for an appointment: the (lowest) crew among its installers, else the "no crew" lane,
+   * where the appointments of a crew gone since stay in view.
+   */
   private laneOf(installation: ScheduledInstallation): LaneId {
-    const crewOf = this.crewByInstaller();
-    const crews = installation.installers
-      .map((i) => crewOf.get(i.id))
-      .filter((c): c is number => c != null)
-      .sort((a, b) => a - b);
-    return crews.length ? crews[0] : 'none';
+    const lanes = installation.installers
+      .map((i) => this.crewLaneOf(i.id, installation))
+      .filter((lane) => lane !== undefined)
+      .sort((a, b) => a.crew - b.crew);
+    return lanes[0]?.id ?? NO_CREW;
+  }
+
+  /**
+   * The lane of an installer's crew on an appointment, by the appointment's store. None for someone
+   * who has moved to another store since: their number is a crew of that store now.
+   */
+  private crewLaneOf(installerId: number, installation: ScheduledInstallation): CrewLane | undefined {
+    const installer = this.installerById().get(installerId);
+    if (!installer?.crew || (installer.storeId ?? installation.storeId) !== installation.storeId) {
+      return undefined;
+    }
+    return laneOfCrew(this.crews(), installer.crew, installation.storeId);
+  }
+
+  /** The name of a crew's store, where the calendar mixes several. */
+  protected crewStore(crew: CrewLane): string | null {
+    return this.severalStores()
+      ? (this.storesInView().find((s) => s.id === crew.storeId)?.name ?? null)
+      : null;
   }
 
   private laneColor(laneId: LaneId): string {
-    return laneId === 'none'
-      ? 'var(--mat-sys-outline)'
-      : CREW_COLORS[(laneId - 1) % CREW_COLORS.length];
-  }
-
-  private installerIdsForCrew(crew: number): number[] {
-    return this.allInstallers().filter((i) => i.crew === crew).map((i) => i.id);
+    const crew = this.crews().find((c) => c.id === laneId);
+    return crew ? CREW_COLORS[(crew.crew - 1) % CREW_COLORS.length] : 'var(--mat-sys-outline)';
   }
 
   private summariesFor(ids: number[], fallback: InstallerSummary[]): InstallerSummary[] {

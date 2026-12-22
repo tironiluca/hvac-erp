@@ -405,7 +405,11 @@
       "inheritsHint": "Questo negozio usa le impostazioni di {{company}}: per ora non può sostituirle.",
       "fromCompany": "impostazione aziendale",
       "notFound": "Questo negozio non appartiene all'azienda corrente.",
-      "back": "Torna ai negozi"
+      "back": "Torna ai negozi",
+      "installers": "Installatori",
+      "installersHint": "Proposti per le installazioni e le riparazioni di questo negozio: i suoi installatori e quelli di tutti i negozi.",
+      "installersEmpty": "Nessun installatore lavora ancora per questo negozio.",
+      "manageInstallers": "Gestisci installatori"
     }
   },
   "pdfTemplates": {
@@ -899,7 +903,8 @@
       "coverCode": "Codice cover",
       "refWarranty": "Garanzia",
       "fGasCertificateNumber": "Certificato F-Gas",
-      "fGasCertificateExpiresOn": "Valido fino al"
+      "fGasCertificateExpiresOn": "Valido fino al",
+      "storeId": "Lavora per"
     },
     "installers": {
       "subtitle": "Le persone che installano e riparano. Gli installatori con lo stesso numero di squadra lavorano come una squadra nel calendario.",
@@ -969,7 +974,9 @@
       "valid": "fino al {{date}}",
       "expiring": "fino al {{date}}, in scadenza",
       "expired": "scaduto il {{date}}"
-    }
+    },
+    "everyStore": "Tutti i negozi",
+    "storeHint": "Non proposto per i nuovi lavori degli altri negozi."
   },
   "structuralLookups": {
     "subtitle": "Condivise da tutte le aziende. Le schermate mostrano ogni voce nella lingua dell’utente; l’etichetta è quella stampata nei PDF e nell’export verso l’ERP, l’ordine ordina elenchi e menu, e una voce dismessa non è più proposta per i nuovi record (quelli che la usano la mantengono).",
@@ -1456,7 +1463,8 @@
       "noCrew": "Nessun installatore",
       "conflict": "Un altro utente ha spostato questo appuntamento — calendario aggiornato",
       "moveError": "Impossibile spostare l'appuntamento",
-      "more": "+{{count}} altri"
+      "more": "+{{count}} altri",
+      "crewOfAnotherStore": "Questa riga non è una squadra del negozio dell'appuntamento."
     }
   },
   "fgas": {

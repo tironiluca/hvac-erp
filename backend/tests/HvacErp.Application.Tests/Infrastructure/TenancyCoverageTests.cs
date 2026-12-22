@@ -73,7 +73,8 @@ public class TenancyCoverageTests
             .ToList();
 
         Assert.Equal(expected, MultiTenancy.ForeignKeys.Concat(QuoteFollowUps.ForeignKeys).Concat(ProductPriceHistory.ForeignKeys)
-            .Concat(FGasVoids.ForeignKeys).Concat(FGasRefrigerants.ForeignKeys).OrderBy(k => k.Table).ThenBy(k => k.Column));
+            .Concat(FGasVoids.ForeignKeys).Concat(FGasRefrigerants.ForeignKeys).Concat(InstallerStores.ForeignKeys)
+            .OrderBy(k => k.Table).ThenBy(k => k.Column));
     }
 
     [Fact]

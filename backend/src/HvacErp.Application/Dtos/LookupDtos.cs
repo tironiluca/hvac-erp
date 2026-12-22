@@ -1,8 +1,10 @@
 namespace HvacErp.Application.Dtos;
 
 /// <summary>An installer and their crew; <c>Active</c> false once retired (kept for the records naming them).</summary>
+/// <param name="StoreId">The only store whose records may newly name them; null: every store.</param>
+/// <param name="StoreName">That store's name.</param>
 public record InstallerDto(int Id, string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active,
-    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null);
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null, int? StoreId = null, string? StoreName = null);
 
 /// <summary>A sales operator / agent; <c>Active</c> false once retired.</summary>
 public record OperatorDto(int Id, string Code, string Name, int? Extension, string? Email, bool Active);

@@ -57,7 +57,7 @@ const api = {
   },
   '/api/quotes': page1([{ id: 5, displayNumber: '12/1', clientName: 'Sample Client', department: 'Store', currentStatus: 'Draft', finalPrice: 2400, createdAt: '2026-12-01T10:00:00Z' }]),
   '/api/repairs': page1([{ id: 9, type: 'Repair', clientName: 'Sample Client', brand: 'Acme', status: 'New', urgent: true, total: 120, insertedAt: '2026-12-01T10:00:00Z' }]),
-  '/api/lookups/installers': [{ id: 1, name: 'Sample Installer', crew: 1, active: true }],
+  '/api/lookups/installers': [{ id: 1, name: 'Sample Installer', crew: 1, active: true, storeId: null, storeName: null }],
   '/api/installations': page1([]),
   '/api/fgas-records/register': page1([{ id: 1, clientName: 'Sample Client', reference: '12/1', quoteId: 5, repairId: null, gasType: 'R32', kilogramsOfGas: 1.2, isRefill: false, hasExtraCharge: true, recordedAt: '2026-12-01T10:00:00Z' }]),
   '/api/fgas-records/register/totals': [{ gasType: 'R32', records: 1, kilograms: 1.2, refillKilograms: 0.2 }],
