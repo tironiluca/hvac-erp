@@ -20,6 +20,33 @@ import { ReferenceListsService } from '../../../core/services/reference-lists.se
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
+interface CrewColumn {
+  crew: number | null;
+  installers: Installer[];
+}
+
+/** One column per crew, by number, after the one of who has none. */
+function crewColumns(installers: readonly Installer[]): CrewColumn[] {
+  const groups = new Map<number | null, Installer[]>([[null, []]]);
+  for (const installer of installers) {
+    const crew = installer.crew ?? null;
+    if (!groups.has(crew)) groups.set(crew, []);
+    groups.get(crew)!.push(installer);
+  }
+  return [...groups]
+    .sort(([a], [b]) => (a ?? 0) - (b ?? 0))
+    .map(([crew, rows]) => ({ crew, installers: rows }));
+}
+
+/** The lowest crew number free, for a new crew; null when all are taken. */
+function nextCrew(columns: readonly CrewColumn[]): number | null {
+  const used = new Set(columns.map((column) => column.crew));
+  for (let crew = 1; crew <= MAX_CREW; crew++) {
+    if (!used.has(crew)) return crew;
+  }
+  return null;
+}
+
 @Component({
   selector: 'hvac-crews',
   imports: [
@@ -46,24 +73,26 @@ export class CrewsComponent {
   private readonly installers = signal<Installer[]>([]);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly saving = signal(false);
-  protected readonly columns = computed(() => {
-    const groups = new Map<number | null, Installer[]>([[null, []]]);
+  /**
+   * The crews, apart for every store and for each store with installers of its own: a crew number
+   * belongs to a store, and moving a card changes the crew only.
+   */
+  protected readonly boards = computed(() => {
+    const byStore = new Map<number | null, Installer[]>();
     for (const installer of this.installers()) {
-      const crew = installer.crew ?? null;
-      if (!groups.has(crew)) groups.set(crew, []);
-      groups.get(crew)!.push(installer);
+      const rows = byStore.get(installer.storeId) ?? [];
+      byStore.set(installer.storeId, [...rows, installer]);
     }
-    return [...groups]
-      .sort(([a], [b]) => (a ?? 0) - (b ?? 0))
-      .map(([crew, installers]) => ({ crew, installers }));
+    if (byStore.size === 0) byStore.set(null, []);
+    return [...byStore]
+      .map(([storeId, rows]) => {
+        const columns = crewColumns(rows);
+        return { storeId, storeName: rows[0]?.storeName ?? null, columns, nextCrew: nextCrew(columns) };
+      })
+      .sort((a, b) => (a.storeName ?? '').localeCompare(b.storeName ?? ''));
   });
-  protected readonly nextCrew = computed(() => {
-    const used = new Set(this.columns().map((column) => column.crew));
-    for (let crew = 1; crew <= MAX_CREW; crew++) {
-      if (!used.has(crew)) return crew;
-    }
-    return null;
-  });
+  /** Whether the boards need their store's name: not while everybody works for every store. */
+  protected readonly byStore = computed(() => this.boards().some((b) => b.storeId !== null));
 
   constructor() {
     this.load();

@@ -56,6 +56,7 @@ public record RepairStatusEventDto(int Id, string Status, DateTime OccurredAt, s
 
 /// <summary>The full repair with lines, appointments and status history.</summary>
 /// <param name="HasPdf">Whether a work order has been generated; its short-lived link comes from its own endpoint.</param>
+/// <param name="StoreId">The store it belongs to: which installers its visits may be given.</param>
 public record RepairDetailDto(
     int Id,
     RepairType Type,
@@ -80,7 +81,8 @@ public record RepairDetailDto(
     List<RepairScheduleEntryDto> ScheduleEntries,
     List<RepairStatusEventDto> StatusEvents,
     // Free-hand floor-plan sketch (vector JSON). Null when never drawn.
-    JsonElement? FloorPlanSketch);
+    JsonElement? FloorPlanSketch,
+    int StoreId);
 
 /// <summary>A labour / consumable line sent when saving a repair.</summary>
 public record RepairServiceItemInput(int ServiceItemId, decimal Quantity);

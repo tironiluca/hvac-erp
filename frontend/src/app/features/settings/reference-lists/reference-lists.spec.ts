@@ -12,6 +12,7 @@ describe('reference lists', () => {
       email: null,
       fGasCertificateNumber: ' P-1 ',
       fGasCertificateExpiresOn: new Date(2030, 5, 30),
+      storeId: 5,
       active: false,
     });
 
@@ -23,6 +24,7 @@ describe('reference lists', () => {
       email: null,
       fGasCertificateNumber: 'P-1',
       fGasCertificateExpiresOn: '2030-06-30T00:00:00',
+      storeId: 5,
       active: false,
     });
   });
@@ -199,7 +201,7 @@ describe('reference lists', () => {
     // ReferenceListService's and CatalogueService's ListSort keys; another one answers 400.
     const sorts = (kind: keyof typeof REFERENCE_LISTS) =>
       sortFields(REFERENCE_LISTS[kind].columns, REFERENCE_LISTS[kind].summary).sort();
-    expect(sorts('installers')).toEqual(['crew', 'department', 'name']);
+    expect(sorts('installers')).toEqual(['crew', 'department', 'name', 'store']);
     expect(sorts('operators')).toEqual(['code', 'name']);
     expect(sorts('clientSources')).toEqual(['description']);
     expect(sorts('products')).toEqual(['brand', 'model', 'price', 'stock']);

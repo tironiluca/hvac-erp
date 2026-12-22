@@ -58,7 +58,8 @@ public static class QuoteMappingExtensions
             q.Attachments.Select(a => new QuoteAttachmentDto(a.Id, a.FileName, a.UploadedAt)).ToList(),
             FloorPlanSketchJson.Parse(q.FloorPlanSketchJson),
             q.FollowUps.OrderBy(f => f.DoneAt is not null).ThenBy(f => f.DoneAt is null ? f.DueDate : default)
-                .ThenByDescending(f => f.DoneAt).ThenBy(f => f.Id).Select(f => f.ToDto()).ToList());
+                .ThenByDescending(f => f.DoneAt).ThenBy(f => f.Id).Select(f => f.ToDto()).ToList(),
+            q.StoreId);
     }
 
     /// <summary>Maps a follow-up (with its owner loaded) to its DTO.</summary>

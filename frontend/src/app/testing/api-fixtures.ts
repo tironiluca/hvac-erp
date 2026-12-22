@@ -3,6 +3,7 @@ import { Client } from '../core/models/client.model';
 import {
   ExtraType,
   IncentiveScheme,
+  Installer,
   Product,
   ServiceItem,
   VatOptionLookup,
@@ -26,6 +27,21 @@ export const aClient = (values: Partial<Client> = {}): Client => ({
   sourceId: null,
   sourceDescription: null,
   referredByClientId: null,
+  ...values,
+});
+
+export const anInstaller = (values: Partial<Installer> = {}): Installer => ({
+  id: 1,
+  name: 'Marco',
+  mobile: null,
+  email: null,
+  department: null,
+  crew: null,
+  active: true,
+  fGasCertificateNumber: null,
+  fGasCertificateExpiresOn: null,
+  storeId: null,
+  storeName: null,
   ...values,
 });
 

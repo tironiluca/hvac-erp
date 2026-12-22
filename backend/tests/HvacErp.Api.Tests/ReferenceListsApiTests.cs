@@ -46,6 +46,10 @@ public class ReferenceListsApiTests(ApiFactory factory) : IClassFixture<ApiFacto
             new UpsertInstallerRequest("rossi", null, null, null, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/installers",
             new UpsertInstallerRequest("Verdi", null, null, null, 0))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync("/api/admin/installers",
+            new UpsertInstallerRequest("Verdi", null, null, null, 1, StoreId: 404))).StatusCode);
+        var ofAStore = await admin.GetFromJsonAsync<PagedResult<InstallerDto>>("/api/admin/installers?storeId=404&sort=store", JsonSerializerOptions.Web);
+        Assert.Equal(2, ofAStore!.Total); // both work for every store
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/installers/{rossi.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/installers/{rossi.Id}")).StatusCode);
     }

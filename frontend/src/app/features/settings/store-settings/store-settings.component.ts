@@ -14,11 +14,14 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { LookupsService } from '../../../core/services/lookups.service';
 import { TenantAdminService } from '../../../core/services/tenant-admin.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { Member, StoreDetail } from '../../../core/models/admin.model';
+import { Installer } from '../../../core/models/lookup.model';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { selectableEntries } from '../../../shared/reference-lists/selectable.pipe';
 import { SettingsTrailService } from '../layout/settings-trail';
 import { COMPANY_STORES, SETTINGS_LEVELS, STORE_INHERITS, sectionsOn } from '../settings-tree';
 import { StoreFormDialogComponent } from '../stores/store-form-dialog.component';
@@ -29,8 +32,8 @@ export function membersOfStore(members: readonly Member[], storeId: number): Mem
 }
 
 /**
- * One store of the current company, the bottom of the settings tree: its details, who works in it,
- * and the settings it takes from its company.
+ * One store of the current company, the bottom of the settings tree: its details, who works in it (its
+ * members and its installers), and the settings it takes from its company.
  */
 @Component({
   selector: 'hvac-store-settings',
@@ -48,6 +51,7 @@ export function membersOfStore(members: readonly Member[], storeId: number): Mem
 })
 export class StoreSettingsComponent {
   private admin = inject(TenantAdminService);
+  private lookups = inject(LookupsService);
   private currentUser = inject(CurrentUserService);
   private dialog = inject(MatDialog);
   private snackbar = inject(SnackbarService);
@@ -58,6 +62,7 @@ export class StoreSettingsComponent {
 
   protected readonly storesLink = COMPANY_STORES;
   protected readonly membersLink = `${SETTINGS_LEVELS.find((l) => l.key === 'company')!.route}/members`;
+  protected readonly installersLink = `${SETTINGS_LEVELS.find((l) => l.key === 'company')!.route}/installers`;
   protected readonly companyRoute = SETTINGS_LEVELS.find((l) => l.key === 'company')!.route;
   protected readonly inherits = computed(() =>
     sectionsOn(STORE_INHERITS, (module) => this.currentUser.moduleOn(module)),
@@ -67,6 +72,11 @@ export class StoreSettingsComponent {
   protected store = signal<StoreDetail | null>(null);
   private members = signal<Member[]>([]);
   protected readonly people = computed(() => membersOfStore(this.members(), this.storeId));
+  private readonly allInstallers = signal<Installer[]>([]);
+  /** Who can be put on this store's jobs: its own installers and those of every store. */
+  protected readonly installers = computed(() =>
+    selectableEntries(this.allInstallers(), null, this.storeId),
+  );
   protected readonly companyName = computed(() => this.currentUser.currentTenant()?.name ?? '');
 
   constructor() {
@@ -91,11 +101,16 @@ export class StoreSettingsComponent {
 
   private reload(): void {
     this.loading.set(true);
-    forkJoin({ stores: this.admin.getStores(), members: this.admin.getMembers() }).subscribe({
-      next: ({ stores, members }) => {
+    forkJoin({
+      stores: this.admin.getStores(),
+      members: this.admin.getMembers(),
+      installers: this.lookups.getInstallers(),
+    }).subscribe({
+      next: ({ stores, members, installers }) => {
         const store = stores.find((s) => s.id === this.storeId) ?? null;
         this.store.set(store);
         this.members.set(members);
+        this.allInstallers.set(installers);
         this.trail.detail.set(store?.name ?? null);
         this.loading.set(false);
       },

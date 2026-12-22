@@ -164,7 +164,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
     {
         var repair = await context.Repairs.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
-        await context.EnsureOfferedInstallerAsync(request.InstallerId, null, cancellationToken);
+        await context.EnsureOfferedInstallerAsync(request.InstallerId, null, repair.StoreId, cancellationToken);
 
         var entry = new RepairScheduleEntry
         {
@@ -257,5 +257,6 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         r.ScheduleEntries.Select(s => new RepairScheduleEntryDto(s.Id, s.InstallerId, s.Installer?.Name, s.Date, s.Notes)).ToList(),
         r.StatusEvents.OrderBy(e => e.OccurredAt)
             .Select(e => new RepairStatusEventDto(e.Id, e.Status, e.OccurredAt, e.Notes, e.ChangedBy)).ToList(),
-        FloorPlanSketchJson.Parse(r.FloorPlanSketchJson));
+        FloorPlanSketchJson.Parse(r.FloorPlanSketchJson),
+        r.StoreId);
 }

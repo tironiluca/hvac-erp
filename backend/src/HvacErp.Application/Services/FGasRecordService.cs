@@ -158,7 +158,7 @@ public class FGasRecordService(IAppDbContext context, ICurrentUser currentUser, 
 
         var refrigerant = await RefrigerantAsync(request.GasType, cancellationToken);
         var type = await TypeAsync(request, cancellationToken);
-        await context.EnsureOfferedInstallerAsync(request.TechnicianId, null, cancellationToken);
+        await context.EnsureOfferedInstallerAsync(request.TechnicianId, null, storeId, cancellationToken);
         var technician = request.TechnicianId is { } technicianId
             ? await context.Installers.FirstAsync(i => i.Id == technicianId, cancellationToken)
             : null;

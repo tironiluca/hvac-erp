@@ -159,6 +159,17 @@
   font: var(--mat-sys-label-large);
 }
 
+.cal__lane-name {
+  min-width: 0;
+}
+
+.cal__lane-store {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  overflow-wrap: anywhere;
+}
+
 .cal__lane-dot {
   flex: none;
   width: 10px;

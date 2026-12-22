@@ -198,7 +198,7 @@ public class InstallationService(
 
     /// <summary>
     /// Replaces the date, slot and installers of a scheduled installation. Installers it already had
-    /// may stay although retired since; newly added ones must be active.
+    /// may stay although retired, or moved to another store, since; newly added ones must be offered here.
     /// </summary>
     private async Task ReplaceScheduleAsync(ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, CancellationToken cancellationToken)
     {
@@ -217,7 +217,7 @@ public class InstallationService(
         installation.Date = date;
         installation.Slot = slot;
 
-        await context.EnsureOfferedInstallersAsync(installerIds, previous ?? [], cancellationToken);
+        await context.EnsureOfferedInstallersAsync(installerIds, previous ?? [], installation.StoreId, cancellationToken);
         foreach (var installerId in installerIds.Distinct())
         {
             installation.Installers.Add(new InstallationInstaller { InstallerId = installerId });

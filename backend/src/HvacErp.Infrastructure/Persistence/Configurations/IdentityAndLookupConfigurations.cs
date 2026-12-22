@@ -26,6 +26,7 @@ public class InstallerConfiguration : IEntityTypeConfiguration<Installer>
         builder.Property(i => i.Email).HasMaxLength(150);
         builder.Property(i => i.Department).HasMaxLength(100);
         builder.Property(i => i.FGasCertificateNumber).HasMaxLength(Tenant.FGasCertificateMaxLength);
+        builder.HasOne(i => i.Store).WithMany().HasForeignKey(i => i.StoreId).OnDelete(DeleteBehavior.Restrict);
         // The admin list's default order.
         builder.HasIndex(i => new { i.TenantId, i.Name, i.Id });
     }

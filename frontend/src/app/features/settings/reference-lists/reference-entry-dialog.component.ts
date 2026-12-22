@@ -21,7 +21,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, map, Observable } from 'rxjs';
-import { LookupsService } from '../../../core/services/lookups.service';
 import { ListEntry, ReferenceListsService } from '../../../core/services/reference-lists.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -30,14 +29,15 @@ import { IncentiveSchemeExampleComponent } from './incentive-scheme-example.comp
 import { ProductPhotoComponent } from './product-photo.component';
 import { ProductPricesComponent } from './product-prices.component';
 import {
-  loadOptions,
   MAX_DISCOUNT_TIERS,
   ReferenceField,
   ReferenceListConfig,
   ReferenceOption,
   ReferenceOptions,
+  ReferenceOptionsLoader,
   ReferenceValues,
   referenceBody,
+  severalStores,
   visibleFields,
 } from './reference-lists';
 
@@ -86,7 +86,7 @@ export class ReferenceEntryDialogComponent {
     MatDialogRef<ReferenceEntryDialogComponent, ReferenceEntryDialogResult>,
   );
   private readonly lists = inject(ReferenceListsService);
-  private readonly lookups = inject(LookupsService);
+  private readonly loader = inject(ReferenceOptionsLoader);
   private readonly snackbar = inject(SnackbarService);
   private readonly transloco = inject(TranslocoService);
   protected readonly data = inject<ReferenceEntryDialogData>(MAT_DIALOG_DATA);
@@ -103,7 +103,7 @@ export class ReferenceEntryDialogComponent {
   private readonly optionLists = toSignal(
     combineLatest(
       [...new Set(this.config.fields.flatMap((f) => f.options ?? []))].map((source) =>
-        loadOptions(source, this.lookups).pipe(map((options) => [source, options] as const)),
+        this.loader.load(source).pipe(map((options) => [source, options] as const)),
       ),
     ).pipe(map((lists) => new Map<ReferenceOptions, ReferenceOption[]>(lists))),
   );
@@ -129,7 +129,11 @@ export class ReferenceEntryDialogComponent {
     { initialValue: this.form.getRawValue() },
   );
   /** The fields that apply to the values entered so far. */
-  protected readonly fields = computed(() => visibleFields(this.config, this.values()));
+  protected readonly fields = computed(() =>
+    visibleFields(this.config, this.values()).filter(
+      (f) => f.options !== 'stores' || severalStores(this.optionLists()?.get('stores')),
+    ),
+  );
   /** The entry the form describes, for its worked example. */
   protected readonly draft = computed(() => referenceBody(this.config, this.values()));
 
@@ -153,7 +157,9 @@ export class ReferenceEntryDialogComponent {
   }
 
   protected options(field: ReferenceField): ReferenceOption[] {
-    return (field.options && this.optionLists()?.get(field.options)) ?? [];
+    const options = (field.options && this.optionLists()?.get(field.options)) ?? [];
+    const saved = (this.data.entry as unknown as ReferenceValues | undefined)?.[field.key];
+    return options.filter((o) => o.active !== false || o.id === saved);
   }
 
   /** Whether the entry being edited has a photo; one is added once the entry exists. */

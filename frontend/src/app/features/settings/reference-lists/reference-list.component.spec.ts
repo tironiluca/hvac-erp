@@ -6,13 +6,21 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ReferenceListsService } from '../../../core/services/reference-lists.service';
-import { aProductAdmin } from '../../../testing/api-fixtures';
+import { TenantAdminService } from '../../../core/services/tenant-admin.service';
+import { anInstaller, aProductAdmin } from '../../../testing/api-fixtures';
 import { ReferenceListComponent } from './reference-list.component';
 
 describe('ReferenceListComponent', () => {
-  const list = vi.fn(() => of({ items: [aProductAdmin()], total: 1, page: 1, size: 25 }));
+  const list = vi.fn((key: string) =>
+    of({
+      items: [key === 'installers' ? anInstaller() : aProductAdmin()],
+      total: 1,
+      page: 1,
+      size: 25,
+    }),
+  );
 
-  async function open(url: string) {
+  async function open(url: string, stores = ['Centre']) {
     list.mockClear();
     TestBed.configureTestingModule({
       imports: [
@@ -24,12 +32,19 @@ describe('ReferenceListComponent', () => {
       providers: [
         provideRouter([
           { path: 'products', component: ReferenceListComponent, data: { list: 'products' } },
+          { path: 'installers', component: ReferenceListComponent, data: { list: 'installers' } },
           { path: 'operators', component: ReferenceListComponent, data: { list: 'operators' } },
         ]),
         { provide: ReferenceListsService, useValue: { list } },
         {
           provide: LookupsService,
           useValue: { getProductPriceLists: () => of([{ id: 3, description: 'Promo' }]) },
+        },
+        {
+          provide: TenantAdminService,
+          useValue: {
+            getStores: () => of(stores.map((name, i) => ({ id: i + 1, name, isActive: true }))),
+          },
         },
       ],
     });
@@ -53,6 +68,19 @@ describe('ReferenceListComponent', () => {
     harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe('/products?priceListId=3');
     expect(list.mock.lastCall).not.toContainEqual(expect.objectContaining({ category: 'Indoor' }));
+  });
+
+  it('says which store an installer works for once the company has several', async () => {
+    const one = await open('/installers');
+    one.harness.detectChanges();
+    expect(one.harness.routeNativeElement?.textContent).not.toContain('referenceLists.everyStore');
+
+    TestBed.resetTestingModule();
+    const { harness } = await open('/installers?storeId=2', ['Centre', 'Airport']);
+    harness.detectChanges();
+    expect(list).toHaveBeenLastCalledWith('installers', expect.objectContaining({ storeId: 2 }));
+    expect(harness.routeNativeElement?.textContent).toContain('referenceLists.everyStore');
+    expect(harness.routeNativeElement?.textContent).toContain('Airport');
   });
 
   it('gives a list without filters of its own only the status one', async () => {

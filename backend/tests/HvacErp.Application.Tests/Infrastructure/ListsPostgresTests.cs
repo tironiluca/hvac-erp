@@ -33,6 +33,22 @@ public class ListsPostgresTests
             .UseSnakeCaseNamingConvention()
             .Options, tenant ?? TestDb.DefaultTenant);
 
+    /// <summary>Installers of one store and of every store: the store's filter and order, translated to SQL.</summary>
+    private static async Task InstallersAsync(ReferenceListService sut)
+    {
+        await sut.CreateInstallerAsync(new UpsertInstallerRequest("Bruno", null, null, null, 1));
+        var branch = await sut.CreateInstallerAsync(new UpsertInstallerRequest("Carla", null, null, null, 1, StoreId: BranchId));
+        Assert.NotNull(branch.StoreName);
+
+        foreach (var sort in new[] { "store", "store:desc" }) // no store sorts last either way
+        {
+            var page = await sut.ListInstallersAsync(new InstallerListQuery { Sort = sort });
+            Assert.Equal([("Carla", branch.StoreName), ("Bruno", null)], page.Items.Select(i => (i.Name, i.StoreName)));
+        }
+        Assert.Equal(["Bruno"], (await sut.ListInstallersAsync(new InstallerListQuery { StoreId = Store.DefaultId })).Items.Select(i => i.Name));
+        Assert.Equal(2, (await sut.ListInstallersAsync(new InstallerListQuery { StoreId = BranchId })).Total);
+    }
+
     /// <summary>A company's clients, quotes (every fourth confirmed and scheduled), repairs with lines, and two installers.</summary>
     private static async Task SeedCompanyAsync(AppDbContext db)
     {
@@ -242,6 +258,7 @@ public class ListsPostgresTests
             await Assert.ThrowsAsync<ConflictException>(() => sut.UpdateIncentiveSchemeAsync(scheme.Id, discount with { Percent = 40m }));
             await Assert.ThrowsAsync<ConflictException>(() => sut.DeleteIncentiveSchemeAsync(scheme.Id));
 
+            await InstallersAsync(new ReferenceListService(db));
             await ProductsAsync(new CatalogueService(db), new ProductAdminService(db, new FakeStorage()));
             await using (var other = Open(database, FixedTenantContext.For(OtherTenantId, OtherStoreId)))
             {

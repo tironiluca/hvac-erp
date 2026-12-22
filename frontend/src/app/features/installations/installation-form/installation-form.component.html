@@ -73,7 +73,7 @@
         <mat-form-field appearance="outline" class="span-2">
           <mat-label>{{ 'installations.crew' | transloco }}</mat-label>
           <mat-select formControlName="installerIds" multiple>
-            @for (installer of installers() | selectable: form.controls.installerIds.value; track installer.id) {
+            @for (installer of installers() | selectable: form.controls.installerIds.value : storeId(); track installer.id) {
               <mat-option [value]="installer.id">{{ installer.name }}</mat-option>
             }
           </mat-select>

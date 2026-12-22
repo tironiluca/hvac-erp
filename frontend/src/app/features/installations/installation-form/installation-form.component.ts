@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -91,6 +92,14 @@ export class InstallationFormComponent {
     installerIds: new FormControl<number[]>([], { nonNullable: true }),
     floorPlanSketch: new FormControl<FloorPlanSketch | null>(null),
   });
+
+  private readonly quoteId = toSignal(this.quoteIdControl.valueChanges);
+  /** The store of the job, its quote's: whose installers are offered. Unknown until a quote is chosen. */
+  protected readonly storeId = computed(
+    () =>
+      this.installation()?.storeId ??
+      this.quoteOptions().find((q) => q.id === this.quoteId())?.storeId,
+  );
 
   constructor() {
     this.lookupsService.getInstallers().subscribe((installers) => this.installers.set(installers));

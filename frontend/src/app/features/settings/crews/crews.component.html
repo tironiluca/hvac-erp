@@ -11,46 +11,51 @@
     <p role="alert">{{ 'table.error' | transloco }}</p>
     <button mat-button (click)="load()">{{ 'table.retry' | transloco }}</button>
   } @else {
-    <div class="board" cdkDropListGroup>
-      @for (column of columns(); track column.crew) {
-        <section
-          cdkDropList
-          [cdkDropListSortingDisabled]="true"
-          (cdkDropListDropped)="
-            $event.isPointerOverContainer && move($event.item.data, column.crew)
-          "
-        >
-          <h2>
-            {{
-              column.crew === null
-                ? ('installations.calendar.noCrewLane' | transloco)
-                : ('installations.calendar.crew' | transloco: { n: column.crew })
-            }}
-          </h2>
-          @for (installer of column.installers; track installer.id) {
-            <div class="card" cdkDrag [cdkDragData]="installer" [cdkDragDisabled]="saving()">
-              <mat-icon cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
-              <span>{{ installer.name }}</span>
-              <button
-                mat-icon-button
-                [attr.data-move-id]="installer.id"
-                [matMenuTriggerFor]="destinations"
-                [matMenuTriggerData]="{ installer }"
-                [disabled]="saving()"
-                [attr.aria-label]="'crews.move' | transloco: { name: installer.name }"
-              >
-                <mat-icon>drive_file_move</mat-icon>
-              </button>
-            </div>
-          } @empty {
-            <p>{{ 'crews.empty' | transloco }}</p>
-          }
-        </section>
+    @for (board of boards(); track board.storeId) {
+      @if (byStore()) {
+        <h2 class="store">{{ board.storeName ?? ('referenceLists.everyStore' | transloco) }}</h2>
       }
-    </div>
+      <div class="board" cdkDropListGroup>
+        @for (column of board.columns; track column.crew) {
+          <section
+            cdkDropList
+            [cdkDropListSortingDisabled]="true"
+            (cdkDropListDropped)="
+              $event.isPointerOverContainer && move($event.item.data, column.crew)
+            "
+          >
+            <h2 [attr.aria-level]="byStore() ? 3 : null">
+              {{
+                column.crew === null
+                  ? ('installations.calendar.noCrewLane' | transloco)
+                  : ('installations.calendar.crew' | transloco: { n: column.crew })
+              }}
+            </h2>
+            @for (installer of column.installers; track installer.id) {
+              <div class="card" cdkDrag [cdkDragData]="installer" [cdkDragDisabled]="saving()">
+                <mat-icon cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+                <span>{{ installer.name }}</span>
+                <button
+                  mat-icon-button
+                  [attr.data-move-id]="installer.id"
+                  [matMenuTriggerFor]="destinations"
+                  [matMenuTriggerData]="{ installer, board }"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'crews.move' | transloco: { name: installer.name }"
+                >
+                  <mat-icon>drive_file_move</mat-icon>
+                </button>
+              </div>
+            } @empty {
+              <p>{{ 'crews.empty' | transloco }}</p>
+            }
+          </section>
+        }
+      </div>
+    }
     <mat-menu #destinations="matMenu">
-      <ng-template matMenuContent let-installer="installer">
-        @for (column of columns(); track column.crew) {
+      <ng-template matMenuContent let-installer="installer" let-board="board">
+        @for (column of board.columns; track column.crew) {
           @if ((installer.crew ?? null) !== column.crew) {
             <button mat-menu-item (click)="move(installer, column.crew, true)">
               {{
@@ -61,7 +66,7 @@
             </button>
           }
         }
-        @if (nextCrew(); as crew) {
+        @if (board.nextCrew; as crew) {
           <button mat-menu-item (click)="move(installer, crew, true)">
             {{ 'crews.new' | transloco: { n: crew } }}
           </button>

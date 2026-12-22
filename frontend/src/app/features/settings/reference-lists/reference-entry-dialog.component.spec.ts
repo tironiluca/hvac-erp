@@ -4,17 +4,23 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { Installer, Operator } from '../../../core/models/lookup.model';
+import { Operator } from '../../../core/models/lookup.model';
 import { IncentiveSchemeAdmin, PriceListAdmin } from '../../../core/models/catalogue.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ReferenceListsService } from '../../../core/services/reference-lists.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { TenantAdminService } from '../../../core/services/tenant-admin.service';
 import {
   ReferenceEntryDialogComponent,
   ReferenceEntryDialogData,
 } from './reference-entry-dialog.component';
-import { REFERENCE_LISTS } from './reference-lists';
-import { anExtraType, anIncentiveScheme, aServiceItem } from '../../../testing/api-fixtures';
+import { REFERENCE_LISTS, ReferenceField, ReferenceOption } from './reference-lists';
+import {
+  anExtraType,
+  anIncentiveScheme,
+  anInstaller,
+  aServiceItem,
+} from '../../../testing/api-fixtures';
 
 const operator: Operator = {
   id: 5,
@@ -69,7 +75,9 @@ describe('ReferenceEntryDialogComponent', () => {
   let snackbar: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let close: ReturnType<typeof vi.fn>;
 
-  function setup(data: ReferenceEntryDialogData) {
+  const store = (id: number, isActive = true) => ({ id, name: `Store ${id}`, isActive });
+
+  function setup(data: ReferenceEntryDialogData, stores = [store(1)]) {
     lists = {
       create: vi.fn(() => of(operator)),
       update: vi.fn(() => of(operator)),
@@ -94,12 +102,15 @@ describe('ReferenceEntryDialogComponent', () => {
           provide: LookupsService,
           useValue: { getProductTypes: () => of([{ id: 1, name: 'Split' }]) },
         },
+        { provide: TenantAdminService, useValue: { getStores: () => of(stores) } },
       ],
     });
     // The logic under test is form state and the request it sends, not the template.
     return TestBed.createComponent(ReferenceEntryDialogComponent).componentInstance as unknown as {
       form: ReferenceEntryDialogComponent['form'];
       locked: string | null;
+      fields(): readonly ReferenceField[];
+      options(field: ReferenceField): ReferenceOption[];
       submit(): void;
       remove(): void;
       addStep(key: string): void;
@@ -141,17 +152,11 @@ describe('ReferenceEntryDialogComponent', () => {
   });
 
   it('edits the last day of an installer certificate as a calendar day', () => {
-    const entry: Installer = {
+    const entry = anInstaller({
       id: 3,
-      name: 'Marco',
-      mobile: null,
-      email: null,
-      department: null,
-      crew: null,
-      active: true,
       fGasCertificateNumber: 'P-1',
       fGasCertificateExpiresOn: '2030-06-30T00:00:00Z',
-    };
+    });
     const dialog = setup({ config: REFERENCE_LISTS.installers, entry });
     const last = dialog.form.controls['fGasCertificateExpiresOn'];
     expect(last.value).toEqual(new Date(2030, 5, 30));
@@ -163,6 +168,23 @@ describe('ReferenceEntryDialogComponent', () => {
       fGasCertificateNumber: 'P-1',
       fGasCertificateExpiresOn: '2035-06-30T00:00:00',
     });
+  });
+
+  it('asks which store an installer works for only when the company has several', () => {
+    const entry = anInstaller({ storeId: 3, storeName: 'Store 3' });
+    const storeField = (dialog: ReturnType<typeof setup>) =>
+      dialog.fields().find((f) => f.key === 'storeId');
+    expect(storeField(setup({ config: REFERENCE_LISTS.installers, entry }))).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const stores = [store(1), store(2, false), store(3, false)];
+    const dialog = setup({ config: REFERENCE_LISTS.installers, entry }, stores);
+    // A closed store is offered only to who already works there.
+    expect(dialog.options(storeField(dialog)!).map((o) => o.id)).toEqual([1, 3]);
+
+    dialog.form.controls['storeId'].setValue(null);
+    dialog.submit();
+    expect(lists.update.mock.calls[0][2]).toMatchObject({ storeId: null });
   });
 
   it('refuses a crew outside 1–99', () => {
