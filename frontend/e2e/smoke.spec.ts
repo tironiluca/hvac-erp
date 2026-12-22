@@ -187,6 +187,11 @@ test('statistics shows scoped aggregates and exports only counts', async () => {
   await page.goto('/statistics');
   await expect(page.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sales performance' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly created-quote cohort' })).toBeVisible();
+  const salesDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export sales CSV' }).click();
+  expect((await salesDownload).suggestedFilename()).toMatch(/^sales-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   expect((await download).suggestedFilename()).toMatch(/^statistics-\d{4}-\d{2}-\d{2}\.csv$/);

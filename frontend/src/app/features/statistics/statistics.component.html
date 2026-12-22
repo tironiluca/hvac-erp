@@ -9,6 +9,8 @@
     </button>
   </header>
 
+  <hvac-sales-report />
+
   <div class="report__controls">
     <button mat-stroked-button type="button" (click)="moveWeek(-1)">{{ 'statistics.previousWeek' | transloco }}</button>
     <span>{{ week() | date: 'dd/MM/yyyy' }} – {{ weekEnd() | date: 'dd/MM/yyyy' }}</span>
