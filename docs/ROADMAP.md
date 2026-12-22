@@ -57,7 +57,7 @@ pull request).
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges and community files done; docker quick start, concepts, FAQ open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
-| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists and the structural lookups done; products, price history and crews board open (today: SQL) |
+| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products and the structural lookups done; price history and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates and comparison done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
 | Technician mobile app (PWA) | ❌ | §15 |
