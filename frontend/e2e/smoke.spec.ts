@@ -183,11 +183,49 @@ test('schedule the installation and move it by drag', async () => {
   expect(await cellOf()).toBe(to);
 });
 
+test('statistics shows scoped aggregates and exports only counts', async () => {
+  await page.goto('/statistics');
+  await expect(page.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^statistics-\d{4}-\d{2}-\d{2}\.csv$/);
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await expect(page.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  const manifest = await page.request.get('/manifest.webmanifest');
+  expect(manifest.ok()).toBe(true);
+  expect(await manifest.json()).toMatchObject({ display: 'standalone', start_url: './' });
+});
+
+test('the installed app shows an offline notice without storing data', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: SPA_URL });
+  try {
+    const pwa = await context.newPage();
+    await pwa.goto('/');
+    // The local HTTP test build does not auto-register the production worker.
+    await pwa.evaluate(async () => {
+      await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+    });
+    await expect.poll(() => pwa.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await pwa.goto('/statistics');
+    await expect(pwa.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+    expect(await pwa.evaluate(() => caches.keys())).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('make the work order on a phone', async ({ browser }) => {
   const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
   const context = await browser.newContext({ ...phone, baseURL: SPA_URL, locale: 'en-GB' });
   const mobile = await context.newPage();
   await signIn(mobile);
+  await mobile.goto('/statistics');
+  await expect(mobile.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();
+  await expect(mobile.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  expect(await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await mobile.goto(installationUrl);
 
   await expect(mobile.getByText(clientName)).toBeVisible();

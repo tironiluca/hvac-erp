@@ -81,11 +81,12 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
             .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
 
         var since = now.AddDays(-30);
-        var confirmedRecently = await context.QuoteStatusEvents.AsNoTracking()
-            .Where(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt >= since)
-            .Select(e => e.QuoteId)
-            .Distinct()
-            .CountAsync(cancellationToken);
+        // Events belong to the tenant, not a store. Reach them through the scoped quotes;
+        // counting events directly includes confirmations in stores outside the current selection.
+        var confirmedRecently = await context.Quotes.AsNoTracking()
+            .CountAsync(q => q.StatusEvents.Any(e =>
+                e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt >= since && e.OccurredAt <= now),
+                cancellationToken);
 
         var oldestOpen = await context.Quotes.AsNoTracking()
             .Include(q => q.Client)

@@ -52,7 +52,7 @@ pull request).
 | Incentive schemes as data | ✅ | §4 — edited in Settings (§12) |
 | Main-ERP integration + mock ERP | ✅ | §5 — real adapter open |
 | Multi-tenant and multi-store | 🟡 | §6 — model, isolation, switcher, admin screens (company, stores, members, companies, set password) as a deployment → company → store settings tree, per-tenant look and ERP connection done; store column and filter in lists done; installers and crews per store done; per-store overrides, a second tenant open |
-| Statistics | ❌ | §7 |
+| Statistics | 🟡 | §7 — report preview |
 | Proper data tables (server paging, sort, filters, export), global search | 🟡 | §8 — API paging contract, `hvac-data-table`, clients, quotes, repairs and installations, toolbar search, column chooser, saved views, CSV / Excel export and bulk actions done; search over unit serials waits for §16 |
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
@@ -60,7 +60,7 @@ pull request).
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
-| Technician mobile app (PWA) | ❌ | §15 |
+| Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
@@ -406,12 +406,13 @@ share of R32 / heat-pump units.
 **Implementation** — `StatisticsService` with server-side SQL aggregations (window functions; a
 nightly-refreshed materialized view if volumes grow), `GET /api/statistics?from&to&storeId…`, CSV
 export; an Angular page with KPI tiles, trend and breakdown charts and the fun-facts strip, scoped by
-the tenant / store context of §6. "Purchase" = confirmed quote; once §5 is live, also "accepted by
-the ERP".
+the tenant / store context of §6. "Purchase" = confirmed quote; external ERP acceptance is a separate metric.
 
 **Steps**
-- [ ] Metric definitions agreed (§22: is "purchase" the confirmation, the deposit or the ERP order?),
-  service + endpoint + tests on seeded demo data. ([#68](https://github.com/tironiluca/hvac-erp/issues/68))
+- [x] Purchase definition: a confirmed quote (not a deposit or external ERP acceptance).
+- [x] Initial Statistics screen: scoped dashboard counts, weekly installations by day and aggregate CSV.
+- [ ] Dedicated period-based statistics service + endpoint + tests on seeded demo data; define cohorts,
+  revisions and value calculations before publishing conversion rates. ([#68](https://github.com/tironiluca/hvac-erp/issues/68))
 - [ ] Statistics page (tiles, charts, filters, CSV) and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
 - [ ] Once their data exists: lost reasons and win rate by reason (§13), margin and discount depth
   (§13), cash collected vs. outstanding (§13), first-time-fix rate and time on site (§15),
@@ -994,6 +995,9 @@ boxes. Photos attach to quotes only.
 - Same Angular app, a `features/field/` area with its own shell, installable; no app store.
 
 **Steps**
+- [x] Individual technician sign-in chosen, with assignment-only access in the dedicated role.
+- [x] Installable online-first Angular shell (manifest, icons, network-only worker and generic offline page).
+  No customer/job data or mutations cached; field routes and role activation wait for authorization.
 - [ ] `Installer` role, policies, RLS predicates, authorization matrix entries. ([#90](https://github.com/tironiluca/hvac-erp/issues/90))
 - [ ] My day + job detail (online). ([#91](https://github.com/tironiluca/hvac-erp/issues/91))
 - [ ] Checklists, photos on appointments, time on site. ([#92](https://github.com/tironiluca/hvac-erp/issues/92))
@@ -1399,8 +1403,8 @@ discussion; record the answer here and close it.
   nothing legally kept is deleted outright rather than anonymised. ([#48](https://github.com/tironiluca/hvac-erp/issues/48))
 - **Who issues invoices** — the main ERP, or this product? It sets the scope of payments (§13) and
   whether an e-invoicing hand-off is needed (§10). ([#49](https://github.com/tironiluca/hvac-erp/issues/49))
-- **Do installers sign in?** §15 assumes a login per installer; the alternative is one shared
-  device login per crew, which weakens the audit trail and the F-Gas technician attribution. ([#50](https://github.com/tironiluca/hvac-erp/issues/50))
+- **Decided — installer sign-in**: each installer has an individual login linked to their installer record;
+  the restricted role sees assigned jobs only (§15). ([#50](https://github.com/tironiluca/hvac-erp/issues/50))
 - **What counts as acceptance** (§13): a click with an e-mailed code, or a qualified electronic
   signature through a provider? ([#51](https://github.com/tironiluca/hvac-erp/issues/51))
 - **Message channels and provider** (§18): e-mail only, or SMS / a messaging app too, and on whose
@@ -1427,4 +1431,6 @@ discussion; record the answer here and close it.
   anything confirmed. Confirm per deployment. ([#58](https://github.com/tironiluca/hvac-erp/issues/58))
 - **Placeholder prices**: ducted-accessory `service_items` are seeded with placeholder prices and the
   WEEE take-back amount is a default; a deployment sets real figures.
-- **ERP target** (§5) and the **definition of "purchase"** for statistics (§7). ([#59](https://github.com/tironiluca/hvac-erp/issues/59), [#60](https://github.com/tironiluca/hvac-erp/issues/60))
+- **ERP target** (§5). ([#59](https://github.com/tironiluca/hvac-erp/issues/59))
+- **Decided — purchase**: a confirmed quote counts as a purchase for statistics (§7); payment received
+  and external ERP acceptance are distinct events. ([#60](https://github.com/tironiluca/hvac-erp/issues/60))

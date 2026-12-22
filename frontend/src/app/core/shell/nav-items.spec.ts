@@ -7,6 +7,7 @@ describe('visibleNavItems', () => {
   it('gathers every setting under one entry, hidden from those who administer nothing', () => {
     const sales = labels({ isAdmin: false, isPlatformAdmin: false });
     expect(sales).toContain('nav.quotes');
+    expect(sales).toContain('nav.statistics');
     expect(sales).not.toContain('nav.settings');
   });
 

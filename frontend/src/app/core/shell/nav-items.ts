@@ -14,6 +14,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.dashboard', icon: 'dashboard', route: '/' },
+  { labelKey: 'nav.statistics', icon: 'bar_chart', route: '/statistics' },
   { labelKey: 'nav.clients', icon: 'people', route: '/clients' },
   { labelKey: 'nav.quotes', icon: 'description', route: '/quotes' },
   { labelKey: 'nav.repairs', icon: 'build', route: '/repairs' },

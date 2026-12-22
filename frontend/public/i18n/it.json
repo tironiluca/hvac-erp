@@ -2,6 +2,30 @@
   "app": {
     "title": "HVAC ERP"
   },
+  "statistics": {
+    "title": "Statistiche e report",
+    "scope": "I conteggi riguardano l'azienda e il punto vendita selezionati. La settimana si applica solo alle installazioni.",
+    "export": "Esporta CSV",
+    "previousWeek": "Settimana precedente",
+    "nextWeek": "Settimana successiva",
+    "loadError": "Impossibile caricare le statistiche.",
+    "retry": "Riprova",
+    "openQuotes": "Preventivi aperti",
+    "confirmedQuotes": "Preventivi confermati",
+    "openRepairs": "Riparazioni aperte",
+    "urgentRepairs": "Riparazioni urgenti aperte",
+    "urgentCount": "{{ count }} urgenti",
+    "installations": "Installazioni pianificate",
+    "snapshot": "Situazione attuale",
+    "last30Days": "Ultimi 30 giorni",
+    "selectedWeek": "Settimana selezionata",
+    "installationsByDay": "Installazioni per giorno",
+    "quotePipeline": "Stato dei preventivi",
+    "repairStatuses": "Riparazioni aperte per stato",
+    "metric": "Indicatore",
+    "period": "Periodo",
+    "count": "Conteggio"
+  },
   "common": {
     "cancel": "Annulla",
     "save": "Salva",
@@ -114,6 +138,7 @@
     }
   },
   "nav": {
+    "statistics": "Statistiche",
     "dashboard": "Bacheca",
     "clients": "Clienti",
     "quotes": "Preventivi",
