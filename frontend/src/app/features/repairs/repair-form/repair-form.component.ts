@@ -24,6 +24,7 @@ import { RepairsService } from '../../../core/services/repairs.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { Client } from '../../../core/models/client.model';
 import {
@@ -33,9 +34,16 @@ import {
 } from '../../../core/models/lookup.model';
 import { offered } from '../../../core/utils/offered';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
-import { RepairDetail, RepairStatus, RepairType, UpsertRepairRequest } from '../../../core/models/repair.model';
+import {
+  RepairDetail,
+  RepairScheduleEntry,
+  RepairStatus,
+  RepairType,
+  SaveRepairScheduleEntryRequest,
+  UpsertRepairRequest,
+} from '../../../core/models/repair.model';
 import { REPAIR_STATUSES, repairStatusColorClass } from '../repair-status';
-import { toLocalDateTimeIso } from '../../../core/utils/date.util';
+import { fromLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { openDocument } from '../../../core/utils/open-document';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CurrentUserService } from '../../../core/services/current-user.service';
@@ -83,6 +91,7 @@ export class RepairFormComponent {
   private clientsService = inject(ClientsService);
   private lookupsService = inject(LookupsService);
   private snackbar = inject(SnackbarService);
+  private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
 
   // Option set + order come from `GET /api/lookups/repair-statuses`; labels stay Transloco-driven.
@@ -98,7 +107,9 @@ export class RepairFormComponent {
   protected loading = signal(true);
   protected saving = signal(false);
   protected generatingPdf = signal(false);
-  protected addingSchedule = signal(false);
+  protected savingVisit = signal(false);
+  /** The appointment being changed in the form below the list; null while the form adds one. */
+  protected editedVisitId = signal<number | null>(null);
 
   protected repairId = signal<number | null>(null);
   protected repair = signal<RepairDetail | null>(null);
@@ -278,31 +289,78 @@ export class RepairFormComponent {
     });
   }
 
-  protected addSchedule(): void {
+  /** Puts an appointment in the form below the list, to change it. */
+  protected editVisit(visit: RepairScheduleEntry): void {
+    this.editedVisitId.set(visit.id);
+    this.scheduleInstallerId.setValue(visit.installerId);
+    this.scheduleDate.setValue(fromLocalDateIso(visit.date.slice(0, 10)));
+    this.scheduleNotes.setValue(visit.notes ?? '');
+  }
+
+  /** Empties the appointment form, ready for a new one. */
+  protected resetVisitForm(): void {
+    this.editedVisitId.set(null);
+    this.scheduleInstallerId.setValue(null);
+    this.scheduleDate.setValue(null);
+    this.scheduleNotes.setValue('');
+  }
+
+  /** Books the appointment in the form, or saves the one being changed; asks first when the installer is taken. */
+  protected saveVisit(): void {
     const id = this.repairId();
     const date = this.scheduleDate.value;
-    if (!id || !date) return;
+    if (!id || !date || this.savingVisit()) return;
 
-    this.addingSchedule.set(true);
-    this.repairsService
-      .addScheduleEntry(id, {
-        installerId: this.scheduleInstallerId.value ?? undefined,
-        date: toLocalDateTimeIso(date),
-        notes: this.scheduleNotes.value || undefined,
-      })
+    const visitId = this.editedVisitId();
+    const request: SaveRepairScheduleEntryRequest = {
+      installerId: this.scheduleInstallerId.value,
+      date: toLocalDateTimeIso(date),
+      notes: this.scheduleNotes.value || null,
+    };
+    this.savingVisit.set(true);
+    this.scheduleConflicts
+      .confirming((acceptConflicts) =>
+        visitId === null
+          ? this.repairsService.addScheduleEntry(id, { ...request, acceptConflicts })
+          : this.repairsService.updateScheduleEntry(id, visitId, { ...request, acceptConflicts }),
+      )
       .subscribe({
-        next: (entry) => {
-          this.addingSchedule.set(false);
-          this.repair.update((r) => (r ? { ...r, scheduleEntries: [...r.scheduleEntries, entry] } : r));
-          this.scheduleInstallerId.setValue(null);
-          this.scheduleDate.setValue(null);
-          this.scheduleNotes.setValue('');
+        next: (saved) => {
+          this.savingVisit.set(false);
+          if (!saved) return;
+          this.setVisits((visits) => [...visits.filter((v) => v.id !== saved.id), saved]);
+          this.resetVisitForm();
         },
-        error: () => {
-          this.addingSchedule.set(false);
-          this.snackbar.error(this.transloco.translate('repairs.scheduleError'));
+        error: (err: unknown) => {
+          this.savingVisit.set(false);
+          const message = apiErrorMessage(err, this.transloco.translate('repairs.scheduleError'));
+          if (message) this.snackbar.error(message);
         },
       });
+  }
+
+  protected deleteVisit(visit: RepairScheduleEntry): void {
+    const id = this.repairId();
+    if (!id || !window.confirm(this.transloco.translate('repairs.deleteSchedulePrompt'))) return;
+    this.repairsService.deleteScheduleEntry(id, visit.id).subscribe({
+      next: () => {
+        this.setVisits((visits) => visits.filter((v) => v.id !== visit.id));
+        if (this.editedVisitId() === visit.id) this.resetVisitForm();
+      },
+      error: (err: unknown) => {
+        const message = apiErrorMessage(err, this.transloco.translate('repairs.deleteScheduleError'));
+        if (message) this.snackbar.error(message);
+      },
+    });
+  }
+
+  /** The appointments after a change, by day as the server lists them. */
+  private setVisits(change: (visits: RepairScheduleEntry[]) => RepairScheduleEntry[]): void {
+    this.repair.update((r) =>
+      r
+        ? { ...r, scheduleEntries: change(r.scheduleEntries).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id) }
+        : r,
+    );
   }
 
   protected deleteRepair(): void {

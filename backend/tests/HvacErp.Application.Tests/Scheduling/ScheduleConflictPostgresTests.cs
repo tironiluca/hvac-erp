@@ -1,0 +1,97 @@
+using Microsoft.EntityFrameworkCore;
+using HvacErp.Application.Dtos;
+using HvacErp.Application.Scheduling;
+using HvacErp.Application.Services;
+using HvacErp.Application.Tests.Support;
+using HvacErp.Domain.Entities;
+using HvacErp.Domain.Enums;
+using HvacErp.Infrastructure.Persistence;
+using HvacErp.Infrastructure.Persistence.Seed;
+
+namespace HvacErp.Application.Tests.Scheduling;
+
+/// <summary>
+/// Planners booking the same person at the same moment, on a real Postgres (the in-memory provider has no
+/// locks). Runs only when <c>POSTGRES_TEST_CONNECTION</c> is set.
+/// </summary>
+public class ScheduleConflictPostgresTests : IAsyncLifetime
+{
+    private const int Planners = 6;
+    private static readonly string? Server = Environment.GetEnvironmentVariable("POSTGRES_TEST_CONNECTION");
+    private readonly string _database = $"hvac_erp_conflicts_{Guid.NewGuid():N}";
+
+    private AppDbContext Open() => new(
+        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql($"{Server};Database={_database};Pooling=false").UseSnakeCaseNamingConvention().Options,
+        TestDb.DefaultTenant);
+
+    public async Task InitializeAsync()
+    {
+        if (Server is null) return;
+        await using var db = Open();
+        await db.Database.MigrateAsync();
+        await DevDataSeeder.SeedAsync(db);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (Server is null) return;
+        await using var db = Open();
+        await db.Database.EnsureDeletedAsync();
+    }
+
+    [Fact]
+    public async Task Planners_booking_the_same_person_at_once_leave_one_booking()
+    {
+        if (Server is null) return;
+
+        var day = DateTime.UtcNow.Date.AddDays(7);
+        int luigi, repair;
+        List<int> quotes;
+        await using (var db = Open())
+        {
+            var installer = new Installer { Name = "Luigi" };
+            var client = new Client { Code = "C1", FullName = "Client" };
+            db.AddRange(installer, client);
+            await db.SaveChangesAsync();
+            var confirmed = Enumerable.Range(1, Planners)
+                .Select(n => new Quote { ClientId = client.Id, Number = n, CurrentStatus = QuoteStatusCodes.Confirmed }).ToList();
+            var broken = new Repair { ClientId = client.Id, Description = "Leak" };
+            db.AddRange(confirmed);
+            db.Add(broken);
+            await db.SaveChangesAsync();
+            (luigi, repair, quotes) = (installer.Id, broken.Id, confirmed.Select(q => q.Id).ToList());
+        }
+
+        var refused = await Task.WhenAll(quotes.Select(quoteId => Task.Run(async () =>
+        {
+            await using var db = Open();
+            try
+            {
+                await new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()).CreateAsync(
+                    new UpsertScheduledInstallationRequest(quoteId, day, DaySlotCodes.FullDay, null, [luigi]));
+                return 0;
+            }
+            catch (ScheduleConflictException)
+            {
+                return 1;
+            }
+        })));
+
+        Assert.Equal(Planners - 1, refused.Sum());
+        await using var check = Open();
+        Assert.Equal(1, await check.InstallationInstallers.CountAsync());
+
+        // The same questions as SQL, both ways round between installations and repair visits.
+        var repairs = new RepairService(check, new FakeCurrentUser());
+        var visit = new SaveRepairScheduleEntryRequest(luigi, day, null);
+        await Assert.ThrowsAsync<ScheduleConflictException>(() => repairs.AddScheduleEntryAsync(repair, visit));
+        await using var fresh = Open();
+        await new RepairService(fresh, new FakeCurrentUser()).AddScheduleEntryAsync(repair, visit with { AcceptConflicts = true });
+        await using var third = Open();
+        var error = await Assert.ThrowsAsync<ScheduleConflictException>(() =>
+            new InstallationService(third, new FakeCurrentUser(), new RecordingCalendarNotifier()).CreateAsync(
+                new UpsertScheduledInstallationRequest(
+                    third.Quotes.First(q => !third.ScheduledInstallations.Any(s => s.QuoteId == q.Id)).Id, day, DaySlotCodes.FullDay, null, [luigi])));
+        Assert.Equal(["Installation", "Repair"], error.Conflicts.Select(c => c.Kind));
+    }
+}

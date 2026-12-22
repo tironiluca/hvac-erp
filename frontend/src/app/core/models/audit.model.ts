@@ -31,6 +31,7 @@ export const AUDITED_ENTITIES = [
   'Quote',
   'Repair',
   'ScheduledInstallation',
+  'RepairScheduleEntry',
   'FGasRecord',
 ] as const;
 

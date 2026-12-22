@@ -39,6 +39,8 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
         { "POST", "/api/repairs/1/status" },
         { "POST", "/api/repairs/status" },
         { "POST", "/api/repairs/1/schedule" },
+        { "PUT", "/api/repairs/1/schedule/1" },
+        { "DELETE", "/api/repairs/1/schedule/1" },
         { "DELETE", "/api/repairs/1" },
         { "POST", "/api/installations" },
         { "PATCH", "/api/installations/1/schedule" },

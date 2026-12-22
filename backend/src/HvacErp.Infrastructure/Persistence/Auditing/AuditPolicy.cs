@@ -53,6 +53,7 @@ internal static class AuditedEntities
         [typeof(Quote)] = Deletions,
         [typeof(Repair)] = Deletions,
         [typeof(ScheduledInstallation)] = Deletions,
+        [typeof(RepairScheduleEntry)] = Deletions,
         [typeof(FGasRecord)] = Deletions,
     };
 

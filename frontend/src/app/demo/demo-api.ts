@@ -14,7 +14,7 @@ import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import { ErpConnection } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
 import { PagedResult } from '../core/models/paging.model';
-import { InstallationListItem, ScheduledInstallation } from '../core/models/installation.model';
+import { DaySlot, InstallationListItem, RescheduleInstallationRequest, ScheduledInstallation } from '../core/models/installation.model';
 import {
   ExtraType,
   IncentiveScheme,
@@ -42,7 +42,14 @@ import {
   SaveFollowUpRequest,
   UpsertQuoteRequest,
 } from '../core/models/quote.model';
-import { AddRepairScheduleEntryRequest, RepairDetail, RepairListItem, UpsertRepairRequest } from '../core/models/repair.model';
+import {
+  RepairDetail,
+  RepairListItem,
+  RepairScheduleEntry,
+  SaveRepairScheduleEntryRequest,
+  UpsertRepairRequest,
+} from '../core/models/repair.model';
+import { ScheduleConflict } from '../core/models/schedule-conflict.model';
 import { certificateState } from '../core/utils/certificate.util';
 import { toLocalDateIso } from '../core/utils/date.util';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
@@ -321,17 +328,27 @@ export class DemoApi {
     );
     this.on('POST', '/repairs/{id}/schedule', (m, r) =>
       this.withRow(this.repairs, +m[1], (x) => {
-        const body = r.body as AddRepairScheduleEntryRequest;
-        const entry = {
-          id: this.id(),
-          installerId: body.installerId ?? null,
-          installerName: this.installerName(body.installerId),
-          date: body.date,
-          notes: body.notes ?? null,
-        };
+        const body = r.body as SaveRepairScheduleEntryRequest;
+        const clash = this.visitClash(body);
+        if (clash) return clash;
+        const entry = { id: this.id(), ...this.visitOf(body) };
         x.scheduleEntries.push(entry);
         return ok(entry);
       }),
+    );
+    this.on('PUT', '/repairs/{id}/schedule/{entryId}', (m, r) =>
+      this.withRow(this.repairs, +m[1], (x) =>
+        this.withRow(x.scheduleEntries, +m[2], (entry) => {
+          const body = r.body as SaveRepairScheduleEntryRequest;
+          const changed = entry.installerId !== (body.installerId ?? null) || day(entry.date) !== day(body.date);
+          const clash = changed ? this.visitClash(body) : null;
+          if (clash) return clash;
+          return ok(Object.assign(entry, this.visitOf(body)));
+        }),
+      ),
+    );
+    this.on('DELETE', '/repairs/{id}/schedule/{entryId}', (m) =>
+      this.withRow(this.repairs, +m[1], (x) => this.remove(x.scheduleEntries, +m[2], 'RepairScheduleEntry')),
     );
     this.on('DELETE', '/repairs/{id}', (m) =>
       this.fgas.some((f) => f.repairId === +m[1])
@@ -365,10 +382,12 @@ export class DemoApi {
     );
     this.on('PATCH', '/installations/{id}/schedule', (m, r) =>
       this.withRow(this.installations, +m[1], (i) => {
-        const body = r.body as { date: string; slot: ScheduledInstallation['slot']; installerIds: number[]; rowVersion: string };
+        const body = r.body as RescheduleInstallationRequest;
         if (body.rowVersion && body.rowVersion !== i.rowVersion) {
           return problem(409, 'Someone else changed this appointment meanwhile.');
         }
+        const clash = this.installationClash(body, i);
+        if (clash) return clash;
         Object.assign(i, {
           date: body.date,
           slot: body.slot,
@@ -1372,6 +1391,8 @@ export class DemoApi {
     if (!quote) return problem(400, 'Choose a quote for the installation.');
     const client = this.clients.find((c) => c.id === quote.clientId);
     const before = id === null ? undefined : this.installations.find((i) => i.id === id);
+    const clash = this.installationClash(body, before);
+    if (clash) return clash;
     const installation: ScheduledInstallation = {
       ...(before ?? { id: this.id(), storeId: this.me().storeId ?? 1, hasReportPdf: false }),
       quoteId: quote.id,
@@ -1395,6 +1416,54 @@ export class DemoApi {
     this.installations.push(installation);
     this.log('ScheduledInstallation', installation.id, 'Created');
     return ok(installation);
+  }
+
+  private visitOf(body: SaveRepairScheduleEntryRequest): Omit<RepairScheduleEntry, 'id'> {
+    return {
+      installerId: body.installerId ?? null,
+      installerName: this.installerName(body.installerId),
+      date: body.date,
+      notes: body.notes ?? null,
+    };
+  }
+
+  /** The 409 for a visit whose installer is on a full-day installation; null when free or accepted. */
+  private visitClash(body: SaveRepairScheduleEntryRequest): DemoResponse | null {
+    return body.acceptConflicts || !body.installerId ? null : this.clash([body.installerId], body.date, null);
+  }
+
+  /** The 409 for an installation whose crew is booked; an edit that moves nothing asks only about whom it adds. */
+  private installationClash(
+    body: Pick<RescheduleInstallationRequest, 'date' | 'slot' | 'installerIds' | 'acceptConflicts'>,
+    before?: ScheduledInstallation,
+  ): DemoResponse | null {
+    if (body.acceptConflicts) return null;
+    const moved = !before || day(before.date) !== day(body.date) || before.slot !== body.slot;
+    const asked = moved ? body.installerIds : body.installerIds.filter((id) => !before.installers.some((x) => x.id === id));
+    return this.clash(asked, body.date, body.slot, before?.id);
+  }
+
+  /** As `ScheduleConflicts` in the API: time bands that overlap clash, a visit (no band) only with a full day. */
+  private clash(installerIds: number[], date: string, slot: DaySlot | null, exceptId?: number): DemoResponse | null {
+    const overlaps = (other: DaySlot) => other === 'FullDay' || slot === 'FullDay' || other === slot;
+    const conflicts: ScheduleConflict[] = this.installations
+      .filter((i) => i.id !== exceptId && day(i.date) === day(date) && overlaps(i.slot))
+      .flatMap((i) => i.installers.filter((x) => installerIds.includes(x.id)).map((x) => ({
+        installerId: x.id, installerName: x.name, kind: 'Installation' as const, date: i.date, slot: i.slot,
+        reference: i.quoteNumber, clientName: i.clientName, otherStoreName: null,
+      })));
+    if (slot === 'FullDay') {
+      const over = this.get<RepairStatusLookup[]>('/lookups/repair-statuses')?.filter((s) => s.isTerminal).map((s) => s.code) ?? [];
+      conflicts.push(...this.repairs.filter((r) => !over.includes(r.status)).flatMap((r) => r.scheduleEntries
+        .filter((v) => v.installerId !== null && installerIds.includes(v.installerId) && day(v.date) === day(date))
+        .map((v) => ({
+          installerId: v.installerId!, installerName: v.installerName ?? '', kind: 'Repair' as const, date: v.date, slot: null,
+          reference: `#${r.id}`, clientName: r.clientName, otherStoreName: null,
+        }))));
+    }
+    if (conflicts.length === 0) return null;
+    const { status, body } = problem(409, 'Already booked at that time.');
+    return { status, body: { ...(body as object), conflicts } };
   }
 
   private addTemplate(body: Partial<PdfTemplate>): PdfTemplate {
@@ -1462,6 +1531,7 @@ type InstallationInput = {
   slot: ScheduledInstallation['slot'];
   notes?: string;
   installerIds: number[];
+  acceptConflicts?: boolean;
   floorPlanSketch?: ScheduledInstallation['floorPlanSketch'];
 };
 

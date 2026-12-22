@@ -206,8 +206,8 @@ public class OfferedReferencesTests
         var repairs = new RepairService(_db, _admin);
 
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(gone.Id, DateTime.UtcNow, null)));
-        var visit = await repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(null, DateTime.UtcNow, "Anyone"));
+            repairs.AddScheduleEntryAsync(repair.Id, new SaveRepairScheduleEntryRequest(gone.Id, DateTime.UtcNow, null)));
+        var visit = await repairs.AddScheduleEntryAsync(repair.Id, new SaveRepairScheduleEntryRequest(null, DateTime.UtcNow, "Anyone"));
         Assert.Null(visit.InstallerId);
     }
 
@@ -237,11 +237,11 @@ public class OfferedReferencesTests
         var refused = await Assert.ThrowsAsync<BusinessRuleException>(() => installations.CreateAsync(Job(here.Id, elsewhere.Id)));
         Assert.Contains("'Carla' works for another store", refused.Message);
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(elsewhere.Id, date, null)));
+            repairs.AddScheduleEntryAsync(repair.Id, new SaveRepairScheduleEntryRequest(elsewhere.Id, date, null)));
         await Assert.ThrowsAsync<BusinessRuleException>(() => records.CreateAsync(Check(elsewhere.Id)));
 
         var job = await installations.CreateAsync(Job(here.Id, anywhere.Id));
-        await repairs.AddScheduleEntryAsync(repair.Id, new AddRepairScheduleEntryRequest(anywhere.Id, date, null));
+        await repairs.AddScheduleEntryAsync(repair.Id, new SaveRepairScheduleEntryRequest(anywhere.Id, date, null));
         await records.CreateAsync(Check(here.Id));
 
         // Moved to the other store: still on the job, also when it is moved to another day.

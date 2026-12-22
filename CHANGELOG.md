@@ -13,6 +13,13 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **A warning before someone is booked twice**: planning an installer who already has work at that time
+  names the job in the way and asks before going ahead, whether by drag on the calendar, in the
+  installation form or for a repair visit. The API enforces it (409 with `conflicts`, accepted with
+  `acceptConflicts`), and work in the company's other stores counts. Repair visits can now be changed and
+  removed ([#85](https://github.com/tironiluca/hvac-erp/issues/85),
+  [features.md](docs/features.md#double-bookings)). **Deployment**: nothing to apply. A browser tab opened
+  before the update must be reloaded to see the question; until then a double booking there is refused.
 - **One runner for background jobs**: sending orders to the main ERP is now a job of a common runner,
   ready for the reminders and digests to come. Each job runs on one API instance at a time, is tried
   again by itself when it fails, and shows its last run, outcome and error to platform administrators

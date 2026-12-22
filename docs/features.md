@@ -105,6 +105,20 @@ Records older than the `FGasRefrigerants` migration keep the gas as it was typed
 
 Where the calendar mixes several stores, a crew number belongs to a store: the installers with number 1 who work for one store are a row of their own, named after it, and those of another store a second one. Installers who work for every store join the crew each store has under their number, and have a row without a store for the stores that have none. An appointment sits in the row of its own store's crew, or under *No crew* when its installers have moved to another store since. Dropping it on another row puts that crew's active installers on it, and the row of another store's crew is refused; another day or time in the same row keeps whoever is on it.
 
+### Double bookings
+
+Planning someone who already has work at that time asks first: a dialog names the person and the job in the way, and *Book anyway* goes ahead. The rule lives in the API, so a drag on the calendar, the installation form and a repair visit all meet it:
+
+| Planned | Clashes with, on the same day |
+|---|---|
+| Installation, morning or afternoon | An installation in the same half day, or a full-day one |
+| Installation, full day | Any installation, and any visit of a repair that is still open |
+| Repair visit (a day without a time) | A full-day installation; it fits around a half day, and several visits in a day are normal |
+
+Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client or the job. An edit that moves nothing asks only about whoever joins the crew, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with the bookings in `conflicts`, and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
+
+**Repair visits** are booked on the repair, under *Appointments*, and can be changed or removed there (`PUT` / `DELETE /api/repairs/{id}/schedule/{entryId}`, Sales and Admin). A removed visit leaves an entry in the [audit log](#audit-log). They are not on the calendar yet.
+
 ## Lists
 
 ### Paging, sorting and filters
@@ -232,7 +246,7 @@ Generated PDFs (quotes, repair and installation work orders) and the photos or P
 
 ### Audit log
 
-Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, ERP connection), catalogue (products, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, installation or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
+Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, ERP connection), catalogue (products, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, repair visit, installation or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
 
 ### Client data export
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 
 namespace HvacErp.Application.Services;
@@ -160,22 +161,63 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         return new BulkStatusChangeResult(changing.Count, repairs.Count - changing.Count);
     }
 
-    public async Task<RepairScheduleEntryDto> AddScheduleEntryAsync(int id, AddRepairScheduleEntryRequest request, CancellationToken cancellationToken = default)
+    public async Task<RepairScheduleEntryDto> AddScheduleEntryAsync(int id, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken = default)
     {
         var repair = await context.Repairs.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
-        await context.EnsureOfferedInstallerAsync(request.InstallerId, null, repair.StoreId, cancellationToken);
 
-        var entry = new RepairScheduleEntry
-        {
-            RepairId = repair.Id,
-            InstallerId = request.InstallerId,
-            Date = request.Date,
-            Notes = request.Notes
-        };
-
+        var entry = new RepairScheduleEntry { RepairId = repair.Id };
         context.RepairScheduleEntries.Add(entry);
+        return await SaveScheduleEntryAsync(repair, entry, request, cancellationToken);
+    }
+
+    public async Task<RepairScheduleEntryDto> UpdateScheduleEntryAsync(int id, int entryId, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken = default)
+    {
+        var (repair, entry) = await LoadScheduleEntryAsync(id, entryId, cancellationToken);
+        return await SaveScheduleEntryAsync(repair, entry, request, cancellationToken);
+    }
+
+    public async Task DeleteScheduleEntryAsync(int id, int entryId, CancellationToken cancellationToken = default)
+    {
+        var (_, entry) = await LoadScheduleEntryAsync(id, entryId, cancellationToken);
+        context.RepairScheduleEntries.Remove(entry);
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Through the repair, so the caller's stores apply (a visit is filtered by company only).</summary>
+    private async Task<(Repair Repair, RepairScheduleEntry Entry)> LoadScheduleEntryAsync(int id, int entryId, CancellationToken cancellationToken)
+    {
+        var repair = await context.Repairs
+            .Include(r => r.ScheduleEntries.Where(e => e.Id == entryId))
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Repair), id);
+        return (repair, repair.ScheduleEntries.SingleOrDefault() ?? throw new NotFoundException(nameof(RepairScheduleEntry), entryId));
+    }
+
+    /// <summary>
+    /// Saves a new or changed visit. The installer it already had may stay although retired since. Someone booked
+    /// for that whole day is refused unless the request accepts it; asked again only when the day or the person changes.
+    /// </summary>
+    private async Task<RepairScheduleEntryDto> SaveScheduleEntryAsync(
+        Repair repair, RepairScheduleEntry entry, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken)
+    {
+        await context.EnsureOfferedInstallerAsync(request.InstallerId, entry.InstallerId, repair.StoreId, cancellationToken);
+
+        await using (var plan = await context.BeginExclusiveAsync(
+            ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken))
+        {
+            var changed = entry.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date;
+            if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)
+            {
+                await context.EnsureFreeAsync([installerId], request.Date, slot: null, exceptInstallationId: null, cancellationToken);
+            }
+
+            entry.InstallerId = request.InstallerId;
+            entry.Date = request.Date;
+            entry.Notes = request.Notes;
+            await context.SaveChangesAsync(cancellationToken);
+            await plan.CommitAsync(cancellationToken);
+        }
 
         var installerName = request.InstallerId is not null
             ? await context.Installers.Where(i => i.Id == request.InstallerId).Select(i => i.Name).FirstOrDefaultAsync(cancellationToken)
@@ -254,7 +296,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         r.Urgent, r.Predisposed, r.AllInclusive, r.UnitCount, r.SplitCount, r.Rounding,
         r.InsertedAt, r.InstallationDate, r.PdfPath is not null, ComputeTotal(r),
         r.ServiceItems.Select(s => new RepairServiceItemDto(s.Id, s.ServiceItemId, s.ServiceItem.Name, s.Quantity, s.UnitPrice)).ToList(),
-        r.ScheduleEntries.Select(s => new RepairScheduleEntryDto(s.Id, s.InstallerId, s.Installer?.Name, s.Date, s.Notes)).ToList(),
+        r.ScheduleEntries.OrderBy(s => s.Date).ThenBy(s => s.Id).Select(s => new RepairScheduleEntryDto(s.Id, s.InstallerId, s.Installer?.Name, s.Date, s.Notes)).ToList(),
         r.StatusEvents.OrderBy(e => e.OccurredAt)
             .Select(e => new RepairStatusEventDto(e.Id, e.Status, e.OccurredAt, e.Notes, e.ChangedBy)).ToList(),
         FloorPlanSketchJson.Parse(r.FloorPlanSketchJson),

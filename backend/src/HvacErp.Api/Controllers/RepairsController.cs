@@ -65,11 +65,36 @@ public class RepairsController(IRepairService repairs, IRepairPdfService pdf) : 
     public async Task<ActionResult<BulkStatusChangeResult>> ChangeStatuses(ChangeRepairStatusesRequest request, CancellationToken cancellationToken) =>
         Ok(await repairs.ChangeStatusesAsync(request, cancellationToken));
 
-    /// <summary>Books an appointment for the repair, optionally assigned to an installer.</summary>
+    /// <summary>
+    /// Books an appointment for the repair, optionally assigned to an installer. 409 with <c>conflicts</c> when
+    /// they are on a full-day installation that day; the same request with <c>acceptConflicts</c> books it anyway.
+    /// </summary>
     [HttpPost("{id:int}/schedule")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
-    public async Task<ActionResult<RepairScheduleEntryDto>> AddScheduleEntry(int id, AddRepairScheduleEntryRequest request, CancellationToken cancellationToken) =>
+    [ProducesResponseType<RepairScheduleEntryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RepairScheduleEntryDto>> AddScheduleEntry(int id, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken) =>
         Ok(await repairs.AddScheduleEntryAsync(id, request, cancellationToken));
+
+    /// <summary>
+    /// Changes the day, installer and notes of one of the repair's appointments. 404 when it is not this repair's;
+    /// 409 with <c>conflicts</c> as when booking one, if the day or the installer changes.
+    /// </summary>
+    [HttpPut("{id:int}/schedule/{entryId:int}")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<RepairScheduleEntryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RepairScheduleEntryDto>> UpdateScheduleEntry(int id, int entryId, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken) =>
+        Ok(await repairs.UpdateScheduleEntryAsync(id, entryId, request, cancellationToken));
+
+    /// <summary>Removes one of the repair's appointments. 404 when it is not this repair's.</summary>
+    [HttpDelete("{id:int}/schedule/{entryId:int}")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    public async Task<IActionResult> DeleteScheduleEntry(int id, int entryId, CancellationToken cancellationToken)
+    {
+        await repairs.DeleteScheduleEntryAsync(id, entryId, cancellationToken);
+        return NoContent();
+    }
 
     /// <summary>Deletes a repair and its child rows (lines, appointments, history). 400 once it has F-Gas records, which are kept.</summary>
     [HttpDelete("{id:int}")]

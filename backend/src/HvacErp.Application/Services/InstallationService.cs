@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -122,10 +123,13 @@ public class InstallationService(
         var installation = new ScheduledInstallation { QuoteId = request.QuoteId, StoreId = quote.StoreId };
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
-        await ApplyScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, cancellationToken);
-
-        context.ScheduledInstallations.Add(installation);
-        await context.SaveChangesAsync(cancellationToken);
+        await using (var plan = await BeginPlanningAsync(cancellationToken))
+        {
+            await ApplyScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
+            context.ScheduledInstallations.Add(installation);
+            await context.SaveChangesAsync(cancellationToken);
+            await plan.CommitAsync(cancellationToken);
+        }
 
         return await ReloadNotifyAsync(installation.Id, cancellationToken);
     }
@@ -141,9 +145,7 @@ public class InstallationService(
 
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
-        await ReplaceScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, cancellationToken);
-
-        await SaveGuardingConcurrencyAsync(cancellationToken);
+        await SaveScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -166,9 +168,7 @@ public class InstallationService(
 
         ValidateNotInThePast(request.Date);
 
-        await ReplaceScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, cancellationToken);
-
-        await SaveGuardingConcurrencyAsync(cancellationToken);
+        await SaveScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -196,28 +196,47 @@ public class InstallationService(
         }
     }
 
+    /// <summary>From here to the commit nobody else books anyone in this company, so who was free stays free.</summary>
+    private Task<IExclusiveTransaction> BeginPlanningAsync(CancellationToken cancellationToken) =>
+        context.BeginExclusiveAsync(ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken);
+
     /// <summary>
-    /// Replaces the date, slot and installers of a scheduled installation. Installers it already had
-    /// may stay although retired, or moved to another store, since; newly added ones must be offered here.
+    /// Replaces the date, slot and installers of a scheduled installation and saves it. Installers it already
+    /// had may stay although retired, or moved to another store, since; newly added ones must be offered here.
     /// </summary>
-    private async Task ReplaceScheduleAsync(ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, CancellationToken cancellationToken)
+    private async Task SaveScheduleAsync(
+        ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, bool acceptConflicts, CancellationToken cancellationToken)
     {
+        await using var plan = await BeginPlanningAsync(cancellationToken);
         var previous = installation.Installers.Select(i => i.InstallerId).ToList();
         context.InstallationInstallers.RemoveRange(installation.Installers);
         installation.Installers.Clear();
-        await ApplyScheduleAsync(installation, date, slot, installerIds, cancellationToken, previous);
+        await ApplyScheduleAsync(installation, date, slot, installerIds, acceptConflicts, cancellationToken, previous);
+        await SaveGuardingConcurrencyAsync(cancellationToken);
+        await plan.CommitAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Puts date, slot and installers on the installation. Someone already booked at that time is refused
+    /// unless <paramref name="acceptConflicts"/>; an edit that leaves day and slot alone asks only about whom it adds.
+    /// </summary>
     private async Task ApplyScheduleAsync(
-        ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds,
+        ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, bool acceptConflicts,
         CancellationToken cancellationToken, IReadOnlyCollection<int>? previous = null)
     {
+        var moved = previous is null || installation.Date.Date != date.Date || installation.Slot != slot;
         // A retired slot the installation already has may stay on it.
         await context.DaySlots.EnsureOfferedCodeAsync(slot, installation.Slot, "day slot", cancellationToken);
         installation.Date = date;
         installation.Slot = slot;
 
         await context.EnsureOfferedInstallersAsync(installerIds, previous ?? [], installation.StoreId, cancellationToken);
+        if (!acceptConflicts)
+        {
+            await context.EnsureFreeAsync(
+                moved ? installerIds : installerIds.Except(previous!).ToList(), date, slot, installation.Id, cancellationToken);
+        }
+
         foreach (var installerId in installerIds.Distinct())
         {
             installation.Installers.Add(new InstallationInstaller { InstallerId = installerId });

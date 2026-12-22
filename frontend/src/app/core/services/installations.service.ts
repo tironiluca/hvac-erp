@@ -39,12 +39,12 @@ export class InstallationsService {
     return this.http.get<ScheduledInstallation>(`${this.baseUrl}/${id}`);
   }
 
-  /** Schedules a confirmed quote (one per quote, not in the past). */
+  /** Schedules a confirmed quote (one per quote, not in the past). 409 with `conflicts` when someone is already booked. */
   create(request: UpsertScheduledInstallationRequest): Observable<ScheduledInstallation> {
     return this.http.post<ScheduledInstallation>(this.baseUrl, request);
   }
 
-  /** Full edit of a scheduled installation. */
+  /** Full edit of a scheduled installation. 409 with `conflicts` as above. */
   update(
     id: number,
     request: UpsertScheduledInstallationRequest,
@@ -52,7 +52,7 @@ export class InstallationsService {
     return this.http.put<ScheduledInstallation>(`${this.baseUrl}/${id}`, request);
   }
 
-  /** Drag-and-drop reschedule from the shared calendar. 409 if another user moved it first. */
+  /** Drag-and-drop reschedule from the shared calendar. 409 if another user moved it first, or with `conflicts` as above. */
   reschedule(
     id: number,
     request: RescheduleInstallationRequest,

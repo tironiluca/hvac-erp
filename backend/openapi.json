@@ -2851,7 +2851,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar viewers.",
+        "summary": "Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar\nviewers. 409 with `conflicts` when someone of the crew is already booked at that time; the same\nrequest with `acceptConflicts` books them anyway.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2887,8 +2887,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2903,6 +2903,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScheduledInstallationDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
                 }
               }
             }
@@ -3013,7 +3033,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation.",
+        "summary": "Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation. 409 with\n`conflicts` as when scheduling one, if it moves or someone joins the crew.",
         "parameters": [
           {
             "name": "id",
@@ -3076,6 +3096,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScheduledInstallationDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
                 }
               }
             }
@@ -3110,7 +3150,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first.",
+        "summary": "Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,\nwith `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -3173,6 +3213,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScheduledInstallationDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
                 }
               }
             }
@@ -7949,7 +8009,7 @@
         "tags": [
           "Repairs"
         ],
-        "summary": "Books an appointment for the repair, optionally assigned to an installer.",
+        "summary": "Books an appointment for the repair, optionally assigned to an installer. 409 with `conflicts` when\nthey are on a full-day installation that day; the same request with `acceptConflicts` books it anyway.",
         "parameters": [
           {
             "name": "id",
@@ -7967,30 +8027,30 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/AddRepairScheduleEntryRequest"
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
                   }
                 ],
-                "description": "Books an appointment on a repair."
+                "description": "An appointment of a repair, as booked or changed."
               }
             },
             "text/json": {
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/AddRepairScheduleEntryRequest"
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
                   }
                 ],
-                "description": "Books an appointment on a repair."
+                "description": "An appointment of a repair, as booked or changed."
               }
             },
             "application/*+json": {
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/AddRepairScheduleEntryRequest"
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
                   }
                 ],
-                "description": "Books an appointment on a repair."
+                "description": "An appointment of a repair, as booked or changed."
               }
             }
           }
@@ -8015,6 +8075,161 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repairs/{id}/schedule/{entryId}": {
+      "put": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "Changes the day, installer and notes of one of the repair's appointments. 404 when it is not this repair's;\n409 with `conflicts` as when booking one, if the day or the installer changes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
+                  }
+                ],
+                "description": "An appointment of a repair, as booked or changed."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
+                  }
+                ],
+                "description": "An appointment of a repair, as booked or changed."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveRepairScheduleEntryRequest"
+                  }
+                ],
+                "description": "An appointment of a repair, as booked or changed."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairScheduleEntryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairScheduleEntryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairScheduleEntryDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "Removes one of the repair's appointments. 404 when it is not this repair's.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -8703,29 +8918,6 @@
         },
         "additionalProperties": false,
         "description": "Adds someone to the current tenant by e-mail. A person who has no account yet is invited: they\nreceive a link to choose a password."
-      },
-      "AddRepairScheduleEntryRequest": {
-        "required": [
-          "date"
-        ],
-        "type": "object",
-        "properties": {
-          "installerId": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "description": "Books an appointment on a repair."
       },
       "AuditEntryDto": {
         "required": [
@@ -14103,6 +14295,10 @@
           "rowVersion": {
             "type": "string",
             "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although someone of the crew is already booked at that time (409 otherwise)."
           }
         },
         "additionalProperties": false,
@@ -14166,6 +14362,128 @@
         },
         "additionalProperties": false,
         "description": "A follow-up to add or change."
+      },
+      "SaveRepairScheduleEntryRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "installerId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although the installer is on a full-day installation that day (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An appointment of a repair, as booked or changed."
+      },
+      "ScheduleConflictDto": {
+        "required": [
+          "installerId",
+          "installerName",
+          "kind",
+          "date",
+          "slot",
+          "reference",
+          "clientName",
+          "otherStoreName"
+        ],
+        "type": "object",
+        "properties": {
+          "installerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "installerName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`Installation` or `Repair` (a repair visit)."
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "The installation's time band; null for a repair visit, which has only a day.",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote number (`12/1`) or the repair (`#45`); null when it belongs to a store the caller is not working in.",
+            "nullable": true
+          },
+          "clientName": {
+            "type": "string",
+            "description": "Whose job it is; null like Reference.",
+            "nullable": true
+          },
+          "otherStoreName": {
+            "type": "string",
+            "description": "The store it belongs to when that is not one the caller is working in.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Something an installer is already booked for at the time asked."
+      },
+      "ScheduleConflictProblem": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "conflicts"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleConflictDto"
+            },
+            "description": "What the installers are already booked for."
+          }
+        },
+        "additionalProperties": { },
+        "description": "The body of the 409 for a booking that would put someone in two places; other 409s have no `conflicts`."
       },
       "ScheduledInstallationDto": {
         "required": [
@@ -15760,7 +16078,11 @@
               "format": "int32"
             }
           },
-          "floorPlanSketch": { }
+          "floorPlanSketch": { },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although someone of the crew is already booked at that time (409 otherwise)."
+          }
         },
         "additionalProperties": false,
         "description": "Create / update payload for a scheduled installation."

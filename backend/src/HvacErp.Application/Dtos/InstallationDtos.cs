@@ -71,24 +71,28 @@ public record ScheduledInstallationDto(
     JsonElement? FloorPlanSketch);
 
 /// <summary>Create / update payload for a scheduled installation.</summary>
+/// <param name="AcceptConflicts">Goes ahead although someone of the crew is already booked at that time (409 otherwise).</param>
 public record UpsertScheduledInstallationRequest(
     int QuoteId,
     DateTime Date,
     string Slot,
     string? Notes,
     List<int> InstallerIds,
-    JsonElement? FloorPlanSketch = null);
+    JsonElement? FloorPlanSketch = null,
+    bool AcceptConflicts = false);
 
 /// <summary>
 /// Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /
 /// crew only, never the linked quote. <see cref="RowVersion"/> is the <c>ConcurrencyToken</c>
 /// the caller last saw; a mismatch is a 409.
 /// </summary>
+/// <param name="AcceptConflicts">Goes ahead although someone of the crew is already booked at that time (409 otherwise).</param>
 public record RescheduleInstallationRequest(
     DateTime Date,
     string Slot,
     List<int> InstallerIds,
-    string? RowVersion);
+    string? RowVersion,
+    bool AcceptConflicts = false);
 
 /// <summary>Public URL of a generated installation work order.</summary>
 public record InstallationPdfResponse(string Url);
