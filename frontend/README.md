@@ -1,6 +1,6 @@
 # HVAC ERP — frontend
 
-Angular 21 SPA for the HVAC ERP portal: standalone components, Angular Material 3,
+Angular 22 SPA for the HVAC ERP portal: standalone components, Angular Material 3,
 Transloco (`it` default, `en`), zone-based change detection, no SSR. Project-wide architecture,
 configuration and deployment live in the [documentation](../docs/README.md); this file covers the frontend only.
 

@@ -43,10 +43,7 @@
   @if (list().exportLoader) {
     @if (exported() !== null) {
       <span role="status">
-        {{
-          'table.exportProgress'
-            | transloco: { count: exported(), total: $safeNavigationMigration(result()?.total) }
-        }}
+        {{ 'table.exportProgress' | transloco: { count: exported(), total: result()?.total } }}
       </span>
       <button mat-button type="button" (click)="cancelExport()">
         {{ 'common.cancel' | transloco }}

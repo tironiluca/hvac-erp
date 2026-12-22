@@ -15,6 +15,8 @@
           <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
         } @else {
           <mat-icon>replay</mat-icon>
+        }
+        @if (!retrying()) {
           {{ 'erpExports.retrySelected' | transloco: { count: selected().size } }}
         }
       </button>

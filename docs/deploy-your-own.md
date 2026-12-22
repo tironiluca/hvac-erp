@@ -81,7 +81,7 @@ Check it: `https://<your-api-host>/health` answers `"status":"Healthy"` for both
 | Build command | `npm ci && npm run build` |
 | Output directory | `dist/hvac-erp/browser` |
 | Rewrite | every unknown path to `/index.html` ([`vercel.json`](../frontend/vercel.json) does it on Vercel) |
-| Node.js | 22 |
+| Node.js | 22.22 or later, or 24.15 or later |
 
 | Environment variable | Value |
 |---|---|

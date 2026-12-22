@@ -13,7 +13,7 @@ follows and the **design decisions** behind the data model. Progress and plans a
 | `HvacErp.Infrastructure` | EF Core (Npgsql, snake_case) + configurations + migrations + seeders, tenant filters and write guard (`AppDbContext`), sign-in resolution (`TenantAccessResolver`), Supabase Storage client, QuestPDF generators, ERP connectors and worker, mock ERP. Implements Application ports. | Application, Domain |
 | `HvacErp.Api` | Controllers, DI composition root, JWT bearer auth, role policies, SignalR hub, `ApiExceptionHandler`, `CurrentUser`, `RequestTenantContext`. | all of the above |
 
-Frontend (`frontend/`, Angular 21): standalone components, SCSS, no SSR, zone-based change detection.
+Frontend (`frontend/`, Angular 22): standalone components, SCSS, no SSR, zone-based change detection.
 `core/` (guards, interceptors, models, services, shell, utils, dashboard), `features/<module>/`
 (lazy-loaded areas with their own `*.routes.ts`), `shared/` (reusable components such as the list
 grid `hvac-data-table`, the F-Gas section and the floor-plan sketch). Transloco i18n, English default, Italian available; labels of

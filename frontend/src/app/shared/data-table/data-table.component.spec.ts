@@ -74,7 +74,7 @@ function makeList() {
       [summary]="summary"
       [query]="query"
       [list]="list"
-      [selection]="selection"
+      [selection]="selection()"
       (rowClick)="opened.push($event)"
     >
       <span hvacTableFilters class="test-filter">filter</span>
@@ -82,7 +82,7 @@ function makeList() {
       <ng-template hvacCell="phone" let-row>
         <a class="test-phone" [href]="'tel:' + row.phone">{{ row.phone }}</a>
       </ng-template>
-      @if (customSummary) {
+      @if (customSummary()) {
         <ng-template hvacSummaryCell let-row>
           <span class="hvac-table__primary">{{ row.name }} <b class="test-flag">!</b></span>
         </ng-template>
@@ -96,8 +96,8 @@ class HostComponent {
   query = makeQuery();
   list = makeList();
   opened: Row[] = [];
-  customSummary = false;
-  selection?: TableSelection<Row, number>;
+  readonly customSummary = signal(false);
+  readonly selection = signal<TableSelection<Row, number> | undefined>(undefined);
 }
 
 const rows = (count: number, from = 1): Row[] =>
@@ -271,7 +271,7 @@ describe('DataTableComponent', () => {
 
   it('renders a summary template in place of the two lines when one is given', () => {
     setup();
-    host.customSummary = true;
+    host.customSummary.set(true);
     show(rows(1));
     breakpoint.next({ matches: true, breakpoints: {} });
     fixture.detectChanges();
@@ -412,9 +412,11 @@ describe('DataTableComponent', () => {
   describe('with a selection', () => {
     function setupSelectable() {
       setup();
-      host.selection = new TableSelection<Row, number>(
-        (r) => r.id,
-        (r) => r.name,
+      host.selection.set(
+        new TableSelection<Row, number>(
+          (r) => r.id,
+          (r) => r.name,
+        ),
       );
       fixture.detectChanges();
       show(rows(3));
@@ -435,7 +437,7 @@ describe('DataTableComponent', () => {
       fixture.detectChanges();
 
       expect(host.opened).toEqual([]);
-      expect(host.selection!.ids()).toEqual([2]);
+      expect(host.selection()!.ids()).toEqual([2]);
       expect(el().querySelector('.data-table__bulk .test-bulk')).not.toBeNull();
       expect(el().querySelector('.data-table__toolbar .test-bulk')).toBeNull();
       expect(el().querySelectorAll('tr.data-table__row--selected')).toHaveLength(1);
@@ -447,7 +449,7 @@ describe('DataTableComponent', () => {
 
       pageBox().click();
       fixture.detectChanges();
-      expect(host.selection!.count()).toBe(3);
+      expect(host.selection()!.count()).toBe(3);
       expect(pageBox().checked).toBe(true);
 
       const clear = [...el().querySelectorAll<HTMLButtonElement>('.data-table__bulk button')].find(
@@ -455,7 +457,7 @@ describe('DataTableComponent', () => {
       )!;
       clear.click();
       fixture.detectChanges();
-      expect(host.selection!.count()).toBe(0);
+      expect(host.selection()!.count()).toBe(0);
       expect(el().querySelector('.data-table__bulk')).toBeNull();
     });
 
@@ -470,16 +472,16 @@ describe('DataTableComponent', () => {
         sort: { field: 'amount', direction: 'desc' },
       }));
       fixture.detectChanges();
-      expect(host.selection!.ids()).toEqual([1]);
+      expect(host.selection()!.ids()).toEqual([1]);
 
       host.query.state.update((q) => ({ ...q, filters: { city: 'Roma' } }));
       fixture.detectChanges();
-      expect(host.selection!.count()).toBe(0);
+      expect(host.selection()!.count()).toBe(0);
 
-      host.selection!.toggle(rows(1)[0]);
+      host.selection()!.toggle(rows(1)[0]);
       host.query.state.update((q) => ({ ...q, search: 'client' }));
       fixture.detectChanges();
-      expect(host.selection!.count()).toBe(0);
+      expect(host.selection()!.count()).toBe(0);
     });
   });
 });

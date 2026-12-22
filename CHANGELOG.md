@@ -67,6 +67,9 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
+  dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
+  22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).
 - **The SPA's API types are generated** from the API's OpenAPI document, now committed as
   `backend/openapi.json`; CI fails when either is stale ([#35](https://github.com/tironiluca/hvac-erp/issues/35),
   [development.md](docs/development.md#api-types)). The document (Swagger, API reference) now says which
@@ -84,6 +87,7 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- The calendar's month view can be scrolled sideways from the keyboard on a narrow screen.
 - A new deployment refused every quote with an installation: the first company had no service items
   unless `seed`, with its sample data, was run. `migrate` now adds what the pricing needs while nobody has
   signed in yet. No change for a deployment in use.

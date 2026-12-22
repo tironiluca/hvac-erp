@@ -1,12 +1,7 @@
 <div class="hvac-page dashboard">
   <header class="hvac-page__header">
     <div>
-      <h1>
-        {{
-          'dashboard.welcome'
-            | transloco: { email: $safeNavigationMigration(auth.currentUser()?.email) }
-        }}
-      </h1>
+      <h1>{{ 'dashboard.welcome' | transloco: { email: auth.currentUser()?.email } }}</h1>
       <p class="hvac-page__subtitle">{{ 'dashboard.subtitle' | transloco }}</p>
     </div>
   </header>

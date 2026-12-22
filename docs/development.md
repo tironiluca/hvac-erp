@@ -5,7 +5,7 @@ Run the API and the SPA locally, seed data, run the tests. The rules every chang
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) 20+ and npm
+- [Node.js](https://nodejs.org/) 22.22+ or 24.15+, and npm
 - A Supabase project (Postgres + Auth + Storage) — see [configuration.md](configuration.md)
 
 ## Backend
@@ -158,7 +158,7 @@ backend/                         .NET 10 solution (HvacErp.sln)
   tests/HvacErp.Application.Tests   xUnit: pricing, numbering, workflows, validators, tenant isolation, Postgres integration
   tests/HvacErp.Api.Tests           xUnit + WebApplicationFactory: role matrix, tenancy over HTTP, health, presence, doc coverage
   dotnet-tools.json              pins dotnet-ef (run `dotnet tool restore`)
-frontend/                        Angular 21 app (see frontend/README.md)
+frontend/                        Angular 22 app (see frontend/README.md)
 .github/workflows/ci.yml         CI: build, tests, migration drift, Docker image, Angular build + tests, docs checks
 .github/workflows/security.yml   NuGet / npm advisories and a gitleaks secret scan (also weekly)
 .github/workflows/release.yml    after CI on main: the newest dated CHANGELOG section becomes a GitHub release

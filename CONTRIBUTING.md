@@ -27,7 +27,7 @@ than repeating them.
 
 ## Set up
 
-You need the .NET 10 SDK and Node 22. A local Postgres (15 or later) and Redis are optional; they run the
+You need the .NET 10 SDK and Node 22.22+ or 24.15+. A local Postgres (15 or later) and Redis are optional; they run the
 integration tests that CI always runs. [docs/development.md](docs/development.md) has the
 full steps: user secrets, seeding and the dev Supabase project.
 

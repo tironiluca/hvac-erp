@@ -776,8 +776,8 @@ Found by reading the code against a live-deployment threat model. Each item name
   dated exceptions in `frontend/audit-allowlist.json`) and gitleaks over the whole history
   (`.gitleaks.toml`), each failing on high / critical. To start green the Angular packages moved
   to the latest 21.2 patch (router SSR advisories) and the vulnerable transitive tooling packages
-  to their fixed versions. One exception left: `tar`, reached only through `@angular/cli`'s
-  `pacote` (`ng add` / `ng update`), until 2027-03-31 — the Angular 22 upgrade (§20) clears it.
+  to their fixed versions. The last exception (`tar`, through `@angular/cli`'s `pacote`) went with
+  the Angular 22 upgrade (§20): the list is empty.
 
 ## 12. Administration — users, catalogue and reference data in-app
 
@@ -1278,9 +1278,11 @@ Not features; they keep the features above cheap to build and safe to run.
   `PdfLanguageTests` (every caption and every default heading English has, per supported
   language).
 - [ ] `prettier --check` in CI once the existing files are tidied (from §21). ([#29](https://github.com/tironiluca/hvac-erp/issues/29))
-- [ ] **Angular 22 upgrade** before 2027-03-31: removes the `tar` exception from
-  `frontend/audit-allowlist.json` (the Security workflow fails once it expires) and the moderate
-  advisories left in the CLI / build tooling. Then the allowlist should be empty. ([#44](https://github.com/tironiluca/hvac-erp/issues/44))
+- [x] **Angular 22 upgrade**, with TypeScript 6.0: `frontend/audit-allowlist.json` is empty again. A
+  component without `changeDetection` is `OnPush` from this version on; ours all were already, and test
+  hosts keep what changes in signals. HttpClient stays on XHR (`withXhr`), as before.
+  `openapi-typescript` still names TypeScript 5 as its peer, hence the override in `package.json`: drop
+  it once a release accepts 6. ([#44](https://github.com/tironiluca/hvac-erp/issues/44))
 
 ## 21. Operations checklist for a deployment
 

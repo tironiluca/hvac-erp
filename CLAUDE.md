@@ -1,6 +1,6 @@
 # Working on HVAC ERP
 
-Company-agnostic ERP for HVAC installers: .NET 10 API (Clean Architecture) + Angular 21 SPA on
+Company-agnostic ERP for HVAC installers: .NET 10 API (Clean Architecture) + Angular 22 SPA on
 Supabase (Postgres, Auth, Storage). This repository is the single place where the product is
 developed; `main` is the default branch and deploys automatically.
 

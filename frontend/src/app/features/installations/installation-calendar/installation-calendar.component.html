@@ -166,7 +166,14 @@
       }
     </div>
   } @else {
-    <div class="cal__month" cdkDropListGroup>
+    <!-- Focusable: on a phone the month scrolls sideways, also with the arrow keys. -->
+    <div
+      class="cal__month"
+      cdkDropListGroup
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'installations.calendar.viewMonth' | transloco"
+    >
       <div class="cal__month-head">
         @for (head of weekdayHeaders(); track head.day) {
           <span>{{ head.day | date: 'EEE' }}</span>

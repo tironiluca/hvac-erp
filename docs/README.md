@@ -27,7 +27,7 @@ Angular SPA (static host)  ──HTTPS──►  .NET API (Docker)  ────
         └──────────────────────HTTPS (Auth + Storage)──────────────────┘
 ```
 
-- **Frontend** (`frontend/`) — Angular 21, standalone components, Angular Material 3,
+- **Frontend** (`frontend/`) — Angular 22, standalone components, Angular Material 3,
   [Transloco](https://jsverse.gitbook.io/transloco) i18n (English and Italian). It talks to the API
   for business data and to Supabase for sign-in. See [frontend/README.md](../frontend/README.md).
 - **Backend** (`backend/`) — .NET 10, Clean Architecture in four projects: `HvacErp.Domain`

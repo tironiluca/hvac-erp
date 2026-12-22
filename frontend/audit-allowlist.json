@@ -1,7 +1,1 @@
-[
-  {
-    "package": "tar",
-    "reason": "Only through @angular/cli -> pacote (ng add / ng update), never in the bundle, the build or the tests. Every tar 7.x is affected and @angular/cli 21 pins pacote 21.5.1, which needs tar 7; the Angular 22 upgrade clears it.",
-    "until": "2027-03-31"
-  }
-]
+[]

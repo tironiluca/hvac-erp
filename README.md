@@ -38,8 +38,8 @@ Read the [feature reference](docs/features.md) for each screen.
 
 ## Quick start
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) 22
-and a [Supabase](https://supabase.com/) project (Postgres, Auth, Storage).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) 22.22+
+or 24.15+, and a [Supabase](https://supabase.com/) project (Postgres, Auth, Storage).
 
 ```bash
 git clone https://github.com/tironiluca/hvac-erp.git && cd hvac-erp
@@ -83,7 +83,7 @@ as described in [SECURITY.md](SECURITY.md).
 
 ## Technology
 
-.NET 10 (ASP.NET Core, EF Core on Npgsql, SignalR, QuestPDF), Angular 21 with Angular Material 3 and
+.NET 10 (ASP.NET Core, EF Core on Npgsql, SignalR, QuestPDF), Angular 22 with Angular Material 3 and
 Transloco, Supabase (Postgres with row-level security, Auth, Storage). CI runs 750+ backend tests
 with live Postgres and Redis, a migration safety check, Vitest, translation and accessibility
 checks, CodeQL, dependency advisories and a secret scan.
