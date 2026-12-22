@@ -18,6 +18,9 @@ same pull request as the change; cutting a release moves those lines under the d
   clients list used to open; a quote or a repair starts from it with the client filled in
   ([#97](https://github.com/tironiluca/hvac-erp/issues/97),
   [features.md](docs/features.md#client-page)). No migration or new setting.
+- **[Concepts](docs/concepts.md)** (roles, the life of a quote, a worked price, a glossary) and
+  **[troubleshooting](docs/troubleshooting.md)** pages
+  ([#31](https://github.com/tironiluca/hvac-erp/issues/31), [#30](https://github.com/tironiluca/hvac-erp/issues/30)).
 - **[Deploy your own](docs/deploy-your-own.md)**: a walkthrough from the Supabase project to a first
   quote, with a checklist ([#72](https://github.com/tironiluca/hvac-erp/issues/72)). `render.yaml` also
   asks for the first administrator's e-mail and generates the encryption key; existing services are not

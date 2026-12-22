@@ -126,15 +126,7 @@ all work.
 
 ## When something does not work
 
-| You see | Look at |
-|---|---|
-| The API stops at start, or `database` is unhealthy | The connection string: .NET form, session pooler, `Username=postgres.<project-ref>`. A free Supabase project is paused after a week with little use: resume it in the dashboard |
-| `storage` is unhealthy | The secret key, and a bucket called exactly `documents` |
-| You sign in, then every screen fails; the browser's console names CORS | `Cors__AllowedOrigins__0` is not exactly the SPA's origin (`https`, no slash at the end) |
-| You sign in, then the API answers 401 | `Supabase__Url` and `HVAC_SUPABASE_URL` name different projects, or an older project still signs with its legacy JWT secret: move it to signing keys under *Settings → JWT Keys* |
-| "No access yet" at the first sign-in | `Bootstrap__AdminEmail` is not the e-mail you signed in with. Correct it, let the API restart and try again |
-| An invitation never arrives, or its link opens the start page | Custom SMTP; `https://<your-spa-host>/auth/set-password` in *Redirect URLs* |
-| A reload inside the app answers 404 | The rewrite to `index.html` is missing on the static host |
+[Troubleshooting](troubleshooting.md) goes from what you see to its cause and the fix.
 
 ## Updating
 

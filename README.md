@@ -71,6 +71,8 @@ first quote. [Deployment](docs/deployment.md) covers migrations, monitoring and 
 
 ## Learn and contribute
 
+- [Concepts](docs/concepts.md) — roles, the life of a quote, a worked price, a glossary. Start here if you are new.
+- [Troubleshooting](docs/troubleshooting.md) — from what you see to the fix.
 - [Documentation index](docs/README.md) — features, tenancy, ERP integration, configuration, deployment.
 - [Architecture and conventions](docs/ARCHITECTURE.md) — the rules every change follows.
 - [Roadmap](docs/ROADMAP.md) ([dashboard](https://tironiluca.github.io/hvac-erp/roadmap/)) — what is planned and what is undecided.
