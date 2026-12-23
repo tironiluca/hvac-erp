@@ -13,6 +13,11 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **An installer's appointments on their phone**: an Admin gives an installer a private address that the phone's
+  calendar subscribes to; it can be replaced or removed at any time
+  ([features.md](docs/features.md#on-an-installers-phone)). **API**: `POST` / `DELETE
+  /api/admin/installers/{id}/calendar-feed`, and the anonymous `GET /api/calendar-feeds/{key}.ics`. **Deployment**:
+  apply the migration `CalendarFeeds` before the new version starts; it adds two columns and an index.
 - **Compatible units from a file**: what outdoor units take can be imported from an Excel workbook or a CSV file, many
   at once. It shows what would change before saving, and saves nothing while a line has a problem; the lists can be
   downloaded in the same layout ([features.md](docs/features.md#which-units-go-together)). **API**:

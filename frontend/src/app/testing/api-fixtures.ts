@@ -42,6 +42,7 @@ export const anInstaller = (values: Partial<Installer> = {}): Installer => ({
   fGasCertificateExpiresOn: null,
   storeId: null,
   storeName: null,
+  calendarFeedCreatedAt: null,
   ...values,
 });
 

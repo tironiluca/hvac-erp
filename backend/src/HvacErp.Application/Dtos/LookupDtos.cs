@@ -3,8 +3,14 @@ namespace HvacErp.Application.Dtos;
 /// <summary>An installer and their crew; <c>Active</c> false once retired (kept for the records naming them).</summary>
 /// <param name="StoreId">The only store whose records may newly name them; null: every store.</param>
 /// <param name="StoreName">That store's name.</param>
+/// <param name="CalendarFeedCreatedAt">When the private address of their calendar was made; null when they have none.</param>
 public record InstallerDto(int Id, string Name, string? Mobile, string? Email, string? Department, int? Crew, bool Active,
-    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null, int? StoreId = null, string? StoreName = null);
+    string? FGasCertificateNumber = null, DateTime? FGasCertificateExpiresOn = null, int? StoreId = null, string? StoreName = null,
+    DateTime? CalendarFeedCreatedAt = null);
+
+/// <summary>The key of an installer's private calendar, shown once.</summary>
+/// <param name="Key">Its address is <c>/api/calendar-feeds/{key}.ics</c>.</param>
+public record CalendarFeedKeyDto(string Key, DateTime CreatedAt);
 
 /// <summary>A sales operator / agent; <c>Active</c> false once retired.</summary>
 public record OperatorDto(int Id, string Code, string Name, int? Extension, string? Email, bool Active);

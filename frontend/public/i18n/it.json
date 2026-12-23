@@ -953,7 +953,8 @@
       "warehouse": "Magazzino e garanzia",
       "photo": "Foto",
       "priceHistory": "Storico prezzi",
-      "fGasCertificate": "Certificato F-Gas"
+      "fGasCertificate": "Certificato F-Gas",
+      "calendar": "Calendario sul telefono"
     },
     "photo": {
       "add": "Aggiungi foto",
@@ -1137,7 +1138,21 @@
       "expired": "scaduto il {{date}}"
     },
     "everyStore": "Tutti i negozi",
-    "storeHint": "Non proposto per i nuovi lavori degli altri negozi."
+    "storeHint": "Non proposto per i nuovi lavori degli altri negozi.",
+    "calendar": {
+      "what": "I suoi appuntamenti nel calendario del telefono, che li legge da un indirizzo privato. Chi ha l’indirizzo può leggerli: cliente, luogo e giorno. Il telefono cerca le novità quando vuole: Google può impiegare molte ore.",
+      "make": "Crea un indirizzo",
+      "replace": "Crea un nuovo indirizzo",
+      "remove": "Togli l’indirizzo",
+      "address": "Indirizzo del calendario",
+      "copy": "Copia l’indirizzo",
+      "copied": "Indirizzo copiato",
+      "once": "Copialo ora: non viene più mostrato. Nel calendario del telefono si aggiunge come iscrizione (iPhone: Calendari > Aggiungi calendario > Aggiungi calendario in abbonamento; Google: Altri calendari > Da URL, dal computer).",
+      "since": "Ha un indirizzo, creato il {{date}}.",
+      "replacePrompt": "Creare un nuovo indirizzo? Quello in uso smette di funzionare.",
+      "removePrompt": "Togliere l’indirizzo? Il calendario che lo usa non riceve più nulla.",
+      "error": "Non è stato possibile cambiare l’indirizzo."
+    }
   },
   "structuralLookups": {
     "subtitle": "Condivise da tutte le aziende. Le schermate mostrano ogni voce nella lingua dell’utente; l’etichetta è quella stampata nei PDF e nell’export verso l’ERP, l’ordine ordina elenchi e menu, e una voce dismessa non è più proposta per i nuovi record (quelli che la usano la mantengono).",

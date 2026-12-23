@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using HvacErp.Api.Observability;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;
@@ -94,6 +95,22 @@ public class TelemetryTests(TelemetryApiFactory factory) : IClassFixture<Telemet
         using var _ = response;
         Assert.NotNull(span);
         Assert.DoesNotContain(factory.Spans.SelectMany(s => s.TagObjects), t => t.Value?.ToString()?.Contains("secret-token-value") == true);
+    }
+
+    [Fact]
+    public async Task The_key_of_a_calendar_feed_reaches_no_span_and_no_error_report()
+    {
+        var (response, span) = await factory.GetTracedAsync("/api/calendar-feeds/secret-feed-key.ics");
+
+        using var _ = response;
+        Assert.Null(span);
+        Assert.DoesNotContain(factory.Spans.SelectMany(s => s.TagObjects), t => t.Value?.ToString()?.Contains("secret-feed-key") == true);
+
+        var report = new Sentry.SentryEvent { Request = { Url = "https://api.example.com/api/calendar-feeds/secret-feed-key.ics" } };
+        Assert.Equal("https://api.example.com/api/calendar-feeds", ErrorReports.WithoutKeys(report).Request.Url);
+        var other = new Sentry.SentryEvent { Request = { Url = "https://api.example.com/api/quotes/5" } };
+        Assert.Equal("https://api.example.com/api/quotes/5", ErrorReports.WithoutKeys(other).Request.Url);
+        Assert.Null(ErrorReports.WithoutKeys(new Sentry.SentryEvent()).Request.Url);
     }
 
     [Fact]

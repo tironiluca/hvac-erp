@@ -166,6 +166,17 @@ Records older than the `FGasRefrigerants` migration keep the gas as it was typed
 
 Where the calendar mixes several stores, a crew number belongs to a store: the installers with number 1 who work for one store are a row of their own, named after it, and those of another store a second one. Installers who work for every store join the crew each store has under their number, and have a row without a store for the stores that have none. An appointment sits in the row of its own store's crew, or under *No crew* when its installers have moved to another store since. Dropping it on another row puts that crew's active installers on it, and the row of another store's crew is refused; another day or time in the same row keeps whoever is on it.
 
+### On an installer's phone
+
+An Admin can give an installer a private address (*Calendar on their phone*, in the installer's form under **Settings → Company → Reference lists**), which the calendar of their phone subscribes to: on an iPhone *Add Subscription Calendar*, in Google Calendar *From URL* on a computer. It holds their installations, repair visits and reserved time from a month ago to a year ahead, and is for reading: nothing comes back from it. How soon a change shows is up to the phone's calendar, which asks for news when it likes; Google Calendar can take many hours, so a change for today or tomorrow is still worth a call.
+
+- An appointment has a day and a time band, not hours, so each is an all-day event with the time band in its title: *Installation 12/1: Rossi (morning)*. It has the address of the job and who else goes. What was not done is left out, since it is to plan again.
+- **Whoever has the address can read it**, without signing in, and the calendar's provider keeps a copy. The client's phone and the planner's notes are therefore not in it.
+- The address is shown once, when it is made: the database keeps only a hash of its key. *Make a new address* and *Remove the address* stop the one in use at once, and so does retiring the installer or suspending the company.
+- The titles are in the language of the Admin who made it (`?lang=it`, else English).
+
+API: `POST` and `DELETE /api/admin/installers/{id}/calendar-feed` (`AdminOnly`), and the anonymous `GET /api/calendar-feeds/{key}.ics`, an iCalendar file (RFC 5545).
+
 ### Longer jobs and return visits
 
 An installation starts in a time band of a day, and its *Until* field says when it ends if it goes on past it: at noon or in the evening of a later day, up to 14 days in all. Every day in between counts, weekends included; work with a break in it is planned as several installations. The calendar shows a longer job on each day it takes, in the time band it takes of that day, as *Day 2 of 3*. It is moved by its first day and keeps its length; the other days, with a dashed edge, only open it.

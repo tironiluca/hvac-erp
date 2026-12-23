@@ -1161,6 +1161,15 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<DateTime?>("CalendarFeedCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("calendar_feed_created_at");
+
+                    b.Property<string>("CalendarFeedHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("calendar_feed_hash");
+
                     b.Property<int?>("Crew")
                         .HasColumnType("integer")
                         .HasColumnName("crew");
@@ -1205,6 +1214,10 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_installers");
+
+                    b.HasIndex("CalendarFeedHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_installers_calendar_feed_hash");
 
                     b.HasIndex("StoreId")
                         .HasDatabaseName("ix_installers_store_id");

@@ -6,7 +6,7 @@ import type { ApiQuery } from '../api/api-types';
 import { ProductAdmin, ProductPrice } from '../models/catalogue.model';
 import { PagedResult, pageParams } from '../models/paging.model';
 import { DocumentUrl } from '../utils/open-document';
-import { Installer } from '../models/lookup.model';
+import { CalendarFeedKey, Installer } from '../models/lookup.model';
 
 /** The company's own lists an Admin keeps (`/api/admin/<list>`): reference lists and the catalogue. */
 export type ReferenceListKind =
@@ -93,6 +93,15 @@ export class ReferenceListsService {
     const form = new FormData();
     form.append('file', file);
     return this.http.put<ProductAdmin>(`${this.url('products')}/${id}/photo`, form);
+  }
+
+  /** Gives an installer a new address for their calendar; its key is in this answer only. The one they had stops working. */
+  createCalendarLink(installerId: number): Observable<CalendarFeedKey> {
+    return this.http.post<CalendarFeedKey>(`${this.url('installers')}/${installerId}/calendar-feed`, null);
+  }
+
+  removeCalendarLink(installerId: number): Observable<void> {
+    return this.http.delete<void>(`${this.url('installers')}/${installerId}/calendar-feed`);
   }
 
   removeProductPhoto(id: number): Observable<ProductAdmin> {

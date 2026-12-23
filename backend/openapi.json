@@ -871,6 +871,106 @@
         }
       }
     },
+    "/api/admin/installers/{id}/calendar-feed": {
+      "post": {
+        "tags": [
+          "CalendarFeeds"
+        ],
+        "summary": "Gives an installer a private address for their appointments, `/api/calendar-feeds/{key}.ics`; the one they had\nstops working. The key is in this answer only: it is not kept and cannot be asked for again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedKeyDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedKeyDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedKeyDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CalendarFeeds"
+        ],
+        "summary": "Takes the address away: the calendars that use it get nothing more.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/calendar-feeds/{key}.ics": {
+      "get": {
+        "tags": [
+          "CalendarFeeds"
+        ],
+        "summary": "Anonymous: the appointments of the installer with this key as an iCalendar file, from a month ago to a year ahead,\nin Italian with `?lang=it` and in English otherwise. 404 when nobody has the key.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/product-types": {
       "get": {
         "tags": [
@@ -10566,6 +10666,25 @@
         "additionalProperties": false,
         "description": "What a bulk status change did."
       },
+      "CalendarFeedKeyDto": {
+        "required": [
+          "key",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Its address is `/api/calendar-feeds/{key}.ics`."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The key of an installer's private calendar, shown once."
+      },
       "ChangeRepairStatusRequest": {
         "required": [
           "status"
@@ -13342,7 +13461,8 @@
           "fGasCertificateNumber",
           "fGasCertificateExpiresOn",
           "storeId",
-          "storeName"
+          "storeName",
+          "calendarFeedCreatedAt"
         ],
         "type": "object",
         "properties": {
@@ -13391,6 +13511,12 @@
           "storeName": {
             "type": "string",
             "description": "That store's name.",
+            "nullable": true
+          },
+          "calendarFeedCreatedAt": {
+            "type": "string",
+            "description": "When the private address of their calendar was made; null when they have none.",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -18856,6 +18982,10 @@
     {
       "name": "Branding",
       "description": "The deployment's white-label look (`/api/branding`): anonymous read for the login page and\nfirst paint; edit and asset upload by a platform administrator. A company's own look after\nsign-in is `/api/branding/current` (HvacErp.Api.Controllers.CurrentBrandingController) and is edited at\n`/api/admin/branding`."
+    },
+    {
+      "name": "CalendarFeeds",
+      "description": "An installer's appointments for the calendar on their phone: an Admin makes the private address, and whoever has it can\nread them. Its key is a password: it must not reach logs, traces or error reports (HvacErp.Api.Controllers.CalendarFeedsController.Path)."
     },
     {
       "name": "Catalogue",

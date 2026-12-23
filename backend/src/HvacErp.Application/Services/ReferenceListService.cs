@@ -50,7 +50,7 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
         return await installers.ToPageAsync(query, InstallerSort,
             i => new InstallerDto(
                 i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn,
-                i.StoreId, i.Store == null ? null : i.Store.Name), cancellationToken);
+                i.StoreId, i.Store == null ? null : i.Store.Name, i.CalendarFeedCreatedAt), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -144,7 +144,7 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
 
     private static InstallerDto ToDto(Installer i) =>
         new(i.Id, i.Name, i.Mobile, i.Email, i.Department, i.Crew, i.Active, i.FGasCertificateNumber, i.FGasCertificateExpiresOn,
-            i.StoreId, i.Store?.Name);
+            i.StoreId, i.Store?.Name, i.CalendarFeedCreatedAt);
 
     // ---- operators -----------------------------------------------------------------------------
 

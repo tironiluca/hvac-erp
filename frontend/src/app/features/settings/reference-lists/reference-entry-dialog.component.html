@@ -185,6 +185,18 @@
       </p>
     }
 
+    @if (installer; as installer) {
+      <h3 class="span-2 reference-dialog__part">
+        {{ 'referenceLists.parts.calendar' | transloco }}
+      </h3>
+      <hvac-calendar-link
+        class="span-2"
+        [installerId]="installer.id"
+        [createdAt]="installer.calendarFeedCreatedAt ?? null"
+        (changed)="data.changed?.()"
+      />
+    }
+
     @if (config.priceHistory && data.entry; as entry) {
       <h3 class="span-2 reference-dialog__part">
         {{ 'referenceLists.parts.priceHistory' | transloco }}

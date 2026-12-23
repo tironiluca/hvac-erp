@@ -48,7 +48,7 @@ internal static class AuditedEntities
         [typeof(ExtraType)] = Full,
         [typeof(IncentiveScheme)] = Full,
         [typeof(ProductType)] = Full,
-        [typeof(Installer)] = Full,
+        [typeof(Installer)] = new(Hidden: nameof(Installer.CalendarFeedHash)),
         [typeof(Operator)] = Full,
         [typeof(ClientSource)] = Full,
         [typeof(DayOff)] = Full,

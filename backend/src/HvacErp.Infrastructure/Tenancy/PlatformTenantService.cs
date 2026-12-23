@@ -11,8 +11,8 @@ using HvacErp.Infrastructure.Persistence.Seed;
 namespace HvacErp.Infrastructure.Tenancy;
 
 /// <summary>
-/// Default <see cref="IPlatformTenantService"/>. The one place that deliberately steps outside the
-/// caller's tenant: it lists every tenant and writes into a tenant the caller is not a member of,
+/// Default <see cref="IPlatformTenantService"/>. The one place where a signed-in caller deliberately
+/// steps outside their tenant: it lists every tenant and writes into a tenant the caller is not a member of,
 /// through the context's explicit scopes.
 /// </summary>
 public class PlatformTenantService(

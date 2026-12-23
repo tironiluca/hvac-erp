@@ -13,6 +13,9 @@ export const MAX_CREW = 99;
 
 export type Installer = ApiSchemas['InstallerDto'];
 
+/** The key of an installer's private calendar (`CalendarFeedKeyDto`). */
+export type CalendarFeedKey = ApiSchemas['CalendarFeedKeyDto'];
+
 export type Operator = ApiSchemas['OperatorDto'];
 
 export type ProductType = ApiSchemas['ProductTypeDto'];

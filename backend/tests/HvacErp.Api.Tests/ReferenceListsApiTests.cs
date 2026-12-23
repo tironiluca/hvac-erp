@@ -55,6 +55,38 @@ public class ReferenceListsApiTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
+    public async Task An_installers_calendar_is_read_without_signing_in_by_whoever_has_its_address()
+    {
+        // A feed is only served for a company that exists and is not suspended.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            db.Tenants.Add(new Tenant { Id = 61, Name = "Feed Co" });
+            await db.SaveChangesAsync();
+        }
+        var admin = factory.ClientAs("Admin", tenantId: 61);
+        var anna = await ReadAsync<InstallerDto>(await admin.PostAsJsonAsync("/api/admin/installers", new UpsertInstallerRequest("Anna", null, null, null, 1)));
+        Assert.Null(anna.CalendarFeedCreatedAt);
+
+        var address = $"/api/admin/installers/{anna.Id}/calendar-feed";
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Admin", tenantId: 62).PostAsync(address, null)).StatusCode);
+        var feed = await ReadAsync<CalendarFeedKeyDto>(await admin.PostAsync(address, null));
+        var listed = await admin.GetFromJsonAsync<PagedResult<InstallerDto>>("/api/admin/installers", JsonSerializerOptions.Web);
+        Assert.Equal(feed.CreatedAt, Assert.Single(listed!.Items).CalendarFeedCreatedAt);
+
+        var phone = factory.ClientAs(null);
+        var response = await phone.GetAsync($"/api/calendar-feeds/{feed.Key}.ics?lang=it");
+        Assert.Equal((HttpStatusCode.OK, "text/calendar", "utf-8"),
+            (response.StatusCode, response.Content.Headers.ContentType!.MediaType, response.Content.Headers.ContentType.CharSet));
+        Assert.True(response.Headers.CacheControl!.Private);
+        Assert.Contains("X-WR-CALNAME:Feed Co · Anna", await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(address)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync($"/api/calendar-feeds/{feed.Key}.ics")).StatusCode);
+    }
+
+    [Fact]
     public async Task Crew_moves_preserve_other_fields_and_require_an_admin_in_the_same_company()
     {
         var admin = factory.ClientAs("Admin", tenantId: 48);

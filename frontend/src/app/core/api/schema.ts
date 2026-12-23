@@ -580,6 +580,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/installers/{id}/calendar-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gives an installer a private address for their appointments, `/api/calendar-feeds/{key}.ics`; the one they had
+         *     stops working. The key is in this answer only: it is not kept and cannot be asked for again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CalendarFeedKeyDto"];
+                        "application/json": components["schemas"]["CalendarFeedKeyDto"];
+                        "text/json": components["schemas"]["CalendarFeedKeyDto"];
+                    };
+                };
+            };
+        };
+        /** Takes the address away: the calendars that use it get nothing more. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar-feeds/{key}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Anonymous: the appointments of the installer with this key as an iCalendar file, from a month ago to a year ahead,
+         *     in Italian with `?lang=it` and in English otherwise. 404 when nobody has the key.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    lang?: string;
+                };
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/calendar": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/product-types": {
         parameters: {
             query?: never;
@@ -7526,6 +7632,13 @@ export interface components {
              */
             unchanged: number;
         };
+        /** @description The key of an installer's private calendar, shown once. */
+        CalendarFeedKeyDto: {
+            /** @description Its address is `/api/calendar-feeds/{key}.ics`. */
+            key: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         /** @description Moves a repair to a `repair_statuses` code. */
         ChangeRepairStatusRequest: {
             status: string;
@@ -8758,6 +8871,11 @@ export interface components {
             storeId: number | null;
             /** @description That store's name. */
             storeName: string | null;
+            /**
+             * Format: date-time
+             * @description When the private address of their calendar was made; null when they have none.
+             */
+            calendarFeedCreatedAt: string | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         InstallerDtoPagedResult: {
