@@ -269,6 +269,21 @@ body {
   white-space: nowrap;
 }
 
+// A long status goes on two lines, so that it does not take the width the summary needs.
+.hvac-table__trailing .mat-mdc-chip.status-chip {
+  width: max-content;
+  max-width: 132px;
+  height: auto;
+  min-height: 32px;
+
+  .mdc-evolution-chip__text-label {
+    padding-block: 4px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+}
+
 // A tap-to-call / mail link inside a clickable row: a comfortable touch target.
 .hvac-table__link {
   display: inline-block;

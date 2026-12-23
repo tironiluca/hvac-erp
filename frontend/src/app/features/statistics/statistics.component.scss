@@ -1,19 +1,19 @@
 .report {
   display: grid;
   gap: 16px;
-  max-width: 1200px;
 }
-.report__header, .report__controls {
+.hvac-page__header { margin-bottom: 4px; }
+.report__controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
 }
-h1, h2, p { margin: 0; }
-h1 { font: var(--mat-sys-headline-medium); }
+h2, p { margin: 0; }
 h2 { font: var(--mat-sys-title-medium); }
-p { color: var(--mat-sys-on-surface-variant); margin-top: 6px; }
+p { color: var(--mat-sys-on-surface-variant); }
+h2 + p { margin-top: 6px; }
 .report__tiles, .report__breakdowns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
