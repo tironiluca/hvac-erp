@@ -23,6 +23,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${PORT}`,
     timezoneId: 'Europe/Rome',
+    // Coloured smoothing of letters follows the system's font settings: without it, every Linux draws the same.
+    launchOptions: { args: ['--disable-lcd-text'] },
     contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: {
