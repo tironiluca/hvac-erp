@@ -225,6 +225,21 @@ test('statistics shows scoped aggregates and exports only counts', async () => {
   expect(await manifest.json()).toMatchObject({ display: 'standalone', start_url: './' });
 });
 
+test('the workbook the app writes is one the API reads', async () => {
+  await page.goto('/settings/company/unit-matrices');
+  await page.getByRole('button', { name: 'Import from a file' }).click();
+  const dialog = page.getByRole('dialog');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download an example' }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: 'Choose a file' }).click();
+  await (await chooser).setFiles(await (await download).path());
+
+  // The example's units are invented, so naming them shows that it was read.
+  await expect(dialog.getByText('Line 2: Acme MULTI-3 is not in the catalogue.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
 test('the installed app shows an offline notice without storing data', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: SPA_URL });
   try {

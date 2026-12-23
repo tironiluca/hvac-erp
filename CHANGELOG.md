@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Compatible units from a file**: what outdoor units take can be imported from an Excel workbook or a CSV file, many
+  at once. It shows what would change before saving, and saves nothing while a line has a problem; the lists can be
+  downloaded in the same layout ([features.md](docs/features.md#which-units-go-together)). **API**:
+  `POST /api/admin/unit-matrices/import`. No migration.
 - **Which units go together**: a company enters what each outdoor unit takes, as its manufacturer publishes it: the
   indoor units, how many at once and the combinations of sizes, with their capacity. The quote wizard then offers only
   what still fits, and a quote that does not fit can be neither saved nor confirmed
@@ -258,6 +262,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- `node scripts/a11y-audit.mjs --dark` checked the light theme: it set the browser's colour scheme, and the app keeps
+  its own setting. It now sets that one; the screens have no violations in it, wide or on a phone.
 - A list opened with a filter already in its address (a saved link, a reload) shows that filter's value again; the
   list was filtered but the dropdown looked empty. The app now loads its language before the first screen.
 - The calendar, the dashboard's week and the statistics start the week on Monday until someone chooses

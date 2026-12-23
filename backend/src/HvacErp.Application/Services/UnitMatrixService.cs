@@ -53,6 +53,16 @@ public partial class UnitMatrixService(IAppDbContext context, ICurrentUser curre
             throw new BusinessRuleException($"{outdoor.Brand} {outdoor.Model} is not an outdoor unit.");
         }
 
+        await SetAsync(outdoorProductId, await CheckAsync(request, cancellationToken), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return await GetAsync(outdoorProductId, cancellationToken);
+    }
+
+    /// <summary>A matrix as it will be stored.</summary>
+    private sealed record Checked(int? Most, string? Source, Dictionary<int, string?> Units, Dictionary<string, MatrixCombinationDto> Combinations);
+
+    private async Task<Checked> CheckAsync(UpdateUnitMatrixRequest request, CancellationToken cancellationToken)
+    {
         if (request.MaxIndoorUnits is < 1 or > MostUnits)
         {
             throw new BusinessRuleException($"An outdoor unit takes from 1 to {MostUnits} indoor units.");
@@ -60,8 +70,13 @@ public partial class UnitMatrixService(IAppDbContext context, ICurrentUser curre
 
         var combinations = Combinations(request);
         var units = await UnitsAsync(request, combinations.Count > 0, cancellationToken);
-        var source = AdminInput.Optional(request.Source, 300, "source");
+        return new Checked(request.MaxIndoorUnits, AdminInput.Optional(request.Source, 300, "source"), units, combinations);
+    }
 
+    /// <summary>Puts <paramref name="given"/> on the outdoor unit's matrix, without saving.</summary>
+    private async Task SetAsync(int outdoorProductId, Checked given, CancellationToken cancellationToken)
+    {
+        var (most, source, units, combinations) = given;
         var matrix = await context.OutdoorUnitMatrices
             .Include(m => m.IndoorUnits)
             .FirstOrDefaultAsync(m => m.ProductId == outdoorProductId, cancellationToken);
@@ -74,7 +89,7 @@ public partial class UnitMatrixService(IAppDbContext context, ICurrentUser curre
             await context.MatrixCombinations.Where(c => c.MatrixId == matrix.Id).LoadAsync(cancellationToken);
         }
 
-        matrix.MaxIndoorUnits = request.MaxIndoorUnits;
+        matrix.MaxIndoorUnits = most;
         matrix.Source = source;
         matrix.UpdatedAt = DateTime.UtcNow;
         matrix.UpdatedBy = currentUser.Name;
@@ -101,18 +116,15 @@ public partial class UnitMatrixService(IAppDbContext context, ICurrentUser curre
             matrix.Combinations.Remove(gone);
         }
         var kept = matrix.Combinations.ToDictionary(c => c.Sizes);
-        foreach (var (sizes, given) in combinations)
+        foreach (var (sizes, combined) in combinations)
         {
             if (!kept.TryGetValue(sizes, out var combination))
             {
                 matrix.Combinations.Add(combination = new MatrixCombination { Sizes = sizes });
             }
-            combination.CoolingKw = given.CoolingKw;
-            combination.HeatingKw = given.HeatingKw;
+            combination.CoolingKw = combined.CoolingKw;
+            combination.HeatingKw = combined.HeatingKw;
         }
-
-        await context.SaveChangesAsync(cancellationToken);
-        return await GetAsync(outdoorProductId, cancellationToken);
     }
 
     /// <inheritdoc />

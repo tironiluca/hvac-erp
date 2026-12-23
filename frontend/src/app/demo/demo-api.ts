@@ -598,6 +598,7 @@ export class DemoApi {
     this.on('GET', '/admin/unit-matrices', () => ok(this.unitMatrices()));
     this.on('PUT', '/admin/unit-matrices/{id}', (m, r) =>
       this.withRow(this.products, +m[1], (outdoor) => ok(this.saveUnitMatrix(outdoor, r.body as UpdateUnitMatrixRequest))));
+    this.on('POST', '/admin/unit-matrices/import', notInDemo);
     this.on('DELETE', '/admin/unit-matrices/{id}', (m) => {
       this.responses.set('/admin/unit-matrices', this.unitMatrices().filter((x) => x.productId !== +m[1]));
       this.responses.delete(`/lookups/products/${+m[1]}/matrix`);

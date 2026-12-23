@@ -6,9 +6,9 @@
 // Usage (from frontend/, with `npm start` running):
 //   node scripts/a11y-audit.mjs [--dark] [--phone] [--base http://localhost:4200] [route…]
 // A route may end in `#search`, `#menu`, `#month`, `#jobs`, `#reserve`, `#new`, `#views`, `#columns`,
-// `#select` or `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to
+// `#select`, `#import` or `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to
 // schedule or its dialog to reserve time, the list's "new" dialog, saved views, the wide table's column
-// chooser, by ticking the first row the bulk-actions bar, or the first row's dialog before the audit.
+// chooser, by ticking the first row the bulk-actions bar, the import dialog with a file read, or the first row's dialog before the audit.
 // Needs Playwright with Chromium (`npx playwright install chromium` once).
 
 import { readFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ const ROUTES = [
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
-  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices/1', '/settings/deployment/look',
+  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices#import', '/settings/company/unit-matrices/1', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
 ];
 
@@ -85,6 +85,14 @@ const api = {
   '/api/admin/installers': page1([]),
   '/api/admin/installation-times': { outdoorUnitHours: 2, indoorUnitHours: 3, preparedIndoorUnitHours: null, airOutletHours: 1, hoursPerDay: 8 },
   '/api/admin/unit-matrices': [{ productId: 1, brand: 'Acme', model: 'OUT-3', active: true, maxIndoorUnits: 3, indoorUnits: 2, combinations: 2, source: 'Data book, p. 12', updatedAt: '2026-12-01T10:00:00Z', updatedBy: 'admin@example.com' }],
+  '/api/admin/unit-matrices/import': {
+    applied: false,
+    outdoorUnits: [
+      { productId: 1, brand: 'Acme', model: 'OUT-3', isNew: false, indoorUnits: { added: 2, changed: 0, removed: 1 }, combinations: { added: 0, changed: 4, removed: 0 }, detailsChanged: true },
+      { productId: 4, brand: 'Acme', model: 'OUT-2', isNew: true, indoorUnits: { added: 3, changed: 0, removed: 0 }, combinations: { added: 5, changed: 0, removed: 0 }, detailsChanged: false },
+    ],
+    problems: [], problemCount: 0, ignoredColumns: ['note'],
+  },
   '/api/lookups/products': [{ id: 1, brand: 'Acme', model: 'OUT-3', category: 'Outdoor', price: 1000, active: true, discountTiers: [] }],
   '/api/lookups/products/1/matrix': {
     maxIndoorUnits: 3,
@@ -102,12 +110,13 @@ const api = {
 const browser = await chromium.launch();
 const context = await browser.newContext({
   ...(flag('phone') ? devices['iPhone 13'] : { viewport: { width: 1280, height: 900 } }),
-  colorScheme: flag('dark') ? 'dark' : 'light',
 });
-await context.addInitScript((s) => {
+await context.addInitScript(([s, theme]) => {
   // The SPA's Supabase client keeps its session under `sb-<project>-auth-token`.
   localStorage.setItem('sb-your-project-auth-token', s);
-}, JSON.stringify(session));
+  // The theme is the app's own setting (ThemeService), not the browser's colour scheme.
+  localStorage.setItem('hvac-theme', theme);
+}, [JSON.stringify(session), flag('dark') ? 'dark' : 'light']);
 await context.route('**/*.supabase.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
 await context.route('**/api/**', (r) => {
   const path = new URL(r.request().url()).pathname;
@@ -130,6 +139,10 @@ for (const spec of routes.length ? routes : ROUTES) {
   if (action === 'views') await page.getByRole('button', { name: 'Saved views', exact: true }).click();
   if (action === 'columns') await page.getByRole('button', { name: 'Columns', exact: true }).click();
   if (action === 'select') await page.locator('td mat-checkbox input').first().check();
+  if (action === 'import') {
+    await page.getByRole('button', { name: 'Import from a file' }).click();
+    await page.locator('input[type=file]').setInputFiles({ name: 'units.csv', mimeType: 'text/csv', buffer: Buffer.from('outdoor') });
+  }
   if (action === 'row') await page.locator('tr.mat-mdc-row').first().click();
   if (action) await page.waitForTimeout(800);
 

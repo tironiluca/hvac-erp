@@ -250,6 +250,9 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   Never put a document link in a list or detail DTO (say `HasPdf` and let the client ask), never
   log one, never store one. Only branding images (the deployment's, shown before sign-in, and a
   company's logo and favicon) go to the public bucket with `UploadPublicAsync`.
+- **An uploaded table is read by `UploadedTable`** (`Application/Common`): the first sheet of an `.xlsx`, or CSV, as a
+  `CsvTable`. It limits what a workbook unpacks to. An import says what it would change before it saves, and saves
+  all of the file or nothing.
 - **Uploads are identified by their bytes** (`UploadedFileInspector`), never by the content type
   the client sent; a storage object is deleted with the row that points at it.
 - **A secret a tenant gives the server is encrypted and server-only.** An ERP API key goes through

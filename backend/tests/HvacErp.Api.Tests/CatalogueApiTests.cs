@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
@@ -209,6 +210,19 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(lookup)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.PutAsJsonAsync(url, request)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync(url)).StatusCode);
+
+        async Task<HttpResponseMessage> Import(HttpClient client, string csv, bool apply)
+        {
+            using var form = new MultipartFormDataContent { { new ByteArrayContent(Encoding.UTF8.GetBytes(csv)), "file", "units.csv" } };
+            return await client.PostAsync($"/api/admin/unit-matrices/import?apply={apply}", form);
+        }
+        const string csv = "outdoor;combination;cooling_kw\nOutdoor;25+25;5,5";
+        var dry = await ReadAsync<UnitMatrixImportDto>(await Import(admin, csv, apply: false));
+        Assert.Equal((false, new ImportCountsDto(0, 1, 0)), (dry.Applied, Assert.Single(dry.OutdoorUnits).Combinations));
+        Assert.True((await ReadAsync<UnitMatrixImportDto>(await Import(admin, csv, apply: true))).Applied);
+        Assert.Equal(new MatrixCombinationDto("25+25", 5.5m, null), Assert.Single((await sales.GetFromJsonAsync<UnitMatrixDto>(lookup, JsonSerializerOptions.Web))!.Combinations));
+        Assert.Equal("Outdoor is not in the catalogue.", Assert.Single((await ReadAsync<UnitMatrixImportDto>(await Import(stranger, csv, apply: true))).Problems).Message);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Import(admin, "no;columns", apply: true)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(url)).StatusCode);
         Assert.Empty((await sales.GetFromJsonAsync<UnitMatrixDto>(lookup, JsonSerializerOptions.Web))!.IndoorUnits);

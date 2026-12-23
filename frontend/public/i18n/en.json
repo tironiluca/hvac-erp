@@ -765,7 +765,37 @@
       "deletePrompt": "Remove what {{name}} takes? Quotes will be checked on refrigerant and power only.",
       "back": "All outdoor units",
       "link": "Which indoor units it takes",
-      "crumb": "Outdoor unit"
+      "crumb": "Outdoor unit",
+      "download": "Download",
+      "import": {
+        "title": "Import from a file",
+        "what": "An Excel workbook (.xlsx, its first sheet) or a CSV file. You see what it changes before anything is saved.",
+        "columns": "The first row names the columns: brand, outdoor, max_indoor_units, source, indoor, size, combination, cooling_kw, heating_kw. An empty outdoor unit is the one above. What the file does not give about a unit stays as it is.",
+        "example": "Download an example",
+        "choose": "Choose a file",
+        "another": "Choose again",
+        "tooLarge": "The file is larger than 2 MB.",
+        "failed": "The file could not be read",
+        "refused": "Nothing can be saved yet. Problems found: {{count}}. Correct the file and choose it again.",
+        "line": "Line {{line}}:",
+        "more": "And {{count}} more.",
+        "would": "Saving makes these changes:",
+        "same": "The file says what is there already.",
+        "ignored": "Columns not used: {{columns}}.",
+        "new": "new",
+        "units": {
+          "added": "Indoor units added: {{count}}",
+          "changed": "Indoor units with another size: {{count}}",
+          "removed": "Indoor units removed: {{count}}"
+        },
+        "combinations": {
+          "added": "Combinations added: {{count}}",
+          "changed": "Combinations with another capacity: {{count}}",
+          "removed": "Combinations removed: {{count}}"
+        },
+        "details": "The number of units or the source changes",
+        "unchanged": "No change"
+      }
     }
   },
   "erpExports": {

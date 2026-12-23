@@ -23,6 +23,30 @@ public record MatrixIndoorUnitInput(int ProductId, string? Size);
 /// <summary>What an outdoor unit takes, replacing what was entered before.</summary>
 public record UpdateUnitMatrixRequest(int? MaxIndoorUnits, string? Source, List<MatrixIndoorUnitInput> IndoorUnits, List<MatrixCombinationDto> Combinations);
 
+/// <summary>What a file of matrices would change, or has changed.</summary>
+/// <param name="Applied">Whether it was saved: never for a dry run, nor when a row has a problem.</param>
+/// <param name="OutdoorUnits">Each outdoor unit the file names, in its order.</param>
+/// <param name="Problems">What is wrong with it, by line; the first 100.</param>
+/// <param name="ProblemCount">How many problems there are in all.</param>
+/// <param name="IgnoredColumns">Headers it does not know.</param>
+public record UnitMatrixImportDto(
+    bool Applied, List<UnitMatrixImportItemDto> OutdoorUnits, List<ImportProblemDto> Problems, int ProblemCount, List<string> IgnoredColumns);
+
+/// <summary>What a file changes about one outdoor unit; all zero when it says what is there already.</summary>
+/// <param name="IsNew">It had no matrix before.</param>
+/// <param name="IndoorUnits">The indoor units it takes; changed: another size.</param>
+/// <param name="Combinations">The combinations; changed: another capacity.</param>
+/// <param name="DetailsChanged">Whether the number of units it takes or the source changes.</param>
+public record UnitMatrixImportItemDto(
+    int ProductId, string Brand, string Model, bool IsNew, ImportCountsDto IndoorUnits, ImportCountsDto Combinations, bool DetailsChanged);
+
+/// <summary>How many entries an import adds, changes and removes.</summary>
+public record ImportCountsDto(int Added, int Changed, int Removed);
+
+/// <summary>Something wrong with a file to import.</summary>
+/// <param name="Line">The line of the file, the header being 1.</param>
+public record ImportProblemDto(int Line, string Message);
+
 /// <summary>An outdoor unit with a matrix, for the list.</summary>
 /// <param name="IndoorUnits">How many indoor units its matrix lists.</param>
 /// <param name="Combinations">How many combinations of sizes it allows; 0 when any.</param>

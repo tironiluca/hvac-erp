@@ -84,6 +84,19 @@ Manufacturers publish which indoor units each outdoor one takes: the models, how
 - the **combinations** of sizes allowed, up to 1,000, typed or pasted one a line, with their cooling and heating capacity in kW when known: `25+25+35 6.8 8.2`. The order of the sizes does not matter;
 - the **source**: document, edition and page.
 
+**From a file.** *Import from a file* reads many outdoor units at once from the first sheet of an Excel workbook (`.xlsx`) or a CSV file, 2 MB at most (`POST /api/admin/unit-matrices/import`). It first says what the file would change, unit by unit, and saves only when that is confirmed (`?apply=true`). If any line has a problem, nothing is saved. *Download* writes the lists there are as a workbook that can be changed and imported again; the import dialog has an example.
+
+| Column | Holds |
+| --- | --- |
+| `brand`, `outdoor` | The outdoor unit. Left empty, it is the one on the row above. `outdoor` is the one column needed |
+| `max_indoor_units`, `source` | How many it takes at most, and the document; once is enough. Different sources are joined |
+| `indoor`, `size` | An indoor unit it takes; `indoor_brand` if the brand is another |
+| `combination`, `cooling_kw`, `heating_kw` | Sizes allowed together and their capacity. A row can have an indoor unit and a combination side by side |
+
+- A unit is found by its model, ignoring case, spaces and hyphens, or by the code alone: `FTXM25R` finds *Perfera FTXM25R*. A code that fits several models is a problem, not a guess. A unit that is in several price lists gets the same list in each.
+- The indoor units in the file replace those of the outdoor unit, and so do the combinations. What the file does not give for an outdoor unit stays, and so do the outdoor units it does not name.
+- Numbers take a comma or a point, and headers ignore case, spaces, `_` and `-`, as in the [import from a previous system](import.md).
+
 The form can start from what another outdoor unit takes, and the form of an outdoor unit under *Products* links to it. Changes are in the [audit log](#audit-log), except the single combinations.
 
 **On a quote**, an outdoor unit with such a list takes nothing else. The wizard says how many units it takes and from which source, its search offers only the indoor units that still fit beside those chosen, and it shows the capacity of the combination they make. It warns about units that do not go together, and the API refuses to save or to confirm such a quote (400). With several outdoor units on the line, the indoor ones must split into a combination for each; above four, only the list and the number are checked. Without combinations, any of the listed units go together as far as their number and their power allow.

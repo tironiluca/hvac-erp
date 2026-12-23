@@ -765,7 +765,37 @@
       "deletePrompt": "Eliminare ciò che accetta {{name}}? Dei preventivi si controlleranno solo refrigerante e potenza.",
       "back": "Tutte le unità esterne",
       "link": "Quali unità interne accetta",
-      "crumb": "Unità esterna"
+      "crumb": "Unità esterna",
+      "download": "Scarica",
+      "import": {
+        "title": "Importa da file",
+        "what": "Una cartella di Excel (.xlsx, il primo foglio) o un file CSV. Vedi cosa cambia prima di salvare.",
+        "columns": "La prima riga dà il nome alle colonne: brand, outdoor, max_indoor_units, source, indoor, size, combination, cooling_kw, heating_kw. Un’unità esterna vuota è quella della riga sopra. Ciò che il file non dice di un’unità resta com’è.",
+        "example": "Scarica un esempio",
+        "choose": "Scegli un file",
+        "another": "Scegli di nuovo",
+        "tooLarge": "Il file supera i 2 MB.",
+        "failed": "Non è stato possibile leggere il file",
+        "refused": "Non si può ancora salvare. Problemi trovati: {{count}}. Correggi il file e sceglilo di nuovo.",
+        "line": "Riga {{line}}:",
+        "more": "E altri {{count}}.",
+        "would": "Salvando cambia questo:",
+        "same": "Il file dice ciò che c’è già.",
+        "ignored": "Colonne non usate: {{columns}}.",
+        "new": "nuova",
+        "units": {
+          "added": "Unità interne aggiunte: {{count}}",
+          "changed": "Unità interne con un’altra taglia: {{count}}",
+          "removed": "Unità interne tolte: {{count}}"
+        },
+        "combinations": {
+          "added": "Combinazioni aggiunte: {{count}}",
+          "changed": "Combinazioni con un’altra capacità: {{count}}",
+          "removed": "Combinazioni tolte: {{count}}"
+        },
+        "details": "Cambia il numero di unità o la fonte",
+        "unchanged": "Nessuna modifica"
+      }
     }
   },
   "erpExports": {
