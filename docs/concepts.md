@@ -42,7 +42,7 @@ stateDiagram-v2
 
 This is the usual order and not an obligation: a draft can be confirmed at once, and every step is recorded with who took it and when. Which transitions should be refused is [still open](https://github.com/tironiluca/hvac-erp/issues/57).
 
-**Confirming is the point of no return.** From then on the quote's content is locked, it can be scheduled on the [installation calendar](features.md#installation-calendar), and, when the company has an [ERP connection](erp-integration.md), its order is queued for the ERP in the same transaction. To change a confirmed quote, make a **new revision** from it: a new draft with the next number, while the confirmed one stays as it was ([versions, revisions and duplicates](features.md#versions-revisions-and-duplicates)).
+**Confirming is the point of no return.** From then on the quote's content is locked, it can be scheduled on the [calendar](features.md#calendar), and, when the company has an [ERP connection](erp-integration.md), its order is queued for the ERP in the same transaction. To change a confirmed quote, make a **new revision** from it: a new draft with the next number, while the confirmed one stays as it was ([versions, revisions and duplicates](features.md#versions-revisions-and-duplicates)).
 
 After the installation, the work continues as **repairs** and **revisions** (the periodic check of a system), which have statuses, visits, work items and work orders of their own.
 
@@ -74,7 +74,7 @@ Rates, thresholds, steps and shares are the scheme's own parameters: [incentive 
 | Term | Meaning |
 |---|---|
 | **BTU** | The usual measure of a unit's cooling power |
-| **Crew** | Installers who go out together; a row of the installation calendar |
+| **Crew** | Installers who go out together; a row of the calendar |
 | **Discount ladder** | The successive discounts of a price list, each taken on what the one before left (10% + 5%) |
 | **Ducted system** | One indoor unit that feeds several rooms through ducts and outlets |
 | **ERP** | The company's main administrative software, which issues the invoices. HVAC ERP sends it confirmed orders |

@@ -8,7 +8,7 @@ using HvacErp.Application.Interfaces;
 
 namespace HvacErp.Api.Controllers;
 
-/// <summary>Scheduled installations for confirmed quotes (<c>/api/installations</c>), backing the shared real-time calendar.</summary>
+/// <summary>Scheduled installations for confirmed quotes (<c>/api/installations</c>), shown on the calendar with the repair visits (<c>/api/appointments</c>).</summary>
 [ApiController]
 [Authorize]
 [Route("api/installations")]
@@ -28,10 +28,11 @@ public class InstallationsController(IInstallationService installations, IInstal
         Ok(await installations.ListAsync(query, cancellationToken));
 
     /// <summary>
-    /// The calendar's installations from <paramref name="from"/> to <paramref name="to"/> inclusive, by date,
-    /// with everything the calendar shows and edits. Both are required; 400 when the window is reversed or
-    /// longer than 93 days.
+    /// Replaced by <c>GET /api/appointments</c>, which also has the repair visits; kept for one release, for
+    /// calendars opened before it. The installations from <paramref name="from"/> to <paramref name="to"/>
+    /// inclusive, by date. Both are required; 400 when the window is reversed or longer than 93 days.
     /// </summary>
+    [Obsolete("Use GET /api/appointments.")]
     [HttpGet("calendar")]
     public async Task<ActionResult<List<ScheduledInstallationDto>>> GetCalendar(
         [FromQuery, BindRequired] DateTime from, [FromQuery, BindRequired] DateTime to, CancellationToken cancellationToken) =>
@@ -69,9 +70,11 @@ public class InstallationsController(IInstallationService installations, IInstal
         Ok(await installations.UpdateAsync(id, request, cancellationToken));
 
     /// <summary>
+    /// Replaced by <c>PATCH /api/appointments/{id}/schedule</c>; kept for one release, for calendars opened before it.
     /// Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,
     /// with <c>conflicts</c>, when someone of the crew is already booked at that time (<c>acceptConflicts</c> goes ahead).
     /// </summary>
+    [Obsolete("Use PATCH /api/appointments/{id}/schedule.")]
     [HttpPatch("{id:int}/schedule")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
     [ProducesResponseType<ScheduledInstallationDto>(StatusCodes.Status200OK)]

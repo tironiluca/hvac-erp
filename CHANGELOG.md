@@ -13,6 +13,14 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Repair visits on the calendar**, next to the installations: another colour, a band of their own under
+  the time bands, a filter by type, and drag to another day or crew (the calendar asks who goes, since a
+  visit takes one installer). Visits booked or removed on the repair show up live. The menu entry is now
+  *Calendar* (first part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),
+  [features.md](docs/features.md#calendar)). **API**: `GET /api/appointments` and
+  `PATCH /api/appointments/{id}/schedule` replace `GET /api/installations/calendar` and
+  `PATCH /api/installations/{id}/schedule`, and the hub moves to `/hubs/calendar`; the old ones stay for one
+  release. **Deployment**: no migration or configuration changes.
 - **Period sales reports**: scoped SQL aggregate API, count and value conversion by created quote
   cohort, first-confirmation purchases, monthly trends, agent/store/department/source filters and CSV.
   Quote versions/revisions count separately; amounts are stored quote totals, not payments.
@@ -43,7 +51,7 @@ same pull request as the change; cutting a release moves those lines under the d
   a crew 1. Moving an appointment within a crew's row now keeps whoever is on it instead of putting the
   whole crew back. The choice appears once a company has several stores
   ([#66](https://github.com/tironiluca/hvac-erp/issues/66),
-  [features.md](docs/features.md#installation-calendar)). **Deployment**: apply the migration
+  [features.md](docs/features.md#calendar)). **Deployment**: apply the migration
   `InstallerStores` **before** the new version starts; without its column, whatever shows installers
   (dashboard, calendar, repairs, F-Gas records, members, their settings) does not work.
 - Company Admins can assign installers to crews on a board using drag-and-drop or a keyboard-accessible move menu (#33).
@@ -185,6 +193,9 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- The calendar, the dashboard's week and the statistics start the week on Monday until someone chooses
+  another day; without a choice they started on Sunday.
+- A calendar card taller than half its day no longer has its lower lines cut off in the week view.
 - Cancelling *Recall client* no longer marks the quote as recalled.
 - The calendar's month view can be scrolled sideways from the keyboard on a narrow screen.
 - A new deployment refused every quote with an installation: the first company had no service items

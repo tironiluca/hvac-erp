@@ -22,6 +22,7 @@ export class CalendarPrefsService {
 }
 
 function readStored(): WeekStart {
-  const raw = Number(localStorage.getItem(STORAGE_KEY));
-  return raw === 0 || raw === 6 ? raw : DEFAULT;
+  // As text: `Number(null)`, nothing chosen yet, is 0 and would read as Sunday.
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw === '0' ? 0 : raw === '6' ? 6 : DEFAULT;
 }

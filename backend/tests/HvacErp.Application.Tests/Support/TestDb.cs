@@ -187,20 +187,20 @@ public sealed class FakeCurrentUser(string? name = "tester@example.com", string?
 }
 
 /// <summary>Records every calendar fan-out call so tests can assert on them.</summary>
-public sealed class RecordingCalendarNotifier : IInstallationCalendarNotifier
+public sealed class RecordingCalendarNotifier : ICalendarNotifier
 {
-    public List<ScheduledInstallationDto> Changed { get; } = [];
+    public List<AppointmentDto> Changed { get; } = [];
     public List<int> Deleted { get; } = [];
 
-    public Task InstallationChangedAsync(ScheduledInstallationDto installation, CancellationToken cancellationToken = default)
+    public Task AppointmentChangedAsync(AppointmentDto appointment, CancellationToken cancellationToken = default)
     {
-        Changed.Add(installation);
+        Changed.Add(appointment);
         return Task.CompletedTask;
     }
 
-    public Task InstallationDeletedAsync(int installationId, int storeId, CancellationToken cancellationToken = default)
+    public Task AppointmentDeletedAsync(int appointmentId, int storeId, CancellationToken cancellationToken = default)
     {
-        Deleted.Add(installationId);
+        Deleted.Add(appointmentId);
         return Task.CompletedTask;
     }
 }

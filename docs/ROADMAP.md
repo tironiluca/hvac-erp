@@ -121,7 +121,7 @@ Condensed, in delivery order.
   `/settings/deployment/look` with live preview; seeds → 51 `--mat-sys-*` tokens at bootstrap and
   into the PDF headers.
 - **Real-time installation calendar** — drag-and-drop week (crew resource grid) / month calendar,
-  live-synced over SignalR (`/hubs/installations`) with presence avatars;
+  live-synced over SignalR (`/hubs/calendar`) with presence avatars;
   `PATCH /api/installations/{id}/schedule` with optimistic concurrency (stale row version → 409 →
   refetch).
 - **PDF template editor** — admins edit sections, table columns, ordering, page setup, header /
@@ -489,7 +489,7 @@ exports, tenants / stores) becomes a real data grid that scales with the data.
   `status`, `type`, `urgent`; search the number, client, brand or description) and
   `GET /api/installations` (sort `date`, latest first, or `client`; filters `from` / `to` as
   inclusive days and `hasReportPdf`; search the quote number or the client), all projected in SQL.
-  The calendar keeps every row of its window through `GET /api/installations/calendar?from&to`,
+  The calendar keeps every row of its window through `GET /api/appointments?from&to`,
   both required and at most 93 days apart. Indexes `(tenant_id, created_at | inserted_at | date,
   id)` (migration `ListIndexes`): the default quotes page is an index scan, 0.45 ms against 24 ms
   without it over 100,000 quotes in two companies; repairs and installations likewise. The three
@@ -935,8 +935,8 @@ Nothing records a payment.
 
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
-**Today** — installations and repair visits are one table, `appointments`, but the calendar shows
-installations only. A repair visit has one installer, a date and no slot. Booking someone twice is a
+**Today** — installations and repair visits are one table, `appointments`, and one calendar, which
+filters and moves both. A repair visit has one installer, a date and no slot. Booking someone twice is a
 warning the planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be
 changed and removed. A quote can have exactly one installation, so a two-day job cannot be planned. An installation has no state — nothing says it
 happened.
@@ -958,7 +958,8 @@ happened.
 - **Zones**: group and sort the unscheduled list by city / postcode; an optional map and
   travel-time hint through a geocoding port (`None` by default, provider by configuration).
 - **Feeds**: a private ICS URL per installer; customer confirmation and day-before reminder (§18).
-- The hub is renamed from installations to calendar; its contract stays versioned for old tabs.
+- The hub is renamed from installations to calendar; its contract stays versioned for old tabs. *Done; the
+  old address and messages go with the next release (step below).*
 
 **Steps**
 - [x] Conflict rules on today's tables; repair visits editable. (first part of
@@ -970,8 +971,18 @@ happened.
   ones; the replaced tables are views for one release, so the previous one works during the deploy and
   after a rollback.*
 - [ ] Drop those views (`scheduled_installations`, `installation_installers`, `repair_schedule_entries`) and
-  `write_repair_schedule_entry()`, one release after the `Appointments` migration.
-- [ ] Calendar on the new model: types, multi-slot blocks, unscheduled list, filters. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
+  `write_repair_schedule_entry()`, one release after the `Appointments` migration; with them what the
+  calendar of that release still used: `GET /api/installations/calendar`,
+  `PATCH /api/installations/{id}/schedule`, the hub's `/hubs/installations` address and its
+  `InstallationChanged` / `InstallationDeleted` messages.
+- [x] Repair visits on the calendar: one feed and one move for every type (`/api/appointments`), a type
+  filter and colour, live updates for visits. (first part of
+  [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: a visit sits under the time bands of its
+  installer's crew; dropped on another crew's row it asks who goes. No migration.*
+- [ ] The unscheduled list beside the calendar, to drag from: confirmed quotes without an installation, open
+  repairs without a visit. (second part of [#86](https://github.com/tironiluca/hvac-erp/issues/86))
+- [ ] Appointments longer than one time band, more than one per quote, a time band for a repair visit, and
+  `Block`. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))

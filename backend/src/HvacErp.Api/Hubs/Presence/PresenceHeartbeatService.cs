@@ -8,7 +8,7 @@ namespace HvacErp.Api.Hubs.Presence;
 /// </summary>
 public sealed class PresenceHeartbeatService(
     ICalendarPresenceStore store,
-    IHubContext<InstallationCalendarHub, IInstallationCalendarClient> hub,
+    IHubContext<CalendarHub, ICalendarClient> hub,
     ILogger<PresenceHeartbeatService> logger) : BackgroundService
 {
     /// <summary>Heartbeat period.</summary>

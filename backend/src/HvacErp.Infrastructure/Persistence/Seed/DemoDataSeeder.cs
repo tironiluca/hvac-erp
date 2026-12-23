@@ -770,7 +770,7 @@ public static class DemoDataSeeder
                 repair.ScheduleEntries.Add(new RepairScheduleEntry
                 {
                     Installers = Chance(0.85) ? [new AppointmentInstaller { InstallerId = Pick(installers).Id }] : [],
-                    Date = d.AddDays(e * Rng.Next(1, 4)),
+                    Date = d.Date.AddDays(e * Rng.Next(1, 4)),
                     Notes = Pick(ScheduleNotes),
                 });
             }

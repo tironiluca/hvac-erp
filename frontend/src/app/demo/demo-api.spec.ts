@@ -1,3 +1,4 @@
+import { Appointment } from '../core/models/appointment.model';
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
@@ -60,8 +61,8 @@ describe('demo dates', () => {
 
   it('keeps the calendar full on a later visit', () => {
     const later = new Date(new Date(data.recordedAt).getTime() + 90 * 86_400_000);
-    const before = get<unknown[]>(api(), '/installations/calendar?from=2026-12-21&to=2026-12-27').length;
-    const shifted = get<unknown[]>(api(later), '/installations/calendar?from=2027-03-22&to=2027-03-28').length;
+    const before = get<unknown[]>(api(), '/appointments?from=2026-12-21&to=2026-12-27').length;
+    const shifted = get<unknown[]>(api(later), '/appointments?from=2027-03-22&to=2027-03-28').length;
     expect(shifted).toBe(before);
   });
 });
@@ -307,10 +308,25 @@ describe('DemoApi edits', () => {
   it('reschedules an installation and refuses a stale one', () => {
     const demo = api();
     const i = data.installations[0];
-    const moved = call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-01-05', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
+    const moved = call(demo, 'PATCH', `/appointments/${i.id}/schedule`, { date: '2027-01-05', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
     expect(moved.status).toBe(200);
-    const again = call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-01-06', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
+    const again = call(demo, 'PATCH', `/appointments/${i.id}/schedule`, { date: '2027-01-06', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
     expect(again.status).toBe(409);
+  });
+
+  it('has repair visits on the calendar and moves them', () => {
+    const demo = api();
+    const repair = data.repairs.find((r) => r.scheduleEntries.length > 0)!;
+    const visit = repair.scheduleEntries[0];
+    const on = (date: string) =>
+      get<Appointment[]>(demo, `/appointments?from=${date.slice(0, 10)}&to=${date.slice(0, 10)}`).find((a) => a.id === visit.id);
+    expect(on(visit.date)).toMatchObject({ type: 'Repair', jobId: repair.id, reference: `#${repair.id}`, slot: null });
+
+    const url = `/appointments/${visit.id}/schedule`;
+    const moved = { date: '2027-06-02T00:00:00', slot: null, installerIds: [] };
+    expect(call(demo, 'PATCH', url, { ...moved, slot: 'Morning' }).status).toBe(400);
+    expect(call(demo, 'PATCH', url, moved).body).toMatchObject({ id: visit.id, date: moved.date, installers: [] });
+    expect(on(moved.date)).toMatchObject({ notes: visit.notes });
   });
 
   it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {
@@ -319,7 +335,7 @@ describe('DemoApi edits', () => {
     const repair = data.repairs[0];
     const who = 987;
     const plan = (i: typeof first, slot: string, acceptConflicts = false) =>
-      call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-06-01T00:00:00', slot, installerIds: [who], acceptConflicts });
+      call(demo, 'PATCH', `/appointments/${i.id}/schedule`, { date: '2027-06-01T00:00:00', slot, installerIds: [who], acceptConflicts });
     expect(plan(first, 'Morning').status).toBe(200);
     expect(plan(second, 'Afternoon').status).toBe(200);
     const refused = plan(second, 'FullDay');
