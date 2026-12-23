@@ -13,6 +13,9 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- Roadmap tracks six additional enhancements for concurrent editing, customer deduplication,
+  operational exceptions, route optimisation, visual regression and release-upgrade tests
+  (issues #168–#173; see the [roadmap](docs/ROADMAP.md)). **Deployment**: no changes; these remain planned work.
 - **Repair visits on the calendar**, next to the installations: another colour, a band of their own under
   the time bands, a filter by type, and drag to another day or crew (the calendar asks who goes, since a
   visit takes one installer). Visits booked or removed on the repair show up live. The menu entry is now
