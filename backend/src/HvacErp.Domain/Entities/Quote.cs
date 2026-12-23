@@ -7,7 +7,7 @@ namespace HvacErp.Domain.Entities;
 /// (<see cref="Id"/>) plus a human-facing Number/Version/Revision triplet, replacing
 /// the legacy app's single 8-character string encoding all three.
 /// </summary>
-public class Quote : IStoreOwned
+public class Quote : IStoreOwned, IEditedRecord
 {
     public int TenantId { get; set; }
     public int StoreId { get; set; }
@@ -73,6 +73,15 @@ public class Quote : IStoreOwned
 
     /// <summary>Storage path of the last generated customer PDF (a private document), or null when none was generated.</summary>
     public string? PdfPath { get; set; }
+
+    /// <inheritdoc/>
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
+
+    /// <inheritdoc/>
+    public DateTime? UpdatedAt { get; set; }
+
+    /// <inheritdoc/>
+    public string? UpdatedBy { get; set; }
 
     public ICollection<QuoteProduct> Products { get; set; } = new List<QuoteProduct>();
     public ICollection<DuctedUnit> DuctedUnits { get; set; } = new List<DuctedUnit>();

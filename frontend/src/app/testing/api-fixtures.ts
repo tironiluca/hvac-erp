@@ -27,6 +27,7 @@ export const aClient = (values: Partial<Client> = {}): Client => ({
   sourceId: null,
   sourceDescription: null,
   referredByClientId: null,
+  rowVersion: 'v1',
   ...values,
 });
 

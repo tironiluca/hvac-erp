@@ -33,7 +33,7 @@ public class OfferedReferencesTests
         var fair = new ClientSource { Description = "Trade fair", Active = false };
         _db.ClientSources.AddRange(web, fair);
         await _db.SaveChangesAsync();
-        var clients = new ClientService(_db);
+        var clients = new ClientService(_db, new FakeCurrentUser());
 
         await Assert.ThrowsAsync<BusinessRuleException>(() => clients.CreateAsync(ClientRequest("C1", "Mario Rossi", web.Id)));
         await Assert.ThrowsAsync<NotFoundException>(() => clients.CreateAsync(ClientRequest("C1", "Mario Rossi", 404)));

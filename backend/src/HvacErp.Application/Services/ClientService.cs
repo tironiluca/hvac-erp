@@ -7,7 +7,7 @@ using HvacErp.Domain.Entities;
 namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="Interfaces.IClientService"/> over EF Core.</summary>
-public class ClientService(IAppDbContext context) : IClientService
+public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IClientService
 {
     private static readonly ListSort<Client> Sort = new ListSort<Client>(c => c.Id, "fullName")
         .Add("fullName", c => c.FullName)
@@ -63,9 +63,10 @@ public class ClientService(IAppDbContext context) : IClientService
     {
         var client = await context.Clients.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Client), id);
+        client.EnsureUnchangedSince(request.RowVersion);
         await context.EnsureOfferedClientSourceAsync(request.SourceId, client.SourceId, cancellationToken);
         Apply(client, request);
-        await context.SaveChangesAsync(cancellationToken);
+        await context.SaveEditAsync(client, id, context.Clients.Where(c => c.Id == id), currentUser.Name, cancellationToken);
         return await GetByIdAsync(id, cancellationToken);
     }
 
@@ -86,6 +87,7 @@ public class ClientService(IAppDbContext context) : IClientService
         foreach (var other in referred)
         {
             other.ReferredByClientId = null;
+            other.Touch(currentUser.Name);
         }
 
         context.Clients.Remove(client);
@@ -111,5 +113,6 @@ public class ClientService(IAppDbContext context) : IClientService
     /// <summary>The DTO as a projection, so a read selects only the columns it returns.</summary>
     private static readonly System.Linq.Expressions.Expression<Func<Client, ClientDto>> ToDto = c => new ClientDto(
         c.Id, c.Code, c.FullName, c.Address, c.City, c.Phone, c.Mobile, c.Email, c.TaxCode,
-        c.ShippingAddress, c.ShippingCity, c.SourceId, c.Source == null ? null : c.Source.Description, c.ReferredByClientId);
+        c.ShippingAddress, c.ShippingCity, c.SourceId, c.Source == null ? null : c.Source.Description, c.ReferredByClientId,
+        c.ConcurrencyToken.ToString());
 }

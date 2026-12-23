@@ -163,6 +163,8 @@ public class QuoteService(
             throw new BusinessRuleException("A confirmed quote can no longer be edited — create a new revision instead.");
         }
 
+        quote.EnsureUnchangedSince(request.RowVersion);
+
         // Where the quote sits in its series is settled when it is created, not by an edit.
         request = request with { ParentQuoteId = quote.ParentQuoteId };
 
@@ -188,11 +190,15 @@ public class QuoteService(
         await ApplyRequestAsync(quote, request, cancellationToken, previousIncentives, previous);
         await pricing.PriceAsync(quote, cancellationToken: cancellationToken);
 
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveEditAsync(quote, cancellationToken);
 
         var reloaded = await LoadDetailedAsync(quote.Id, cancellationToken);
         return reloaded.ToDetailDto();
     }
+
+    /// <summary>Saves an edit of the quote, unless someone else's was saved since it was read here.</summary>
+    private Task SaveEditAsync(Quote quote, CancellationToken cancellationToken) =>
+        context.SaveEditAsync(quote, quote.Id, context.Quotes.Where(q => q.Id == quote.Id), currentUser.Name, cancellationToken);
 
     public async Task MarkSurveyDoneAsync(int id, CancellationToken cancellationToken = default)
     {
@@ -212,10 +218,12 @@ public class QuoteService(
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task ConfirmAsync(int id, CancellationToken cancellationToken = default)
+    public async Task ConfirmAsync(int id, string? rowVersion = null, CancellationToken cancellationToken = default)
     {
         currentUser.EnsureInRole("confirm a quote", UserRole.Sales, UserRole.Admin);
         var quote = await GetTrackedAsync(id, cancellationToken);
+        // What is confirmed is sold: it must be the quote they were looking at.
+        quote.EnsureUnchangedSince(rowVersion);
         await EnsureUnitsAllowedAsync(id, cancellationToken);
         AppendStatusEvent(quote, QuoteStatusCodes.Confirmed, notes: null);
         if (erp is not null && (modules ?? AllModulesOn.Instance).IsEnabled(AppModules.Erp))
@@ -223,7 +231,7 @@ public class QuoteService(
             // Same transaction as the confirmation: the order cannot be lost if the ERP is down.
             await erp.EnqueueAsync(id, quote.StatusEvents.Last().OccurredAt, cancellationToken);
         }
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveEditAsync(quote, cancellationToken);
     }
 
     /// <summary>

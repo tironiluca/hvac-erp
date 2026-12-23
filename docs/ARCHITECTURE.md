@@ -116,6 +116,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
 - **Market rules are data.** A VAT change is a `vat_options` edit (`blend_shape` +
   machines / installation multipliers); an incentive, fee or warranty is an `incentive_schemes` row
   ([features.md](features.md#incentive-schemes)). No rate literals in the pricing engine.
+- **A record edited in a form is an `IEditedRecord`** (`Client`, `Quote`, `Repair`, `Appointment`). Its service calls
+  `EnsureUnchangedSince(request.RowVersion)` before changing anything and saves with `SaveEditAsync`, which gives the
+  record a new `ConcurrencyToken` also when only its lines changed. A change that is not an edit (a status, a PDF path)
+  leaves the token alone, or it would make every open form stale. In the SPA the form keeps the version its contents came
+  from and saves through `StaleRecordService`.
 - **Match on codes, never on display text.** Labels are translatable data; use `service_items.code`,
   `products.is_hydronic`, category codes, lookup codes.
 - **No customer identity in the repository.** Brand names, addresses, hosts, project ids and live

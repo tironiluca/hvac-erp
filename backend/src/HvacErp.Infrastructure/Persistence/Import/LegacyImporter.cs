@@ -144,6 +144,7 @@ public sealed partial class LegacyImporter(AppDbContext context)
 
         if (apply && !report.HasRejections)
         {
+            MarkEdits();
             await context.SaveChangesAsync(cancellationToken);
             report.Applied = true;
         }
@@ -153,6 +154,24 @@ public sealed partial class LegacyImporter(AppDbContext context)
         }
 
         return report;
+    }
+
+    /// <summary>What the files change counts as edited, so whoever has it open does not save over it unseen.</summary>
+    private void MarkEdits()
+    {
+        var edited = context.ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified)
+            .Select(e => e.Entity switch
+            {
+                IEditedRecord record => record,
+                QuoteProduct line => line.Quote,
+                QuoteServiceItem line => line.Quote,
+                QuoteExtra line => line.Quote,
+                RepairServiceItem line => line.Repair,
+                _ => null,
+            })
+            .OfType<IEditedRecord>().Distinct().Where(r => context.Entry(r).State != EntityState.Added).ToList();
+        edited.ForEach(r => r.Touch(ImportedBy));
     }
 
     private void ImportClients(CsvTable table, ImportFileReport result)

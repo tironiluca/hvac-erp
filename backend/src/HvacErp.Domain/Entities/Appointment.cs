@@ -6,7 +6,7 @@ namespace HvacErp.Domain.Entities;
 /// Work planned on a day: who goes where, when. One table for every kind, so whether an
 /// installer is free is one question; what a kind adds is on its own class.
 /// </summary>
-public abstract class Appointment : IStoreOwned
+public abstract class Appointment : IStoreOwned, IEditedRecord
 {
     public int TenantId { get; set; }
 
@@ -66,14 +66,6 @@ public abstract class Appointment : IStoreOwned
         Status = status;
         StatusReason = status == AppointmentStatusCodes.NotDone ? reason : null;
         StatusAt = status == AppointmentStatusCodes.Planned ? null : at;
-    }
-
-    /// <summary>Marks a write: a new <see cref="ConcurrencyToken"/>, and who made it when.</summary>
-    public void Touch(string? by)
-    {
-        ConcurrencyToken = Guid.NewGuid();
-        UpdatedAt = DateTime.UtcNow;
-        UpdatedBy = by;
     }
 }
 

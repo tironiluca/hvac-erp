@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -27,7 +27,7 @@ describe('ClientFormDialogComponent', () => {
     vi.restoreAllMocks();
   });
 
-  function setup(isAdmin: boolean, data: { client?: Client } = { client }) {
+  function setup(isAdmin: boolean, data: { client?: Client } = { client }, calls: object = {}) {
     snackbarError = vi.fn();
     TestBed.configureTestingModule({
       imports: [
@@ -40,7 +40,7 @@ describe('ClientFormDialogComponent', () => {
       providers: [
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
         { provide: MAT_DIALOG_DATA, useValue: data },
-        { provide: ClientsService, useValue: { exportData, search: () => of([]) } },
+        { provide: ClientsService, useValue: { exportData, search: () => of([]), ...calls } },
         { provide: LookupsService, useValue: { getClientSources: () => of([]) } },
         { provide: SnackbarService, useValue: { success: vi.fn(), error: snackbarError } },
         { provide: CurrentUserService, useValue: { isAdmin: signal(isAdmin) } },
@@ -96,5 +96,26 @@ describe('ClientFormDialogComponent', () => {
 
     TestBed.resetTestingModule();
     expect(setup(true, {}).exportButton()).toBeNull();
+  });
+
+  it('tells an edit by someone else from a code in use, and can load it in place of what was typed', async () => {
+    const changed = { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion: 'v2' };
+    const refused = (error: object) => throwError(() => new HttpErrorResponse({ status: 409, error }));
+    const theirs = aClient({ ...client, city: 'Como', rowVersion: 'v2' });
+    const update = vi.fn((_: number, _r: { rowVersion?: string }) => refused({ changed }));
+    const { fixture } = setup(false, { client }, { update, getById: () => of(theirs) });
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of('reload') } as never);
+    const component = fixture.componentInstance as unknown as { form: { value: { city: string | null }; patchValue(v: object): void }; submit(): Promise<void> };
+
+    component.form.patchValue({ city: 'Lecco' });
+    await component.submit();
+    expect(component.form.value.city).toBe('Como');
+    expect(snackbarError).not.toHaveBeenCalled();
+
+    update.mockReturnValue(refused({ detail: 'Taken' }));
+    await component.submit();
+    expect(open).toHaveBeenCalledOnce();
+    expect(snackbarError).toHaveBeenCalledOnce();
+    expect(update.mock.calls.map(([, r]) => r.rowVersion)).toEqual(['v1', 'v2']);
   });
 });

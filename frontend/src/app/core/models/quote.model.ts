@@ -87,6 +87,8 @@ export type QuoteServiceItemInput = ApiSchemas['QuoteServiceItemInput'];
 
 export type QuoteExtraInput = ApiSchemas['QuoteExtraInput'];
 
+export type ConfirmQuoteRequest = ApiSchemas['ConfirmQuoteRequest'];
+
 export type UpsertQuoteRequest = Narrow<
   ApiSchemas['UpsertQuoteRequest'],
   {

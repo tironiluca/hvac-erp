@@ -13,6 +13,13 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **No more lost edits**: when two people have the same client, quote or repair open, the second save no longer
+  overwrites the first. A dialog says who saved it and when, keeps what was typed, and offers to go on, to load the
+  record as it is now or to save over it; a quote that changed since it was opened is not confirmed
+  ([features.md](docs/features.md#two-people-editing-the-same-record)). **API**: `rowVersion` on clients, quotes and
+  repairs, optional in their `PUT` and in `POST /api/quotes/{id}/confirm`; 409 with `changed` when it is stale.
+  **Deployment**: apply the migration `EditedRecords` **before** the new version starts; it adds three columns to
+  `clients`, `quotes` and `repairs`, and the running version keeps working.
 - **Jobs to schedule, city by city**: ordered *By city*, the list beside the calendar shows each city under its name
   with how many jobs it has, urgent ones and those waiting longest first
   ([features.md](docs/features.md#jobs-to-schedule)). **API**: `sort=city` on `GET /api/appointments/unscheduled` ignores

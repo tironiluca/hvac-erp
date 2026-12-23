@@ -13,7 +13,7 @@ public class ClientListTests
     private readonly AppDbContext _db = TestDb.Create();
     private readonly ClientService _sut;
 
-    public ClientListTests() => _sut = new ClientService(_db);
+    public ClientListTests() => _sut = new ClientService(_db, new FakeCurrentUser());
 
     private Client Add(string code, string name, string? city = null, string? phone = null, string? mobile = null, ClientSource? source = null)
     {

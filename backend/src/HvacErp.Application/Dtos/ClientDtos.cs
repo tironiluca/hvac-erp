@@ -31,9 +31,11 @@ public record ClientDto(
     string? ShippingCity,
     int? SourceId,
     string? SourceDescription,
-    int? ReferredByClientId);
+    int? ReferredByClientId,
+    string RowVersion);
 
 /// <summary>Create / update payload for a client.</summary>
+/// <param name="RowVersion">For a change: the <c>RowVersion</c> the caller last saw; a mismatch is a 409. Not checked when omitted.</param>
 public record UpsertClientRequest(
     string Code,
     string FullName,
@@ -46,7 +48,8 @@ public record UpsertClientRequest(
     string? ShippingAddress,
     string? ShippingCity,
     int? SourceId,
-    int? ReferredByClientId);
+    int? ReferredByClientId,
+    string? RowVersion = null);
 
 /// <summary>
 /// Everything held about one client, for a data-access request: their registry entry and every quote,

@@ -15,6 +15,7 @@ import {
   RecallQuoteRequest,
   SaveFollowUpRequest,
   UpsertQuoteRequest,
+  ConfirmQuoteRequest,
 } from '../models/quote.model';
 import { PagedResult, pageParams } from '../models/paging.model';
 import { DocumentUrl } from '../utils/open-document';
@@ -108,8 +109,8 @@ export class QuotesService {
   }
 
   /** Confirms the quote, locking it (Sales/Admin only). */
-  confirm(id: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/${id}/confirm`, {});
+  confirm(id: number, rowVersion?: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/confirm`, { rowVersion } satisfies ConfirmQuoteRequest);
   }
 
   /** The quote's export to the main ERP; null when it has none (204). */

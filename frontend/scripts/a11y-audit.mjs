@@ -6,9 +6,10 @@
 // Usage (from frontend/, with `npm start` running):
 //   node scripts/a11y-audit.mjs [--dark] [--phone] [--base http://localhost:4200] [route…]
 // A route may end in `#search`, `#menu`, `#month`, `#jobs`, `#cities`, `#reserve`, `#new`, `#views`, `#columns`,
-// `#select`, `#import` or `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to
+// `#select`, `#import`, `#stale` or `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to
 // schedule or its dialog to reserve time, the list's "new" dialog, saved views, the wide table's column
-// chooser, by ticking the first row the bulk-actions bar, the import dialog with a file read, or the first row's dialog before the audit.
+// chooser, by ticking the first row the bulk-actions bar, the import dialog with a file read, what a save says after
+// someone else's, or the first row's dialog before the audit.
 // Needs Playwright with Chromium (`npx playwright install chromium` once).
 
 import { readFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : 'http://localhost:4200';
 const routes = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--base');
 const ROUTES = [
-  '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1',
+  '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1', '/clients/1#stale',
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations#jobs', '/installations#cities', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
@@ -121,6 +122,10 @@ await context.addInitScript(([s, theme]) => {
 await context.route('**/*.supabase.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
 await context.route('**/api/**', (r) => {
   const path = new URL(r.request().url()).pathname;
+  if (r.request().method() === 'PUT') {
+    const changed = { by: 'colleague@example.com', at: '2026-12-01T10:00:00Z', rowVersion: 'v2' };
+    return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ changed }) });
+  }
   const body = api[path] ?? (path.startsWith('/api/branding') ? {} : []);
   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 });
@@ -153,6 +158,11 @@ for (const spec of routes.length ? routes : ROUTES) {
   if (action === 'import') {
     await page.getByRole('button', { name: 'Import from a file' }).click();
     await page.locator('input[type=file]').setInputFiles({ name: 'units.csv', mimeType: 'text/csv', buffer: Buffer.from('outdoor') });
+  }
+  if (action === 'stale') {
+    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.locator('mat-dialog-container button[type=submit], mat-dialog-actions button').last().click();
+    await page.getByRole('alertdialog').waitFor();
   }
   if (action === 'row') await page.locator('tr.mat-mdc-row').first().click();
   if (action) await page.waitForTimeout(800);

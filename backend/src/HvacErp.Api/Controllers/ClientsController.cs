@@ -58,9 +58,11 @@ public class ClientsController(IClientService clients, IClientDataService client
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Updates a client's registry data.</summary>
+    /// <summary>Updates a client's registry data. 409 with <c>changed</c> when someone else edited it since the <c>RowVersion</c> sent.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<ClientDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StaleRecordProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ClientDto>> Update(int id, UpsertClientRequest request, CancellationToken cancellationToken) =>
         Ok(await clients.UpdateAsync(id, request, cancellationToken));
 

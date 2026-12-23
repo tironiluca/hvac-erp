@@ -75,4 +75,24 @@ public class ClientsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Sales", tenantId: 26).GetAsync($"/api/clients/{client.Id}/overview")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync($"/api/clients/{client.Id}/overview")).StatusCode);
     }
+
+    [Fact]
+    public async Task Saving_over_an_edit_not_seen_is_a_409_with_whose_it_was_and_when()
+    {
+        var sales = factory.ClientAs("Sales");
+        await SeedAsync(sales, "RV", 1);
+        var opened = Assert.Single((await sales.GetFromJsonAsync<PagedResult<ClientDto>>("/api/clients?search=RV1"))!.Items);
+        UpsertClientRequest Edit(string city) =>
+            new(opened.Code, opened.FullName, null, city, null, null, null, null, null, null, null, null, opened.RowVersion);
+        var url = $"/api/clients/{opened.Id}";
+        var saved = await (await sales.PutAsJsonAsync(url, Edit("Como"))).Content.ReadFromJsonAsync<ClientDto>();
+
+        var stale = await sales.PutAsJsonAsync(url, Edit("Lecco"));
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using var problem = JsonDocument.Parse(await stale.Content.ReadAsStringAsync());
+        var changed = problem.RootElement.GetProperty("changed");
+        Assert.Equal(saved!.RowVersion, changed.GetProperty("rowVersion").GetString());
+        Assert.False(string.IsNullOrEmpty(changed.GetProperty("by").GetString()));
+        Assert.EndsWith("Z", changed.GetProperty("at").GetString());
+    }
 }

@@ -46,7 +46,7 @@ public class ClientListPostgresTests
                 FROM generate_series(1, {Clients}) AS n, (VALUES (1), (2)) AS tenant(t);
                 """);
             var shop = await db.ClientSources.Select(s => s.Id).SingleAsync();
-            var sut = new ClientService(db);
+            var sut = new ClientService(db, new FakeCurrentUser());
 
             var first = await sut.ListAsync(new ClientListQuery { Size = 100 });
             var last = await sut.ListAsync(new ClientListQuery { Page = 3, Size = 100 });

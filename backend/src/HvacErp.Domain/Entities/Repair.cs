@@ -3,7 +3,7 @@ using HvacErp.Domain.Enums;
 namespace HvacErp.Domain.Entities;
 
 /// <summary>A repair or a periodic revision/service ("riparazione"/"revisione") — the legacy app stored both in one table distinguished by an id prefix.</summary>
-public class Repair : IStoreOwned
+public class Repair : IStoreOwned, IEditedRecord
 {
     public int TenantId { get; set; }
     public int StoreId { get; set; }
@@ -42,6 +42,15 @@ public class Repair : IStoreOwned
 
     /// <summary>Storage path of the last generated work-order PDF (a private document), or null when none was generated.</summary>
     public string? PdfPath { get; set; }
+
+    /// <inheritdoc/>
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
+
+    /// <inheritdoc/>
+    public DateTime? UpdatedAt { get; set; }
+
+    /// <inheritdoc/>
+    public string? UpdatedBy { get; set; }
 
     public ICollection<RepairServiceItem> ServiceItems { get; set; } = new List<RepairServiceItem>();
     public ICollection<RepairScheduleEntry> ScheduleEntries { get; set; } = new List<RepairScheduleEntry>();

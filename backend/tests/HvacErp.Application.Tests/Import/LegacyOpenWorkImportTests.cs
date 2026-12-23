@@ -282,4 +282,28 @@ public class LegacyOpenWorkImportTests
         await using var both = Db(FixedTenantContext.For(Tenant.DefaultId, [Store.DefaultId, 5]));
         Assert.Equal([Store.DefaultId, 5], (await both.Quotes.OrderBy(q => q.StoreId).ToListAsync()).Select(q => q.StoreId));
     }
+
+    [Fact]
+    public async Task What_an_import_changes_is_an_edit_to_whoever_has_it_open()
+    {
+        async Task<Dictionary<string, Guid>> VersionsAsync()
+        {
+            await using var db = Db();
+            var all = await db.Clients.Select(c => new { Key = c.Code, c.ConcurrencyToken })
+                .Concat(db.Quotes.Select(q => new { Key = "quote", q.ConcurrencyToken })).ToListAsync();
+            return all.ToDictionary(x => x.Key, x => x.ConcurrencyToken);
+        }
+
+        const string quote = "number;client;date;status;department;vat;final_price\n31;C001;2026-05-04;Draft;Store;Exempt;900\n";
+        const string line = "number;price_list;brand;model;quantity;unit_price\n31;Daikin 2027;Daikin;RXM25;1;900\n";
+        Assert.Equal("", Problems(await RunAsync((ImportKind.Quotes, quote))));
+        var before = await VersionsAsync();
+
+        Assert.Equal("", Problems(await RunAsync((ImportKind.Clients, "code;full_name;city\nC001;Mario Rossi;Como\nC002;Anna Bianchi;\n"), (ImportKind.QuoteLines, line))));
+
+        var after = await VersionsAsync();
+        Assert.NotEqual(before["C001"], after["C001"]);
+        Assert.Equal(before["C002"], after["C002"]); // nothing about her changed
+        Assert.NotEqual(before["quote"], after["quote"]); // only its lines
+    }
 }

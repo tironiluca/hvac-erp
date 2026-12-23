@@ -9,6 +9,7 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
 {
     public void Configure(EntityTypeBuilder<Client> builder)
     {
+        builder.HasEdits();
         // Client codes are unique within a company.
         builder.HasIndex(c => new { c.TenantId, c.Code }).IsUnique();
         // The client list's default order (by name, within the company), read a page at a time.

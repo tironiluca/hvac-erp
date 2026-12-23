@@ -54,7 +54,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
             Assert.True(await db.Quotes.CountAsync() >= 2000, "the ×10 dataset was not seeded");
 
             var user = new FakeCurrentUser();
-            var clients = new ClientService(db);
+            var clients = new ClientService(db, new FakeCurrentUser());
             var quotes = new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user);
             var repairs = new RepairService(db, user);
             var installations = new InstallationService(db, user, new RecordingCalendarNotifier());

@@ -31,7 +31,7 @@ public class ClientOverviewServiceTests
         var user = new FakeCurrentUser();
         return new ClientOverviewService(
             db,
-            new ClientService(db),
+            new ClientService(db, new FakeCurrentUser()),
             new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user),
             new RepairService(db, user),
             modules);

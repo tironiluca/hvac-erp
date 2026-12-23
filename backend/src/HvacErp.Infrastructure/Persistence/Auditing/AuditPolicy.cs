@@ -64,7 +64,7 @@ internal static class AuditedEntities
     };
 
     /// <summary>Properties never recorded: they describe the save itself, not the record.</summary>
-    internal static readonly HashSet<string> Skipped = ["TenantId", "UpdatedAt", "UpdatedBy"];
+    internal static readonly HashSet<string> Skipped = ["TenantId", "UpdatedAt", "UpdatedBy", nameof(IEditedRecord.ConcurrencyToken)];
 
     /// <summary>The longest text value kept; longer values are cut and end with an ellipsis.</summary>
     internal const int MaxTextLength = 500;

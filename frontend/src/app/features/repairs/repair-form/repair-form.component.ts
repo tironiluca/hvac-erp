@@ -17,7 +17,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { FGasRecordsSectionComponent } from '../../../shared/fgas-records-section/fgas-records-section.component';
 import { FloorPlanSketchComponent } from '../../../shared/floor-plan-sketch/floor-plan-sketch.component';
 import { RepairsService } from '../../../core/services/repairs.service';
@@ -46,6 +46,7 @@ import {
   SaveRepairScheduleEntryRequest,
   UpsertRepairRequest,
 } from '../../../core/models/repair.model';
+import { StaleRecordService } from '../../../shared/stale-record/stale-record.service';
 import { REPAIR_STATUSES, repairStatusColorClass } from '../repair-status';
 import { fromLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { openDocument } from '../../../core/utils/open-document';
@@ -96,6 +97,7 @@ export class RepairFormComponent {
   private clientsService = inject(ClientsService);
   private lookupsService = inject(LookupsService);
   private snackbar = inject(SnackbarService);
+  private staleRecord = inject(StaleRecordService);
   private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
 
@@ -118,6 +120,8 @@ export class RepairFormComponent {
 
   protected repairId = signal<number | null>(null);
   protected repair = signal<RepairDetail | null>(null);
+  /** The version what is in the form comes from. */
+  private openedVersion: string | undefined;
 
   protected serviceItemsList = signal<ServiceItemLookup[]>([]);
   protected installers = signal<Installer[]>([]);
@@ -203,11 +207,7 @@ export class RepairFormComponent {
     if (idParam) {
       const id = Number(idParam);
       this.repairId.set(id);
-      this.repairsService.getById(id).subscribe((detail) => {
-        this.populateForm(detail);
-        this.repair.set(detail);
-        this.loading.set(false);
-      });
+      this.openRepair(id);
     } else {
       this.loading.set(false);
       // "New repair" on a client's page.
@@ -216,6 +216,15 @@ export class RepairFormComponent {
         this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
       }
     }
+  }
+
+  /** Shows the repair as it is saved, without what may have been typed here. */
+  private openRepair(id: number): void {
+    this.repairsService.getById(id).subscribe((detail) => {
+      this.populateForm(detail);
+      this.repair.set(detail);
+      this.loading.set(false);
+    });
   }
 
   protected displayClient(value: Client | string | null): string {
@@ -273,13 +282,20 @@ export class RepairFormComponent {
     };
 
     const id = this.repairId();
-    const save$ = id ? this.repairsService.update(id, request) : this.repairsService.create(request);
+    const save$: Observable<RepairDetail | null> = id
+      ? this.staleRecord.saving((rowVersion) => this.repairsService.update(id, { ...request, rowVersion }), this.openedVersion, {
+          link: ['/repairs', id],
+          reload: () => this.openRepair(id),
+        })
+      : this.repairsService.create(request);
     save$.subscribe({
       next: (detail) => {
         this.saving.set(false);
+        if (!detail) return; // someone else's edit is there: nothing was saved
         this.snackbar.success(this.transloco.translate(id ? 'repairs.updated' : 'repairs.created'));
         if (id) {
           this.repair.set(detail);
+          this.openedVersion = detail.rowVersion;
         } else {
           this.router.navigate(['/repairs', detail.id], { replaceUrl: true });
         }
@@ -432,6 +448,8 @@ export class RepairFormComponent {
   }
 
   private populateForm(detail: RepairDetail): void {
+    this.openedVersion = detail.rowVersion;
+    this.form.controls.serviceItems.clear();
     this.clientsService.getById(detail.clientId).subscribe((client) => this.clientControl.setValue(client));
 
     this.form.patchValue({

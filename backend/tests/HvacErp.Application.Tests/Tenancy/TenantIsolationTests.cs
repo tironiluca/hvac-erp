@@ -66,8 +66,8 @@ public class TenantIsolationTests
         var quoteA = await Quotes(_a1).CreateAsync(QuoteRequest(_clientA, _productA));
         var quoteB = await Quotes(_b).CreateAsync(QuoteRequest(_clientB, _productB));
 
-        Assert.Equal(["Anna Alfa"], (await new ClientService(_a1).ListAsync(new())).Items.Select(c => c.FullName));
-        Assert.Equal(["Bruno Beta"], (await new ClientService(_b).ListAsync(new())).Items.Select(c => c.FullName));
+        Assert.Equal(["Anna Alfa"], (await new ClientService(_a1, new FakeCurrentUser()).ListAsync(new())).Items.Select(c => c.FullName));
+        Assert.Equal(["Bruno Beta"], (await new ClientService(_b, new FakeCurrentUser()).ListAsync(new())).Items.Select(c => c.FullName));
         Assert.Equal([quoteA.Id], (await Quotes(_a1).ListAsync(new())).Items.Select(q => q.Id));
         Assert.Equal([quoteB.Id], (await Quotes(_b).ListAsync(new())).Items.Select(q => q.Id));
         Assert.Equal([_productA.Id], (await new LookupService(_a1).GetProductsAsync(new())).Select(p => p.Id));
@@ -78,11 +78,11 @@ public class TenantIsolationTests
     {
         var quoteA = await Quotes(_a1).CreateAsync(QuoteRequest(_clientA, _productA));
 
-        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_b).GetByIdAsync(_clientA.Id));
+        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_b, new FakeCurrentUser()).GetByIdAsync(_clientA.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => Quotes(_b).GetByIdAsync(quoteA.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => Quotes(_b).ConfirmAsync(quoteA.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => Quotes(_b).DeleteAsync(quoteA.Id));
-        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_b).DeleteAsync(_clientA.Id));
+        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_b, new FakeCurrentUser()).DeleteAsync(_clientA.Id));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class TenantIsolationTests
         Assert.Equal([inStore1.Id], (await Quotes(_a1).ListAsync(new())).Items.Select(q => q.Id));
         Assert.Equal([inStore2.Id], (await Quotes(_a2).ListAsync(new())).Items.Select(q => q.Id));
         await Assert.ThrowsAsync<NotFoundException>(() => Quotes(_a2).GetByIdAsync(inStore1.Id));
-        Assert.Single((await new ClientService(_a2).ListAsync(new())).Items);
+        Assert.Single((await new ClientService(_a2, new FakeCurrentUser()).ListAsync(new())).Items);
 
         // Someone who works in both stores sees both.
         var both = Open(FixedTenantContext.For(TenantA, [1, 2]));
