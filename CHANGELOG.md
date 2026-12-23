@@ -13,6 +13,16 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Jobs that take several days, and several per quote**: an installation can go on until noon or the evening
+  of a later day (up to 14 days). The calendar shows it on each day it takes, a move keeps its length, and
+  the double-booking warning checks every day. *Plan another day* adds an installation to a quote that has
+  one, and the installation form lists them all. Repair visits can have a time band, which counts for double
+  bookings (third part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),
+  [features.md](docs/features.md#longer-jobs-and-return-visits)). **API**: `halfDays` on appointments and
+  installations, `another` to plan one more installation for a quote, `slot` on repair visits, and a `quoteId`
+  filter on `GET /api/installations`. **Deployment**: apply the migration `AppointmentLength` **before** the new
+  version starts; the calendar, installations and repairs need its column. It adds an empty column and widens
+  a rule, so the running version keeps working. After a rollback, a longer job shows its first day only.
 - Roadmap tracks six additional enhancements for concurrent editing, customer deduplication,
   operational exceptions, route optimisation, visual regression and release-upgrade tests
   (issues #168–#173; see the [roadmap](docs/ROADMAP.md)). **Deployment**: no changes; these remain planned work.

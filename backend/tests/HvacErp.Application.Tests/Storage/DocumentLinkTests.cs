@@ -111,6 +111,6 @@ public class DocumentLinkTests
 
         public byte[] Generate(Repair repair, PdfRenderContext context) => Pdf;
 
-        public byte[] Generate(ScheduledInstallation installation, string slotLabel, PdfRenderContext context) => Pdf;
+        public byte[] Generate(ScheduledInstallation installation, PdfRenderContext context) => Pdf;
     }
 }

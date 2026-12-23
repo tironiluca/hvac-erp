@@ -5,8 +5,8 @@ import { DaySlot } from './installation.model';
 export type AppointmentType = 'Installation' | 'Repair';
 
 /**
- * Work planned on a day, as the calendar shows it whatever its type: `jobId` is the quote or the repair,
- * and a repair visit has a day but no `slot`.
+ * Work planned on the calendar, whatever its type: `jobId` is the quote or the repair. A repair visit without a
+ * `slot` is some time that day; `halfDays` is the length of what goes on past the time band it starts in.
  */
 export type Appointment = Narrow<
   ApiSchemas['AppointmentDto'],
@@ -27,7 +27,7 @@ export type UnscheduledJobQuery = Omit<ApiQuery<'/api/appointments/unscheduled'>
   type?: AppointmentType | null;
 };
 
-/** `POST /api/appointments`: plans a job. `slot` is for an installation; a repair visit has only a day. */
+/** `POST /api/appointments`: plans a job. A repair visit may do without a `slot`, and has no `halfDays`. */
 export type ScheduleJobRequest = Narrow<
   ApiSchemas['ScheduleJobRequest'],
   { type: AppointmentType; slot: DaySlot | null }

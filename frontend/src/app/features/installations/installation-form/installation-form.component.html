@@ -20,7 +20,12 @@
         @if (installation(); as i) {
           <div class="span-2 quote-readonly">
             <span class="quote-readonly__label">{{ 'installations.quote' | transloco }}</span>
-            <span>{{ i.clientName }} — {{ 'installations.quoteId' | transloco }} {{ i.quoteId }}</span>
+            <span>{{ i.clientName }} — {{ 'installations.quoteId' | transloco }} {{ i.quoteNumber }}</span>
+          </div>
+        } @else if (givenQuote(); as quote) {
+          <div class="span-2 quote-readonly">
+            <span class="quote-readonly__label">{{ 'installations.quote' | transloco }}</span>
+            <span>{{ quote.clientName }} — {{ 'installations.quoteId' | transloco }} {{ quoteNumber(quote) }}</span>
           </div>
         } @else {
           <mat-form-field appearance="outline">
@@ -54,6 +59,24 @@
           </mat-form-field>
         }
 
+        @if (sameQuote().length) {
+          <div class="span-2 quote-readonly">
+            <span class="quote-readonly__label">{{ 'installations.sameQuote' | transloco }}</span>
+            @for (other of sameQuote(); track other.id) {
+              <a [routerLink]="['/installations', other.id]">
+                {{ other.date | date: 'dd/MM/yyyy' : 'UTC' }} · {{ 'installations.slots.' + other.slot | transloco }}
+                <hvac-until [time]="other" />
+                @if (other.installers.length) {
+                  · {{ crewLabel(other) }}
+                }
+              </a>
+            }
+            @if (!installationId()) {
+              <span>{{ 'installations.oneMore' | transloco }}</span>
+            }
+          </div>
+        }
+
         <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.date' | transloco }}</mat-label>
           <input matInput [matDatepicker]="datePicker" formControlName="date" />
@@ -70,7 +93,9 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="span-2">
+        <hvac-until-field [date]="form.controls.date" [slot]="form.controls.slot" [halfDays]="form.controls.halfDays" />
+
+        <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.crew' | transloco }}</mat-label>
           <mat-select formControlName="installerIds" multiple>
             @for (installer of installers() | selectable: form.controls.installerIds.value : storeId(); track installer.id) {
@@ -117,6 +142,10 @@
               {{ 'installations.viewPdf' | transloco }}
             </button>
           }
+          <a mat-stroked-button routerLink="/installations/new" [queryParams]="{ quoteId: i.quoteId }">
+            <mat-icon>event_repeat</mat-icon>
+            {{ 'installations.planAnother' | transloco }}
+          </a>
           <button mat-stroked-button color="warn" type="button" (click)="deleteInstallation()">
             <mat-icon>delete</mat-icon>
             {{ 'common.delete' | transloco }}

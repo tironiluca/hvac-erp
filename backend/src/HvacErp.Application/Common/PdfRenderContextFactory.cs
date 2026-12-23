@@ -46,6 +46,9 @@ public static class PdfRenderContextFactory
             logo = await storage.TryDownloadAsync(branding!.LogoUrl!, cancellationToken);
         }
 
-        return new PdfRenderContext(definition, title, logo);
+        var slots = documentType == PdfDocumentType.Quote
+            ? null
+            : await context.DaySlots.AsNoTracking().ToDictionaryAsync(s => s.Code, s => s.Label, cancellationToken);
+        return new PdfRenderContext(definition, title, logo, slots);
     }
 }

@@ -4,11 +4,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ScheduleConflict } from '../../core/models/schedule-conflict.model';
+import { UntilComponent } from '../planned-time/until.component';
 
 /** Shows what the installers are already booked for; closes with true to book them anyway. */
 @Component({
   selector: 'hvac-schedule-conflict-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, TranslocoModule],
+  imports: [DatePipe, MatButtonModule, MatDialogModule, TranslocoModule, UntilComponent],
   templateUrl: './schedule-conflict-dialog.component.html',
   styles: `
     .conflicts {

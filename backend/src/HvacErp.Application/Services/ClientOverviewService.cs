@@ -49,7 +49,7 @@ public class ClientOverviewService(
                 .OrderByDescending(i => i.Date).ThenByDescending(i => i.Id)
                 .Select(i => new
                 {
-                    i.Id, i.Date, i.Slot, i.Notes, i.Quote.Number, i.Quote.Version, i.Quote.Revision,
+                    i.Id, i.Date, i.Slot, i.HalfDays, i.Notes, i.Quote.Number, i.Quote.Version, i.Quote.Revision,
                     Installers = i.Installers.OrderBy(x => x.Installer.Name).Select(x => x.Installer.Name).ToList(),
                 }),
             cancellationToken);
@@ -58,7 +58,7 @@ public class ClientOverviewService(
                 .OrderByDescending(v => v.Date).ThenByDescending(v => v.Id)
                 .Select(v => new
                 {
-                    v.RepairId, v.Date, v.Slot, v.Notes,
+                    v.RepairId, v.Date, v.Slot, v.HalfDays, v.Notes,
                     Installers = v.Installers.OrderBy(x => x.Installer.Name).Select(x => x.Installer.Name).ToList(),
                 }),
             cancellationToken);
@@ -67,10 +67,10 @@ public class ClientOverviewService(
             a => a.Date,
             (installations.Items.Select(i => new ClientAppointmentDto(
                 ClientAppointmentKind.Installation, i.Id, QuoteMappingExtensions.DisplayNumber(i.Number, i.Version, i.Revision),
-                i.Date, i.Slot, i.Installers, i.Notes)), installations.Total),
+                i.Date, i.Slot, i.Installers, i.Notes, i.HalfDays)), installations.Total),
             (visits.Items.Select(v => new ClientAppointmentDto(
                 ClientAppointmentKind.RepairVisit, v.RepairId, RepairReference(v.RepairId),
-                v.Date, v.Slot, v.Installers, v.Notes)), visits.Total));
+                v.Date, v.Slot, v.Installers, v.Notes, v.HalfDays)), visits.Total));
     }
 
     private async Task<ClientRecordsDto<ClientFGasRecordDto>> GetFGasRecordsAsync(int clientId, CancellationToken cancellationToken)

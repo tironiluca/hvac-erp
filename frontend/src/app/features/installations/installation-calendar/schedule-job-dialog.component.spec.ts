@@ -38,17 +38,21 @@ describe('ScheduleJobDialogComponent', () => {
 
     form.patchValue({ date: tomorrow, slot: 'FullDay', installerIds: [1, 2] });
     submit();
-    expect(close).toHaveBeenCalledWith({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), slot: 'FullDay', installerIds: [1, 2] });
+    expect(close).toHaveBeenCalledWith({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), slot: 'FullDay', halfDays: null, installerIds: [1, 2] });
+
+    form.patchValue({ halfDays: 5 });
+    submit();
+    expect(close).toHaveBeenLastCalledWith(expect.objectContaining({ slot: 'FullDay', halfDays: 5 }));
   });
 
-  it('plans a repair visit for a day, with one installer or none', () => {
+  it('plans a repair visit for a day, with a time and one installer or neither', () => {
     const { form, submit, close } = setup('Repair', new Date(2027, 0, 8));
     submit();
-    form.patchValue({ installerId: 3 });
+    form.patchValue({ installerId: 3, visitSlot: 'Morning' });
     submit();
     expect(close.mock.calls.map(([plan]) => plan)).toEqual([
-      { day: '2027-01-08', slot: null, installerIds: [] },
-      { day: '2027-01-08', slot: null, installerIds: [3] },
+      { day: '2027-01-08', slot: null, halfDays: null, installerIds: [] },
+      { day: '2027-01-08', slot: 'Morning', halfDays: null, installerIds: [3] },
     ]);
   });
 });

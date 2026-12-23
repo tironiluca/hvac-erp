@@ -49,7 +49,8 @@ public record RepairListItemDto(
 public record RepairServiceItemDto(int Id, int ServiceItemId, string ServiceItemName, decimal Quantity, decimal UnitPrice);
 
 /// <summary>An appointment on a repair.</summary>
-public record RepairScheduleEntryDto(int Id, int? InstallerId, string? InstallerName, DateTime Date, string? Notes);
+/// <param name="Slot">The time band; null for some time that day.</param>
+public record RepairScheduleEntryDto(int Id, int? InstallerId, string? InstallerName, DateTime Date, string? Notes, string? Slot = null);
 
 /// <summary>One entry of a repair's status history.</summary>
 public record RepairStatusEventDto(int Id, string Status, DateTime OccurredAt, string? Notes, string? ChangedBy);
@@ -122,8 +123,9 @@ public record ChangeRepairStatusesRequest(IReadOnlyList<int> Ids, string Status)
 public record BulkStatusChangeResult(int Changed, int Unchanged);
 
 /// <summary>An appointment of a repair, as booked or changed.</summary>
-/// <param name="AcceptConflicts">Goes ahead although the installer is on a full-day installation that day (409 otherwise).</param>
-public record SaveRepairScheduleEntryRequest(int? InstallerId, DateTime Date, string? Notes, bool AcceptConflicts = false);
+/// <param name="AcceptConflicts">Goes ahead although the installer is on an installation at that time (409 otherwise).</param>
+/// <param name="Slot">The time band, a code of <c>/api/lookups/day-slots</c>; null for some time that day.</param>
+public record SaveRepairScheduleEntryRequest(int? InstallerId, DateTime Date, string? Notes, bool AcceptConflicts = false, string? Slot = null);
 
 /// <summary>Public URL of a generated repair work order.</summary>
 public record RepairPdfResponse(string Url);

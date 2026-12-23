@@ -34,6 +34,7 @@ import {
 } from '../../../core/models/lookup.model';
 import { offered } from '../../../core/utils/offered';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
+import { DaySlot } from '../../../core/models/installation.model';
 import {
   RepairDetail,
   RepairScheduleEntry,
@@ -124,7 +125,14 @@ export class RepairFormComponent {
 
   protected scheduleInstallerId = new FormControl<number | null>(null);
   protected scheduleDate = new FormControl<Date | null>(null);
+  protected scheduleSlot = new FormControl<DaySlot | null>(null);
   protected scheduleNotes = new FormControl('');
+  protected readonly daySlots = toSignal(inject(LookupsService).getDaySlots(), { initialValue: [] });
+  /** The time band of the appointment being changed, offered although retired since. */
+  protected readonly editedSlot = computed(
+    () => this.repair()?.scheduleEntries.find((v) => v.id === this.editedVisitId())?.slot,
+  );
+  protected readonly offered = offered;
 
   protected form = new FormGroup({
     type: new FormControl<RepairType>('Repair', { nonNullable: true, validators: [Validators.required] }),
@@ -294,6 +302,7 @@ export class RepairFormComponent {
     this.editedVisitId.set(visit.id);
     this.scheduleInstallerId.setValue(visit.installerId);
     this.scheduleDate.setValue(fromLocalDateIso(visit.date.slice(0, 10)));
+    this.scheduleSlot.setValue(visit.slot);
     this.scheduleNotes.setValue(visit.notes ?? '');
   }
 
@@ -302,6 +311,7 @@ export class RepairFormComponent {
     this.editedVisitId.set(null);
     this.scheduleInstallerId.setValue(null);
     this.scheduleDate.setValue(null);
+    this.scheduleSlot.setValue(null);
     this.scheduleNotes.setValue('');
   }
 
@@ -315,6 +325,7 @@ export class RepairFormComponent {
     const request: SaveRepairScheduleEntryRequest = {
       installerId: this.scheduleInstallerId.value,
       date: toLocalDateTimeIso(date),
+      slot: this.scheduleSlot.value,
       notes: this.scheduleNotes.value || null,
     };
     this.savingVisit.set(true);

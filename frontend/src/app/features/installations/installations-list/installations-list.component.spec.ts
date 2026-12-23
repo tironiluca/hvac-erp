@@ -21,7 +21,7 @@ const installation = (
   clientName: 'Verdi',
   city: null,
   date: '2026-12-10T00:00:00Z',
-  slot: 'Morning',
+  slot: 'Morning', halfDays: null,
   hasReportPdf: false,
   installers: [],
   ...extra,

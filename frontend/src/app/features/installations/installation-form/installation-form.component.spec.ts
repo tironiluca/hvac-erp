@@ -1,0 +1,114 @@
+import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { BehaviorSubject, of } from 'rxjs';
+import { vi } from 'vitest';
+import {
+  InstallationListItem,
+  InstallationListQuery,
+  ScheduledInstallation,
+  UpsertScheduledInstallationRequest,
+} from '../../../core/models/installation.model';
+import { ClientsService } from '../../../core/services/clients.service';
+import { InstallationsService } from '../../../core/services/installations.service';
+import { LookupsService } from '../../../core/services/lookups.service';
+import { QuotesService } from '../../../core/services/quotes.service';
+import { SnackbarService } from '../../../core/services/snackbar.service';
+import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
+import { InstallationFormComponent } from './installation-form.component';
+
+/** Two installations of quote 60: 5 for two and a half days, then 6. Quote 61 has none. */
+const PLANNED = [
+  { id: 5, quoteId: 60, date: '2027-01-08T00:00:00Z', slot: 'FullDay', halfDays: 5 },
+  { id: 6, quoteId: 60, date: '2027-01-20T00:00:00Z', slot: 'Morning', halfDays: null },
+].map((i) => ({ ...i, quoteNumber: '60/1', clientName: 'Rossi', storeId: 1, installers: [] }));
+
+describe('InstallationFormComponent', () => {
+  function setup(id: string | null, quoteId?: string) {
+    const params = new BehaviorSubject(convertToParamMap(id ? { id } : {}));
+    const service = {
+      getById: (one: number) => of(PLANNED.find((i) => i.id === one) as unknown as ScheduledInstallation),
+      list: ({ quoteId: of60 }: InstallationListQuery) =>
+        of({ items: PLANNED.filter((i) => i.quoteId === of60) as unknown as InstallationListItem[], total: 2, page: 1, size: 100 }),
+      create: vi.fn((_: UpsertScheduledInstallationRequest) => of({ id: 7 } as ScheduledInstallation)),
+      update: vi.fn((one: number, _: UpsertScheduledInstallationRequest) => service.getById(one)),
+    };
+    TestBed.configureTestingModule({
+      imports: [
+        InstallationFormComponent,
+        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+      ],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: params, snapshot: { queryParamMap: convertToParamMap(quoteId ? { quoteId } : {}) } },
+        },
+        { provide: InstallationsService, useValue: service },
+        { provide: ClientsService, useValue: {} },
+        {
+          provide: QuotesService,
+          useValue: { getById: (one: number) => of({ id: one, number: one, version: 1, revision: 0, clientName: 'Rossi', storeId: 1 }) },
+        },
+        { provide: LookupsService, useValue: { getInstallers: () => of([]), getDaySlots: () => of([]) } },
+        { provide: SnackbarService, useValue: { error: vi.fn(), success: vi.fn() } },
+        {
+          provide: ScheduleConflictsService,
+          useValue: { confirming: (save: (accept: boolean) => unknown) => save(false) },
+        },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(InstallationFormComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const { form } = fixture.componentInstance as unknown as { form: FormGroup };
+    const save = () => {
+      fixture.detectChanges();
+      el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    };
+    /** Where the other installations of the quote are linked. */
+    const others = () =>
+      [...el.querySelectorAll('.quote-readonly a')].map((a) => [a.getAttribute('href'), a.textContent!.replace(/\s+/g, ' ').trim()]);
+    return { fixture, el, form, service, save, others, params };
+  }
+
+  it('keeps how long an installation lasts, and shortens it when asked', () => {
+    const { form, save, service } = setup('5');
+    expect(form.value).toMatchObject({ slot: 'FullDay', halfDays: 5 });
+    save();
+    expect(service.update).toHaveBeenLastCalledWith(5, expect.objectContaining({ quoteId: 60, slot: 'FullDay', halfDays: 5 }));
+    form.patchValue({ halfDays: null });
+    save();
+    expect(service.update).toHaveBeenLastCalledWith(5, expect.objectContaining({ halfDays: null }));
+  });
+
+  it('links the other installations of the quote, and follows the address to them', () => {
+    const { fixture, el, form, others, params } = setup('6');
+    expect(others()).toEqual([
+      ['/installations/5', '08/01/2027 · installations.slots.FullDay – 10/01 installations.slots.Morning'],
+    ]);
+    expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('/installations/new?quoteId=60');
+
+    params.next(convertToParamMap({ id: '5' }));
+    fixture.detectChanges();
+    expect(form.value).toMatchObject({ slot: 'FullDay', halfDays: 5 });
+    expect(others().map(([href]) => href)).toEqual(['/installations/6']);
+  });
+
+  it.each([
+    ['60', true],
+    ['61', false],
+  ])('plans a day for the quote it is given, one more when it has some (%s: %s)', (quoteId, another) => {
+    const { el, form, save, service, others } = setup(null, quoteId);
+    expect(el.textContent).toContain(`${quoteId}/1`);
+    expect(others()).toHaveLength(another ? 2 : 0);
+    expect(el.textContent!.includes('installations.oneMore')).toBe(another);
+    form.patchValue({ date: new Date(2027, 1, 1), slot: 'Afternoon' });
+    save();
+    expect(service.create).toHaveBeenCalledWith(
+      expect.objectContaining({ quoteId: Number(quoteId), date: '2027-02-01T00:00:00', slot: 'Afternoon', halfDays: null, another }),
+    );
+  });
+});

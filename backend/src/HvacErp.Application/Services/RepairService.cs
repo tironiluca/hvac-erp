@@ -201,7 +201,7 @@ public class RepairService(
         await SaveScheduleEntryAsync(
             visit.Repair, visit,
             new SaveRepairScheduleEntryRequest(
-                VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, visit.Notes, request.AcceptConflicts),
+                VisitPlan.InstallerOf(request.InstallerIds), request.Date, visit.Notes, request.AcceptConflicts, request.Slot),
             cancellationToken);
     }
 
@@ -216,22 +216,27 @@ public class RepairService(
     }
 
     /// <summary>
-    /// Saves a new or changed visit. The installer it already had may stay although retired since. Someone booked
-    /// for that whole day is refused unless the request accepts it; asked again only when the day or the person changes.
+    /// Saves a new or changed visit. The installer and time band it already had may stay although retired since. Someone
+    /// booked at that time is refused unless the request accepts it; asked again only when the time or the person changes.
     /// </summary>
     private async Task<RepairScheduleEntryDto> SaveScheduleEntryAsync(
         Repair repair, RepairScheduleEntry entry, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken)
     {
         var previous = entry.Installers.SingleOrDefault();
         await context.EnsureOfferedInstallerAsync(request.InstallerId, previous?.InstallerId, repair.StoreId, cancellationToken);
+        if (request.Slot is not null)
+        {
+            await context.DaySlots.EnsureOfferedCodeAsync(request.Slot, entry.Slot, "day slot", cancellationToken);
+        }
 
         await using (var plan = await context.BeginExclusiveAsync(
             ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken))
         {
-            var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date;
+            var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date || entry.Slot != request.Slot;
             if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)
             {
-                await context.EnsureFreeAsync([installerId], request.Date, slot: null, entry.Id, cancellationToken);
+                await context.EnsureFreeAsync(
+                    [installerId], PlannedTime.Of(request.Date, request.Slot, null), visit: true, entry.Id, cancellationToken);
             }
 
             if (previous?.InstallerId != request.InstallerId)
@@ -243,6 +248,7 @@ public class RepairService(
                 }
             }
             entry.Date = request.Date;
+            entry.Slot = request.Slot;
             entry.Notes = request.Notes;
             entry.Touch(currentUser.Name);
             try
@@ -265,7 +271,7 @@ public class RepairService(
             ? await context.Installers.Where(i => i.Id == request.InstallerId).Select(i => i.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
 
-        return new RepairScheduleEntryDto(entry.Id, request.InstallerId, installerName, entry.Date, entry.Notes);
+        return new RepairScheduleEntryDto(entry.Id, request.InstallerId, installerName, entry.Date, entry.Notes, entry.Slot);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -364,6 +370,6 @@ public class RepairService(
     private static RepairScheduleEntryDto ToDto(RepairScheduleEntry visit)
     {
         var assigned = visit.Installers.SingleOrDefault();
-        return new RepairScheduleEntryDto(visit.Id, assigned?.InstallerId, assigned?.Installer.Name, visit.Date, visit.Notes);
+        return new RepairScheduleEntryDto(visit.Id, assigned?.InstallerId, assigned?.Installer.Name, visit.Date, visit.Notes, visit.Slot);
     }
 }

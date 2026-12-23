@@ -8,10 +8,12 @@ namespace HvacErp.Application.Scheduling;
 
 /// <summary>Something an installer is already booked for at the time asked.</summary>
 /// <param name="Kind"><c>Installation</c> or <c>Repair</c> (a repair visit).</param>
-/// <param name="Slot">The installation's time band; null for a repair visit, which has only a day.</param>
+/// <param name="Date">Its first day.</param>
+/// <param name="Slot">The time band it starts in; null for a repair visit some time that day.</param>
 /// <param name="Reference">The quote number (<c>12/1</c>) or the repair (<c>#45</c>); null when it belongs to a store the caller is not working in.</param>
 /// <param name="ClientName">Whose job it is; null like <paramref name="Reference"/>.</param>
 /// <param name="OtherStoreName">The store it belongs to when that is not one the caller is working in.</param>
+/// <param name="HalfDays">How long it lasts, when it goes on past its first time band.</param>
 public sealed record ScheduleConflictDto(
     int InstallerId,
     string InstallerName,
@@ -20,7 +22,8 @@ public sealed record ScheduleConflictDto(
     string? Slot,
     string? Reference,
     string? ClientName,
-    string? OtherStoreName);
+    string? OtherStoreName,
+    int? HalfDays = null);
 
 /// <summary>
 /// The plan would book someone twice. A warning rather than a prohibition: the same request with
@@ -34,20 +37,21 @@ public sealed class ScheduleConflictException(IReadOnlyList<ScheduleConflictDto>
 }
 
 /// <summary>
-/// Who is already booked. Two installations clash when they share the day and their time bands overlap
-/// (a full day overlaps everything). A repair visit has a day but no time band, so it only clashes with a
-/// full-day installation: it fits around a half day, and several visits in a day are normal.
+/// Who is already booked. Two appointments clash when on some day their time bands overlap; a full day overlaps
+/// everything. A repair visit without a time band therefore only clashes with a full day: it fits around a half
+/// day. Several visits in the same half of a day are normal and never clash.
 /// </summary>
 public static class ScheduleConflicts
 {
     /// <summary>
     /// Throws <see cref="ScheduleConflictException"/> when one of <paramref name="installerIds"/> is already booked
-    /// on the day of <paramref name="date"/> in a time band overlapping <paramref name="slot"/> (null: a repair visit).
+    /// at the time of <paramref name="when"/>.
     /// Call it inside <see cref="ExclusiveScope.FieldSchedule"/>, or two planners may each miss the other's booking.
     /// </summary>
+    /// <param name="visit">Whether what is planned is a repair visit.</param>
     /// <param name="exceptAppointmentId">The appointment being planned, which does not clash with itself.</param>
     public static async Task EnsureFreeAsync(
-        this IAppDbContext context, IReadOnlyCollection<int> installerIds, DateTime date, string? slot,
+        this IAppDbContext context, IReadOnlyCollection<int> installerIds, PlannedTime when, bool visit,
         int exceptAppointmentId, CancellationToken cancellationToken)
     {
         if (installerIds.Count == 0)
@@ -55,36 +59,34 @@ public static class ScheduleConflicts
             return;
         }
 
-        var from = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
-        var to = from.AddDays(1);
+        var from = DateTime.SpecifyKind(when.Date.Date, DateTimeKind.Utc);
+        var to = DateTime.SpecifyKind(when.LastDay.AddDays(1), DateTimeKind.Utc);
         var tenantId = context.Tenant.RequireTenantId();
-        var wholeDay = slot == DaySlotCodes.FullDay;
-        string[] slots = slot is null ? [DaySlotCodes.FullDay] : [slot, DaySlotCodes.FullDay];
         // The visits of a repair that is over no longer take anyone's time.
         var over = context.RepairStatuses.Where(s => s.IsTerminal).Select(s => s.Code);
 
         // Without the filters, because someone who works for several stores can be booked in one the caller does
         // not see; the company is asked for by hand instead, and what belongs to that store is left out below.
-        var busy = await context.AppointmentInstallers.IgnoreQueryFilters().AsNoTracking()
-            .Where(i => i.TenantId == tenantId && installerIds.Contains(i.InstallerId) && i.AppointmentId != exceptAppointmentId
-                && i.Appointment.Date >= from && i.Appointment.Date < to)
-            .Where(i => wholeDay || slots.Contains(i.Appointment.Slot))
-            .Where(i => !(i.Appointment is RepairScheduleEntry) || !over.Contains(((RepairScheduleEntry)i.Appointment).Repair.Status))
-            .Select(i => new
+        var sameDays = await context.Appointments.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.TenantId == tenantId && a.Id != exceptAppointmentId)
+            .TakingDays(from, to)
+            .Where(a => !(a is RepairScheduleEntry) || !over.Contains(((RepairScheduleEntry)a).Repair.Status))
+            .SelectMany(a => a.Installers.Where(i => installerIds.Contains(i.InstallerId)), (a, i) => new
             {
-                i.InstallerId, InstallerName = i.Installer.Name, i.Appointment.Date, i.Appointment.Slot, i.Appointment.StoreId,
-                Quote = i.Appointment is ScheduledInstallation
+                i.InstallerId, InstallerName = i.Installer.Name, a.Date, a.Slot, a.HalfDays, a.StoreId,
+                Quote = a is ScheduledInstallation
                     ? new
                     {
-                        ((ScheduledInstallation)i.Appointment).Quote.Number, ((ScheduledInstallation)i.Appointment).Quote.Version,
-                        ((ScheduledInstallation)i.Appointment).Quote.Revision, Client = ((ScheduledInstallation)i.Appointment).Quote.Client.FullName,
+                        ((ScheduledInstallation)a).Quote.Number, ((ScheduledInstallation)a).Quote.Version,
+                        ((ScheduledInstallation)a).Quote.Revision, Client = ((ScheduledInstallation)a).Quote.Client.FullName,
                     }
                     : null,
-                Repair = i.Appointment is RepairScheduleEntry
-                    ? new { Id = ((RepairScheduleEntry)i.Appointment).RepairId, Client = ((RepairScheduleEntry)i.Appointment).Repair.Client.FullName }
+                Repair = a is RepairScheduleEntry
+                    ? new { Id = ((RepairScheduleEntry)a).RepairId, Client = ((RepairScheduleEntry)a).Repair.Client.FullName }
                     : null,
             })
             .ToListAsync(cancellationToken);
+        var busy = sameDays.FindAll(b => Clash(when, new PlannedTime(b.Date, b.Slot, b.HalfDays), bothVisits: visit && b.Repair is not null));
         if (busy.Count == 0)
         {
             return;
@@ -98,9 +100,15 @@ public static class ScheduleConflicts
                 var reference = b.Quote is { } q ? QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision) : $"#{b.Repair!.Id}";
                 return new ScheduleConflictDto(
                     b.InstallerId, b.InstallerName, b.Quote is null ? AppointmentTypeCodes.Repair : AppointmentTypeCodes.Installation, b.Date, b.Slot,
-                    here ? reference : null, here ? b.Quote?.Client ?? b.Repair!.Client : null, here ? null : stores.GetValueOrDefault(b.StoreId));
+                    here ? reference : null, here ? b.Quote?.Client ?? b.Repair!.Client : null, here ? null : stores.GetValueOrDefault(b.StoreId),
+                    b.HalfDays);
             })
             .OrderBy(c => c.InstallerName).ThenBy(c => c.Kind).ThenBy(c => c.Reference)
             .ToList());
     }
+
+    private static bool Clash(PlannedTime one, PlannedTime other, bool bothVisits) =>
+        one.Days().Join(other.Days(), a => a.Day, b => b.Day, (a, b) => (One: a.Slot, Other: b.Slot))
+            .Any(day => day.One == DaySlotCodes.FullDay || day.Other == DaySlotCodes.FullDay
+                || (!bothVisits && day.One is not null && day.One == day.Other));
 }

@@ -28,7 +28,8 @@ public class InstallationService(
             s.Quote.Client.FullName,
             s.Quote.InstallationCity ?? s.Quote.Client.City,
             s.Date, s.Slot!, s.ReportPdfPath != null,
-            s.Installers.OrderBy(i => i.Installer.Name).Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList());
+            s.Installers.OrderBy(i => i.Installer.Name).Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList(),
+            s.HalfDays);
 
     public async Task<PagedResult<InstallationListItemDto>> ListAsync(InstallationListQuery request, CancellationToken cancellationToken = default)
     {
@@ -44,11 +45,16 @@ public class InstallationService(
                 s.Quote.Client.Code.ToLower().Contains(term));
         }
 
+        if (request.QuoteId is { } quoteId)
+        {
+            query = query.Where(s => s.QuoteId == quoteId);
+        }
+
         // Installation dates are calendar days stored as midnight UTC (see the dates rule in ARCHITECTURE).
         if (request.From is { } from)
         {
             var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            query = query.Where(s => s.Date >= start);
+            query = query.TakingDaysFrom(start);
         }
 
         if (request.To is { } to)
@@ -77,7 +83,7 @@ public class InstallationService(
         var installations = await context.ScheduledInstallations
             .Include(s => s.Quote).ThenInclude(q => q.Client)
             .Include(s => s.Installers).ThenInclude(i => i.Installer)
-            .Where(s => s.Date >= from && s.Date <= to)
+            .TakingDays(from.Date, to.Date.AddDays(1))
             .OrderBy(s => s.Date).ThenBy(s => s.Id)
             .ToListAsync(cancellationToken);
         return installations.Select(ToDto).ToList();
@@ -101,19 +107,19 @@ public class InstallationService(
 
         ValidateNotInThePast(request.Date);
 
-        var alreadyScheduled = await context.ScheduledInstallations.AnyAsync(s => s.QuoteId == request.QuoteId, cancellationToken);
-        if (alreadyScheduled)
-        {
-            throw new BusinessRuleException("This quote already has a scheduled installation — update it instead of creating a new one.");
-        }
-
         // An installation lives in its quote's store, whichever store the caller has selected.
         var installation = new ScheduledInstallation { QuoteId = request.QuoteId, StoreId = quote.StoreId };
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
         await using (var plan = await BeginPlanningAsync(cancellationToken))
         {
-            await ApplyScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
+            if (!request.Another && await context.ScheduledInstallations.AnyAsync(s => s.QuoteId == request.QuoteId, cancellationToken))
+            {
+                throw new BusinessRuleException("This quote already has a scheduled installation — change that one, or plan another one for the same quote.");
+            }
+
+            await ApplyScheduleAsync(
+                installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
             context.ScheduledInstallations.Add(installation);
             await context.SaveChangesAsync(cancellationToken);
             await plan.CommitAsync(cancellationToken);
@@ -133,7 +139,8 @@ public class InstallationService(
 
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
-        await SaveScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
+        await SaveScheduleAsync(
+            installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -156,7 +163,8 @@ public class InstallationService(
 
         ValidateNotInThePast(request.Date);
 
-        await SaveScheduleAsync(installation, request.Date, request.Slot, request.InstallerIds, request.AcceptConflicts, cancellationToken);
+        await SaveScheduleAsync(
+            installation, PlannedTime.Of(request.Date, request.Slot, installation.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -189,40 +197,42 @@ public class InstallationService(
         context.BeginExclusiveAsync(ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken);
 
     /// <summary>
-    /// Replaces the date, slot and installers of a scheduled installation and saves it. Installers it already
+    /// Replaces the time and installers of a scheduled installation and saves it. Installers it already
     /// had may stay although retired, or moved to another store, since; newly added ones must be offered here.
     /// </summary>
     private async Task SaveScheduleAsync(
-        ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, bool acceptConflicts, CancellationToken cancellationToken)
+        ScheduledInstallation installation, PlannedTime when, List<int> installerIds, bool acceptConflicts, CancellationToken cancellationToken)
     {
         await using var plan = await BeginPlanningAsync(cancellationToken);
         var previous = installation.Installers.Select(i => i.InstallerId).ToList();
         context.AppointmentInstallers.RemoveRange(installation.Installers);
         installation.Installers.Clear();
-        await ApplyScheduleAsync(installation, date, slot, installerIds, acceptConflicts, cancellationToken, previous);
+        await ApplyScheduleAsync(installation, when, installerIds, acceptConflicts, cancellationToken, previous);
         await SaveGuardingConcurrencyAsync(cancellationToken);
         await plan.CommitAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Puts date, slot and installers on the installation. Someone already booked at that time is refused
-    /// unless <paramref name="acceptConflicts"/>; an edit that leaves day and slot alone asks only about whom it adds.
+    /// Puts time and installers on the installation. Someone already booked at that time is refused
+    /// unless <paramref name="acceptConflicts"/>; an edit that leaves the time alone asks only about whom it adds.
     /// </summary>
     private async Task ApplyScheduleAsync(
-        ScheduledInstallation installation, DateTime date, string slot, List<int> installerIds, bool acceptConflicts,
+        ScheduledInstallation installation, PlannedTime when, List<int> installerIds, bool acceptConflicts,
         CancellationToken cancellationToken, IReadOnlyCollection<int>? previous = null)
     {
-        var moved = previous is null || installation.Date.Date != date.Date || installation.Slot != slot;
+        var moved = previous is null || installation.Date.Date != when.Date.Date
+            || installation.Slot != when.Slot || installation.HalfDays != when.HalfDays;
         // A retired slot the installation already has may stay on it.
-        await context.DaySlots.EnsureOfferedCodeAsync(slot, installation.Slot, "day slot", cancellationToken);
-        installation.Date = date;
-        installation.Slot = slot;
+        await context.DaySlots.EnsureOfferedCodeAsync(when.Slot!, installation.Slot, "day slot", cancellationToken);
+        installation.Date = when.Date;
+        installation.Slot = when.Slot;
+        installation.HalfDays = when.HalfDays;
 
         await context.EnsureOfferedInstallersAsync(installerIds, previous ?? [], installation.StoreId, cancellationToken);
         if (!acceptConflicts)
         {
             await context.EnsureFreeAsync(
-                moved ? installerIds : installerIds.Except(previous!).ToList(), date, slot, installation.Id, cancellationToken);
+                moved ? installerIds : installerIds.Except(previous!).ToList(), when, visit: false, installation.Id, cancellationToken);
         }
 
         foreach (var installerId in installerIds.Distinct())
@@ -273,5 +283,6 @@ public class InstallationService(
         s.UpdatedAt,
         s.UpdatedBy,
         s.Installers.Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList(),
-        FloorPlanSketchJson.Parse(s.FloorPlanSketchJson));
+        FloorPlanSketchJson.Parse(s.FloorPlanSketchJson),
+        s.HalfDays);
 }
