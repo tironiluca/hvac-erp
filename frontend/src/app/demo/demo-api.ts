@@ -438,13 +438,15 @@ export class DemoApi {
       const to = day(r.params.get('to'));
       return ok(this.appointments().filter((a) => daysOf(a).some((d) => d.day >= from && d.day <= to)));
     });
+    const priority = (j: UnscheduledJob) => `${j.urgent ? 0 : 1}${j.since}`;
     this.on('GET', '/appointments/unscheduled', (_, r) =>
-      this.page(this.unscheduledJobs(), r.params, {
+      this.page(this.unscheduledJobs().sort((a, b) => priority(a).localeCompare(priority(b))), r.params, {
         sorts: {
-          priority: (j) => `${j.urgent ? 0 : 1}${j.since}`,
+          priority,
           since: (j) => j.since,
           client: (j) => j.clientName,
-          city: (j) => j.city,
+          // Each city keeps the order above: sorting leaves equal rows as they were.
+          city: (j) => lower(j.city).trim(),
         },
         defaultSort: 'priority',
         search: (j, term) => [j.clientName, j.city, j.reference].some((x) => lower(x).includes(term)),

@@ -99,15 +99,18 @@ public sealed class ListSort<T>
     /// Allows sorting by <paramref name="name"/>, a value some rows lack (<paramref name="key"/> is null):
     /// those rows come last in either direction. Postgres alone would put them first when descending,
     /// and the in-memory provider when ascending — the explicit order makes both agree.
+    /// Rows with the same value follow <paramref name="within"/>, if given, whichever the direction.
     /// </summary>
-    public ListSort<T> AddOptional<TKey>(string name, Expression<Func<T, TKey>> key)
+    public ListSort<T> AddOptional<TKey>(
+        string name, Expression<Func<T, TKey>> key, Func<IOrderedQueryable<T>, IOrderedQueryable<T>>? within = null)
     {
         var missing = Expression.Lambda<Func<T, bool>>(
             Expression.Equal(key.Body, Expression.Constant(null, key.Body.Type)), key.Parameters);
         _fields[name] = (query, descending) =>
         {
             var emptyLast = query.OrderBy(missing);
-            return descending ? emptyLast.ThenByDescending(key) : emptyLast.ThenBy(key);
+            var ordered = descending ? emptyLast.ThenByDescending(key) : emptyLast.ThenBy(key);
+            return within is null ? ordered : within(ordered);
         };
         return this;
     }

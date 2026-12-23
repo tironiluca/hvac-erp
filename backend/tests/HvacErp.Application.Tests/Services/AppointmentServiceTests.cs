@@ -246,6 +246,27 @@ public class AppointmentServiceTests
         Assert.Equal(expected, jobs.Select(j => j.Type));
     }
 
+    [Theory]
+    [InlineData("city", new[] { "Como, urgent", "Como, first", "Como, last", "Lecco", "Nowhere" })]
+    [InlineData("city:desc", new[] { "Lecco", "Como, urgent", "Como, first", "Como, last", "Nowhere" })]
+    public async Task The_jobs_to_plan_go_city_by_city_the_most_pressing_first(string sort, string[] expected)
+    {
+        var since = new DateTime(2026, 3, 2, 9, 0, 0, DateTimeKind.Utc);
+        Repair In(string? city, string description, int day, bool urgent = false) => new()
+        {
+            Client = new Client { FullName = description, Code = description, City = city },
+            Description = description, InsertedAt = since.AddDays(day), Urgent = urgent,
+        };
+        _db.AddRange(
+            In(" ", "Nowhere", 0), In("Como", "Como, last", 3), In("Lecco", "Lecco", 1), In("como ", "Como, first", 2),
+            In("COMO", "Como, urgent", 4, urgent: true));
+        await _db.SaveChangesAsync();
+
+        var jobs = await ToPlanAsync(new UnscheduledJobQuery { Type = "Repair", Sort = sort });
+
+        Assert.Equal(expected, jobs.Where(j => j.JobId != _repair.Id).Select(j => j.Description));
+    }
+
     [Fact]
     public async Task A_repair_to_plan_is_found_by_the_number_people_use()
     {

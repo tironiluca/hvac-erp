@@ -1711,6 +1711,7 @@
           "since": "Prima i più recenti",
           "city": "Per città"
         },
+        "noCity": "Senza città",
         "urgent": "Urgente",
         "since": "dal {{date}}",
         "estimate": "Circa {{length}}",

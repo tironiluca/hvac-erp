@@ -32,7 +32,11 @@ internal static class UnscheduledJobs
             .Add("priority", j => !j.Urgent, j => j.Since)
             .Add("since", j => j.Since)
             .Add("client", j => j.ClientName)
-            .AddOptional("city", j => j.City);
+            // City by city however it was typed, each in the order of the list, to plan what is close together.
+            .AddOptional(
+                "city",
+                j => j.City == null || j.City.Trim() == "" ? null : j.City.Trim().ToLower(),
+                jobs => jobs.ThenBy(j => !j.Urgent).ThenBy(j => j.Since));
 
     /// <summary>Confirmed quotes without an installation and repairs with work to do without a visit.</summary>
     public static IQueryable<UnscheduledJob> Of(IAppDbContext context, string? type)

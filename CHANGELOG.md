@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Jobs to schedule, city by city**: ordered *By city*, the list beside the calendar shows each city under its name
+  with how many jobs it has, urgent ones and those waiting longest first
+  ([features.md](docs/features.md#jobs-to-schedule)). **API**: `sort=city` on `GET /api/appointments/unscheduled` ignores
+  how a city was typed and keeps that order within it. No migration.
 - **An installer's appointments on their phone**: an Admin gives an installer a private address that the phone's
   calendar subscribes to; it can be replaced or removed at any time
   ([features.md](docs/features.md#on-an-installers-phone)). **API**: `POST` / `DELETE
