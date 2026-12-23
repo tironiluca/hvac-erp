@@ -1,7 +1,10 @@
 name: Pull request intake
 
-# Signal the trusted labeler and welcome workflows without executing PR code or passing
-# PR-controlled artifacts to privileged jobs. They resolve the PR through the GitHub API.
+# Tells the workflows that must write to a pull request (Labeler, Welcome) that one was opened or
+# pushed to. They run from `main` through `workflow_run` with a token that can write labels and
+# comments, and ask GitHub which pull request it was; this one runs on the pull request with no
+# permissions, hands them no files and never builds or runs its code.
+# (`pull_request_target` would be the direct way, but its runs never start in this repository.)
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -13,5 +16,4 @@ jobs:
     name: Record the pull request
     runs-on: ubuntu-latest
     steps:
-      - name: Record event
-        run: echo "Pull request event received."
+      - run: echo "Labeler and Welcome take it from here."

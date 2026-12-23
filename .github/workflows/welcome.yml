@@ -1,7 +1,10 @@
 name: Welcome
 
-# Greet first-time contributors. The privileged PR path uses GitHub-owned run metadata,
-# never downloads artifacts or executes code from the PR, and checks for existing greetings.
+# Greets someone opening their first issue or pull request here, and points them at the guides.
+# Pull requests reach it through *Pull request intake*: it runs from `main` with a token that can
+# comment. It asks GitHub which pull request that run was for, and never reads a file from the run or
+# checks out the pull request's code. Bots (Dependabot, …) and the maintainer are not greeted, and
+# nobody is greeted twice.
 on:
   issues:
     types: [opened]
@@ -11,15 +14,17 @@ on:
 
 permissions: {}
 
+# One at a time for a branch, so that two quick pushes cannot both greet.
 concurrency:
-  group: welcome-${{ github.event_name }}-${{ github.event.issue.number || github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: false
+  group: welcome-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.id, github.event.workflow_run.head_branch) }}
 
 jobs:
   greet:
     name: First contribution
     runs-on: ubuntu-latest
-    if: github.event_name == 'issues' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
     permissions:
       issues: write
       pull-requests: write
@@ -62,14 +67,14 @@ jobs:
 
           count=$(gh api -X GET search/issues -f q="repo:$REPO author:$author type:$kind" --jq .total_count)
           if [ "$count" -gt 1 ]; then echo "Not their first $kind."; exit 0; fi
+          # Every push to the pull request comes through here, not only its opening.
+          greeted=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[]' |
+            jq -s 'any(.[]; .user.login == "github-actions[bot]" and (.body | startswith("Thanks for")))')
+          if [ "$greeted" = true ]; then echo "Already greeted."; exit 0; fi
           base="https://github.com/$REPO/blob/main"
           if [ "$kind" = issue ]; then
             text="Thanks for opening your first issue here, @$author! The maintainer reads every one. Meanwhile, [the roadmap]($base/docs/ROADMAP.md) shows what is planned and [SUPPORT.md]($base/SUPPORT.md) says where questions go best."
           else
             text="Thanks for your first pull request, @$author! Checks run automatically; [CONTRIBUTING.md]($base/CONTRIBUTING.md) has the rules a change follows (tests, migrations, docs), and the template's checklist says what reviewers look for."
           fi
-          # Synchronize/reopen events and retries are harmless: never post the same greeting twice.
-          already=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[]' |
-            jq -s --arg body "$text" 'any(.[]; .user.login == "github-actions[bot]" and .body == $body)')
-          if [ "$already" = true ]; then echo "Already welcomed."; exit 0; fi
           gh api "repos/$REPO/issues/$number/comments" -f body="$text"

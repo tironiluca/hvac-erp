@@ -59,7 +59,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
-             git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+             gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
             echo "$TAG already exists: nothing to release."
             exit 0
           fi

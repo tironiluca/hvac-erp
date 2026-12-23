@@ -157,10 +157,6 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
-- **Workflow hardening**: checkout steps do not persist Git credentials; the labeler and welcome
-  resolve pull requests via GitHub run metadata and the API instead of untrusted artifacts, and welcome
-  messages are de-duplicated. Manual releases and Pages deployments are restricted to `main`.
-  **Deployment**: no migration or configuration changes.
 - **Installations and repair visits are one table**, `appointments`, the base for showing everything on one
   calendar. Nothing changes on screen
   ([#85](https://github.com/tironiluca/hvac-erp/issues/85), [ROADMAP §14](docs/ROADMAP.md#14-one-field-calendar--installations-repairs-surveys)).
@@ -171,8 +167,11 @@ same pull request as the change; cutting a release moves those lines under the d
   `appointments` and `appointment_installers`: the views go in the next release.
 - **Supply chain**: GitHub Actions and the API's base images are pinned to an exact commit or digest, which
   Dependabot moves every week. The *Release* workflow has write access only in the job that publishes, and
-  releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. No
-  migration or setting to change.
+  releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. The
+  *Labeler* and *Welcome* workflows verify the head repository, branch and exact commit when they ask
+  GitHub which pull request they are for instead of reading a file
+  its run wrote, no checkout leaves credentials behind, and a release or a Pages deploy started by hand
+  runs only from `main`. No migration or setting to change.
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).

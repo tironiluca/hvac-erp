@@ -1,8 +1,10 @@
 name: Labeler
 
-# Add path labels to pull requests, forks included. This privileged workflow never downloads
-# pull request artifacts or checks out pull request code. The PR is identified using
-# GitHub-owned workflow metadata and the API; label rules are read from the default branch.
+# Adds path labels (backend, frontend, database, translations, documentation, github_actions) to
+# pull requests, forks included. It runs from `main` after *Pull request intake*, with a token that
+# can write labels. It asks GitHub which pull request that run was for, and never reads a file from
+# the run or checks out the pull request's code. The labels' rules are .github/labeler.yml, read from
+# `main`.
 on:
   workflow_run:
     workflows: [Pull request intake]
