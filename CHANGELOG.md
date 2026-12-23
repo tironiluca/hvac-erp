@@ -13,6 +13,9 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- Roadmap tracks six additional enhancements for concurrent editing, customer deduplication,
+  operational exceptions, route optimisation, visual regression and release-upgrade tests
+  (issues #168–#173; see the [roadmap](docs/ROADMAP.md)). **Deployment**: no changes; these remain planned work.
 - **The jobs still to schedule, beside the calendar**: confirmed quotes without an installation and open
   repairs without a visit, urgent and longest waiting first, with a search. Drag one onto a crew's day, or
   use its *Schedule* button, which asks when and who (second part of
