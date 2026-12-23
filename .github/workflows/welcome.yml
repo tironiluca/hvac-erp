@@ -2,8 +2,9 @@ name: Welcome
 
 # Greets someone opening their first issue or pull request here, and points them at the guides.
 # Pull requests reach it through *Pull request intake*: it runs from `main` with a token that can
-# comment, reads only the pull request's number from that run and never checks out or runs the pull
-# request's code. Bots (Dependabot, …) and the maintainer are not greeted.
+# comment. It asks GitHub which pull request that run was for, and never reads a file from the run or
+# checks out the pull request's code. Bots (Dependabot, …) and the maintainer are not greeted, and
+# nobody is greeted twice.
 on:
   issues:
     types: [opened]
@@ -11,20 +12,28 @@ on:
     workflows: [Pull request intake]
     types: [completed]
 
-permissions:
-  actions: read
-  issues: write
-  pull-requests: write
+permissions: {}
+
+# One at a time for a branch, so that two quick pushes cannot both greet.
+concurrency:
+  group: welcome-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.id, github.event.workflow_run.head_branch) }}
 
 jobs:
   greet:
     name: First contribution
     runs-on: ubuntu-latest
-    if: github.event_name == 'issues' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
+    permissions:
+      issues: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Comment when this is their first issue or pull request
@@ -35,12 +44,9 @@ jobs:
             number="$ISSUE_NUMBER"
           else
             kind=pr
-            gh run download "$RUN_ID" --repo "$REPO" --name pull-request --dir pr
-            number=$(head -c 20 pr/number | tr -d '\n')
-            action=$(head -c 20 pr/action | tr -d '\n')
-            # The files come from a run on the pull request: accept a number and nothing else.
-            [[ "$number" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Not a pull request number."; exit 1; }
-            if [ "$action" != opened ]; then echo "Not a new pull request."; exit 0; fi
+            number=$(gh api --paginate -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[]' |
+              jq -rs --arg id "$HEAD_REPO_ID" 'map(select((.head.repo.id | tostring) == $id)) | if length == 1 then .[0].number else empty end')
+            if [ -z "$number" ]; then echo "No single open pull request for this run."; exit 0; fi
           fi
 
           # Who opened it, read from the API rather than from the pull request's run.
@@ -51,6 +57,10 @@ jobs:
 
           count=$(gh api -X GET search/issues -f q="repo:$REPO author:$author type:$kind" --jq .total_count)
           if [ "$count" -gt 1 ]; then echo "Not their first $kind."; exit 0; fi
+          # Every push to the pull request comes through here, not only its opening.
+          greeted=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[]' |
+            jq -s 'any(.[]; .user.login == "github-actions[bot]" and (.body | startswith("Thanks for")))')
+          if [ "$greeted" = true ]; then echo "Already greeted."; exit 0; fi
           base="https://github.com/$REPO/blob/main"
           if [ "$kind" = issue ]; then
             text="Thanks for opening your first issue here, @$author! The maintainer reads every one. Meanwhile, [the roadmap]($base/docs/ROADMAP.md) shows what is planned and [SUPPORT.md]($base/SUPPORT.md) says where questions go best."
