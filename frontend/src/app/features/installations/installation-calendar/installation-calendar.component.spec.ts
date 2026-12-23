@@ -26,6 +26,7 @@ import { toLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.uti
 import { anInstaller } from '../../../testing/api-fixtures';
 import { InstallationCalendarComponent } from './installation-calendar.component';
 import { ScheduleJobDialogComponent } from './schedule-job-dialog.component';
+import { TimeBlockDialogComponent } from './time-block-dialog.component';
 import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
 
 const CENTRE = { id: 1, name: 'Centre' };
@@ -64,6 +65,16 @@ describe('InstallationCalendarComponent', () => {
     reference: '#45',
     date: `${today}T15:30:00Z`,
     slot: null,
+  });
+
+  /** A morning reserved without a job. */
+  const block = (id: number, storeId: number, installerIds: number[]): Appointment => ({
+    ...job(id, storeId, installerIds),
+    type: 'Block',
+    jobId: null,
+    reference: null,
+    clientName: null,
+    notes: 'Van service',
   });
 
   /** A quote to install, or a repair to visit. */
@@ -149,6 +160,7 @@ describe('InstallationCalendarComponent', () => {
       onMonthDrop(event: CdkDragDrop<unknown>): void;
       canEnter(drag: unknown, list: unknown): boolean;
       openDetail(item: Appointment): void;
+      reserve(): void;
       typeFilter: FormControl<string | null>;
       setView(mode: string): void;
     };
@@ -358,6 +370,83 @@ describe('InstallationCalendarComponent', () => {
       fixture.detectChanges();
       expect([...el.querySelectorAll('.cal__chip-title')].map((c) => c.textContent)).toEqual(['Client 10', 'Client 20']);
       expect(el.querySelector('.cal__chip--visit .cal__chip-slot')).toBeNull();
+    });
+  });
+
+  describe('reserved time', () => {
+    const titles = (el: HTMLElement) => [...el.querySelectorAll('.cal__card-title, .cal__chip-title')].map((c) => c.textContent!.trim());
+
+    it('is in the row of its installer, called by what it is for, and opens from the keyboard', () => {
+      const { el, rowOf, open } = setup([block(30, CENTRE.id, [1])]);
+      expect(rowOf('Van service')).toBe('Crew 1 Centre');
+      const title = el.querySelector<HTMLButtonElement>('.cal__card--block button')!;
+      title.click();
+      expect(open).toHaveBeenCalledExactlyOnceWith(
+        TimeBlockDialogComponent,
+        expect.objectContaining({ data: expect.objectContaining({ block: block(30, CENTRE.id, [1]), storeId: CENTRE.id, editable: true }) }),
+      );
+    });
+
+    it('is shown alone by the type filter, which leaves the jobs to plan as they are', () => {
+      const { fixture, el, calendar, unscheduled } = setup([job(10, CENTRE.id, [1]), block(30, CENTRE.id, [1])]);
+      calendar.typeFilter.setValue('Block');
+      fixture.detectChanges();
+      expect(titles(el)).toEqual(['Van service']);
+      calendar.setView('month');
+      fixture.detectChanges();
+      expect(titles(el)).toEqual(['Van service']);
+      expect(unscheduled).toHaveBeenLastCalledWith(expect.objectContaining({ type: null }));
+    });
+
+    it('moves to another time as it is, and asks whose it is on the row of a larger crew', () => {
+      const item = block(30, CENTRE.id, [1]);
+      const people = [...PEOPLE, anInstaller({ id: 5, name: 'Elena', crew: 2 })];
+      const { drop, reschedule, open } = setup([item], [CENTRE, AIRPORT], people);
+      drop(item, '1@1', 'Afternoon');
+      expect(reschedule).toHaveBeenCalledExactlyOnceWith(30, expect.objectContaining({ slot: 'Afternoon', installerIds: [1] }));
+      expect(open).not.toHaveBeenCalled();
+
+      drop(item, '2', 'FullDay');
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      const [, { data }] = open.mock.calls[0] as unknown as [unknown, { data: { block: Appointment } }];
+      expect(data.block).toMatchObject({ id: 30, slot: 'FullDay', rowVersion: '1', installers: [{ id: 3 }, { id: 5 }] });
+    });
+
+    it('is made in the one store in view, and appears', () => {
+      answer = { saved: block(31, CENTRE.id, [1]) };
+      const { fixture, el, calendar, open } = setup([], [CENTRE]);
+      calendar.reserve();
+      fixture.detectChanges();
+      expect(open).toHaveBeenCalledWith(
+        TimeBlockDialogComponent,
+        expect.objectContaining({ data: expect.objectContaining({ block: null, storeId: CENTRE.id }) }),
+      );
+      expect(titles(el)).toEqual(['Van service']);
+    });
+
+    it('waits for a store to be chosen when several are in view', () => {
+      const { calendar, open, error } = setup([]);
+      calendar.reserve();
+      expect(open).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('chooseStore'));
+    });
+
+    it('disappears when it is removed', () => {
+      answer = { removed: 30 };
+      const { fixture, el, calendar } = setup([block(30, CENTRE.id, [1])]);
+      calendar.openDetail(block(30, CENTRE.id, [1]));
+      fixture.detectChanges();
+      expect(titles(el)).toEqual([]);
+    });
+
+    it('is only shown to who cannot plan', () => {
+      const { el, calendar, open } = setup([block(30, CENTRE.id, [1])], [CENTRE], PEOPLE, [], 'Installer');
+      expect(el.textContent).not.toContain('reserved.new');
+      calendar.openDetail(block(30, CENTRE.id, [1]));
+      expect(open).toHaveBeenCalledWith(
+        TimeBlockDialogComponent,
+        expect.objectContaining({ data: expect.objectContaining({ editable: false }) }),
+      );
     });
   });
 

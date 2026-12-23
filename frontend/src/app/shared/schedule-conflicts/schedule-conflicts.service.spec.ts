@@ -72,13 +72,17 @@ describe('ScheduleConflictDialogComponent', () => {
           langs: {
             en: {
               installations: { slots: { Morning: 'Morning' } },
-              scheduleConflicts: { Installation: 'Installation {{reference}}', otherStore: { Repair: 'Repair visit of {{store}}' } },
+              scheduleConflicts: {
+                Installation: 'Installation {{reference}}',
+                Block: 'Reserved time: {{reference}}',
+                otherStore: { Repair: 'Repair visit of {{store}}' },
+              },
             },
           },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
-      providers: [{ provide: MAT_DIALOG_DATA, useValue: [HERE, ELSEWHERE] }],
+      providers: [{ provide: MAT_DIALOG_DATA, useValue: [HERE, ELSEWHERE, { ...HERE, kind: 'Block', reference: 'Van service', clientName: null }] }],
     });
     const fixture = TestBed.createComponent(ScheduleConflictDialogComponent);
     fixture.detectChanges();
@@ -88,6 +92,7 @@ describe('ScheduleConflictDialogComponent', () => {
     expect(rows).toEqual([
       'Anna 29/12/2026 · Morning · Installation 12/1, Rossi',
       'Bruno 29/12/2026 · Repair visit of Harbour',
+      'Anna 29/12/2026 · Morning · Reserved time: Van service',
     ]);
   });
 });

@@ -1,3 +1,4 @@
+import { Appointment } from '../core/models/appointment.model';
 import { AuditEntry } from '../core/models/audit.model';
 import { Client } from '../core/models/client.model';
 import { ErpExportList } from '../core/models/erp-export.model';
@@ -22,6 +23,8 @@ export interface DemoData {
   quotes: QuoteDetail[];
   repairs: RepairDetail[];
   installations: ScheduledInstallation[];
+  /** Time reserved without a job, as the calendar has it. */
+  blocks: Appointment[];
   fgasRecords: FGasRecord[];
   /** The admin reference lists by path segment (`installers`, `service-items`, …), retired rows included. */
   reference: Record<string, ({ id: number; active?: boolean } & Record<string, unknown>)[]>;

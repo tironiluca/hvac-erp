@@ -58,7 +58,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
             var quotes = new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user);
             var repairs = new RepairService(db, user);
             var installations = new InstallationService(db, user, new RecordingCalendarNotifier());
-            var calendar = new AppointmentService(db, installations, repairs);
+            var calendar = TestDb.CalendarOf(db);
             var lookups = new LookupService(db);
             var search = new SearchService(db);
 

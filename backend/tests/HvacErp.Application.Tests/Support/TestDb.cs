@@ -34,6 +34,14 @@ public static class TestDb
         return new AppDbContext(options, tenant ?? DefaultTenant, user);
     }
 
+    /// <summary>The calendar over <paramref name="db"/>; who hears of a change is <paramref name="notifier"/>'s to say.</summary>
+    public static AppointmentService CalendarOf(AppDbContext db, ICalendarNotifier? notifier = null)
+    {
+        var (user, told) = (new FakeCurrentUser("planner@example.com"), notifier ?? new RecordingCalendarNotifier());
+        return new AppointmentService(
+            db, new InstallationService(db, user, told), new RepairService(db, user, notifier: told), new TimeBlockService(db, user, told));
+    }
+
     /// <summary>The three VAT rows exactly as seeded in production (legacy literals).</summary>
     public static void SeedVatOptions(AppDbContext db)
     {

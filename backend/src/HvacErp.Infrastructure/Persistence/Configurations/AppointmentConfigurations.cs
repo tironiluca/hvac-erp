@@ -10,8 +10,7 @@ namespace HvacErp.Infrastructure.Persistence.Configurations;
 public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 {
     /// <summary>
-    /// What each type must have. A new type is added here and in a migration, a release before anything writes it:
-    /// <c>Block</c>, time kept free of jobs, is the next.
+    /// What each type must have. A new type is added here and in a migration, a release before anything writes it.
     /// </summary>
     private const string TypeRule =
         "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) " +
@@ -31,6 +30,7 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.HasDiscriminator<string>("Type")
             .HasValue<ScheduledInstallation>(AppointmentTypeCodes.Installation)
             .HasValue<RepairScheduleEntry>(AppointmentTypeCodes.Repair)
+            .HasValue<TimeBlock>(AppointmentTypeCodes.Block)
             // A type of a later release, met after a rollback, is left out rather than an error.
             .IsComplete(false);
         builder.Property<string>("Type").HasMaxLength(20).IsRequired();

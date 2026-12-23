@@ -16,7 +16,7 @@ public sealed class CalendarNotifier(IHubContext<CalendarHub, ICalendarClient> h
         if (appointment.Type == AppointmentTypeCodes.Installation)
         {
             await viewers.InstallationChanged(new ScheduledInstallationDto(
-                appointment.Id, appointment.StoreId, appointment.JobId, appointment.Reference, appointment.ClientName, appointment.City,
+                appointment.Id, appointment.StoreId, appointment.JobId!.Value, appointment.Reference!, appointment.ClientName!, appointment.City,
                 appointment.Date, appointment.Slot!, appointment.Notes, HasReportPdf: false, appointment.RowVersion,
                 UpdatedAt: null, UpdatedBy: null, appointment.Installers, FloorPlanSketch: null, appointment.HalfDays));
         }

@@ -7,11 +7,11 @@ using HvacErp.Domain.Enums;
 namespace HvacErp.Application.Scheduling;
 
 /// <summary>Something an installer is already booked for at the time asked.</summary>
-/// <param name="Kind"><c>Installation</c> or <c>Repair</c> (a repair visit).</param>
+/// <param name="Kind"><c>Installation</c>, <c>Repair</c> (a repair visit) or <c>Block</c> (time reserved without a job).</param>
 /// <param name="Date">Its first day.</param>
 /// <param name="Slot">The time band it starts in; null for a repair visit some time that day.</param>
-/// <param name="Reference">The quote number (<c>12/1</c>) or the repair (<c>#45</c>); null when it belongs to a store the caller is not working in.</param>
-/// <param name="ClientName">Whose job it is; null like <paramref name="Reference"/>.</param>
+/// <param name="Reference">The quote number (<c>12/1</c>), the repair (<c>#45</c>) or what the time is reserved for; null when it belongs to a store the caller is not working in.</param>
+/// <param name="ClientName">Whose job it is; null like <paramref name="Reference"/>, and for reserved time.</param>
 /// <param name="OtherStoreName">The store it belongs to when that is not one the caller is working in.</param>
 /// <param name="HalfDays">How long it lasts, when it goes on past its first time band.</param>
 public sealed record ScheduleConflictDto(
@@ -73,7 +73,7 @@ public static class ScheduleConflicts
             .Where(a => !(a is RepairScheduleEntry) || !over.Contains(((RepairScheduleEntry)a).Repair.Status))
             .SelectMany(a => a.Installers.Where(i => installerIds.Contains(i.InstallerId)), (a, i) => new
             {
-                i.InstallerId, InstallerName = i.Installer.Name, a.Date, a.Slot, a.HalfDays, a.StoreId,
+                i.InstallerId, InstallerName = i.Installer.Name, a.Date, a.Slot, a.HalfDays, a.StoreId, a.Notes,
                 Quote = a is ScheduledInstallation
                     ? new
                     {
@@ -97,11 +97,13 @@ public static class ScheduleConflicts
             .Select(b =>
             {
                 var here = context.Tenant.CanAccessStore(b.StoreId);
-                var reference = b.Quote is { } q ? QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision) : $"#{b.Repair!.Id}";
+                (string Kind, string? Reference, string? Client) work =
+                    b.Quote is { } q ? (AppointmentTypeCodes.Installation, QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision), q.Client)
+                    : b.Repair is { } r ? (AppointmentTypeCodes.Repair, $"#{r.Id}", r.Client)
+                    : (AppointmentTypeCodes.Block, b.Notes, null);
                 return new ScheduleConflictDto(
-                    b.InstallerId, b.InstallerName, b.Quote is null ? AppointmentTypeCodes.Repair : AppointmentTypeCodes.Installation, b.Date, b.Slot,
-                    here ? reference : null, here ? b.Quote?.Client ?? b.Repair!.Client : null, here ? null : stores.GetValueOrDefault(b.StoreId),
-                    b.HalfDays);
+                    b.InstallerId, b.InstallerName, work.Kind, b.Date, b.Slot,
+                    here ? work.Reference : null, here ? work.Client : null, here ? null : stores.GetValueOrDefault(b.StoreId), b.HalfDays);
             })
             .OrderBy(c => c.InstallerName).ThenBy(c => c.Kind).ThenBy(c => c.Reference)
             .ToList());

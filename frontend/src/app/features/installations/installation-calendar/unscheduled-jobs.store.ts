@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, merge, of, switchMap } from 'rxjs';
-import { Appointment, AppointmentType, UnscheduledJob } from '../../../core/models/appointment.model';
+import { Appointment, JobType, UnscheduledJob } from '../../../core/models/appointment.model';
 import { MAX_PAGE_SIZE } from '../../../core/models/paging.model';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 
@@ -30,7 +30,7 @@ export class UnscheduledJobsStore {
 
   readonly search = signal('');
   readonly sort = signal<JobSort>('priority');
-  private type: AppointmentType | null = null;
+  private type: JobType | null = null;
   private size = STEP;
 
   private readonly now$ = new Subject<void>();
@@ -85,7 +85,7 @@ export class UnscheduledJobsStore {
     this.fromTheTop();
   }
 
-  ofType(type: AppointmentType | null): void {
+  ofType(type: JobType | null): void {
     this.type = type;
     this.fromTheTop();
   }

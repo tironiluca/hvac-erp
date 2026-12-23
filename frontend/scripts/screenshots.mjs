@@ -164,9 +164,25 @@ const visits = [
   rowVersion: `r${i}`,
   installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
 }));
+const reserved = [[1, 'Morning', 3, 'Van service'], [4, 'Afternoon', 5, 'F-Gas course']].map(([offset, slot, installerId, notes], i) => ({
+  id: 90 + i,
+  type: 'Block',
+  storeId: 1,
+  jobId: null,
+  reference: null,
+  clientName: null,
+  city: null,
+  date: day(offset),
+  slot,
+  halfDays: null,
+  notes,
+  rowVersion: `b${i}`,
+  installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
+}));
 const appointments = [
   ...calendar.map(({ quoteId, quoteNumber, hasReportPdf, ...c }) => ({ ...c, type: 'Installation', jobId: quoteId, reference: quoteNumber, notes: null })),
   ...visits,
+  ...reserved,
 ];
 
 const branding = {

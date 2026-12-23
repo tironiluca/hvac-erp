@@ -51,6 +51,7 @@
   },
   "common": {
     "cancel": "Annulla",
+    "close": "Chiudi",
     "save": "Salva",
     "delete": "Elimina",
     "next": "Avanti",
@@ -816,6 +817,7 @@
       "Repair": "Riparazione",
       "ScheduledInstallation": "Installazione",
       "RepairScheduleEntry": "Visita di riparazione",
+      "TimeBlock": "Tempo riservato",
       "FGasRecord": "Registro F-gas"
     }
   },
@@ -1546,7 +1548,8 @@
       "allTypes": "Tutti i tipi",
       "types": {
         "Installation": "Installazioni",
-        "Repair": "Visite di riparazione"
+        "Repair": "Visite di riparazione",
+        "Block": "Tempo riservato"
       },
       "filterInstaller": "Installatori",
       "filterCrew": "Squadra",
@@ -1583,6 +1586,19 @@
         "installer": "Installatore",
         "scheduled": "{{client}} è sul calendario",
         "scheduleError": "Impossibile pianificare questo lavoro"
+      },
+      "reserved": {
+        "title": "Tempo riservato",
+        "new": "Riserva tempo",
+        "purpose": "Per cosa",
+        "purposeRequired": "Indica per cosa serve il tempo",
+        "dateRequired": "Scegli un giorno",
+        "crewRequired": "Scegli di chi è il tempo",
+        "remove": "Rimuovi",
+        "removePrompt": "Rimuovere questo tempo riservato dal calendario?",
+        "saveError": "Impossibile riservare il tempo",
+        "removeError": "Impossibile rimuovere il tempo riservato",
+        "chooseStore": "Scegli prima un negozio nella barra in alto: il tempo viene riservato lì."
       }
     }
   },
@@ -1592,9 +1608,11 @@
     "accept": "Pianifica comunque",
     "Installation": "Installazione {{reference}}",
     "Repair": "Visita di riparazione {{reference}}",
+    "Block": "Tempo riservato: {{reference}}",
     "otherStore": {
       "Installation": "Installazione del negozio {{store}}",
-      "Repair": "Visita di riparazione del negozio {{store}}"
+      "Repair": "Visita di riparazione del negozio {{store}}",
+      "Block": "Tempo riservato nel negozio {{store}}"
     }
   },
   "fgas": {

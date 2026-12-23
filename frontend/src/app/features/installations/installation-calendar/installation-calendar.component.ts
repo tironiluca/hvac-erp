@@ -26,7 +26,6 @@ import { CalendarPrefsService } from '../../../core/services/calendar-prefs.serv
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
-import { AuthService } from '../../../core/services/auth.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { Installer } from '../../../core/models/lookup.model';
 import {
@@ -39,8 +38,10 @@ import { DaySlot, InstallerSummary } from '../../../core/models/installation.mod
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { daysOf, startingSlot } from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
+import { CalendarViewersComponent } from './calendar-viewers.component';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
 import { JobPlan, ScheduleJobData, ScheduleJobDialogComponent } from './schedule-job-dialog.component';
+import { TimeBlockData, TimeBlockDialogComponent, TimeBlockOutcome } from './time-block-dialog.component';
 import { UnscheduledJobsComponent } from './unscheduled-jobs.component';
 import { UnscheduledJobsStore } from './unscheduled-jobs.store';
 import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
@@ -118,6 +119,7 @@ interface MonthCell {
 @Component({
   selector: 'hvac-installation-calendar',
   imports: [
+    CalendarViewersComponent,
     SelectablePipe,
     DatePipe,
     ReactiveFormsModule,
@@ -148,7 +150,6 @@ export class InstallationCalendarComponent {
   private snackbar = inject(SnackbarService);
   private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
-  private auth = inject(AuthService);
   private router = inject(Router);
   private currentUser = inject(CurrentUserService);
   private destroyRef = inject(DestroyRef);
@@ -167,7 +168,9 @@ export class InstallationCalendarComponent {
   protected pending = signal<ReadonlySet<number>>(new Set());
 
   protected allInstallers = signal<Installer[]>([]);
-  protected readonly types: AppointmentType[] = ['Installation', 'Repair'];
+  protected readonly types: AppointmentType[] = ['Installation', 'Repair', 'Block'];
+  /** What tells the other types from an installation, besides their colour. */
+  protected readonly icons: Partial<Record<AppointmentType, string>> = { Repair: 'build', Block: 'event_busy' };
   protected typeFilter = new FormControl<AppointmentType | null>(null);
   protected installerFilter = new FormControl<number[]>([], { nonNullable: true });
   protected crewFilter = new FormControl<LaneId | null>(null);
@@ -179,15 +182,6 @@ export class InstallationCalendarComponent {
   protected readonly canPlan = computed(() => ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''));
   private readonly planningOpen = signal(localStorage.getItem(PLANNING_KEY) === '1');
   protected readonly planning = computed(() => this.canPlan() && this.planningOpen());
-
-  // ---- other people on the page (SignalR presence) --------------------------
-  protected readonly viewers = computed(() => {
-    const me = this.auth.currentUser()?.id;
-    return this.realtime
-      .presence()
-      .filter((v) => v.id !== me)
-      .map((v) => ({ id: v.id, name: this.shortName(v.name) }));
-  });
 
   // ---- visible period ------------------------------------------------------
   protected readonly range = computed(() => {
@@ -355,7 +349,7 @@ export class InstallationCalendarComponent {
       this.refreshToPlan(); // its job may have nothing booked any more
     });
     this.typeFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => {
-      if (this.canPlan()) this.toPlan.ofType(type);
+      if (this.canPlan()) this.toPlan.ofType(type === 'Block' ? null : type);
     });
 
     void this.realtime.connect();
@@ -401,21 +395,12 @@ export class InstallationCalendarComponent {
     this.crewFilter.setValue(null);
   }
 
-  // ---- presence helpers ----------------------------------------------
-  protected initials(name: string): string {
-    const parts = name.split(/[\s.]+/).filter(Boolean);
-    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-  }
-
-  protected viewerNames(): string {
-    return this.viewers().map((v) => v.name).join(', ');
-  }
-
-  private shortName(name: string): string {
-    return name.includes('@') ? name.slice(0, name.indexOf('@')) : name;
-  }
-
   // ---- cards ---------------------------------------------------------
+  /** Whose job it is, or what the time is reserved for. */
+  protected titleOf(item: Appointment): string {
+    return (item.type === 'Block' ? item.notes : item.clientName) ?? '';
+  }
+
   protected crewLabel(item: Appointment): string {
     return item.installers.map((i) => i.name).join(', ');
   }
@@ -430,19 +415,21 @@ export class InstallationCalendarComponent {
     const which = days > 1 ? `\n${this.transloco.translate('installations.calendar.dayOf', { n: day, count: days })}` : '';
     const crew = this.crewLabel(item) || this.transloco.translate('installations.calendar.noCrew');
     const city = item.city ? ` · ${item.city}` : '';
-    return `${item.clientName} · ${this.jobName(item)}${city}\n${crew}${which}`;
+    return `${this.titleOf(item)} · ${this.jobName(item)}${city}\n${crew}${which}`;
   }
 
-  /** "Installation 12/1", "Repair visit #45". */
+  /** "Installation 12/1", "Repair visit #45", "Reserved time". */
   private jobName(item: Appointment): string {
-    return this.transloco.translate('scheduleConflicts.' + item.type, { reference: item.reference });
+    return item.type === 'Block'
+      ? this.transloco.translate('installations.calendar.reserved.title')
+      : this.transloco.translate('scheduleConflicts.' + item.type, { reference: item.reference });
   }
 
   /** Lists the appointments a day cell had to hide behind its "+N" chip. */
   protected moreTooltip(cell: MonthCell): string {
     return cell.items
       .slice(this.monthChipLimit)
-      .map(({ item, slot }) => `${slot ? this.slotInitial(slot) + ' · ' : ''}${item.clientName} · ${this.jobName(item)}`)
+      .map(({ item, slot }) => `${slot ? this.slotInitial(slot) + ' · ' : ''}${this.titleOf(item)} · ${this.jobName(item)}`)
       .join('\n');
   }
 
@@ -457,8 +444,9 @@ export class InstallationCalendarComponent {
     return this.laneColor(this.laneOf(item));
   }
 
-  /** The installation, or the repair a visit is for. */
+  /** The installation, the repair a visit is for, or what the time is reserved for. */
   protected openDetail(item: Appointment): void {
+    if (item.type === 'Block') return this.openBlock(item);
     this.router.navigate(item.type === 'Repair' ? ['/repairs', item.jobId] : ['/installations', item.id]);
   }
 
@@ -507,6 +495,10 @@ export class InstallationCalendarComponent {
     const members = sameCrew
       ? item.installers.map((i) => i.id)
       : membersOfCrew(this.allInstallers(), crew.crew, item.storeId);
+    if (item.type === 'Block' && !sameCrew && members.length > 1) {
+      // Seldom the whole crew's time: asks whose, with everyone chosen.
+      return this.openBlock({ ...item, ...this.movedTo(item, target.dayKey, slot, members) });
+    }
     const people = visit && members.length > 1 ? this.chooseInstaller(item, members) : of(members);
     people.subscribe((ids) => this.reschedule(item, target.dayKey, slot, ids));
   }
@@ -584,18 +576,11 @@ export class InstallationCalendarComponent {
   }
 
   private reschedule(item: Appointment, dayKey: string, slot: DaySlot | null, installerIds: number[]): void {
-    const newDate = `${dayKey}T00:00:00`;
-    const optimistic: Appointment = {
-      ...item,
-      date: newDate,
-      slot: slot && startingSlot(slot, item.halfDays),
-      installers: this.summariesFor(installerIds, item.installers),
-    };
-    this.upsert(optimistic);
+    this.upsert({ ...item, ...this.movedTo(item, dayKey, slot, installerIds) });
     this.markPending(item.id, true);
 
     const request: RescheduleAppointmentRequest = {
-      date: newDate,
+      date: `${dayKey}T00:00:00`,
       slot,
       installerIds,
       rowVersion: item.rowVersion,
@@ -622,6 +607,50 @@ export class InstallationCalendarComponent {
         }
       },
     });
+  }
+
+  /** Longer work that starts in the morning takes the whole day. */
+  private movedTo(item: Appointment, dayKey: string, slot: DaySlot | null, installerIds: number[]) {
+    return {
+      date: `${dayKey}T00:00:00`,
+      slot: slot && startingSlot(slot, item.halfDays),
+      installers: this.summariesFor(installerIds, item.installers),
+    };
+  }
+
+  // ---- reserved time -------------------------------------------------
+  /** Reserves time without a job, in the store in view: with several in view the planner chooses one first. */
+  protected reserve(): void {
+    if (this.severalStores()) {
+      this.snackbar.error(this.transloco.translate('installations.calendar.reserved.chooseStore'));
+      return;
+    }
+    this.openBlock(null);
+  }
+
+  private openBlock(block: Appointment | null): void {
+    this.dialog
+      .open<TimeBlockDialogComponent, TimeBlockData, TimeBlockOutcome>(TimeBlockDialogComponent, {
+        data: {
+          block,
+          storeId: block?.storeId ?? this.storesInView()[0]?.id ?? null,
+          installers: this.allInstallers(),
+          editable: this.canPlan(),
+        },
+        width: '420px',
+      })
+      .afterClosed()
+      .subscribe((outcome) => {
+        if (!outcome) return;
+        if (outcome === 'outdated') {
+          this.snackbar.error(this.transloco.translate('installations.calendar.conflict'));
+          this.reload();
+        } else if ('saved' in outcome) {
+          this.upsert(outcome.saved);
+        } else {
+          this.appointments.update((list) => list.filter((i) => i.id !== outcome.removed));
+        }
+      });
   }
 
   // ---- internals -------------------------------------------------

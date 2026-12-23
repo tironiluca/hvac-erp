@@ -43,7 +43,7 @@ export interface paths {
         put?: never;
         /**
          * Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
-         *     a repair (a day only, at most one installer). 409 with `conflicts` when someone is already booked at that
+         *     a repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already booked at that
          *     time (`acceptConflicts` goes ahead).
          */
         post: {
@@ -158,7 +158,8 @@ export interface paths {
         head?: never;
         /**
          * Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation
-         *     needs a time band and cannot go into the past; a repair visit has a day only, and at most one installer.
+         *     needs a time band and cannot go into the past; a repair visit may do without a time band and has at most one
+         *     installer; reserved time needs both a time band and someone.
          *     409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that
          *     time (`acceptConflicts` goes ahead).
          */
@@ -203,6 +204,144 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/appointments/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is already
+         *     booked at that time (`acceptConflicts` goes ahead).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveTimeBlockRequest"];
+                    "text/json": components["schemas"]["SaveTimeBlockRequest"];
+                    "application/*+json": components["schemas"]["SaveTimeBlockRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AppointmentDto"];
+                        "application/json": components["schemas"]["AppointmentDto"];
+                        "text/json": components["schemas"]["AppointmentDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes what reserved time is for, when or whose. 409 when someone else changed it first (`rowVersion`), or,
+         *     with `conflicts`, when someone is already booked at that time (`acceptConflicts` goes ahead).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveTimeBlockRequest"];
+                    "text/json": components["schemas"]["SaveTimeBlockRequest"];
+                    "application/*+json": components["schemas"]["SaveTimeBlockRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AppointmentDto"];
+                        "application/json": components["schemas"]["AppointmentDto"];
+                        "text/json": components["schemas"]["AppointmentDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Gives reserved time back. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/audit-entries": {
@@ -6682,21 +6821,22 @@ export interface components {
         AppointmentDto: {
             /** Format: int32 */
             id: number;
-            /** @description `Installation`, or `Repair` for a visit of a repair. */
+            /** @description `Installation`, `Repair` for a visit of a repair, or `Block` for time reserved without a job. */
             type: string;
             /**
              * Format: int32
-             * @description The store of the job.
+             * @description The store of the job, or the one the time was reserved in.
              */
             storeId: number;
             /**
              * Format: int32
-             * @description The quote being installed, or the repair being visited.
+             * @description The quote being installed, or the repair being visited; null for reserved time.
              */
-            jobId: number;
-            /** @description The job as people name it: the quote number (`12/1`) or the repair (`#45`). */
-            reference: string;
-            clientName: string;
+            jobId: number | null;
+            /** @description The job as people name it: the quote number (`12/1`) or the repair (`#45`); null for reserved time. */
+            reference: string | null;
+            /** @description Whose job it is; null for reserved time. */
+            clientName: string | null;
             /** @description The city of the quote's installation address, else the client's. */
             city: string | null;
             /**
@@ -6706,6 +6846,7 @@ export interface components {
             date: string;
             /** @description The time band it starts in; null for a repair visit some time that day. */
             slot: string | null;
+            /** @description The planner's notes; for reserved time, what it is for. */
             notes: string | null;
             /** @description Sent back when it is moved; a mismatch is a 409. */
             rowVersion: string;
@@ -8923,9 +9064,9 @@ export interface components {
         RescheduleAppointmentRequest: {
             /** Format: date-time */
             date: string;
-            /** @description The time band it starts in: required for an installation, optional for a repair visit. */
+            /** @description The time band it starts in: optional for a repair visit, required for the others. */
             slot?: string | null;
-            /** @description Everyone who goes; at most one for a repair visit. */
+            /** @description Everyone who goes; at most one for a repair visit, at least one for reserved time. */
             installerIds: number[];
             /** @description The `RowVersion` the caller last saw; a mismatch is a 409. */
             rowVersion?: string | null;
@@ -8986,12 +9127,32 @@ export interface components {
             /** @description The time band, a code of `/api/lookups/day-slots`; null for some time that day. */
             slot?: string | null;
         };
+        /** @description Reserves someone's time without a job, or changes what is reserved. */
+        SaveTimeBlockRequest: {
+            /** @description What it is for, such as a van service or a course; the calendar shows it as the title. */
+            notes: string;
+            /** Format: date-time */
+            date: string;
+            /** @description The time band it starts in. */
+            slot: string;
+            /** @description Whose time it takes; at least one. */
+            installerIds: number[];
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days, when that is more than its time band.
+             */
+            halfDays?: number | null;
+            /** @description For a change: the `RowVersion` the caller last saw; a mismatch is a 409. */
+            rowVersion?: string | null;
+            /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
+            acceptConflicts?: boolean;
+        };
         /** @description Something an installer is already booked for at the time asked. */
         ScheduleConflictDto: {
             /** Format: int32 */
             installerId: number;
             installerName: string;
-            /** @description `Installation` or `Repair` (a repair visit). */
+            /** @description `Installation`, `Repair` (a repair visit) or `Block` (time reserved without a job). */
             kind: string;
             /**
              * Format: date-time
@@ -9000,9 +9161,9 @@ export interface components {
             date: string;
             /** @description The time band it starts in; null for a repair visit some time that day. */
             slot: string | null;
-            /** @description The quote number (`12/1`) or the repair (`#45`); null when it belongs to a store the caller is not working in. */
+            /** @description The quote number (`12/1`), the repair (`#45`) or what the time is reserved for; null when it belongs to a store the caller is not working in. */
             reference: string | null;
-            /** @description Whose job it is; null like Reference. */
+            /** @description Whose job it is; null like Reference, and for reserved time. */
             clientName: string | null;
             /** @description The store it belongs to when that is not one the caller is working in. */
             otherStoreName: string | null;

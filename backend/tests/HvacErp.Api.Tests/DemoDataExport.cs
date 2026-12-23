@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using HvacErp.Application.Common;
+using HvacErp.Domain.Enums;
 using HvacErp.Infrastructure.Health;
 using HvacErp.Infrastructure.Persistence;
 using HvacErp.Infrastructure.Persistence.Seed;
@@ -150,6 +151,15 @@ public class DemoDataExport
             var repairs = await Each(await All("/api/repairs"), r => $"/api/repairs/{r["id"]}");
             var installations = await Each(await All("/api/installations"), i => $"/api/installations/{i["id"]}");
 
+            // Reserved time is on the calendar only, which answers for a quarter at a time.
+            var blocks = new JsonArray();
+            foreach (var appointment in (await Get(
+                $"/api/appointments?from={DateTime.UtcNow.AddDays(-45):yyyy-MM-dd}&to={DateTime.UtcNow.AddDays(46):yyyy-MM-dd}"))!.AsArray())
+            {
+                if (appointment!["type"]!.GetValue<string>() == AppointmentTypeCodes.Block) blocks.Add(appointment.DeepClone());
+            }
+            Assert.NotEmpty(blocks);
+
             var fgas = new JsonArray();
             foreach (var quote in quotes)
             {
@@ -181,6 +191,7 @@ public class DemoDataExport
                 ["quotes"] = quotes,
                 ["repairs"] = repairs,
                 ["installations"] = installations,
+                ["blocks"] = blocks,
                 ["fgasRecords"] = fgas,
                 ["reference"] = reference,
                 ["auditEntries"] = await All("/api/audit-entries"),

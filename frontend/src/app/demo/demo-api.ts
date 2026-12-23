@@ -19,6 +19,7 @@ import { PagedResult } from '../core/models/paging.model';
 import {
   Appointment,
   RescheduleAppointmentRequest,
+  SaveTimeBlockRequest,
   ScheduleJobRequest,
   UnscheduledJob,
 } from '../core/models/appointment.model';
@@ -123,6 +124,7 @@ export class DemoApi {
   private readonly quotes: QuoteDetail[];
   private readonly repairs: RepairDetail[];
   private readonly installations: ScheduledInstallation[];
+  private readonly blocks: Appointment[];
   private readonly fgas: FGasRecord[];
   private readonly products: Product[];
   private readonly reference: Record<string, Row[]>;
@@ -145,6 +147,7 @@ export class DemoApi {
     this.addFollowUps();
     this.repairs = data.repairs;
     this.installations = data.installations;
+    this.blocks = data.blocks;
     this.fgas = data.fgasRecords;
     this.products = data.products;
     this.reference = data.reference as Record<string, Row[]>;
@@ -396,7 +399,7 @@ export class DemoApi {
     );
     this.on('DELETE', '/installations/{id}', (m) => this.remove(this.installations, +m[1], 'ScheduledInstallation'));
 
-    // The calendar: installations and repair visits
+    // The calendar: installations, repair visits and reserved time
     this.on('GET', '/appointments', (_, r) => {
       const from = day(r.params.get('from'));
       const to = day(r.params.get('to'));
@@ -417,6 +420,11 @@ export class DemoApi {
     );
     this.on('POST', '/appointments', (_, r) => this.scheduleJob(r.body as ScheduleJobRequest));
     this.on('PATCH', '/appointments/{id}/schedule', (m, r) => this.moveAppointment(+m[1], r.body as RescheduleAppointmentRequest));
+    this.on('POST', '/appointments/blocks', (_, r) => this.saveBlock(null, r.body as SaveTimeBlockRequest));
+    this.on('PUT', '/appointments/blocks/{id}', (m, r) =>
+      this.withRow(this.blocks, +m[1], (block) => this.saveBlock(block, r.body as SaveTimeBlockRequest)),
+    );
+    this.on('DELETE', '/appointments/blocks/{id}', (m) => this.remove(this.blocks, +m[1], 'TimeBlock'));
 
     // Documents and uploads need the server.
     for (const path of [
@@ -1483,7 +1491,7 @@ export class DemoApi {
     return ok(installation);
   }
 
-  /** Installations and repair visits in the calendar's one shape. A visit keeps no version: nobody else edits the demo. */
+  /** Installations, repair visits and reserved time in the calendar's one shape. A visit keeps no version: nobody else edits the demo. */
   private appointments(): Appointment[] {
     return [
       ...this.installations.map((i): Appointment => ({
@@ -1496,6 +1504,7 @@ export class DemoApi {
         notes: v.notes, rowVersion: '',
         installers: v.installerId === null ? [] : [{ id: v.installerId, name: v.installerName ?? '' }],
       }))),
+      ...this.blocks,
     ];
   }
 
@@ -1554,6 +1563,11 @@ export class DemoApi {
       Object.assign(visit, this.visitOf(plan));
       return moved();
     }
+    const block = this.blocks.find((b) => b.id === id);
+    if (block) {
+      if (body.slot === null) return problem(400, 'Choose the time of day it starts.');
+      return this.saveBlock(block, { ...body, slot: body.slot, halfDays: block.halfDays, notes: block.notes ?? '' });
+    }
     return this.withRow(this.installations, id, (i) => {
       if (body.slot === null) return problem(400, 'Choose the time of day of the installation.');
       const slot = startingSlot(body.slot, i.halfDays);
@@ -1575,6 +1589,26 @@ export class DemoApi {
     });
   }
 
+  /** Reserves time, or changes what `block` reserves. */
+  private saveBlock(block: Appointment | null, body: SaveTimeBlockRequest): DemoResponse {
+    if (!body.notes?.trim()) return problem(400, 'Say what the time is reserved for.');
+    if (!body.installerIds?.length) return problem(400, 'Choose whose time to reserve.');
+    if (block && body.rowVersion && body.rowVersion !== block.rowVersion) {
+      return problem(409, 'Someone else changed this appointment meanwhile.');
+    }
+    const when = { date: body.date, slot: startingSlot(body.slot, body.halfDays), halfDays: body.halfDays ?? null };
+    const clash = this.installationClash({ ...body, ...when }, block ?? undefined);
+    if (clash) return clash;
+    const plan = {
+      ...when, notes: body.notes.trim(), installers: this.installerSummaries(body.installerIds), rowVersion: this.rowVersion(),
+    };
+    if (block) return ok(Object.assign(block, plan));
+    const { storeId } = this.storeOf(undefined);
+    const reserved: Appointment = { id: this.id(), type: 'Block', storeId, jobId: null, reference: null, clientName: null, city: null, ...plan };
+    this.blocks.push(reserved);
+    return ok(reserved);
+  }
+
   private visitOf(body: SaveRepairScheduleEntryRequest): Omit<RepairScheduleEntry, 'id'> {
     return {
       installerId: body.installerId ?? null,
@@ -1590,10 +1624,10 @@ export class DemoApi {
     return body.acceptConflicts || !body.installerId ? null : this.clash([body.installerId], visitTime(body), true);
   }
 
-  /** The 409 for an installation whose crew is booked; an edit that moves nothing asks only about whom it adds. */
+  /** The 409 for an installation, or reserved time, whose crew is booked; an edit that moves nothing asks only about whom it adds. */
   private installationClash(
     body: Pick<RescheduleAppointmentRequest, 'installerIds' | 'acceptConflicts'> & PlannedTime,
-    before?: ScheduledInstallation,
+    before?: Pick<Appointment, 'id' | 'installers'> & PlannedTime,
   ): DemoResponse | null {
     if (body.acceptConflicts) return null;
     const moved = !before || !sameTime(before, body);
@@ -1607,11 +1641,11 @@ export class DemoApi {
     const over = this.closedRepairStatuses();
     const closed = new Set(this.repairs.filter((r) => over.includes(r.status)).map((r) => r.id));
     const conflicts: ScheduleConflict[] = this.appointments()
-      .filter((a) => a.id !== exceptId && !(a.type === 'Repair' && closed.has(a.jobId)))
+      .filter((a) => a.id !== exceptId && !(a.type === 'Repair' && closed.has(a.jobId!)))
       .filter((a) => daysOf(a).some((d) => overlap(d, days.get(d.day), visit && a.type === 'Repair')))
       .flatMap((a) => a.installers.filter((x) => installerIds.includes(x.id)).map((x) => ({
         installerId: x.id, installerName: x.name, kind: a.type, date: a.date, slot: a.slot, halfDays: a.halfDays,
-        reference: a.reference, clientName: a.clientName, otherStoreName: null,
+        reference: a.type === 'Block' ? a.notes : a.reference, clientName: a.clientName, otherStoreName: null,
       })));
     if (conflicts.length === 0) return null;
     const { status, body } = problem(409, 'Already booked at that time.');

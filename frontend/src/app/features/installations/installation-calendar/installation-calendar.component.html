@@ -1,4 +1,4 @@
-<div class="hvac-page cal" [class.cal--shared]="viewers().length" [class.cal--planning]="planning()">
+<div class="hvac-page cal" [class.cal--planning]="planning()">
   <header class="hvac-page__header">
     <div>
       <h1>{{ 'installations.calendar.title' | transloco }}</h1>
@@ -10,20 +10,7 @@
         ></span>
         {{ 'installations.calendar.count' | transloco: { count: totalVisible() } }}
       </p>
-      @if (viewers().length) {
-        <p class="cal__viewers" [matTooltip]="viewerNames()">
-          <mat-icon>visibility</mat-icon>
-          <span class="cal__viewers-text">{{ 'installations.calendar.alsoHere' | transloco }}</span>
-          <span class="cal__avatars">
-            @for (v of viewers().slice(0, 5); track v.id) {
-              <span class="cal__avatar" [matTooltip]="v.name">{{ initials(v.name) }}</span>
-            }
-            @if (viewers().length > 5) {
-              <span class="cal__avatar cal__avatar--more">+{{ viewers().length - 5 }}</span>
-            }
-          </span>
-        </p>
-      }
+      <hvac-calendar-viewers />
     </div>
     <div class="hvac-page__actions">
       @if (canPlan()) {
@@ -31,6 +18,12 @@
           <mat-icon>assignment</mat-icon>
           {{ 'installations.calendar.jobs.title' | transloco }}
           @if (toPlan.total()) { <span class="cal__to-plan">{{ toPlan.total() }}</span> }
+        </button>
+      }
+      @if (canPlan()) {
+        <button mat-stroked-button type="button" (click)="reserve()">
+          <mat-icon>event_busy</mat-icon>
+          {{ 'installations.calendar.reserved.new' | transloco }}
         </button>
       }
       <button mat-stroked-button (click)="openList()">
@@ -178,6 +171,7 @@
                     <article
                       class="cal__card"
                       [class.cal__card--visit]="item.type === 'Repair'"
+                      [class.cal__card--block]="item.type === 'Block'"
                       [class.cal__card--saving]="pending().has(item.id)"
                       [class.cal__card--going-on]="piece.day > 1"
                       [style.border-left-color]="lane.color"
@@ -186,10 +180,10 @@
                       [cdkDragDisabled]="piece.day > 1"
                       (click)="openDetail(item)"
                     >
-                      <div class="cal__card-title">{{ item.clientName }}</div>
+                      <button type="button" class="cal__card-title">{{ titleOf(item) }}</button>
                       <div class="cal__card-meta">
-                        @if (item.type === 'Repair') { <mat-icon class="cal__kind">build</mat-icon> }
-                        <span>{{ item.reference }}</span>
+                        @if (icons[item.type]; as icon) { <mat-icon class="cal__kind">{{ icon }}</mat-icon> }
+                        <span>{{ item.reference ?? ('installations.calendar.reserved.title' | transloco) }}</span>
                         @if (item.city) { <span>· {{ item.city }}</span> }
                       </div>
                       @if (piece.days > 1 || (piece.slot && piece.slot !== row.slot)) {
@@ -247,6 +241,7 @@
                   <article
                     class="cal__chip"
                     [class.cal__chip--visit]="item.type === 'Repair'"
+                    [class.cal__chip--block]="item.type === 'Block'"
                     [class.cal__chip--saving]="pending().has(item.id)"
                     [class.cal__chip--going-on]="piece.day > 1"
                     [style.border-left-color]="cardColor(item)"
@@ -260,10 +255,10 @@
                     @if (piece.slot) {
                       <span class="cal__chip-slot">{{ slotInitial(piece.slot) }}</span>
                     }
-                    @if (item.type === 'Repair') {
-                      <mat-icon class="cal__kind">build</mat-icon>
+                    @if (icons[item.type]; as icon) {
+                      <mat-icon class="cal__kind">{{ icon }}</mat-icon>
                     }
-                    <span class="cal__chip-title">{{ item.clientName }}</span>
+                    <button type="button" class="cal__chip-title">{{ titleOf(item) }}</button>
                     <span class="cal__chip-reference">{{ item.reference }}</span>
                   </article>
                 }

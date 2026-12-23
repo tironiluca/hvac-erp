@@ -9,7 +9,8 @@ using HvacErp.Domain.Enums;
 namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="IAppointmentService"/>: reads every type together, hands a move to the service of its type.</summary>
-public class AppointmentService(IAppDbContext context, IInstallationService installations, IRepairService repairs) : IAppointmentService
+public class AppointmentService(
+    IAppDbContext context, IInstallationService installations, IRepairService repairs, ITimeBlockService blocks) : IAppointmentService
 {
     public Task<List<AppointmentDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
@@ -46,7 +47,7 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
         {
             AppointmentTypeCodes.Installation => (await installations.CreateAsync(
                 new UpsertScheduledInstallationRequest(
-                    request.JobId, request.Date, RequiredSlot(request.Slot), request.Notes, request.InstallerIds,
+                    request.JobId, request.Date, CrewPlan.RequiredSlot(request.Slot), request.Notes, request.InstallerIds,
                     AcceptConflicts: request.AcceptConflicts, HalfDays: request.HalfDays),
                 cancellationToken)).Id,
             AppointmentTypeCodes.Repair when request.HalfDays is not null =>
@@ -62,9 +63,6 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
         return await context.GetCalendarAppointmentAsync(id, cancellationToken);
     }
 
-    private static string RequiredSlot(string? slot) =>
-        slot ?? throw new BusinessRuleException("Choose the time of day of the installation.");
-
     public async Task<AppointmentDto> RescheduleAsync(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default)
     {
         if (await context.RepairScheduleEntries.AnyAsync(v => v.Id == id, cancellationToken))
@@ -76,8 +74,12 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
             await installations.RescheduleAsync(
                 id,
                 new RescheduleInstallationRequest(
-                    request.Date, RequiredSlot(request.Slot), request.InstallerIds, request.RowVersion, request.AcceptConflicts),
+                    request.Date, CrewPlan.RequiredSlot(request.Slot), request.InstallerIds, request.RowVersion, request.AcceptConflicts),
                 cancellationToken);
+        }
+        else if (await context.TimeBlocks.AnyAsync(b => b.Id == id, cancellationToken))
+        {
+            await blocks.RescheduleAsync(id, request, cancellationToken);
         }
         else
         {

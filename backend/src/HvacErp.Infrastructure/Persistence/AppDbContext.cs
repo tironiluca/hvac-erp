@@ -153,6 +153,7 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ScheduledInstallation> ScheduledInstallations => Set<ScheduledInstallation>();
+    public DbSet<TimeBlock> TimeBlocks => Set<TimeBlock>();
     public DbSet<AppointmentInstaller> AppointmentInstallers => Set<AppointmentInstaller>();
 
     public DbSet<PortalBranding> PortalBrandings => Set<PortalBranding>();

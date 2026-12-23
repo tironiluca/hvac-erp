@@ -5,13 +5,14 @@ import { environment } from '../../../environments/environment';
 import {
   Appointment,
   RescheduleAppointmentRequest,
+  SaveTimeBlockRequest,
   ScheduleJobRequest,
   UnscheduledJob,
   UnscheduledJobQuery,
 } from '../models/appointment.model';
 import { PagedResult, pageParams } from '../models/paging.model';
 
-/** The calendar: installations and repair visits together, and the jobs still to plan. */
+/** The calendar: installations, repair visits and reserved time together, and the jobs still to plan. */
 @Injectable({ providedIn: 'root' })
 export class AppointmentsService {
   private http = inject(HttpClient);
@@ -39,5 +40,17 @@ export class AppointmentsService {
   /** Moves one. 409 if another user changed it first, or with `conflicts` when someone is already booked. */
   reschedule(id: number, request: RescheduleAppointmentRequest): Observable<Appointment> {
     return this.http.patch<Appointment>(`${this.baseUrl}/${id}/schedule`, request);
+  }
+
+  /** Reserves time without a job; with an `id`, changes what is reserved. 409 as {@link reschedule}. */
+  saveBlock(id: number | null, request: SaveTimeBlockRequest): Observable<Appointment> {
+    return id === null
+      ? this.http.post<Appointment>(`${this.baseUrl}/blocks`, request)
+      : this.http.put<Appointment>(`${this.baseUrl}/blocks/${id}`, request);
+  }
+
+  /** Gives reserved time back. */
+  deleteBlock(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/blocks/${id}`);
   }
 }
