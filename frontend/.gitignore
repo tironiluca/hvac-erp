@@ -45,3 +45,5 @@ Thumbs.db
 
 # End-to-end suite
 /e2e-results/
+/visual-results/
+/visual-report/

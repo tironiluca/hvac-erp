@@ -65,7 +65,7 @@ pull request).
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
-| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy, generated API types, end-to-end suite, concurrent edits and upgrade tests done; visual regression tests open |
+| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy, generated API types, end-to-end suite, concurrent edits, upgrade and screenshot tests done; backups and a formatting check open |
 | Operations checklist for a deployment | — | §21 |
 | Open product questions | — | §22 |
 
@@ -1419,9 +1419,10 @@ Not features; they keep the features above cheap to build and safe to run.
   person decides. A quote is confirmed only as it was seen. Reference lists and settings still save as
   before: they are edited by few people and audited.
   ([#168](https://github.com/tironiluca/hvac-erp/issues/168))
-- [ ] **Visual regression tests**: deterministic Playwright screenshot baselines of key screens using
-  synthetic data, for desktop and phone, light and dark, and representative translations. CI publishes
-  expected / actual / diff artifacts and requires deliberate baseline updates.
+- [x] **Visual regression tests**: CI's *Screenshots* job compares the key screens with committed
+  pictures: desktop and phone, light and dark, English and Italian, over a frozen copy of the demo's
+  data. A failed run keeps the expected picture, the new one and the difference; a new baseline is a
+  commit someone looks at ([development.md](development.md#screenshot-tests)).
   ([#172](https://github.com/tironiluca/hvac-erp/issues/172))
 - [x] **Release-upgrade tests**: CI's *Release upgrade* job fills a database with the newest dated
   release, upgrades it with the candidate's `migrate` command, compares every row, and has both

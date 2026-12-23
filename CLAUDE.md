@@ -43,6 +43,7 @@ npx ng test --watch=false  # Vitest
 npm run generate:api       # the SPA's API types from backend/openapi.json (check:api: up to date, CI)
 npm run check:i18n         # every key in every language file (CI)
 npm run e2e                # Playwright smoke suite: real API + Postgres, stand-in for Supabase (CI)
+npm run visual             # screenshots of the key screens against visual/baseline (CI); a meant change: -- --update-snapshots
 npm run check:a11y         # accessible names in templates (CI); node scripts/a11y-audit.mjs: axe over the screens
 npm run build              # production build (needs the HVAC_* variables)
 ```

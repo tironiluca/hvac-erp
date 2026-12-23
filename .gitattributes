@@ -67,3 +67,5 @@
 ###############################################################################
 backend/openapi.json                      linguist-generated=true
 frontend/src/app/core/api/schema.ts       linguist-generated=true
+frontend/demo/data.json                   linguist-generated=true
+frontend/visual/data.json                 linguist-generated=true
