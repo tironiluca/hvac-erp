@@ -23,7 +23,7 @@ internal sealed class UnscheduledJob
     public string? Description { get; init; }
 }
 
-/// <summary>The work nobody has planned yet, quotes and repairs in one query.</summary>
+/// <summary>The work nobody has planned yet, or that was planned and not done, quotes and repairs in one query.</summary>
 internal static class UnscheduledJobs
 {
     public static readonly ListSort<UnscheduledJob> Sort =
@@ -38,7 +38,7 @@ internal static class UnscheduledJobs
     public static IQueryable<UnscheduledJob> Of(IAppDbContext context, string? type)
     {
         var quotes = context.Quotes
-            .Where(q => q.CurrentStatus == QuoteStatusCodes.Confirmed && !q.ScheduledInstallations.Any())
+            .Where(q => q.CurrentStatus == QuoteStatusCodes.Confirmed && !q.ScheduledInstallations.Any(i => i.Status != AppointmentStatusCodes.NotDone))
             .Select(q => new UnscheduledJob
             {
                 Type = AppointmentTypeCodes.Installation, JobId = q.Id, StoreId = q.StoreId,
@@ -52,7 +52,8 @@ internal static class UnscheduledJobs
         var over = context.RepairStatuses.Where(s => s.IsTerminal).Select(s => s.Code);
         var repairs = context.Repairs
             // Awaiting payment: the work is done.
-            .Where(r => !over.Contains(r.Status) && r.Status != RepairStatusCodes.AwaitingPayment && !r.ScheduleEntries.Any())
+            .Where(r => !over.Contains(r.Status) && r.Status != RepairStatusCodes.AwaitingPayment
+                && !r.ScheduleEntries.Any(v => v.Status != AppointmentStatusCodes.NotDone))
             .Select(r => new UnscheduledJob
             {
                 Type = AppointmentTypeCodes.Repair, JobId = r.Id, StoreId = r.StoreId,

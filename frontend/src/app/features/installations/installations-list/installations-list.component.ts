@@ -14,6 +14,8 @@ import { InstallationListItem } from '../../../core/models/installation.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { fromLocalDateIso, toLocalDateIso } from '../../../core/utils/date.util';
+import { APPOINTMENT_STATUSES } from '../../../shared/appointment-status/appointment-status';
+import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import {
   DataTableCellDirective,
   DataTableSummaryCellDirective,
@@ -57,6 +59,12 @@ const COLUMNS: DataTableColumn<InstallationListItem>[] = [
   { key: 'quote', header: 'installations.quote', value: (i) => i.quoteNumber },
   { key: 'crew', header: 'installations.crew', value: crewLabel },
   {
+    key: 'status',
+    header: 'appointments.status.title',
+    exportValue: (i, t) =>
+      t('appointments.status.' + i.status) + (i.statusReason ? `: ${i.statusReason}` : ''),
+  },
+  {
     key: 'pdf',
     header: 'installations.pdf',
     exportValue: (i, t) =>
@@ -75,6 +83,7 @@ const SUMMARY: DataTableSummary<InstallationListItem> = {
 @Component({
   selector: 'hvac-installations-list',
   imports: [
+    AppointmentStatusComponent,
     DatePipe,
     NgTemplateOutlet,
     DataTableComponent,
@@ -107,11 +116,12 @@ export class InstallationsListComponent {
   );
   protected readonly summary = SUMMARY;
   protected readonly crewLabel = crewLabel;
+  protected readonly statuses = APPOINTMENT_STATUSES;
   protected readonly query = injectListQuery({
     viewId: 'installations',
     sort: 'date:desc',
     sortable: sortFields([...COLUMNS, storeColumn<InstallationListItem>()], SUMMARY),
-    filters: { from: 'date', to: 'date', hasReportPdf: 'bool', storeId: 'int' },
+    filters: { from: 'date', to: 'date', status: APPOINTMENT_STATUSES, hasReportPdf: 'bool', storeId: 'int' },
   });
   protected readonly installations = injectPagedList(this.query.request, (request) =>
     this.installationsService.list(request),

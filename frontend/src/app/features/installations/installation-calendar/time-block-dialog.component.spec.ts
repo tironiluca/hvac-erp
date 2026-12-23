@@ -15,6 +15,7 @@ import { TimeBlockDialogComponent } from './time-block-dialog.component';
 const COURSE: Appointment = {
   id: 7, type: 'Block', storeId: 1, jobId: null, reference: null, clientName: null, city: null,
   date: '2027-01-08T00:00:00Z', slot: 'FullDay', halfDays: 4, notes: 'Course', rowVersion: 'v1',
+  status: 'Planned', statusReason: null, statusAt: null,
   installers: [{ id: 4, name: 'Dario' }],
 };
 

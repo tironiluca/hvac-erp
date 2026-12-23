@@ -7,6 +7,7 @@ import {
   RescheduleAppointmentRequest,
   SaveTimeBlockRequest,
   ScheduleJobRequest,
+  SetAppointmentStatusRequest,
   UnscheduledJob,
   UnscheduledJobQuery,
 } from '../models/appointment.model';
@@ -40,6 +41,11 @@ export class AppointmentsService {
   /** Moves one. 409 if another user changed it first, or with `conflicts` when someone is already booked. */
   reschedule(id: number, request: RescheduleAppointmentRequest): Observable<Appointment> {
     return this.http.patch<Appointment>(`${this.baseUrl}/${id}/schedule`, request);
+  }
+
+  /** Records how far one has come. 409 as {@link reschedule}: someone may be booked since it was not done. */
+  setStatus(id: number, request: SetAppointmentStatusRequest): Observable<Appointment> {
+    return this.http.patch<Appointment>(`${this.baseUrl}/${id}/status`, request);
   }
 
   /** Reserves time without a job; with an `id`, changes what is reserved. 409 as {@link reschedule}. */

@@ -255,6 +255,11 @@
     "finish": "Segna come fatto il promemoria di {{name}}",
     "urgentRepairs": "Riparazioni urgenti aperte",
     "erpExportsFailed": "Ordini non arrivati all'ERP",
+    "today": "Oggi",
+    "todayCount": "{{done}} di {{total}} completati",
+    "todayNotDone": "{{count}} non eseguiti",
+    "noToday": "Niente in programma oggi.",
+    "todayAll": "Tutti sul calendario",
     "weekInstallations": "Installazioni della settimana",
     "weekOf": "Settimana dal {{date}}",
     "noInstallations": "Nessuna installazione programmata questa settimana.",
@@ -1600,6 +1605,26 @@
         "removeError": "Impossibile rimuovere il tempo riservato",
         "chooseStore": "Scegli prima un negozio nella barra in alto: il tempo viene riservato lì."
       }
+    }
+  },
+  "appointments": {
+    "status": {
+      "title": "Stato",
+      "change": "Stato: {{status}}. Cambialo",
+      "Planned": "Pianificato",
+      "EnRoute": "In viaggio",
+      "InProgress": "In corso",
+      "Done": "Completato",
+      "NotDone": "Non eseguito",
+      "over": "È concluso: orario e squadra non cambiano più. Riportalo a pianificato per spostarlo, oppure pianifica un altro giorno.",
+      "outdated": "Nel frattempo qualcun altro ha modificato l'appuntamento. Ora è così.",
+      "saveError": "Impossibile salvare lo stato."
+    },
+    "notDone": {
+      "title": "Non eseguito",
+      "hint": "La squadra torna libera e il lavoro torna tra quelli da pianificare.",
+      "reason": "Perché",
+      "reasonRequired": "Indica perché non è stato eseguito"
     }
   },
   "scheduleConflicts": {

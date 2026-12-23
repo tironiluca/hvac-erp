@@ -35,8 +35,9 @@ describe('UnscheduledJobsStore', () => {
 
   it('takes a planned job off, whether or not it was in view', () => {
     const { store } = setup(3);
-    store.planned({ type: 'Repair', jobId: 2 });
-    store.planned({ type: 'Installation', jobId: 1 });
+    store.planned({ type: 'Repair', jobId: 2, status: 'Planned' });
+    store.planned({ type: 'Installation', jobId: 1, status: 'Planned' });
+    store.planned({ type: 'Repair', jobId: 3, status: 'NotDone' });
     expect([store.jobs().map((j) => j.jobId), store.total()]).toEqual([[1, 3], 2]);
   });
 

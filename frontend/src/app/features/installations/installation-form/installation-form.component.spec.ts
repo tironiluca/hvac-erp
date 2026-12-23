@@ -1,28 +1,33 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { FormGroup } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
+import { Appointment } from '../../../core/models/appointment.model';
 import {
   InstallationListItem,
   InstallationListQuery,
   ScheduledInstallation,
   UpsertScheduledInstallationRequest,
 } from '../../../core/models/installation.model';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { InstallationFormComponent } from './installation-form.component';
 
 /** Two installations of quote 60: 5 for two and a half days, then 6. Quote 61 has none. */
 const PLANNED = [
   { id: 5, quoteId: 60, date: '2027-01-08T00:00:00Z', slot: 'FullDay', halfDays: 5 },
   { id: 6, quoteId: 60, date: '2027-01-20T00:00:00Z', slot: 'Morning', halfDays: null },
-].map((i) => ({ ...i, quoteNumber: '60/1', clientName: 'Rossi', storeId: 1, installers: [] }));
+].map((i) => ({ ...i, quoteNumber: '60/1', clientName: 'Rossi', storeId: 1, installers: [], status: 'Planned', statusReason: null }));
 
 describe('InstallationFormComponent', () => {
   function setup(id: string | null, quoteId?: string) {
@@ -53,6 +58,7 @@ describe('InstallationFormComponent', () => {
         },
         { provide: LookupsService, useValue: { getInstallers: () => of([]), getDaySlots: () => of([]) } },
         { provide: SnackbarService, useValue: { error: vi.fn(), success: vi.fn() } },
+        { provide: CurrentUserService, useValue: { role: signal('Sales') } },
         {
           provide: ScheduleConflictsService,
           useValue: { confirming: (save: (accept: boolean) => unknown) => save(false) },
@@ -110,5 +116,24 @@ describe('InstallationFormComponent', () => {
     expect(service.create).toHaveBeenCalledWith(
       expect.objectContaining({ quoteId: Number(quoteId), date: '2027-02-01T00:00:00', slot: 'Afternoon', halfDays: null, another }),
     );
+  });
+
+  it('keeps when and who once it is over, and lets them change again when it is not', () => {
+    const { fixture, el, form, service, save } = setup('6');
+    const say = (status: string, statusReason: string | null = null) => {
+      const { componentInstance } = fixture.debugElement.query(By.directive(AppointmentStatusMenuComponent));
+      (componentInstance as AppointmentStatusMenuComponent).changed.emit({ ...PLANNED[1], status, statusReason, rowVersion: 'v2' } as unknown as Appointment);
+      fixture.detectChanges();
+    };
+    form.patchValue({ date: new Date(2027, 1, 1), notes: 'Ring first' });
+    say('NotDone', 'Rain');
+    expect(['date', 'slot', 'halfDays', 'installerIds', 'notes'].map((name) => form.get(name)!.enabled)).toEqual([false, false, false, false, true]);
+    expect(el.querySelector('.installation-form__over')!.textContent).toContain('Rain');
+    save();
+    expect(service.update.mock.lastCall![1]).toMatchObject({ date: '2027-01-20T00:00:00', notes: 'Ring first' });
+
+    say('Planned');
+    expect(form.get('date')!.enabled).toBe(true);
+    expect(el.querySelector('.installation-form__over')).toBeNull();
   });
 });

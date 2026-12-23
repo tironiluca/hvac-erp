@@ -26,4 +26,10 @@ public interface IAppointmentService
     /// when someone is already booked at that time unless the request accepts it.
     /// </summary>
     Task<AppointmentDto> RescheduleAsync(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records how far an installation or a visit has come. What was not done says why, frees its people and puts its
+    /// job back among those to schedule; work cannot have begun before its day.
+    /// </summary>
+    Task<AppointmentDto> SetStatusAsync(int id, SetAppointmentStatusRequest request, CancellationToken cancellationToken = default);
 }

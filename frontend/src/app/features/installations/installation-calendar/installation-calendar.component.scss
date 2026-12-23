@@ -229,6 +229,7 @@
   border-left: 3px solid var(--mat-sys-primary);
   cursor: grab;
   user-select: none;
+  position: relative;
 
   &:active {
     cursor: grabbing;
@@ -397,11 +398,27 @@
 .cal__card--going-on,
 .cal__chip--going-on {
   border-left-style: dashed;
+}
 
-  &,
-  &:active {
-    cursor: pointer;
-  }
+// What a drag does not move.
+.cal__card.cdk-drag-disabled,
+.cal__chip.cdk-drag-disabled {
+  cursor: pointer;
+}
+
+// In the corner, clear of the title.
+.cal__card-status {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+.cal__card:not(.cal__card--block) > .cal__card-title {
+  padding-right: 20px;
+}
+
+.cal__chip-status {
+  flex: none;
 }
 
 .cal__chip-slot {
@@ -419,6 +436,7 @@
 
 .cal__chip-title {
   outline-offset: -2px;
+  margin-right: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -426,7 +444,6 @@
 
 .cal__chip-reference {
   flex: none;
-  margin-left: auto;
   color: var(--mat-sys-on-surface-variant);
 }
 

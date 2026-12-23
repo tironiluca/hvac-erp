@@ -51,6 +51,56 @@
     </section>
 
     <div class="dashboard__panels">
+      <section class="hvac-card dashboard__panel">
+        <h2 class="hvac-card__title">{{ 'dashboard.today' | transloco }}</h2>
+        @if (d.today.items.length === 0) {
+          <p class="dashboard__empty">{{ 'dashboard.noToday' | transloco }}</p>
+        } @else {
+          <p class="hvac-card__hint">
+            {{ 'dashboard.todayCount' | transloco: { done: d.today.done, total: d.today.total } }}
+            @if (d.today.notDone) {
+              · {{ 'dashboard.todayNotDone' | transloco: { count: d.today.notDone } }}
+            }
+          </p>
+          <ul class="dashboard__list">
+            @for (a of d.today.items; track a.id) {
+              <li class="dashboard__row">
+                <a [routerLink]="appointmentLink(a)">
+                  <span class="dashboard__when">
+                    {{ (a.slot ? 'installations.slots.' + slotToday(a) : 'installations.anyTime') | transloco }}
+                  </span>
+                  <span class="dashboard__what">
+                    {{ a.type === 'Block' ? a.notes : a.clientName }}
+                    @if (a.city) {
+                      <span class="dashboard__sub">— {{ a.city }}</span>
+                    }
+                  </span>
+                  <span class="dashboard__meta">
+                    @if (a.type === 'Block') {
+                      {{ 'installations.calendar.reserved.title' | transloco }}
+                    } @else {
+                      {{ 'scheduleConflicts.' + a.type | transloco: { reference: a.reference } }}
+                    }
+                    @if (a.installers.length) {
+                      · {{ crewLabel(a) }}
+                    }
+                    @if (a.statusReason) {
+                      · {{ a.statusReason }}
+                    }
+                  </span>
+                </a>
+                @if (a.type !== 'Block') {
+                  <hvac-appointment-status-menu [appointment]="a" (changed)="reload()" (outdated)="reload()" />
+                }
+              </li>
+            }
+          </ul>
+          @if (moreToday()) {
+            <a class="dashboard__more" routerLink="/installations">{{ 'dashboard.todayAll' | transloco }}</a>
+          }
+        }
+      </section>
+
       @if (followsUp() && d.followUps.items.length > 0) {
         <section class="hvac-card dashboard__panel">
           <h2 class="hvac-card__title">{{ 'dashboard.followUps' | transloco }}</h2>
@@ -59,7 +109,7 @@
           </p>
           <ul class="dashboard__list">
             @for (f of d.followUps.items; track f.id) {
-              <li class="dashboard__follow-up">
+              <li class="dashboard__row">
                 <a [routerLink]="['/quotes', f.quoteId]">
                   <span class="dashboard__when" [class.dashboard__when--late]="overdue(f)">
                     {{ f.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
@@ -126,6 +176,9 @@
                       <span>· {{ i.installers.join(', ') }}</span>
                     }
                   </span>
+                  @if (i.status !== 'Planned') {
+                    <hvac-appointment-status [status]="i.status" />
+                  }
                 </a>
               </li>
             }

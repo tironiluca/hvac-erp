@@ -947,14 +947,15 @@ Goal: one place answers "who is where, when" and refuses a plan that cannot work
 filters and moves both and books the jobs still to plan from a list beside it; time can also be reserved
 without a job. An installation can take several days, and a quote can have several; a repair visit has one
 installer, a date and an optional time band. Booking someone twice is a warning the planner confirms, enforced by the API (`ScheduleConflicts`),
-and repair visits can be changed and removed. An installation has no state — nothing says it happened.
+and repair visits can be changed and removed. Each says how far it is, from planned to done or not done and why;
+what was not done is to plan again. The dashboard has today's jobs.
 
 **Design**
 - **`appointments`** replaces the two shapes: type (`Installation` / `Repair` / `Revision` /
   `Survey` / `Block`), parent (quote or repair), start day + slot, **duration in half-days**, crew
   or individual installers, status (`Planned` → `EnRoute` → `InProgress` → `Done` / `NotDone` with
-  a reason), notes, concurrency token. *In place with `Installation`, `Repair` and `Block`, and the duration; the
-  other types and status come with the steps that use them.*
+  a reason), notes, concurrency token. *In place with `Installation`, `Repair` and `Block`, the duration and the
+  status; the other types come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
   ducted outlets, extras) through coefficients held as data.
 - **Conflicts**: overlapping bookings of an installer, leave (§10), and public holidays (a
@@ -998,7 +999,10 @@ and repair visits can be changed and removed. An installation has no state — n
   [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done:* Reserve time *on the calendar says what for, when
   and whose; it counts for double bookings like an installation. No migration: the database has accepted the
   type, and the previous release ignored it, since `AppointmentLength`.*
-- [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
+- [x] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
+  *Done: planned, on the way, in progress, done, or not done with the reason, which frees the crew and puts the
+  job back among those to schedule; what is over keeps its time and crew. Installers have no accounts yet, so
+  Sales and Admin set it. Migration `AppointmentStatus`.*
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))
 - [ ] **Route optimisation**: after the duration, availability and zones/geocoding steps above (#86,

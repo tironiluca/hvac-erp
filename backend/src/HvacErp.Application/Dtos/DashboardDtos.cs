@@ -9,6 +9,7 @@ namespace HvacErp.Application.Dtos;
 /// <param name="RecentActivity">Latest quote / repair status changes, newest first.</param>
 /// <param name="ErpExportsFailed">Confirmed orders that did not reach the main ERP and need attention.</param>
 /// <param name="FollowUps">The caller's own quote follow-ups due today or overdue.</param>
+/// <param name="Today">Everything on today's calendar, and how far it has come.</param>
 public record DashboardDto(
     DateTime WeekStart,
     QuotePipelineDto Quotes,
@@ -17,7 +18,15 @@ public record DashboardDto(
     List<DashboardInstallationDto> WeekInstallations,
     List<ActivityItemDto> RecentActivity,
     int ErpExportsFailed,
-    DashboardFollowUpsDto FollowUps);
+    DashboardFollowUpsDto FollowUps,
+    DashboardTodayDto Today);
+
+/// <summary>Today's appointments of every type, a longer job on each of its days.</summary>
+/// <param name="Total">How many there are, without reserved time.</param>
+/// <param name="Done">How many of them are done.</param>
+/// <param name="NotDone">How many of them were not done.</param>
+/// <param name="Items">The first of them and of the reserved time (up to 12): what is still to do first, by time of day, then what is over.</param>
+public record DashboardTodayDto(int Total, int Done, int NotDone, List<AppointmentDto> Items);
 
 /// <summary>What the caller has to chase today.</summary>
 /// <param name="Overdue">Due before today and not done.</param>
@@ -55,6 +64,7 @@ public record StatusCountDto(string Status, int Count);
 
 /// <summary>A scheduled installation row on the dashboard (no sketch / PDF payload).</summary>
 /// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band.</param>
+/// <param name="Status">How far it has come, as on the calendar.</param>
 public record DashboardInstallationDto(
     int Id,
     int QuoteId,
@@ -64,7 +74,8 @@ public record DashboardInstallationDto(
     DateTime Date,
     string Slot,
     List<string> Installers,
-    int? HalfDays);
+    int? HalfDays,
+    string Status);
 
 /// <summary>One status change in the activity feed.</summary>
 /// <param name="Kind"><c>Quote</c> or <c>Repair</c>.</param>

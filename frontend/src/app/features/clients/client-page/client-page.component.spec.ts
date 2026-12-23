@@ -29,6 +29,7 @@ const appointment = (date: string, extra: Partial<ClientAppointment> = {}): Clie
   slot: 'Morning', halfDays: null,
   installers: [],
   notes: null,
+  status: 'Planned', statusReason: null,
   ...extra,
 });
 

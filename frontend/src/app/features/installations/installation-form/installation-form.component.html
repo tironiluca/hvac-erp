@@ -10,6 +10,7 @@
       </button>
       @if (installation(); as i) {
         <h1>{{ 'installations.detailTitle' | transloco }} — #{{ i.id }}</h1>
+        <hvac-appointment-status-menu [appointment]="i" (changed)="onStatus($event)" (outdated)="refresh()" />
       } @else {
         <h1>{{ 'installations.newTitle' | transloco }}</h1>
       }
@@ -59,6 +60,15 @@
           </mat-form-field>
         }
 
+        @if (over()) {
+          <p class="span-2 installation-form__over">
+            @if (installation()?.statusReason; as reason) {
+              <strong>{{ 'appointments.status.NotDone' | transloco }}: {{ reason }}</strong>
+            }
+            {{ 'appointments.status.over' | transloco }}
+          </p>
+        }
+
         @if (sameQuote().length) {
           <div class="span-2 quote-readonly">
             <span class="quote-readonly__label">{{ 'installations.sameQuote' | transloco }}</span>
@@ -66,6 +76,9 @@
               <a [routerLink]="['/installations', other.id]">
                 {{ other.date | date: 'dd/MM/yyyy' : 'UTC' }} · {{ 'installations.slots.' + other.slot | transloco }}
                 <hvac-until [time]="other" />
+                @if (other.status !== 'Planned') {
+                  · {{ 'appointments.status.' + other.status | transloco }}
+                }
                 @if (other.installers.length) {
                   · {{ crewLabel(other) }}
                 }

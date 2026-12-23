@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -7,18 +9,21 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { DaySlot } from '../../../core/models/installation.model';
 import { RepairDetail, RepairScheduleEntry, SaveRepairScheduleEntryRequest } from '../../../core/models/repair.model';
+import { Appointment } from '../../../core/models/appointment.model';
 import { ClientsService } from '../../../core/services/clients.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { RepairsService } from '../../../core/services/repairs.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { anInstaller } from '../../../testing/api-fixtures';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { RepairFormComponent } from './repair-form.component';
 
 const visit = (
   id: number, date: string, installerId: number | null, notes: string | null = null, slot: DaySlot | null = null,
 ): RepairScheduleEntry => ({
   id, date, slot, installerId, installerName: installerId === null ? null : `Installer ${installerId}`, notes,
+  rowVersion: 'v1', status: 'Planned', statusReason: null, statusAt: null,
 });
 
 const REPAIR = {
@@ -59,7 +64,7 @@ describe('RepairFormComponent appointments', () => {
             getInstallers: () => of([anInstaller({ id: 1, name: 'Installer 1' }), anInstaller({ id: 2, name: 'Installer 2' })]),
           },
         },
-        { provide: CurrentUserService, useValue: { moduleOn: () => false } },
+        { provide: CurrentUserService, useValue: { moduleOn: () => false, role: signal('Sales') } },
         { provide: SnackbarService, useValue: { error: vi.fn(), success: vi.fn() } },
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(accept) }) } },
       ],
@@ -139,5 +144,20 @@ describe('RepairFormComponent appointments', () => {
     expect(service.deleteScheduleEntry).toHaveBeenCalledWith(7, 2);
     expect(days()).toEqual(['28/12/2026 · installations.slots.Morning']);
     confirm.mockRestore();
+  });
+
+  it('shows how far each is; what is over is no longer changed', () => {
+    const { fixture, component, click } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    const edits = () => el.querySelectorAll('button[aria-label="repairs.editSchedule"]').length;
+    click('repairs.editSchedule');
+    expect(edits()).toBe(2);
+    const [first] = fixture.debugElement.queryAll(By.directive(AppointmentStatusMenuComponent));
+    const saved = { id: 1, status: 'NotDone', statusReason: 'Nobody home', statusAt: '2026-12-28T10:00:00Z', rowVersion: 'v2' };
+    (first.componentInstance as AppointmentStatusMenuComponent).changed.emit(saved as Appointment);
+    fixture.detectChanges();
+    expect(edits()).toBe(1);
+    expect(el.textContent).toContain('Nobody home');
+    expect(component.scheduleDate.value).toBeNull();
   });
 });

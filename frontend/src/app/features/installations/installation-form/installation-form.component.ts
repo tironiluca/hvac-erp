@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,7 +21,10 @@ import { ClientsService } from '../../../core/services/clients.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { isOver } from '../../../shared/appointment-status/appointment-status';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
+import { Appointment } from '../../../core/models/appointment.model';
 import { Client } from '../../../core/models/client.model';
 import { Installer, LookupItem } from '../../../core/models/lookup.model';
 import { QuoteDetail, QuoteListItem } from '../../../core/models/quote.model';
@@ -59,6 +62,7 @@ import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe'
     MatTooltipModule,
     TranslocoModule,
     FloorPlanSketchComponent,
+    AppointmentStatusMenuComponent,
     UntilComponent,
     UntilFieldComponent,
   ],
@@ -122,7 +126,17 @@ export class InstallationFormComponent {
       this.quoteOptions().find((q) => q.id === this.chosenQuoteId())?.storeId,
   );
 
+  /** Done or not done: its time and crew stay as they were. */
+  protected readonly over = computed(() => isOver(this.installation()));
+
   constructor() {
+    effect(() => {
+      const { date, slot, halfDays, installerIds } = this.form.controls;
+      for (const control of [date, slot, halfDays, installerIds]) {
+        if (this.over()) control.disable({ emitEvent: false });
+        else control.enable({ emitEvent: false });
+      }
+    });
     this.lookupsService.getInstallers().subscribe((installers) => this.installers.set(installers));
     this.lookupsService.getDaySlots().subscribe((slots) => this.daySlots.set(slots));
 
@@ -185,6 +199,18 @@ export class InstallationFormComponent {
     return this.installationsService
       .list({ quoteId, sort: 'date:asc', size: MAX_PAGE_SIZE })
       .pipe(map((page) => page.items.filter((i) => i.id !== this.installationId())));
+  }
+
+  /** The status, and what goes with it; the form keeps what was typed, except when and who once it is over. */
+  protected onStatus(saved: Appointment): void {
+    const { status, statusReason, statusAt, rowVersion } = saved;
+    if (isOver(saved)) this.showPlan(saved);
+    this.installation.update((i) => i && { ...i, status, statusReason, statusAt, rowVersion });
+  }
+
+  /** Reads the installation again after someone else changed it. */
+  protected refresh(): void {
+    this.open(this.installationId()!);
   }
 
   protected displayClient(value: Client | string | null): string {
@@ -295,13 +321,20 @@ export class InstallationFormComponent {
     });
   }
 
-  private populateForm(detail: ScheduledInstallation): void {
+  /** Puts in the form when it is and who goes. */
+  private showPlan({ date, slot, halfDays, installers }: Appointment | ScheduledInstallation): void {
     this.form.patchValue({
-      date: fromLocalDateIso(detail.date.slice(0, 10)),
-      slot: detail.slot,
-      halfDays: detail.halfDays,
+      date: fromLocalDateIso(date.slice(0, 10)),
+      slot: slot ?? undefined,
+      halfDays,
+      installerIds: installers.map((i) => i.id),
+    });
+  }
+
+  private populateForm(detail: ScheduledInstallation): void {
+    this.showPlan(detail);
+    this.form.patchValue({
       notes: detail.notes ?? '',
-      installerIds: detail.installers.map((i) => i.id),
       floorPlanSketch: detail.floorPlanSketch ?? null,
     });
   }

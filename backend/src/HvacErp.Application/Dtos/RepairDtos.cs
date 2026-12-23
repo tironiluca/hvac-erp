@@ -50,7 +50,13 @@ public record RepairServiceItemDto(int Id, int ServiceItemId, string ServiceItem
 
 /// <summary>An appointment on a repair.</summary>
 /// <param name="Slot">The time band; null for some time that day.</param>
-public record RepairScheduleEntryDto(int Id, int? InstallerId, string? InstallerName, DateTime Date, string? Notes, string? Slot = null);
+/// <param name="RowVersion">Sent back when its status is set; a mismatch is a 409.</param>
+/// <param name="Status">How far it has come, as on the calendar; set with <c>PATCH /api/appointments/{id}/status</c>.</param>
+/// <param name="StatusReason">Why it was not done.</param>
+/// <param name="StatusAt">When it got its status; null while it is only planned.</param>
+public record RepairScheduleEntryDto(
+    int Id, int? InstallerId, string? InstallerName, DateTime Date, string? Notes, string? Slot, string RowVersion,
+    string Status, string? StatusReason, DateTime? StatusAt);
 
 /// <summary>One entry of a repair's status history.</summary>
 public record RepairStatusEventDto(int Id, string Status, DateTime OccurredAt, string? Notes, string? ChangedBy);

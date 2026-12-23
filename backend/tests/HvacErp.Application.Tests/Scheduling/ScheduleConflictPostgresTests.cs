@@ -126,6 +126,47 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task What_was_not_done_is_planned_again_in_the_database()
+    {
+        if (Server is null) return;
+
+        await using var db = Open();
+        var day = DateTime.UtcNow.Date;
+        var installer = new Installer { Name = "Luigi" };
+        var client = new Client { Code = "C1", FullName = "Client" };
+        var quote = new Quote { Client = client, Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
+        var repair = new Repair { Client = client, Description = "Leak" };
+        db.AddRange(installer, quote, repair);
+        await db.SaveChangesAsync();
+        var calendar = TestDb.CalendarOf(db);
+        async Task<int> PlanAsync(string type, int job) =>
+            (await calendar.ScheduleAsync(new ScheduleJobRequest(type, job, day, DaySlotCodes.Morning, [installer.Id]))).Id;
+
+        await calendar.SetStatusAsync(
+            await PlanAsync("Installation", quote.Id), new SetAppointmentStatusRequest(AppointmentStatusCodes.NotDone, "Rain"));
+
+        // Free again that morning, and the quote is to plan again; then a visit is planned for that morning.
+        Assert.Equal(["Installation", "Repair"], (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery())).Items.Select(j => j.Type).Order());
+        var visit = await PlanAsync("Repair", repair.Id);
+        Assert.Equal(["Installation"], (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery())).Items.Select(j => j.Type));
+        await calendar.SetStatusAsync(visit, new SetAppointmentStatusRequest(AppointmentStatusCodes.Done));
+
+        var board = (await new DashboardService(db, TimeProvider.System).GetAsync(day, day)).Today;
+        Assert.Equal((2, 1, 1), (board.Total, board.Done, board.NotDone));
+
+        // What the previous release writes, and what no release may.
+        await db.Database.ExecuteSqlRawAsync("UPDATE appointments SET status = DEFAULT, status_reason = NULL");
+        Assert.All(await calendar.GetCalendarAsync(day, day), a => Assert.Equal(AppointmentStatusCodes.Planned, a.Status));
+        foreach (var wrong in new[]
+        {
+            "UPDATE appointments SET status = 'NotDone'", "UPDATE appointments SET status = 'Lost'", "UPDATE appointments SET status_reason = 'Rain'",
+        })
+        {
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync(wrong));
+        }
+    }
+
+    [Fact]
     public async Task Planners_booking_the_same_person_at_once_leave_one_booking()
     {
         if (Server is null) return;

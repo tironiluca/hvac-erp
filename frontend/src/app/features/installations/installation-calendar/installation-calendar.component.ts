@@ -36,6 +36,9 @@ import {
 } from '../../../core/models/appointment.model';
 import { DaySlot, InstallerSummary } from '../../../core/models/installation.model';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
+import { isOver } from '../../../shared/appointment-status/appointment-status';
+import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { daysOf, startingSlot } from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CalendarViewersComponent } from './calendar-viewers.component';
@@ -119,6 +122,8 @@ interface MonthCell {
 @Component({
   selector: 'hvac-installation-calendar',
   imports: [
+    AppointmentStatusComponent,
+    AppointmentStatusMenuComponent,
     CalendarViewersComponent,
     SelectablePipe,
     DatePipe,
@@ -450,6 +455,14 @@ export class InstallationCalendarComponent {
     this.router.navigate(item.type === 'Repair' ? ['/repairs', item.jobId] : ['/installations', item.id]);
   }
 
+  protected readonly isOver = isOver;
+
+  /** What was not done puts its job back among those to plan. */
+  protected onStatus(saved: Appointment): void {
+    this.upsert(saved);
+    this.refreshToPlan();
+  }
+
   protected openNew(): void {
     this.router.navigate(['/installations', 'new']);
   }
@@ -654,7 +667,7 @@ export class InstallationCalendarComponent {
   }
 
   // ---- internals -------------------------------------------------
-  private reload(): void {
+  protected reload(): void {
     const { start, end } = this.range();
     this.loading.set(true);
     this.appointmentsService.calendar(toLocalDateTimeIso(start), toLocalDateTimeIso(end)).subscribe({

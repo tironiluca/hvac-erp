@@ -15,10 +15,14 @@ import { DashboardService, startOfWeek } from '../../services/dashboard.service'
 import { QuotesService } from '../../services/quotes.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { toLocalDateIso } from '../../utils/date.util';
+import { Appointment } from '../../models/appointment.model';
 import { ActivityItem, Dashboard, DashboardFollowUp } from '../../models/dashboard.model';
 import { RepairStatus } from '../../models/repair.model';
 import { repairStatusColorClass } from '../../../features/repairs/repair-status';
 import { visibleNavItems } from '../../shell/nav-items';
+import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
+import { daysOf } from '../../../shared/planned-time/planned-time';
 import { UntilComponent } from '../../../shared/planned-time/until.component';
 
 /** Quote status code → the `quotes.statuses.*` i18n key and `status-chip--*` modifier. */
@@ -32,6 +36,8 @@ const QUOTE_STATUS_KEY: Record<string, string> = {
 @Component({
   selector: 'hvac-dashboard',
   imports: [
+    AppointmentStatusComponent,
+    AppointmentStatusMenuComponent,
     RouterLink,
     DatePipe,
     MatButtonModule,
@@ -81,6 +87,12 @@ export class DashboardComponent {
     (this.data()?.openRepairsByStatus ?? []).reduce((sum, s) => sum + s.count, 0),
   );
 
+  /** Whether the calendar has more today than the card shows. */
+  protected readonly moreToday = computed(() => {
+    const today = this.data()?.today;
+    return !!today && today.total > today.items.filter((a) => a.type !== 'Block').length;
+  });
+
   /** Routed modules the user can open, as dashboard shortcut cards (excludes the dashboard itself). */
   protected readonly shortcuts = computed(() =>
     visibleNavItems({
@@ -118,13 +130,34 @@ export class DashboardComponent {
       .subscribe({
         next: () => {
           this.snackbar.success(this.transloco.translate('quotes.followUps.finished'));
-          this.load().subscribe({
-            next: (d) => this.data.set(d),
-            error: () => this.snackbar.error(this.transloco.translate('dashboard.loadError')),
-          });
+          this.reload();
         },
         error: () => this.snackbar.error(this.transloco.translate('quotes.followUps.saveError')),
       });
+  }
+
+  /** Reads the dashboard again with the old one in view: something on it changed. */
+  protected reload(): void {
+    this.load().subscribe({
+      next: (d) => this.data.set(d),
+      error: () => this.snackbar.error(this.transloco.translate('dashboard.loadError')),
+    });
+  }
+
+  /** The time of day an appointment takes today: a longer one may have begun in another. */
+  protected slotToday(appointment: Appointment): string | null {
+    const today = toLocalDateIso(this.today);
+    return daysOf(appointment).find((d) => d.day === today)?.slot ?? appointment.slot;
+  }
+
+  protected crewLabel(appointment: Appointment): string {
+    return appointment.installers.map((i) => i.name).join(', ');
+  }
+
+  /** The installation or the repair; reserved time is on the calendar only. */
+  protected appointmentLink({ type, id, jobId }: Appointment): (string | number)[] {
+    if (type === 'Block') return ['/installations'];
+    return type === 'Repair' ? ['/repairs', jobId!] : ['/installations', id];
   }
 
   private load(): Observable<Dashboard> {

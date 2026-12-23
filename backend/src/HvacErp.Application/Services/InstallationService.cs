@@ -29,7 +29,7 @@ public class InstallationService(
             s.Quote.InstallationCity ?? s.Quote.Client.City,
             s.Date, s.Slot!, s.ReportPdfPath != null,
             s.Installers.OrderBy(i => i.Installer.Name).Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList(),
-            s.HalfDays);
+            s.HalfDays, s.Status, s.StatusReason);
 
     public async Task<PagedResult<InstallationListItemDto>> ListAsync(InstallationListQuery request, CancellationToken cancellationToken = default)
     {
@@ -61,6 +61,11 @@ public class InstallationService(
         {
             var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             query = query.Where(s => s.Date < end);
+        }
+
+        if (!string.IsNullOrEmpty(request.Status))
+        {
+            query = query.Where(s => s.Status == request.Status);
         }
 
         if (request.HasReportPdf is { } hasReport)
@@ -113,7 +118,8 @@ public class InstallationService(
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
         await using (var plan = await context.BeginPlanningAsync(cancellationToken))
         {
-            if (!request.Another && await context.ScheduledInstallations.AnyAsync(s => s.QuoteId == request.QuoteId, cancellationToken))
+            if (!request.Another && await context.ScheduledInstallations.AnyAsync(
+                    s => s.QuoteId == request.QuoteId && s.Status != AppointmentStatusCodes.NotDone, cancellationToken))
             {
                 throw new BusinessRuleException("This quote already has a scheduled installation — change that one, or plan another one for the same quote.");
             }
@@ -216,5 +222,6 @@ public class InstallationService(
         s.UpdatedBy,
         s.Installers.Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList(),
         FloorPlanSketchJson.Parse(s.FloorPlanSketchJson),
-        s.HalfDays);
+        s.HalfDays,
+        s.Status, s.StatusReason, s.StatusAt);
 }

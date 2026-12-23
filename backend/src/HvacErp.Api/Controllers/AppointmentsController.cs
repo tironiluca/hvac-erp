@@ -29,7 +29,7 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
 
     /// <summary>
     /// The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a
-    /// visit. Urgent ones first, then those waiting longest.
+    /// visit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest.
     /// </summary>
     [HttpGet("unscheduled")]
     public async Task<ActionResult<PagedResult<UnscheduledJobDto>>> ListUnscheduled([FromQuery] UnscheduledJobQuery query, CancellationToken cancellationToken) =>
@@ -60,6 +60,19 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
     [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AppointmentDto>> Reschedule(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken) =>
         Ok(await appointments.RescheduleAsync(id, request, cancellationToken));
+
+    /// <summary>
+    /// Records how far an installation or a repair visit has come: planned, on the way, in progress, done, or not done
+    /// with a reason. Not done frees its people and puts the job back among those to schedule. 400 for reserved time and
+    /// for work begun or done before its day; 409 when someone else changed it first, or, with <c>conflicts</c>, when
+    /// not done is taken back and someone was booked at that time since (<c>acceptConflicts</c> goes ahead).
+    /// </summary>
+    [HttpPatch("{id:int}/status")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<AppointmentDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AppointmentDto>> SetStatus(int id, SetAppointmentStatusRequest request, CancellationToken cancellationToken) =>
+        Ok(await appointments.SetStatusAsync(id, request, cancellationToken));
 
     /// <summary>
     /// Reserves someone's time without a job, in the store selected. 409 with <c>conflicts</c> when someone is already

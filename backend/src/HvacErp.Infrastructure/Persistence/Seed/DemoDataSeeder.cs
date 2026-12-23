@@ -167,6 +167,7 @@ public static class DemoDataSeeder
 
         var reserved = BuildReservedTime([.. installations, .. repairs.SelectMany(r => r.ScheduleEntries)], installers);
         context.TimeBlocks.AddRange(reserved);
+        TellHowItWent([.. installations, .. repairs.SelectMany(r => r.ScheduleEntries)]);
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {reserved.Count} blocks of reserved time.");
 
@@ -959,6 +960,37 @@ public static class DemoDataSeeder
             });
         }
         return list;
+    }
+
+    private static readonly string[] NotDoneReasons =
+    [
+        "Cliente assente", "Materiale non arrivato", "Maltempo", "Manca l'accesso al tetto", "Rinviato dal cliente",
+    ];
+
+    /// <summary>
+    /// What is past is done, now and then not; today's work is under way. In turn rather than at random, for the
+    /// same reason as <see cref="BuildReservedTime"/>.
+    /// </summary>
+    private static void TellHowItWent(List<Appointment> appointments)
+    {
+        var today = DateTime.UtcNow.Date;
+        var (past, now) = (0, 0);
+        foreach (var appointment in appointments.OrderBy(a => a.Date).ThenBy(a => a.Slot is DaySlotCodes.Afternoon or null))
+        {
+            var last = PlannedTime.Of(appointment).LastDay;
+            var (status, at) = last < today
+                ? (++past % 14 == 0 ? AppointmentStatusCodes.NotDone : AppointmentStatusCodes.Done, last.AddHours(16))
+                : appointment.Date.Date > today
+                    ? (AppointmentStatusCodes.Planned, today)
+                    : ((now++ % 5) switch
+                    {
+                        0 => AppointmentStatusCodes.Done,
+                        1 or 2 => AppointmentStatusCodes.InProgress,
+                        3 => AppointmentStatusCodes.EnRoute,
+                        _ => AppointmentStatusCodes.Planned,
+                    }, today.AddHours(8));
+            appointment.Reach(status, NotDoneReasons[past % NotDoneReasons.Length], DateTime.SpecifyKind(at, DateTimeKind.Utc));
+        }
     }
 
     private static ScheduledInstallation NewFill(Quote quote, DateTime date, string slot, List<Installer> crew)

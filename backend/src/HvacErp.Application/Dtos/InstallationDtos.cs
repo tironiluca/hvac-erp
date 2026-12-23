@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HvacErp.Application.Common;
+using HvacErp.Domain.Enums;
 
 namespace HvacErp.Application.Dtos;
 
@@ -19,6 +20,9 @@ public class InstallationListQuery : PageRequest
     /// <summary>Only installations that start on or before this day.</summary>
     public DateOnly? To { get; set; }
 
+    /// <summary>Only installations with this status: <c>Planned</c>, <c>EnRoute</c>, <c>InProgress</c>, <c>Done</c> or <c>NotDone</c>.</summary>
+    public string? Status { get; set; }
+
     /// <summary>Only installations whose work-order PDF exists (true) or does not yet (false).</summary>
     public bool? HasReportPdf { get; set; }
 
@@ -31,6 +35,8 @@ public class InstallationListQuery : PageRequest
 
 /// <summary>A scheduled installation as a row of the list: who, when, which crew, whether the work order exists, which store.</summary>
 /// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band.</param>
+/// <param name="Status">How far it has come, as on the calendar.</param>
+/// <param name="StatusReason">Why it was not done.</param>
 public record InstallationListItemDto(
     int Id,
     int StoreId,
@@ -43,7 +49,9 @@ public record InstallationListItemDto(
     string Slot,
     bool HasReportPdf,
     List<InstallerSummaryDto> Installers,
-    int? HalfDays);
+    int? HalfDays,
+    string Status,
+    string? StatusReason);
 
 /// <summary>Installer id + name on a scheduled installation.</summary>
 public record InstallerSummaryDto(int Id, string Name);
@@ -56,6 +64,9 @@ public record CalendarPresenceDto(string Id, string Name);
 /// <param name="HasReportPdf">Whether a work order has been generated; its short-lived link comes from its own endpoint.</param>
 /// <param name="RowVersion">Sent back on a reschedule; a mismatch is a 409.</param>
 /// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band.</param>
+/// <param name="Status">How far it has come, as on the calendar; set with <c>PATCH /api/appointments/{id}/status</c>.</param>
+/// <param name="StatusReason">Why it was not done.</param>
+/// <param name="StatusAt">When it got its status; null while it is only planned.</param>
 public record ScheduledInstallationDto(
     int Id,
     // The store the installation belongs to (its quote's store).
@@ -75,14 +86,17 @@ public record ScheduledInstallationDto(
     List<InstallerSummaryDto> Installers,
     // Free-hand floor-plan sketch (vector JSON). Null when never drawn.
     JsonElement? FloorPlanSketch,
-    int? HalfDays = null);
+    int? HalfDays = null,
+    string Status = AppointmentStatusCodes.Planned,
+    string? StatusReason = null,
+    DateTime? StatusAt = null);
 
 /// <summary>Create / update payload for a scheduled installation.</summary>
 /// <param name="Slot">The time band it starts in.</param>
 /// <param name="AcceptConflicts">Goes ahead although someone of the crew is already booked at that time (409 otherwise).</param>
 /// <param name="HalfDays">How long it lasts, in half-days, when that is more than its time band; at most 14 days.</param>
 /// <param name="Another">
-/// The quote may already have an installation: this is one more, for work with a break in between. Without it that is
+/// The quote may already have an installation (one that was not done does not count): this is one more, for work with a break in between. Without it that is
 /// refused, so two people do not plan the same job twice.
 /// </param>
 public record UpsertScheduledInstallationRequest(

@@ -1,4 +1,5 @@
 import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
+import type { AppointmentStatus } from './appointment.model';
 import { FloorPlanSketch } from './floor-plan-sketch.model';
 
 export type DaySlot = 'Morning' | 'Afternoon' | 'FullDay';
@@ -19,11 +20,14 @@ export interface CalendarPresenceUser {
 export type InstallationListQuery = ApiQuery<'/api/installations'>;
 
 /** An installation row of the list. */
-export type InstallationListItem = Narrow<ApiSchemas['InstallationListItemDto'], { slot: DaySlot }>;
+export type InstallationListItem = Narrow<
+  ApiSchemas['InstallationListItemDto'],
+  { slot: DaySlot; status: AppointmentStatus }
+>;
 
 export type ScheduledInstallation = Narrow<
   ApiSchemas['ScheduledInstallationDto'],
-  { slot: DaySlot; floorPlanSketch: FloorPlanSketch | null }
+  { slot: DaySlot; status: AppointmentStatus; floorPlanSketch: FloorPlanSketch | null }
 >;
 
 export type UpsertScheduledInstallationRequest = Narrow<

@@ -97,6 +97,23 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("slot");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Planned")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("StatusAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("status_at");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("status_reason");
+
                     b.Property<int>("StoreId")
                         .HasColumnType("integer")
                         .HasColumnName("store_id");
@@ -135,6 +152,8 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("appointments", null, t =>
                         {
                             t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
+
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone') AND (status = 'NotDone') = (status_reason IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
@@ -3000,6 +3019,8 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
 
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone') AND (status = 'NotDone') = (status_reason IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
 
@@ -3029,10 +3050,28 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
 
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone') AND (status = 'NotDone') = (status_reason IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
 
                     b.HasDiscriminator().HasValue("Installation");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.TimeBlock", b =>
+                {
+                    b.HasBaseType("HvacErp.Domain.Entities.Appointment");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
+
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone') AND (status = 'NotDone') = (status_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
+                        });
+
+                    b.HasDiscriminator().HasValue("Block");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Appointment", b =>

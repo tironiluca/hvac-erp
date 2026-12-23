@@ -130,6 +130,7 @@ const bookings = [
   [4, 'Morning', 1, 1, 2],
   [3, 'FullDay', 3, 3, 3, 3],
 ];
+const said = (status) => ({ status, statusReason: null, statusAt: null });
 const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo, halfDays = null], i) => ({
   id: 40 + i,
   storeId: 1,
@@ -142,6 +143,7 @@ const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo, halfDay
   halfDays,
   hasReportPdf: i % 3 === 0,
   rowVersion: `v${i}`,
+  ...said(offset === 0 && slot === 'Morning' ? 'Done' : offset === 0 ? 'InProgress' : 'Planned'),
   installers: crew(crewNo),
 }));
 
@@ -162,6 +164,7 @@ const visits = [
   halfDays: null,
   notes: null,
   rowVersion: `r${i}`,
+  ...said(offset === 0 ? 'EnRoute' : 'Planned'),
   installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
 }));
 const reserved = [[1, 'Morning', 3, 'Van service'], [4, 'Afternoon', 5, 'F-Gas course']].map(([offset, slot, installerId, notes], i) => ({
@@ -177,6 +180,7 @@ const reserved = [[1, 'Morning', 3, 'Van service'], [4, 'Afternoon', 5, 'F-Gas c
   halfDays: null,
   notes,
   rowVersion: `b${i}`,
+  ...said('Planned'),
   installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
 }));
 const appointments = [
@@ -230,7 +234,14 @@ const api = {
       slot: c.slot,
       halfDays: c.halfDays,
       installers: c.installers.map((i) => i.name),
+      status: c.status,
     })),
+    today: {
+      total: 3,
+      done: 1,
+      notDone: 0,
+      items: appointments.filter((a) => a.date === day(0)).sort((a, b) => (a.status === 'Done') - (b.status === 'Done')),
+    },
     recentActivity: [
       { kind: 'Quote', entityId: 1, reference: '101/1', clientName: name(1), status: 'Confirmed', occurredAt: ago(0, 1), changedBy: 'Sales' },
       { kind: 'Repair', entityId: 20, reference: '#20', clientName: name(1), status: 'New', occurredAt: ago(0, 2), changedBy: 'Sales' },
