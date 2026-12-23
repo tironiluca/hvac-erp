@@ -34,6 +34,7 @@ jobs:
       HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Comment when this is their first issue or pull request
@@ -44,9 +45,18 @@ jobs:
             number="$ISSUE_NUMBER"
           else
             kind=pr
-            number=$(gh api --paginate -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[]' |
-              jq -rs --arg id "$HEAD_REPO_ID" 'map(select((.head.repo.id | tostring) == $id)) | if length == 1 then .[0].number else empty end')
-            if [ -z "$number" ]; then echo "No single open pull request for this run."; exit 0; fi
+            # Resolve the current open PR and exact head commit from GitHub-owned run metadata, not an artifact
+            # authored by the pull request. Fork runs may have an empty pull_requests array.
+            if [[ ! "$HEAD_REPO_ID" =~ ^[0-9]+$ || -z "$HEAD_OWNER" || -z "$HEAD_BRANCH" || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Missing pull request head repository, branch or commit."; exit 0
+            fi
+            number=$(gh api --paginate -X GET "repos/$REPO/pulls" -f state=open \
+              -f "head=$HEAD_OWNER:$HEAD_BRANCH" --jq '.[]' |
+              jq -s -r --arg repo_id "$HEAD_REPO_ID" --arg branch "$HEAD_BRANCH" --arg sha "$HEAD_SHA" \
+                '[.[] | select((.head.repo.id | tostring) == $repo_id and .head.ref == $branch and .head.sha == $sha)] |
+                 if length == 1 then .[0].number else empty end')
+            if [ -z "$number" ]; then echo "No unique open pull request for this run."; exit 0; fi
+            [[ "$number" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Not a pull request number."; exit 1; }
           fi
 
           # Who opened it, read from the API rather than from the pull request's run.

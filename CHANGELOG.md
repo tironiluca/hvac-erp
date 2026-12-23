@@ -168,7 +168,8 @@ same pull request as the change; cutting a release moves those lines under the d
 - **Supply chain**: GitHub Actions and the API's base images are pinned to an exact commit or digest, which
   Dependabot moves every week. The *Release* workflow has write access only in the job that publishes, and
   releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. The
-  *Labeler* and *Welcome* workflows ask GitHub which pull request they are for instead of reading a file
+  *Labeler* and *Welcome* workflows verify the head repository, branch and exact commit when they ask
+  GitHub which pull request they are for instead of reading a file
   its run wrote, no checkout leaves credentials behind, and a release or a Pages deploy started by hand
   runs only from `main`. No migration or setting to change.
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
