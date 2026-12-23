@@ -64,6 +64,7 @@ public record RepairStatusEventDto(int Id, string Status, DateTime OccurredAt, s
 /// <summary>The full repair with lines, appointments and status history.</summary>
 /// <param name="HasPdf">Whether a work order has been generated; its short-lived link comes from its own endpoint.</param>
 /// <param name="StoreId">The store it belongs to: which installers its visits may be given.</param>
+/// <param name="RowVersion">Sent back when the repair is saved; a mismatch is a 409.</param>
 public record RepairDetailDto(
     int Id,
     RepairType Type,
@@ -89,12 +90,14 @@ public record RepairDetailDto(
     List<RepairStatusEventDto> StatusEvents,
     // Free-hand floor-plan sketch (vector JSON). Null when never drawn.
     JsonElement? FloorPlanSketch,
-    int StoreId);
+    int StoreId,
+    string RowVersion);
 
 /// <summary>A labour / consumable line sent when saving a repair.</summary>
 public record RepairServiceItemInput(int ServiceItemId, decimal Quantity);
 
 /// <summary>Create / update payload for a repair or revision.</summary>
+/// <param name="RowVersion">For a change: the <c>RowVersion</c> the caller last saw; a mismatch is a 409. Not checked when omitted.</param>
 public record UpsertRepairRequest(
     int ClientId,
     int? QuoteId,
@@ -109,7 +112,8 @@ public record UpsertRepairRequest(
     decimal Rounding,
     DateTime? InstallationDate,
     List<RepairServiceItemInput> ServiceItems,
-    JsonElement? FloorPlanSketch = null);
+    JsonElement? FloorPlanSketch = null,
+    string? RowVersion = null);
 
 /// <summary>Moves a repair to a <c>repair_statuses</c> code.</summary>
 public record ChangeRepairStatusRequest(string Status);

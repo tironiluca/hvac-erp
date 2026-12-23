@@ -1413,10 +1413,11 @@ Not features; they keep the features above cheap to build and safe to run.
   hosts keep what changes in signals. HttpClient stays on XHR (`withXhr`), as before.
   `openapi-typescript` still names TypeScript 5 as its peer, hence the override in `package.json`: drop
   it once a release accepts 6. ([#44](https://github.com/tironiluca/hvac-erp/issues/44))
-- [ ] **Concurrent editing protection**: extend the appointment calendar's optimistic concurrency
-  pattern to clients, quotes and repairs, including aggregate line changes. Reject stale writes without
-  overwriting newer edits; provide an accessible conflict/reload flow that preserves unsaved input where
-  practical. ([#168](https://github.com/tironiluca/hvac-erp/issues/168))
+- [x] **Concurrent editing protection**: the second save of a client, quote or repair (its lines included)
+  no longer overwrites the first. A dialog says who saved it and when; what was typed stays until the
+  person decides. A quote is confirmed only as it was seen. Reference lists and settings still save as
+  before: they are edited by few people and audited.
+  ([#168](https://github.com/tironiluca/hvac-erp/issues/168))
 - [ ] **Visual regression tests**: deterministic Playwright screenshot baselines of key screens using
   synthetic data, for desktop and phone, light and dark, and representative translations. CI publishes
   expected / actual / diff artifacts and requires deliberate baseline updates.

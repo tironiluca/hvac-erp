@@ -59,7 +59,8 @@ public static class QuoteMappingExtensions
             FloorPlanSketchJson.Parse(q.FloorPlanSketchJson),
             q.FollowUps.OrderBy(f => f.DoneAt is not null).ThenBy(f => f.DoneAt is null ? f.DueDate : default)
                 .ThenByDescending(f => f.DoneAt).ThenBy(f => f.Id).Select(f => f.ToDto()).ToList(),
-            q.StoreId);
+            q.StoreId,
+            q.ConcurrencyToken.ToString());
     }
 
     /// <summary>Maps a follow-up (with its owner loaded) to its DTO.</summary>

@@ -1318,6 +1318,7 @@ export class DemoApi {
       ...body,
       id: id ?? this.id(),
       sourceDescription: sources.find((s) => s.id === body.sourceId)?.description ?? null,
+      rowVersion: this.rowVersion(), // never refused: nobody else edits a visitor's own data
     };
     if (before) {
       Object.assign(before, client);
@@ -1381,6 +1382,7 @@ export class DemoApi {
         followUps: [],
         statusEvents: [{ id: this.id(), status: 'Draft', occurredAt: now, changedBy: DEMO_NAME }],
       }),
+      rowVersion: this.rowVersion(),
       number,
       version,
       parentQuoteId: before ? before.parentQuoteId : body.parentQuoteId,
@@ -1560,6 +1562,7 @@ export class DemoApi {
         scheduleEntries: [],
       }),
       ...body,
+      rowVersion: this.rowVersion(),
       clientName: this.clients.find((c) => c.id === body.clientId)?.fullName ?? '',
       serviceItems: lines,
       total: round2(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) + (body.rounding ?? 0)),

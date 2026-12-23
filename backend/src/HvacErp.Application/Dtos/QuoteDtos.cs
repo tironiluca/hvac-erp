@@ -98,7 +98,9 @@ public record QuoteDetailDto(
     JsonElement? FloorPlanSketch,
     // Still to do first, by due day; then those done, newest first.
     List<QuoteFollowUpDto> FollowUps,
-    int StoreId);
+    int StoreId,
+    // Sent back when the quote is saved or confirmed; a mismatch is a 409.
+    string RowVersion);
 
 /// <summary>Something to do about a quote by a day, or that was done.</summary>
 /// <param name="DueDate">The day it is due (date-only).</param>
@@ -254,7 +256,12 @@ public record UpsertQuoteRequest(
     List<QuoteServiceItemInput> ServiceItems,
     List<QuoteExtraInput> Extras,
     JsonElement? FloorPlanSketch = null,
-    List<QuoteIncentiveInput>? Incentives = null);
+    List<QuoteIncentiveInput>? Incentives = null,
+    string? RowVersion = null);
+
+/// <summary>Confirms a quote.</summary>
+/// <param name="RowVersion">The <c>RowVersion</c> the caller last saw; a mismatch is a 409. Not checked when omitted.</param>
+public record ConfirmQuoteRequest(string? RowVersion = null);
 
 /// <summary>Who a duplicated quote is for: <see cref="ClientId"/>, or the same client when omitted.</summary>
 public record DuplicateQuoteRequest(int? ClientId = null);

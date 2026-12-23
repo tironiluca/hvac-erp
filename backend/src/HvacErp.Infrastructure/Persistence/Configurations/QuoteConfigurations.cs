@@ -9,6 +9,7 @@ public class QuoteConfiguration : IEntityTypeConfiguration<Quote>
 {
     public void Configure(EntityTypeBuilder<Quote> builder)
     {
+        builder.HasEdits();
         // Quotes are numbered per store.
         builder.HasIndex(q => new { q.StoreId, q.Number, q.Version, q.Revision }).IsUnique();
         // The quote list's default order (newest first, within the company), read a page at a time.

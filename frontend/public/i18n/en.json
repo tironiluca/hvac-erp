@@ -1796,6 +1796,17 @@
     "saveError": "Could not save the days off",
     "removeError": "Could not remove the days off"
   },
+  "staleRecord": {
+    "title": "Changed while you had it open",
+    "by": "{{who}} saved it on {{at}}, after you opened it.",
+    "bySomeone": "Someone else saved it after you opened it.",
+    "notSaved": "Your changes have not been saved.",
+    "notDone": "Look at it as it is now first.",
+    "look": "See it as it is now, in a new tab",
+    "keep": "Go on editing",
+    "reload": "Load it and drop my changes",
+    "replace": "Save mine over it"
+  },
   "scheduleConflicts": {
     "title": "Not free at that time",
     "intro": "This is in the way:",

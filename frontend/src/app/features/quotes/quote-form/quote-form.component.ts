@@ -58,6 +58,7 @@ import {
   UpsertQuoteRequest,
   VatOption,
 } from '../../../core/models/quote.model';
+import { StaleRecordService } from '../../../shared/stale-record/stale-record.service';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
 import { combinationMade, unitsThatFit } from '../../../shared/unit-matrix/unit-matrix';
 import { PriceEstimate, defaultQuoteAmount, estimateQuotePrice } from '../quote-price-estimate';
@@ -167,6 +168,7 @@ export class QuoteFormComponent {
   protected readonly erpOn = computed(() => this.currentUser.moduleOn('Erp'));
   protected readonly fgasOn = computed(() => this.currentUser.moduleOn('FGas'));
   private snackbar = inject(SnackbarService);
+  private staleRecord = inject(StaleRecordService);
   private dialog = inject(MatDialog);
   private transloco = inject(TranslocoService);
   private breakpoints = inject(BreakpointObserver);
@@ -194,6 +196,8 @@ export class QuoteFormComponent {
 
   protected quoteId = signal<number | null>(null);
   protected quote = signal<QuoteDetail | null>(null);
+  /** The version what is in the form comes from: `quote` may be newer, read again after an action on it. */
+  private openedVersion: string | undefined;
   /** Every version and revision under the quote's number, oldest first: shown once there are several. */
   protected readonly series = signal<QuoteListItem[]>([]);
   protected readonly copying = signal(false);
@@ -361,12 +365,7 @@ export class QuoteFormComponent {
     if (idParam) {
       const id = Number(idParam);
       this.quoteId.set(id);
-      this.quotesService.getById(id).subscribe((detail) => {
-        this.populateForm(detail);
-        this.quote.set(detail);
-        this.loading.set(false);
-        this.loadErpExport(detail);
-      });
+      this.openQuote(id);
       this.quotesService.getSeries(id).subscribe({
         next: (series) => this.series.set(series),
         error: () => this.series.set([]),
@@ -379,6 +378,16 @@ export class QuoteFormComponent {
         this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
       }
     }
+  }
+
+  /** Shows the quote as it is saved, without what may have been typed here. */
+  private openQuote(id: number): void {
+    this.quotesService.getById(id).subscribe((detail) => {
+      this.populateForm(detail);
+      this.quote.set(detail);
+      this.loading.set(false);
+      this.loadErpExport(detail);
+    });
   }
 
   protected displayClient(value: Client | string | null): string {
@@ -510,13 +519,20 @@ export class QuoteFormComponent {
     };
 
     const id = this.quoteId();
-    const save$ = id ? this.quotesService.update(id, request) : this.quotesService.create(request);
+    const save$: Observable<QuoteDetail | null> = id
+      ? this.staleRecord.saving((rowVersion) => this.quotesService.update(id, { ...request, rowVersion }), this.openedVersion, {
+          link: ['/quotes', id],
+          reload: () => this.openQuote(id),
+        })
+      : this.quotesService.create(request);
     save$.subscribe({
       next: (detail) => {
         this.saving.set(false);
+        if (!detail) return; // someone else's edit is there: nothing was saved
         this.snackbar.success(this.transloco.translate(id ? 'quotes.updated' : 'quotes.created'));
         if (id) {
           this.quote.set(detail);
+          this.openedVersion = detail.rowVersion;
           this.form.markAsPristine();
           // The list of versions shows the price too.
           this.series.update((all) =>
@@ -567,10 +583,17 @@ export class QuoteFormComponent {
   protected confirmQuote(): void {
     const id = this.quoteId();
     if (!id || !window.confirm(this.transloco.translate('quotes.confirmPrompt'))) return;
-    this.quotesService.confirm(id).subscribe(() => {
-      this.snackbar.success(this.transloco.translate('quotes.confirmed'));
-      this.reloadQuote(id);
-    });
+    this.staleRecord
+      .saving((rowVersion) => this.quotesService.confirm(id, rowVersion).pipe(map(() => true)), this.openedVersion, {
+        link: ['/quotes', id],
+        reload: () => this.openQuote(id),
+        canReplace: false,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.snackbar.success(this.transloco.translate('quotes.confirmed'));
+        this.reloadQuote(id);
+      });
   }
 
   protected toggleIncentiveConfirmation(schemeId: number): void {
@@ -790,6 +813,10 @@ export class QuoteFormComponent {
   }
 
   private populateForm(detail: QuoteDetail): void {
+    this.openedVersion = detail.rowVersion;
+    this.form.controls.internalUnits.clear();
+    this.form.controls.ductedUnits.clear();
+    this.form.controls.serviceItems.clear();
     this.clientsService.getById(detail.clientId).subscribe((client) => this.clientControl.setValue(client));
     // The server keeps a saved quote with its client; a duplicate is how to give it to another.
     this.clientControl.disable({ emitEvent: false });
@@ -807,12 +834,7 @@ export class QuoteFormComponent {
     });
 
     const external = detail.products.find((p) => p.role === 'ExternalUnit');
-    if (external) {
-      this.form.controls.externalUnit.patchValue({
-        productId: external.productId,
-        quantity: external.quantity,
-      });
-    }
+    this.form.controls.externalUnit.patchValue({ productId: external?.productId ?? null, quantity: external?.quantity ?? 1 });
 
     for (const p of detail.products.filter((p) => p.role === 'InternalUnit')) {
       this.form.controls.internalUnits.push(this.createUnitGroup(p.productId, p.quantity));
@@ -834,6 +856,7 @@ export class QuoteFormComponent {
     this.pendingIncentives = detail.incentives;
     this.buildIncentivesArray();
 
+    this.form.markAsPristine();
     if (detail.currentStatus === 'Confirmed') {
       this.form.disable({ emitEvent: false });
     }

@@ -1796,6 +1796,17 @@
     "saveError": "Impossibile salvare i giorni",
     "removeError": "Impossibile rimuovere i giorni"
   },
+  "staleRecord": {
+    "title": "Modificato mentre lo avevi aperto",
+    "by": "Salvato da {{who}} il {{at}}, dopo che lo avevi aperto.",
+    "bySomeone": "Qualcun altro lo ha salvato dopo che lo avevi aperto.",
+    "notSaved": "Le tue modifiche non sono state salvate.",
+    "notDone": "Prima guardalo com'è adesso.",
+    "look": "Guardalo com'è adesso, in una nuova scheda",
+    "keep": "Continua a modificare",
+    "reload": "Caricalo e scarta le mie modifiche",
+    "replace": "Salva le mie al suo posto"
+  },
   "scheduleConflicts": {
     "title": "Non libero in quel momento",
     "intro": "C'è già questo:",

@@ -49,7 +49,7 @@ public class PostgresIntegrationTests
             var user = new FakeCurrentUser();
             var overview = new ClientOverviewService(
                 db,
-                new ClientService(db),
+                new ClientService(db, new FakeCurrentUser()),
                 new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user),
                 new RepairService(db, user));
             var installed = await db.ScheduledInstallations.OrderBy(i => i.Id).Select(i => i.Quote.ClientId).FirstAsync();

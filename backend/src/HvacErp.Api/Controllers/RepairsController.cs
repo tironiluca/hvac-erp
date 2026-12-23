@@ -40,9 +40,11 @@ public class RepairsController(IRepairService repairs, IRepairPdfService pdf) : 
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Replaces the repair's content and service lines.</summary>
+    /// <summary>Replaces the repair's content and service lines. 409 with <c>changed</c> when someone else edited it since the <c>RowVersion</c> sent.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<RepairDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StaleRecordProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RepairDetailDto>> Update(int id, UpsertRepairRequest request, CancellationToken cancellationToken) =>
         Ok(await repairs.UpdateAsync(id, request, cancellationToken));
 

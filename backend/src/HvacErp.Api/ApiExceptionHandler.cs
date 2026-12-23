@@ -7,7 +7,7 @@ using HvacErp.Application.Scheduling;
 
 namespace HvacErp.Api;
 
-/// <summary>Single place that maps domain exceptions to RFC 7807 problem responses: <see cref="Application.Common.NotFoundException"/> → 404, <see cref="Application.Common.BusinessRuleException"/> → 400, <see cref="Application.Common.ForbiddenException"/> → 403, <see cref="Application.Common.ConflictException"/> → 409, Postgres unique / check / FK violations → 409 / 400, anything else → 500.</summary>
+/// <summary>Single place that maps domain exceptions to RFC 7807 problem responses: <see cref="Application.Common.NotFoundException"/> → 404, <see cref="Application.Common.BusinessRuleException"/> → 400, <see cref="Application.Common.ForbiddenException"/> → 403, <see cref="Application.Common.ConflictException"/> → 409, a save that lost a race → 409, Postgres unique / check / FK violations → 409 / 400, anything else → 500.</summary>
 public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -19,6 +19,8 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
             ScheduleConflictException => (StatusCodes.Status409Conflict, "Already booked", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden", exception.Message),
+            DbUpdateConcurrencyException =>
+                (StatusCodes.Status409Conflict, "Conflict", "Someone else changed this record at the same moment, so nothing was saved. Try again."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 (StatusCodes.Status409Conflict, "Duplicate value", "A record with this value already exists."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.CheckViolation } } =>
@@ -34,9 +36,9 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
             // The handler swallows the exception, so report it explicitly (no-op without a Sentry DSN).
             Sentry.SentrySdk.CaptureException(exception);
         }
-        else if (status == StatusCodes.Status409Conflict && exception is not ScheduleConflictException)
+        else if (status == StatusCodes.Status409Conflict && exception is not (ScheduleConflictException or StaleRecordException))
         {
-            logger.LogWarning(exception, "Unique constraint violation");
+            logger.LogWarning(exception, "Conflict");
         }
 
         httpContext.Response.StatusCode = status;
@@ -52,6 +54,10 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
         {
             problem.Extensions["conflicts"] = conflicts;
         }
+        if (exception is StaleRecordException { Changed: var changed })
+        {
+            problem.Extensions["changed"] = changed;
+        }
         await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
 
         return true;
@@ -63,4 +69,11 @@ public sealed class ScheduleConflictProblem : ProblemDetails
 {
     /// <summary>What is in the way: bookings, leave and closed days.</summary>
     public required IReadOnlyList<ScheduleConflictDto> Conflicts { get; init; }
+}
+
+/// <summary>The body of the 409 for saving a record that was edited since the caller opened it; other 409s have no <c>changed</c>.</summary>
+public sealed class StaleRecordProblem : ProblemDetails
+{
+    /// <summary>The edit the caller has not seen.</summary>
+    public required RecordChangeDto Changed { get; init; }
 }

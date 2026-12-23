@@ -236,6 +236,18 @@ On the calendar a visit sits in its time band; one at any time has a band of its
 
 **To schedule**, for Sales and Admin, opens the jobs nobody has planned yet beside the calendar: confirmed quotes without an installation, and open repairs without a visit, not counting what was not done (a repair only waiting to be paid is left out). Urgent ones come first, then those waiting longest; the list can also start from the newest or go by city, to plan together what is close together: each city under its name with how many jobs it has, in the same order, and those without a city last. It is searched by client, city or number, and follows the calendar's *Type* filter. A job is dragged onto a crew's day to book it: an installation takes the time band, or [as long as its quote makes it](#how-long-an-installation-takes), and the whole crew, a repair the time band and one installer as above. Dropped on a day of the month view, or planned with its *Schedule* button (also from the keyboard, or on a phone), it asks when, until when and who. It leaves the list for everyone at once, and returns when its only appointment is cancelled or [not done](#how-far-a-job-is). The list comes from `GET /api/appointments/unscheduled` ([paged](#paging-sorting-and-filters)) and a job is booked with `POST /api/appointments`, under the same rules as on its own page.
 
+## Two people editing the same record
+
+When someone saves a client, a quote or a repair that a colleague saved after it was opened, nothing is overwritten. A dialog says who saved it and when, links to the record as it is now in a new tab, and leaves the choice:
+
+- **Go on editing**: everything typed stays in the form, unsaved.
+- **Load it and drop my changes**: the form shows the record as it is now.
+- **Save mine over it**: replaces the colleague's edit. If yet another save came in meanwhile, it asks again.
+
+A change to the lines of a quote or repair counts as well. A quote is confirmed as it was seen: if it changed since, the dialog says so and it is not confirmed. What is not an edit does not get in the way: a survey, a recall, a status, a PDF, a photo, an appointment. An import does count for the records it changes.
+
+`GET` returns a `rowVersion`; `PUT /api/clients/{id}`, `/api/quotes/{id}`, `/api/repairs/{id}` and `POST /api/quotes/{id}/confirm` take it back. A stale one gets a 409 with `changed`: `by`, `at` and the `rowVersion` to send to save over it. Without a `rowVersion` a save is not compared with what was opened. The calendar has [its own check](#calendar).
+
 ## Lists
 
 ### Paging, sorting and filters

@@ -1519,7 +1519,7 @@ export interface paths {
                 };
             };
         };
-        /** Updates a client's registry data. */
+        /** Updates a client's registry data. 409 with `changed` when someone else edited it since the `RowVersion` sent. */
         put: {
             parameters: {
                 query?: never;
@@ -1546,6 +1546,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ClientDto"];
                         "application/json": components["schemas"]["ClientDto"];
                         "text/json": components["schemas"]["ClientDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StaleRecordProblem"];
+                        "application/json": components["schemas"]["StaleRecordProblem"];
+                        "text/json": components["schemas"]["StaleRecordProblem"];
                     };
                 };
             };
@@ -5176,7 +5187,10 @@ export interface paths {
                 };
             };
         };
-        /** Replaces the quote's content and re-prices it. 400 once the quote is confirmed. */
+        /**
+         * Replaces the quote's content and re-prices it. 400 once the quote is confirmed.
+         *     409 with `changed` when someone else edited it since the `RowVersion` sent.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -5203,6 +5217,17 @@ export interface paths {
                         "text/plain": components["schemas"]["QuoteDetailDto"];
                         "application/json": components["schemas"]["QuoteDetailDto"];
                         "text/json": components["schemas"]["QuoteDetailDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StaleRecordProblem"];
+                        "application/json": components["schemas"]["StaleRecordProblem"];
+                        "text/json": components["schemas"]["StaleRecordProblem"];
                     };
                 };
             };
@@ -5547,7 +5572,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only. */
+        /**
+         * Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only.
+         *     409 with `changed` when someone else edited it since the `RowVersion` sent.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5557,14 +5585,31 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmQuoteRequest"];
+                    "text/json": components["schemas"]["ConfirmQuoteRequest"];
+                    "application/*+json": components["schemas"]["ConfirmQuoteRequest"];
+                };
+            };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StaleRecordProblem"];
+                        "application/json": components["schemas"]["StaleRecordProblem"];
+                        "text/json": components["schemas"]["StaleRecordProblem"];
+                    };
                 };
             };
         };
@@ -6542,7 +6587,7 @@ export interface paths {
                 };
             };
         };
-        /** Replaces the repair's content and service lines. */
+        /** Replaces the repair's content and service lines. 409 with `changed` when someone else edited it since the `RowVersion` sent. */
         put: {
             parameters: {
                 query?: never;
@@ -6569,6 +6614,17 @@ export interface paths {
                         "text/plain": components["schemas"]["RepairDetailDto"];
                         "application/json": components["schemas"]["RepairDetailDto"];
                         "text/json": components["schemas"]["RepairDetailDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StaleRecordProblem"];
+                        "application/json": components["schemas"]["StaleRecordProblem"];
+                        "text/json": components["schemas"]["StaleRecordProblem"];
                     };
                 };
             };
@@ -7784,6 +7840,7 @@ export interface components {
             sourceDescription: string | null;
             /** Format: int32 */
             referredByClientId: number | null;
+            rowVersion: string;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         ClientDtoPagedResult: {
@@ -7967,6 +8024,11 @@ export interface components {
              * @description The last day that certificate is valid.
              */
             fGasCertificateExpiresOn: string | null;
+        };
+        /** @description Confirms a quote. */
+        ConfirmQuoteRequest: {
+            /** @description The `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted. */
+            rowVersion?: string | null;
         };
         /** @description Adds a refrigerant. */
         CreateRefrigerantRequest: {
@@ -9548,6 +9610,7 @@ export interface components {
              * @description The store it belongs to: which installers its records may be given.
              */
             storeId: number;
+            rowVersion: string;
         };
         /** @description An extra-work line on a quote. */
         QuoteExtraDto: {
@@ -9785,6 +9848,18 @@ export interface components {
              */
             followUpDate?: string | null;
         };
+        /** @description The last edit of a record, as told to someone whose own save came after it. */
+        RecordChangeDto: {
+            /** @description Who saved it; null when unknown. */
+            by: string | null;
+            /**
+             * Format: date-time
+             * @description When (UTC); null when unknown.
+             */
+            at: string | null;
+            /** @description The version it left: sent with a save, it says that this edit was seen and is replaced. */
+            rowVersion: string;
+        };
         /** @description A refrigerant. */
         RefrigerantDto: {
             /** @description Its designation (`R32`). */
@@ -9846,6 +9921,8 @@ export interface components {
              * @description The store it belongs to: which installers its visits may be given.
              */
             storeId: number;
+            /** @description Sent back when the repair is saved; a mismatch is a 409. */
+            rowVersion: string;
         };
         /** @description A repair row in the list view, with the store it belongs to. */
         RepairListItemDto: {
@@ -10299,6 +10376,19 @@ export interface components {
             /** Format: int32 */
             crew?: number | null;
         };
+        /** @description The body of the 409 for saving a record that was edited since the caller opened it; other 409s have no `changed`. */
+        StaleRecordProblem: {
+            type: string | null;
+            title: string | null;
+            /** Format: int32 */
+            status: number | null;
+            detail: string | null;
+            instance: string | null;
+            /** @description The edit the caller has not seen. */
+            changed: components["schemas"]["RecordChangeDto"];
+        } & {
+            [key: string]: unknown;
+        };
         /** @description Period sales metrics for the caller's stores. */
         StatisticsDto: {
             /** Format: date */
@@ -10653,6 +10743,8 @@ export interface components {
             sourceId?: number | null;
             /** Format: int32 */
             referredByClientId?: number | null;
+            /** @description For a change: the `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted. */
+            rowVersion?: string | null;
         };
         /** @description Adds or edits a client source (how a client found the company). */
         UpsertClientSourceRequest: {
@@ -10986,6 +11078,7 @@ export interface components {
             extras: components["schemas"]["QuoteExtraInput"][];
             floorPlanSketch?: unknown;
             incentives?: components["schemas"]["QuoteIncentiveInput"][] | null;
+            rowVersion?: string | null;
         };
         /** @description Create / update payload for a repair or revision. */
         UpsertRepairRequest: {
@@ -11010,6 +11103,8 @@ export interface components {
             installationDate?: string | null;
             serviceItems: components["schemas"]["RepairServiceItemInput"][];
             floorPlanSketch?: unknown;
+            /** @description For a change: the `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted. */
+            rowVersion?: string | null;
         };
         /** @description Create / update payload for a scheduled installation. */
         UpsertScheduledInstallationRequest: {

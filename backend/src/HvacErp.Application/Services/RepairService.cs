@@ -100,13 +100,15 @@ public class RepairService(
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
 
+        repair.EnsureUnchangedSince(request.RowVersion);
+
         // A retired service item the repair already has may stay on it.
         var previous = repair.ServiceItems.Select(s => s.ServiceItemId).ToList();
         context.RepairServiceItems.RemoveRange(repair.ServiceItems);
         repair.ServiceItems.Clear();
 
         await ApplyRequestAsync(repair, request, cancellationToken, previous);
-        await context.SaveChangesAsync(cancellationToken);
+        await context.SaveEditAsync(repair, id, context.Repairs.Where(r => r.Id == id), currentUser.Name, cancellationToken);
 
         var reloaded = await LoadDetailedAsync(id, cancellationToken);
         return ToDetailDto(reloaded);
@@ -367,7 +369,8 @@ public class RepairService(
         r.StatusEvents.OrderBy(e => e.OccurredAt)
             .Select(e => new RepairStatusEventDto(e.Id, e.Status, e.OccurredAt, e.Notes, e.ChangedBy)).ToList(),
         FloorPlanSketchJson.Parse(r.FloorPlanSketchJson),
-        r.StoreId);
+        r.StoreId,
+        r.ConcurrencyToken.ToString());
 
     /// <summary>A visit has at most one installer (see <see cref="RepairScheduleEntry"/>).</summary>
     private static RepairScheduleEntryDto ToDto(RepairScheduleEntry visit)

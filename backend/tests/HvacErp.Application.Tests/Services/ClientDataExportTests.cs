@@ -29,7 +29,7 @@ public class ClientDataExportTests
         user ??= _admin;
         return new ClientDataService(
             db,
-            new ClientService(db),
+            new ClientService(db, new FakeCurrentUser()),
             new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user),
             new RepairService(db, user),
             new InstallationService(db, user, new RecordingCalendarNotifier()),

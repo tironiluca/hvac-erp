@@ -20,7 +20,7 @@ public class DeletionTests
         friend.ReferredByClientId = referrer.Id;
         _db.SaveChanges();
 
-        await new ClientService(_db).DeleteAsync(referrer.Id);
+        await new ClientService(_db, new FakeCurrentUser()).DeleteAsync(referrer.Id);
 
         Assert.False(await _db.Clients.AnyAsync(c => c.Id == referrer.Id));
         Assert.Null((await _db.Clients.SingleAsync()).ReferredByClientId);
@@ -35,7 +35,7 @@ public class DeletionTests
         _db.Quotes.Add(new Quote { ClientId = withQuote.Id, Number = 1 });
         _db.Repairs.Add(new Repair { ClientId = withRepair.Id, Description = "x" });
         _db.SaveChanges();
-        var sut = new ClientService(_db);
+        var sut = new ClientService(_db, new FakeCurrentUser());
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => sut.DeleteAsync(withQuote.Id));
         await Assert.ThrowsAsync<BusinessRuleException>(() => sut.DeleteAsync(withRepair.Id));
@@ -47,7 +47,7 @@ public class DeletionTests
     [Fact]
     public async Task Deleting_missing_records_is_not_found()
     {
-        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_db).DeleteAsync(404));
+        await Assert.ThrowsAsync<NotFoundException>(() => new ClientService(_db, new FakeCurrentUser()).DeleteAsync(404));
         await Assert.ThrowsAsync<NotFoundException>(() => new RepairService(_db, new FakeCurrentUser()).DeleteAsync(404));
     }
 

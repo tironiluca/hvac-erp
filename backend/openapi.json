@@ -2309,7 +2309,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "Updates a client's registry data.",
+        "summary": "Updates a client's registry data. 409 with `changed` when someone else edited it since the `RowVersion` sent.",
         "parameters": [
           {
             "name": "id",
@@ -2372,6 +2372,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClientDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
                 }
               }
             }
@@ -7216,7 +7236,7 @@
         "tags": [
           "Quotes"
         ],
-        "summary": "Replaces the quote's content and re-prices it. 400 once the quote is confirmed.",
+        "summary": "Replaces the quote's content and re-prices it. 400 once the quote is confirmed.\n409 with `changed` when someone else edited it since the `RowVersion` sent.",
         "parameters": [
           {
             "name": "id",
@@ -7279,6 +7299,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/QuoteDetailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
                 }
               }
             }
@@ -7643,7 +7683,7 @@
         "tags": [
           "Quotes"
         ],
-        "summary": "Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only.",
+        "summary": "Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only.\n409 with `changed` when someone else edited it since the `RowVersion` sent.",
         "parameters": [
           {
             "name": "id",
@@ -7655,9 +7695,63 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmQuoteRequest"
+                  }
+                ],
+                "description": "Confirms a quote."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmQuoteRequest"
+                  }
+                ],
+                "description": "Confirms a quote."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmQuoteRequest"
+                  }
+                ],
+                "description": "Confirms a quote."
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              }
+            }
           }
         }
       }
@@ -9043,7 +9137,7 @@
         "tags": [
           "Repairs"
         ],
-        "summary": "Replaces the repair's content and service lines.",
+        "summary": "Replaces the repair's content and service lines. 409 with `changed` when someone else edited it since the `RowVersion` sent.",
         "parameters": [
           {
             "name": "id",
@@ -9106,6 +9200,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RepairDetailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleRecordProblem"
                 }
               }
             }
@@ -10997,7 +11111,8 @@
           "shippingCity",
           "sourceId",
           "sourceDescription",
-          "referredByClientId"
+          "referredByClientId",
+          "rowVersion"
         ],
         "type": "object",
         "properties": {
@@ -11056,6 +11171,9 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "rowVersion": {
+            "type": "string"
           }
         },
         "additionalProperties": false,
@@ -11477,6 +11595,18 @@
         },
         "additionalProperties": false,
         "description": "The current tenant's identity, as its Admin sees and edits it."
+      },
+      "ConfirmQuoteRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "The `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Confirms a quote."
       },
       "CreateRefrigerantRequest": {
         "required": [
@@ -15061,7 +15191,8 @@
           "attachments",
           "floorPlanSketch",
           "followUps",
-          "storeId"
+          "storeId",
+          "rowVersion"
         ],
         "type": "object",
         "properties": {
@@ -15240,6 +15371,9 @@
             "type": "integer",
             "description": "The store it belongs to: which installers its records may be given.",
             "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string"
           }
         },
         "additionalProperties": false,
@@ -15812,6 +15946,33 @@
         "additionalProperties": false,
         "description": "A quote recall."
       },
+      "RecordChangeDto": {
+        "required": [
+          "by",
+          "at",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who saved it; null when unknown.",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "description": "When (UTC); null when unknown.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "The version it left: sent with a save, it says that this edit was seen and is replaced."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The last edit of a record, as told to someone whose own save came after it."
+      },
       "RefrigerantDto": {
         "required": [
           "code",
@@ -15878,7 +16039,8 @@
           "scheduleEntries",
           "statusEvents",
           "floorPlanSketch",
-          "storeId"
+          "storeId",
+          "rowVersion"
         ],
         "type": "object",
         "properties": {
@@ -15977,6 +16139,10 @@
             "type": "integer",
             "description": "The store it belongs to: which installers its visits may be given.",
             "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "Sent back when the repair is saved; a mismatch is a 409."
           }
         },
         "additionalProperties": false,
@@ -17141,6 +17307,50 @@
         "additionalProperties": false,
         "description": "Assigns an installer to a crew, or clears the assignment when Crew is null."
       },
+      "StaleRecordProblem": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "changed"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "changed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordChangeDto"
+              }
+            ],
+            "description": "The edit the caller has not seen."
+          }
+        },
+        "additionalProperties": { },
+        "description": "The body of the 409 for saving a record that was edited since the caller opened it; other 409s have no `changed`."
+      },
       "StatisticsDto": {
         "required": [
           "from",
@@ -18034,6 +18244,11 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "For a change: the `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -18697,6 +18912,10 @@
               "$ref": "#/components/schemas/QuoteIncentiveInput"
             },
             "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -18773,7 +18992,12 @@
               "$ref": "#/components/schemas/RepairServiceItemInput"
             }
           },
-          "floorPlanSketch": { }
+          "floorPlanSketch": { },
+          "rowVersion": {
+            "type": "string",
+            "description": "For a change: the `RowVersion` the caller last saw; a mismatch is a 409. Not checked when omitted.",
+            "nullable": true
+          }
         },
         "additionalProperties": false,
         "description": "Create / update payload for a repair or revision."

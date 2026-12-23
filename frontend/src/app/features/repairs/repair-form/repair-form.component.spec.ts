@@ -28,15 +28,17 @@ const visit = (
 
 const REPAIR = {
   id: 7, storeId: 1, clientId: 3, clientName: 'Rossi', type: 'Repair', status: 'New', description: 'Leak',
-  serviceItems: [], history: [], unitCount: 1, splitCount: 0, rounding: 0,
+  serviceItems: [{ id: 1, serviceItemId: 4, name: 'Labour', quantity: 1 }], history: [], unitCount: 1, splitCount: 0, rounding: 0,
+  rowVersion: 'v1',
   scheduleEntries: [visit(1, '2026-12-28T00:00:00Z', 1, 'Ring first', 'Morning'), visit(2, '2026-12-30T00:00:00Z', null)],
 } as unknown as RepairDetail;
 
 describe('RepairFormComponent appointments', () => {
-  function setup(accept = true) {
+  function setup(accept: unknown = true) {
     const saved = (id: number, r: SaveRepairScheduleEntryRequest) => visit(id, r.date, r.installerId ?? null, r.notes ?? null, r.slot);
     const service = {
-      getById: () => of(structuredClone(REPAIR)),
+      getById: vi.fn(() => of(structuredClone(REPAIR))),
+      update: vi.fn(),
       addScheduleEntry: vi.fn((_: number, r: SaveRepairScheduleEntryRequest) => of(saved(3, r))),
       updateScheduleEntry: vi.fn((_: number, id: number, r: SaveRepairScheduleEntryRequest) =>
         r.installerId === 2 && !r.acceptConflicts
@@ -159,5 +161,24 @@ describe('RepairFormComponent appointments', () => {
     expect(edits()).toBe(1);
     expect(el.textContent).toContain('Nobody home');
     expect(component.scheduleDate.value).toBeNull();
+  });
+
+  it('loads the repair as someone else saved it meanwhile, in place of what was typed', async () => {
+    const { fixture, service } = setup('reload');
+    const { form } = fixture.componentInstance as unknown as { form: { controls: Record<string, { value: unknown; setValue(v: unknown): void }> } };
+    const component = fixture.componentInstance as unknown as { submit(): void | Promise<void> };
+    form.controls['description'].setValue('Leak, urgent');
+    service.update.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 409, error: { changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion: 'v2' } } })),
+    );
+    const theirs = { ...structuredClone(REPAIR), description: 'Leak in the attic', rowVersion: 'v2' };
+    service.getById.mockReturnValue(of(theirs));
+    await component.submit();
+    expect(form.controls['description'].value).toBe('Leak in the attic');
+    expect(form.controls['serviceItems'].value).toEqual([{ serviceItemId: 4, quantity: 1 }]);
+
+    service.update.mockReturnValueOnce(of(theirs));
+    await component.submit();
+    expect(service.update.mock.calls.map(([, r]) => r.rowVersion)).toEqual(['v1', 'v2']);
   });
 });

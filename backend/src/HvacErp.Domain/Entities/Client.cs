@@ -1,7 +1,7 @@
 namespace HvacErp.Domain.Entities;
 
 /// <summary>A customer (legacy <c>Anagrafica</c>), optionally referred by another client.</summary>
-public class Client : ITenantOwned
+public class Client : ITenantOwned, IEditedRecord
 {
     public int TenantId { get; set; }
 
@@ -23,6 +23,15 @@ public class Client : ITenantOwned
     /// <summary>"Cliente amico" — the client who referred this one, if any.</summary>
     public int? ReferredByClientId { get; set; }
     public Client? ReferredByClient { get; set; }
+
+    /// <inheritdoc/>
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
+
+    /// <inheritdoc/>
+    public DateTime? UpdatedAt { get; set; }
+
+    /// <inheritdoc/>
+    public string? UpdatedBy { get; set; }
 
     public ICollection<Quote> Quotes { get; set; } = new List<Quote>();
     public ICollection<Repair> Repairs { get; set; } = new List<Repair>();

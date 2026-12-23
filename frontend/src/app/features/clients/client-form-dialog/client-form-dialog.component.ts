@@ -10,13 +10,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { Client, UpsertClientRequest } from '../../../core/models/client.model';
 import { ClientSource } from '../../../core/models/lookup.model';
+import { StaleRecordService } from '../../../shared/stale-record/stale-record.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { safeFileName, saveFile } from '../../../core/utils/save-file';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
@@ -49,11 +50,14 @@ export class ClientFormDialogComponent {
   private clientsService = inject(ClientsService);
   private lookupsService = inject(LookupsService);
   private snackbar = inject(SnackbarService);
+  private staleRecord = inject(StaleRecordService);
   protected isAdmin = inject(CurrentUserService).isAdmin;
   private transloco = inject(TranslocoService);
   protected data = inject<ClientFormDialogData>(MAT_DIALOG_DATA);
 
   protected readonly isEdit = !!this.data.client;
+  /** The version what is in the form comes from. */
+  private openedVersion = this.data.client?.rowVersion;
   protected submitting = signal(false);
   protected exporting = signal(false);
   protected clientSources = signal<ClientSource[]>([]);
@@ -132,12 +136,20 @@ export class ClientFormDialogComponent {
       referredByClientId: typeof referral === 'object' && referral ? referral.id : undefined,
     };
 
-    const save$ = this.isEdit
-      ? this.clientsService.update(this.data.client!.id, request)
+    const id = this.data.client?.id;
+    const save$: Observable<Client | null> = id
+      ? this.staleRecord.saving((rowVersion) => this.clientsService.update(id, { ...request, rowVersion }), this.openedVersion, {
+          link: ['/clients', id],
+          reload: () => this.showAsSaved(id),
+        })
       : this.clientsService.create(request);
 
     save$.subscribe({
       next: (client) => {
+        if (!client) {
+          this.submitting.set(false); // someone else's edit is there: nothing was saved
+          return;
+        }
         this.snackbar.success(this.transloco.translate(this.isEdit ? 'clients.updated' : 'clients.created'));
         this.dialogRef.close(client);
       },
@@ -146,6 +158,17 @@ export class ClientFormDialogComponent {
         this.snackbar.error(this.transloco.translate(key));
         this.submitting.set(false);
       },
+    });
+  }
+
+  /** Shows the client as it is saved now, dropping what was typed here. */
+  private showAsSaved(id: number): void {
+    this.clientsService.getById(id).subscribe((client) => {
+      this.openedVersion = client.rowVersion;
+      this.form.reset(client);
+      const referrer = client.referredByClientId;
+      if (referrer) this.clientsService.getById(referrer).subscribe((c) => this.referralControl.setValue(c));
+      else this.referralControl.setValue(null);
     });
   }
 

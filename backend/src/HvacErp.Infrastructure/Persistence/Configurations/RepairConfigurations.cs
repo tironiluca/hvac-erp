@@ -9,6 +9,7 @@ public class RepairConfiguration : IEntityTypeConfiguration<Repair>
 {
     public void Configure(EntityTypeBuilder<Repair> builder)
     {
+        builder.HasEdits();
         builder.Property(r => r.Type).HasConversion<string>().HasMaxLength(20);
         // The repair list's default order (newest first, within the company), read a page at a time.
         builder.HasIndex(r => new { r.TenantId, r.InsertedAt, r.Id });

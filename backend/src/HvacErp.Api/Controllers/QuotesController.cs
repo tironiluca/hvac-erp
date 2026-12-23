@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using HvacErp.Api.Authorization;
 using HvacErp.Api.Modules;
 using HvacErp.Application.Common;
@@ -96,9 +97,14 @@ public class QuotesController(
 
     private CreatedAtActionResult Created(QuoteDetailDto quote) => CreatedAtAction(nameof(GetById), new { id = quote.Id }, quote);
 
-    /// <summary>Replaces the quote's content and re-prices it. 400 once the quote is confirmed.</summary>
+    /// <summary>
+    /// Replaces the quote's content and re-prices it. 400 once the quote is confirmed.
+    /// 409 with <c>changed</c> when someone else edited it since the <c>RowVersion</c> sent.
+    /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<QuoteDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StaleRecordProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<QuoteDetailDto>> Update(int id, UpsertQuoteRequest request, CancellationToken cancellationToken) =>
         Ok(await quotes.UpdateAsync(id, request, cancellationToken));
 
@@ -123,12 +129,18 @@ public class QuotesController(
         return NoContent();
     }
 
-    /// <summary>Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only.</summary>
+    /// <summary>
+    /// Marks the quote confirmed (terminal; the quote becomes read-only). Sales/Admin only.
+    /// 409 with <c>changed</c> when someone else edited it since the <c>RowVersion</c> sent.
+    /// </summary>
     [HttpPost("{id:int}/confirm")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
-    public async Task<IActionResult> Confirm(int id, CancellationToken cancellationToken)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<StaleRecordProblem>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Confirm(
+        int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ConfirmQuoteRequest? request, CancellationToken cancellationToken)
     {
-        await quotes.ConfirmAsync(id, cancellationToken);
+        await quotes.ConfirmAsync(id, request?.RowVersion, cancellationToken);
         return NoContent();
     }
 

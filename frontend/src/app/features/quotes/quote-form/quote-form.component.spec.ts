@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -66,6 +67,7 @@ describe('QuoteFormComponent', () => {
     duplicate: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     recall: ReturnType<typeof vi.fn>;
+    confirm: ReturnType<typeof vi.fn>;
   };
 
   let getMatrix: ReturnType<typeof vi.fn>;
@@ -86,6 +88,7 @@ describe('QuoteFormComponent', () => {
       duplicate: vi.fn(() => of(detail({ id: 80, number: 13 }))),
       delete: vi.fn(() => of(undefined)),
       recall: vi.fn(() => of(undefined)),
+      confirm: vi.fn(() => of(undefined)),
       create: vi.fn(() => of(detail({ id: 77 }))),
       update: vi.fn(() => of(detail())),
       getErpExport: vi.fn(() => of(null)),
@@ -468,5 +471,74 @@ describe('QuoteFormComponent', () => {
 
     expect(component['form'].disabled).toBe(true);
     expect(component['clientControl'].disabled).toBe(true);
+  });
+
+  describe('when someone else saves the quote meanwhile', () => {
+    const labour = (quantity: number) => ({ id: 1, serviceItemId: 1, name: 'Single split', quantity, unitPrice: 400, lineTotal: 400 * quantity });
+    const opened = detail({ rowVersion: 'v1', installationPositionNotes: 'Third floor', serviceItems: [labour(1)] as never });
+    const theirs = detail({ rowVersion: 'v2', installationPositionNotes: 'Second floor', serviceItems: [labour(3)] as never });
+    const stale = (rowVersion = 'v2') =>
+      throwError(() => new HttpErrorResponse({ status: 409, error: { changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion } } }));
+
+    function open(answer: string | undefined) {
+      const component = setup({ id: '5' }, opened);
+      const dialog = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(answer) } as never);
+      const { controls } = component['form'];
+      controls.installationPositionNotes.setValue('Fourth floor');
+      controls.installationPositionNotes.markAsDirty();
+      return { component, controls, dialog, sent: () => quotes.update.mock.calls.map(([, r]) => r.rowVersion) };
+    }
+
+    it('says so and keeps what was typed', async () => {
+      const { component, controls, dialog, sent } = open(undefined);
+      quotes.update.mockReturnValue(stale());
+      await component['submit']();
+      expect(dialog).toHaveBeenCalledOnce();
+      expect(sent()).toEqual(['v1']);
+      expect(controls.installationPositionNotes.value).toBe('Fourth floor');
+      expect(component['form'].dirty).toBe(true);
+      expect(component['saving']()).toBe(false);
+    });
+
+    it('loads theirs in place of what was typed, each line once', async () => {
+      const { component, controls, sent } = open('reload');
+      quotes.update.mockReturnValueOnce(stale());
+      quotes.getById.mockReturnValue(of(theirs));
+      await component['submit']();
+      expect(controls.installationPositionNotes.value).toBe('Second floor');
+      expect(controls.serviceItems.getRawValue()).toEqual([{ serviceItemId: 1, quantity: 3 }]);
+      expect(component['form'].dirty).toBe(false);
+
+      await component['submit']();
+      expect(sent()).toEqual(['v1', 'v2']);
+    });
+
+    it('saves over theirs when told to, and the next save follows from it', async () => {
+      const { component, sent } = open('replace');
+      quotes.update.mockReturnValueOnce(stale()).mockReturnValue(of(detail({ rowVersion: 'v3' })));
+      await component['submit']();
+      await component['submit']();
+      expect(sent()).toEqual(['v1', 'v2', 'v3']);
+    });
+
+    it('is not taken for having seen an edit that was read again only for its status', async () => {
+      const { component, sent } = open(undefined);
+      quotes.getById.mockReturnValue(of(theirs));
+      component['reloadQuote'](5);
+      expect(component['quote']()?.rowVersion).toBe('v2');
+      quotes.update.mockReturnValue(stale());
+      await component['submit']();
+      expect(sent()).toEqual(['v1']);
+    });
+
+    it('does not confirm what was not seen, nor offers to', () => {
+      const { component, dialog } = open('reload');
+      quotes.confirm.mockReturnValue(stale());
+      quotes.getById.mockReturnValue(of(theirs));
+      component['confirmQuote']();
+      expect(quotes.confirm.mock.calls).toEqual([[5, 'v1']]);
+      expect(dialog.mock.calls[0][1]?.data).toMatchObject({ canReplace: false });
+      expect(component['form'].controls.installationPositionNotes.value).toBe('Second floor');
+    });
   });
 });

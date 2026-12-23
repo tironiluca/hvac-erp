@@ -108,7 +108,7 @@
     <button mat-button type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
     <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || submitting()">
       @if (submitting()) {
-        <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
+        <mat-spinner [attr.aria-label]="'common.loading' | transloco" [attr.tabindex]="null" diameter="20" />
       } @else {
         {{ 'common.save' | transloco }}
       }

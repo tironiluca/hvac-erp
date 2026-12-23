@@ -102,4 +102,17 @@ public class QuoteCopyApiTests : IClassFixture<ApiFactory>
         Assert.EndsWith($"/api/quotes/{copy.Id}", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
         return copy;
     }
+
+    [Fact]
+    public async Task A_quote_is_confirmed_with_the_version_seen_or_as_the_previous_release_did_without_a_body()
+    {
+        var sales = Sales();
+
+        var stale = await sales.PostAsJsonAsync($"/api/quotes/{_quoteId}/confirm", new ConfirmQuoteRequest(Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Contains("\"changed\"", await stale.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await sales.PostAsync("/api/quotes/987654/confirm", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await sales.PostAsJsonAsync("/api/quotes/987654/confirm", new { })).StatusCode);
+    }
 }
