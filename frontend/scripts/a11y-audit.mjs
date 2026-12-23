@@ -5,10 +5,10 @@
 //
 // Usage (from frontend/, with `npm start` running):
 //   node scripts/a11y-audit.mjs [--dark] [--phone] [--base http://localhost:4200] [route…]
-// A route may end in `#search`, `#menu`, `#month`, `#new`, `#views`, `#columns`, `#select` or `#row` to
-// open the search dialog, the phone menu, the calendar's month view, the list's "new" dialog, saved views,
-// the wide table's column chooser, by ticking the first row the bulk-actions bar, or the first row's
-// dialog before the audit.
+// A route may end in `#search`, `#menu`, `#month`, `#jobs`, `#new`, `#views`, `#columns`, `#select` or
+// `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to schedule, the
+// list's "new" dialog, saved views, the wide table's column chooser, by ticking the first row the
+// bulk-actions bar, or the first row's dialog before the audit.
 // Needs Playwright with Chromium (`npx playwright install chromium` once).
 
 import { readFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ const routes = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--b
 const ROUTES = [
   '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1',
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
-  '/installations', '/installations#month', '/installations/new', '/fgas', '/settings', '/settings/company',
+  '/installations', '/installations#month', '/installations#jobs', '/installations/new', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
   '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
@@ -59,6 +59,10 @@ const api = {
   '/api/repairs': page1([{ id: 9, type: 'Repair', clientName: 'Sample Client', brand: 'Acme', status: 'New', urgent: true, total: 120, insertedAt: '2026-12-01T10:00:00Z' }]),
   '/api/lookups/installers': [{ id: 1, name: 'Sample Installer', crew: 1, active: true, storeId: null, storeName: null }],
   '/api/installations': page1([]),
+  '/api/appointments/unscheduled': page1([
+    { type: 'Repair', jobId: 9, storeId: 1, reference: '#9', clientName: 'Sample Client', city: 'Springfield', urgent: true, since: '2026-12-01T10:00:00Z', description: 'No cooling' },
+    { type: 'Installation', jobId: 5, storeId: 1, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', urgent: false, since: '2026-12-01T10:00:00Z', description: null },
+  ]),
   '/api/fgas-records/register': page1([{ id: 1, clientName: 'Sample Client', reference: '12/1', quoteId: 5, repairId: null, gasType: 'R32', kilogramsOfGas: 1.2, isRefill: false, hasExtraCharge: true, recordedAt: '2026-12-01T10:00:00Z' }]),
   '/api/fgas-records/register/totals': [{ gasType: 'R32', records: 1, kilograms: 1.2, refillKilograms: 0.2 }],
   '/api/platform/lookups/repair-statuses': [
@@ -97,6 +101,7 @@ for (const spec of routes.length ? routes : ROUTES) {
   if (action === 'menu') await page.click('.shell__menu-btn');
   if (action === 'month') await page.getByText('Month', { exact: true }).first().click();
   if (action === 'new') await page.locator('.hvac-page__header button').first().click();
+  if (action === 'jobs') await page.getByRole('button', { name: 'To schedule' }).click();
   if (action === 'views') await page.getByRole('button', { name: 'Saved views', exact: true }).click();
   if (action === 'columns') await page.getByRole('button', { name: 'Columns', exact: true }).click();
   if (action === 'select') await page.locator('td mat-checkbox input').first().check();

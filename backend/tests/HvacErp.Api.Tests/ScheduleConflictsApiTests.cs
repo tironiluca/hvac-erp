@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
@@ -167,5 +168,45 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
 
         var calendar = await sales.GetFromJsonAsync<List<AppointmentDto>>($"/api/appointments?from={day}&to={day}");
         Assert.Equal([("Installation", "50/1"), ("Repair", $"#{changed[1].JobId}")], calendar!.Select(a => (a.Type, a.Reference)));
+    }
+
+    /// <summary>What is still to plan is planned from the calendar, leaves the list, and asks when someone is taken.</summary>
+    [Fact]
+    public async Task A_job_to_plan_is_planned_from_the_calendar()
+    {
+        int quote, repair, installer;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            var client = new Client { TenantId = TenantId, Code = "K3", FullName = "Waiting Srl" };
+            var toInstall = new Quote { TenantId = TenantId, StoreId = StoreId, Number = 60, CurrentStatus = QuoteStatusCodes.Confirmed, Client = client };
+            var toVisit = new Repair { TenantId = TenantId, StoreId = StoreId, Client = client, Description = "Drips", Urgent = true };
+            var anna = new Installer { TenantId = TenantId, Name = "Anna" };
+            db.AddRange(toInstall, toVisit, anna);
+            db.SaveChanges();
+            (quote, repair, installer) = (toInstall.Id, toVisit.Id, anna.Id);
+        }
+
+        var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
+        async Task<string[]> ToPlan() =>
+            (await sales.GetFromJsonAsync<PagedResult<UnscheduledJobDto>>("/api/appointments/unscheduled?search=waiting"))!
+                .Items.Select(j => j.Reference).ToArray();
+        Assert.Equal([$"#{repair}", "60/1"], await ToPlan());
+
+        var day = $"{DateTime.UtcNow.Date.AddDays(30):yyyy-MM-dd}T00:00:00";
+        var installed = await sales.PostAsJsonAsync(
+            "/api/appointments", new { type = "Installation", jobId = quote, date = day, slot = DaySlotCodes.FullDay, installerIds = new[] { installer } });
+        Assert.True(installed.StatusCode == HttpStatusCode.OK, await installed.Content.ReadAsStringAsync());
+        Assert.Equal(["Anna"], (await installed.Content.ReadFromJsonAsync<AppointmentDto>())!.Installers.Select(i => i.Name));
+
+        var visit = new { type = "Repair", jobId = repair, date = day, installerIds = new[] { installer }, acceptConflicts = false };
+        var taken = await sales.PostAsJsonAsync("/api/appointments", visit);
+        Assert.Equal(HttpStatusCode.Conflict, taken.StatusCode);
+        Assert.Contains("60/1", await taken.Content.ReadAsStringAsync());
+        Assert.Equal([$"#{repair}"], await ToPlan());
+
+        Assert.Equal(HttpStatusCode.OK, (await sales.PostAsJsonAsync("/api/appointments", visit with { acceptConflicts = true })).StatusCode);
+        Assert.Empty(await ToPlan());
     }
 }
