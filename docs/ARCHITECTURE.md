@@ -162,7 +162,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
     `Appointments`). Create it with `security_invoker`, or it would read past row-level security;
   - a new `NOT NULL` column without a default: add it nullable, backfill, then constrain it.
   CI's *Migration safety* job flags `DropTable` / `DropColumn` / `Rename*` / `AlterColumn` in a
-  pull request's new migrations for the reviewer to check against this rule.
+  pull request's new migrations for the reviewer to check against this rule, and *Release upgrade*
+  tests it: the previous release has to keep working on the upgraded database. That is both what
+  `main` deployed last and the newest dated release, so a drop waits until a dated release no longer
+  uses what goes ([development.md](development.md#release-upgrade-test)).
 - **A Postgres extension is enabled by the migration that first needs it**, in the `extensions`
   schema where one exists (Supabase keeps `public` free of them) and otherwise the default, and
   objects using it are named through the schema the extension is actually in (see

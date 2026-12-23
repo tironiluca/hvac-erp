@@ -2,13 +2,16 @@
 // verify (discovery document, ES256 keys) and Storage for generated documents. The database is a real
 // Postgres and the API is the real one. For tests only: it knows one user and checks no permissions.
 //
-// Usage: node supabase-stub.mjs <port> <email> <password>
+// Usage: node supabase-stub.mjs <port> <email> <password> [<key.pem> <certificate.pem>]
+// With a key and a certificate it speaks HTTPS, for an API that accepts nothing else (the release-upgrade test).
 
-import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import * as http from 'node:http';
+import * as https from 'node:https';
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 
-const [port, email, password] = process.argv.slice(2);
-const issuer = `http://localhost:${port}/auth/v1`;
+const [port, email, password, key, cert] = process.argv.slice(2);
+const issuer = `${key ? 'https' : 'http'}://localhost:${port}/auth/v1`;
 
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const kid = 'e2e';
@@ -126,7 +129,7 @@ const file = (key) => {
   return stored ? { status: 200, ...stored } : json({ error: 'not_found' }, 404);
 };
 
-createServer(async (request, response) => {
+async function answerRequest(request, response) {
   // Browsers call the auth endpoints from the SPA's origin.
   response.setHeader('access-control-allow-origin', '*');
   response.setHeader(
@@ -154,4 +157,9 @@ createServer(async (request, response) => {
   // Said aloud: a call the stub does not know is a gap in it, not in the product.
   console.error(`supabase-stub: no answer for ${request.method} ${path}`);
   response.writeHead(404, { 'content-type': 'application/json' }).end('{}');
-}).listen(Number(port), () => console.log(`supabase-stub: ${issuer}`));
+}
+
+const server = key
+  ? https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, answerRequest)
+  : http.createServer(answerRequest);
+server.listen(Number(port), () => console.log(`supabase-stub: ${issuer}`));

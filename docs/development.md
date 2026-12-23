@@ -73,6 +73,9 @@ cd frontend && npm run check:api
 # End-to-end smoke suite: real API and Postgres, Chromium (see "End-to-end suite" below)
 cd frontend && npm run e2e
 
+# An upgrade from the previous release, on a local Postgres (see "Release-upgrade test" below)
+node backend/tests/upgrade/release-upgrade.mjs
+
 # Accessible names in templates (icon buttons, toggles, spinners, images)
 cd frontend && npm run check:a11y
 
@@ -132,6 +135,27 @@ test quicker; stop them after changing the API.
 Keep it short: it proves that the layers fit together. A rule or a corner case belongs in the
 Application, API or component tests.
 
+## Release-upgrade test
+
+`backend/tests/upgrade/release-upgrade.mjs` upgrades a deployment that is in use, on a Postgres of its own:
+
+1. The previous release, built from its tag or commit, makes a database and fills it: two companies with the demo's data, and in each a client, a quote, an installation and a repair saved through its API.
+2. This checkout's `migrate` command upgrades the database while the previous release is still running, and is run a second time.
+3. Every row is compared with what it was, and the schema with that of a new installation.
+4. The previous release has to answer every read as it did before, and to save the same jobs. Then this checkout's API starts next to it, and each reads what the other saved.
+5. Each company sees its own data only, through both APIs and through the row-level-security policies.
+
+```bash
+node backend/tests/upgrade/release-upgrade.mjs                       # from the newest dated release; about a minute
+node backend/tests/upgrade/release-upgrade.mjs --from origin/main    # from what main deploys now
+```
+
+CI runs it on every change from the newest dated release (the last `v*` tag), which is what other installations upgrade from. A pull request that adds a migration is also tested from `main`, which is what the live deployment upgrades from. Both have to pass, so what a dated release still uses can only be dropped once a newer dated release no longer does.
+
+It needs a Postgres on the same machine (`postgres` / `postgres`, or `PGUSER` and `PGPASSWORD`) and refuses any other host, because it creates databases and roles. The data is invented, and it deletes its databases at the end (`--keep` leaves them for a look). It listens on ports 5410 to 5412.
+
+A migration that means to change existing rows is named in `MEANT_TO_CHANGE` at the top of the script, with the column and the reason. Keep `sell()` to what both releases accept.
+
 ## Guard-rail tests
 
 - `AuthorizationMatrixTests` fails when a mutating endpoint ships without a role policy.
@@ -157,6 +181,7 @@ backend/                         .NET 10 solution (HvacErp.sln)
   src/HvacErp.Infrastructure
   tests/HvacErp.Application.Tests   xUnit: pricing, numbering, workflows, validators, tenant isolation, Postgres integration
   tests/HvacErp.Api.Tests           xUnit + WebApplicationFactory: role matrix, tenancy over HTTP, health, presence, doc coverage
+  tests/upgrade/release-upgrade.mjs  CI: upgrades a filled database from the previous release
   dotnet-tools.json              pins dotnet-ef (run `dotnet tool restore`)
 frontend/                        Angular 22 app (see frontend/README.md)
 .github/workflows/ci.yml         CI: build, tests, migration drift, Docker image, Angular build + tests, docs checks

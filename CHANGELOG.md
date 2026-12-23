@@ -13,6 +13,9 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Upgrades are tested**: CI fills a database with the newest dated release, upgrades it, and checks that every row is
+  kept, that both releases work on it side by side, and that companies stay apart (job *Release upgrade*;
+  [development.md](docs/development.md#release-upgrade-test)). Nothing changes for a deployment.
 - **No more lost edits**: when two people have the same client, quote or repair open, the second save no longer
   overwrites the first. A dialog says who saved it and when, keeps what was typed, and offers to go on, to load the
   record as it is now or to save over it; a quote that changed since it was opened is not confirmed

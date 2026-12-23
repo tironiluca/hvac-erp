@@ -75,7 +75,8 @@ A pull request is merged only when every check is green:
 | CI | backend build and tests (with Postgres and Redis), migration drift, API Docker image, frontend build and tests, roadmap dashboard up to date, Markdown links |
 | Security | NuGet and npm advisories, secret scan |
 
-CI also flags destructive operations in new migrations (*Migration safety*) for the reviewer. If `main`
+CI also flags destructive operations in new migrations (*Migration safety*) for the reviewer, and
+upgrades a filled database from the previous release (*Release upgrade*). If `main`
 moves while the pull request is open, merge it into the branch and let the checks run again.
 
 ## Releases
