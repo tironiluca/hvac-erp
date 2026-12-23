@@ -92,8 +92,7 @@ public class ReferenceListService(IAppDbContext context) : IReferenceListService
         // F-Gas records are store-owned: count them only over a view of every store. The other tables
         // naming an installer belong to the company.
         await EnsureEveryStoreAsync(cancellationToken);
-        var uses = await context.RepairScheduleEntries.CountAsync(e => e.InstallerId == id, cancellationToken)
-            + await context.InstallationInstallers.CountAsync(a => a.InstallerId == id, cancellationToken)
+        var uses = await context.AppointmentInstallers.CountAsync(a => a.InstallerId == id, cancellationToken)
             + await context.TenantMemberships.CountAsync(m => m.InstallerId == id, cancellationToken)
             + await context.FGasRecords.CountAsync(f => f.TechnicianId == id, cancellationToken);
         EnsureUnused(installer.Name, uses);

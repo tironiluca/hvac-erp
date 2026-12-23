@@ -149,6 +149,14 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Installations and repair visits are one table**, `appointments`, the base for showing everything on one
+  calendar. Nothing changes on screen
+  ([#85](https://github.com/tironiluca/hvac-erp/issues/85), [ROADMAP §14](docs/ROADMAP.md#14-one-field-calendar--installations-repairs-surveys)).
+  **Deployment**: apply the migration `Appointments` **before** the new version starts; without it the
+  calendar, the dashboard and the repairs do not open. The version before goes on working on the migrated
+  database, also after a rollback: views stand in for the old tables. Anything of your own that reads
+  `scheduled_installations`, `installation_installers` or `repair_schedule_entries` should move to
+  `appointments` and `appointment_installers`: the views go in the next release.
 - **Supply chain**: GitHub Actions and the API's base images are pinned to an exact commit or digest, which
   Dependabot moves every week. The *Release* workflow has write access only in the job that publishes, and
   releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. No

@@ -18,8 +18,8 @@ namespace HvacErp.Infrastructure.Persistence.Seed;
 /// Idempotent by a sentinel: every generated client's <c>Code</c> is <c>DEMO####</c>, and the
 /// whole run is skipped if any such client already exists. To re-generate, delete the demo rows
 /// first (they cascade): <c>DELETE FROM clients WHERE code LIKE 'DEMO%'</c> removes quotes,
-/// repairs, installations and F-Gas records with them — except <c>scheduled_installations</c>
-/// (quote FK is <c>RESTRICT</c>), so drop those first.
+/// repairs with their visits, and F-Gas records with them — except the installations in
+/// <c>appointments</c> (quote FK is <c>RESTRICT</c>), so drop those first.
 ///
 /// The RNG is fixed-seeded, so a given code version produces the same shape every time.
 /// </summary>
@@ -769,7 +769,7 @@ public static class DemoDataSeeder
             {
                 repair.ScheduleEntries.Add(new RepairScheduleEntry
                 {
-                    InstallerId = Chance(0.85) ? Pick(installers).Id : null,
+                    Installers = Chance(0.85) ? [new AppointmentInstaller { InstallerId = Pick(installers).Id }] : [],
                     Date = d.AddDays(e * Rng.Next(1, 4)),
                     Notes = Pick(ScheduleNotes),
                 });
@@ -911,7 +911,7 @@ public static class DemoDataSeeder
         };
         foreach (var installer in crew)
         {
-            install.Installers.Add(new InstallationInstaller { InstallerId = installer.Id });
+            install.Installers.Add(new AppointmentInstaller { InstallerId = installer.Id });
         }
         return install;
     }
@@ -931,12 +931,12 @@ public static class DemoDataSeeder
         {
             foreach (var installer in Pick(crews))
             {
-                install.Installers.Add(new InstallationInstaller { InstallerId = installer.Id });
+                install.Installers.Add(new AppointmentInstaller { InstallerId = installer.Id });
             }
         }
         else if (roll < 0.92)
         {
-            install.Installers.Add(new InstallationInstaller { InstallerId = Pick(allInstallers).Id });
+            install.Installers.Add(new AppointmentInstaller { InstallerId = Pick(allInstallers).Id });
         }
     }
 

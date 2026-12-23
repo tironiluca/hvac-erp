@@ -15,7 +15,7 @@ public class RowLevelSecurityCoverageTests
     private static readonly string[] SecuredByLaterMigrations =
         [.. IncentiveSchemes.SecuredTables, .. ErpIntegration.SecuredTables, .. MultiTenancy.SecuredTables, .. TenantSettings.SecuredTables, .. AuditTrail.SecuredTables,
             .. QuoteFollowUps.SecuredTables, .. ProductPriceHistory.SecuredTables, .. FGasVoids.SecuredTables, .. FGasRefrigerants.PlatformTables,
-            .. BackgroundJobs.ServerOnlyTables];
+            .. BackgroundJobs.ServerOnlyTables, .. Appointments.SecuredTables];
 
     [Fact]
     public void Every_model_table_is_covered_by_a_row_level_security_migration()
@@ -36,6 +36,7 @@ public class RowLevelSecurityCoverageTests
 
         var secured = EnableRowLevelSecurity.AllTables.Concat(SecuredByLaterMigrations)
             .Except(QuoteLevelWarranty.DroppedTables)
+            .Except(Appointments.ReplacedTables)
             .ToHashSet();
 
         Assert.Empty(modelTables.Except(secured));

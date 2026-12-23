@@ -54,11 +54,11 @@ public class ClientOverviewServiceTests
         quote.ScheduledInstallations.Add(new ScheduledInstallation
         {
             Date = On(10), Slot = DaySlotCodes.Morning, Notes = "Third floor", ReportPdfPath = "installations/1.pdf",
-            Installers = [new InstallationInstaller { Installer = fitter }, new InstallationInstaller { Installer = second }],
+            Installers = [new AppointmentInstaller { Installer = fitter }, new AppointmentInstaller { Installer = second }],
         });
 
         var repair = new Repair { Client = mario, Description = "No cooling", Type = RepairType.Repair, InsertedAt = On(12), PdfPath = "repairs/1.pdf" };
-        repair.ScheduleEntries.Add(new RepairScheduleEntry { Date = On(15), Installer = fitter, Notes = "Bring gas" });
+        repair.ScheduleEntries.Add(new RepairScheduleEntry { Date = On(15), Installers = [new AppointmentInstaller { Installer = fitter }], Notes = "Bring gas" });
         repair.ScheduleEntries.Add(new RepairScheduleEntry { Date = On(8) });
         repair.FGasRecords.Add(new FGasRecord { GasType = "R410A", KilogramsOfGas = 0.5m, IsRefill = true, RecordedAt = On(15) });
 

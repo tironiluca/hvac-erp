@@ -79,7 +79,7 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
 
         Assert.Equal(Planners - 1, refused.Sum());
         await using var check = Open();
-        Assert.Equal(1, await check.InstallationInstallers.CountAsync());
+        Assert.Equal(1, await check.AppointmentInstallers.CountAsync());
 
         // The same questions as SQL, both ways round between installations and repair visits.
         var repairs = new RepairService(check, new FakeCurrentUser());

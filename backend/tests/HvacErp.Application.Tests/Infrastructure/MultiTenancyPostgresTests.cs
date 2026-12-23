@@ -239,6 +239,11 @@ public class MultiTenancyPostgresTests
                 FROM clients c JOIN stores s ON s.tenant_id = c.tenant_id;
                 INSERT INTO quote_status_events (tenant_id, quote_id, status, occurred_at) SELECT tenant_id, id, 'Draft', now() FROM quotes;
                 INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT tenant_id, id, now(), now() FROM quotes;
+                INSERT INTO installers (tenant_id, name, active) VALUES (1, 'Mario', true), (2, 'Bruno', true);
+                INSERT INTO appointments (tenant_id, store_id, type, quote_id, date, slot, concurrency_token)
+                SELECT tenant_id, store_id, 'Installation', id, now(), 'Morning', gen_random_uuid() FROM quotes;
+                INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id)
+                SELECT a.tenant_id, a.id, i.id FROM appointments a JOIN installers i ON i.tenant_id = a.tenant_id;
                 INSERT INTO f_gas_records (tenant_id, store_id, quote_id, gas_type, kilograms_of_gas, is_refill, has_extra_charge, recorded_at)
                 SELECT tenant_id, store_id, id, 'R32', 1.2, false, false, now() FROM quotes;
                 INSERT INTO f_gas_record_voids (tenant_id, f_gas_record_id, reason, voided_at) SELECT tenant_id, id, 'Wrong gas', now() FROM f_gas_records WHERE store_id = 2;
@@ -263,6 +268,13 @@ public class MultiTenancyPostgresTests
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM quote_follow_ups"));
             Assert.Equal(2L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM quote_follow_ups"));
             Assert.Equal(1L, await As<long>(db, alfaClerk, "SELECT count(*) FROM clients")); // clients are the tenant's
+            // Appointments too, and the views the previous release reads them through (they run as whoever asks).
+            foreach (var table in new[] { "appointments", "appointment_installers", "scheduled_installations", "installation_installers" })
+            {
+                Assert.Equal(1L, await As<long>(db, alfaClerk, $"SELECT count(*) FROM {table}"));
+                Assert.Equal(2L, await As<long>(db, alfaAdmin, $"SELECT count(*) FROM {table}"));
+                Assert.Equal(0L, await As<long>(db, stranger, $"SELECT count(*) FROM {table}"));
+            }
             Assert.Equal(1L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM product_prices"));
             Assert.Equal(0L, await As<long>(db, alfaClerk, "SELECT count(*) FROM product_prices")); // the Admin's history
 
@@ -292,6 +304,14 @@ public class MultiTenancyPostgresTests
                 "INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT 2, id, now(), now() FROM quotes WHERE tenant_id = 1"));
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
                 "INSERT INTO product_prices (tenant_id, product_id, valid_from, price, extra_price) SELECT 2, id, now(), 1, 0 FROM products WHERE tenant_id = 1"));
+            // Nor book another company's installer.
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id)
+                SELECT 1, a.id, i.id FROM appointments a, installers i WHERE a.tenant_id = 1 AND i.tenant_id = 2
+                """));
+            Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE scheduled_installations SET notes = 'changed' WHERE store_id = 2"));
+            Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE scheduled_installations SET notes = 'changed'"));
+            Assert.Equal(0, await ExecuteAs(db, alfaStock, "UPDATE appointments SET notes = 'changed'"));
             // Nor send an installer to work in another company's store.
             await db.Database.ExecuteSqlRawAsync("INSERT INTO installers (tenant_id, name, active, store_id) VALUES (1, 'Aldo', true, 2)");
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE installers SET store_id = 3 WHERE name = 'Aldo'"));

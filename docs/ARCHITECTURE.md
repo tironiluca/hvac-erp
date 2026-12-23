@@ -151,7 +151,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   it there for good. Every migration must therefore keep the previous release working:
   - adding a table, a nullable column, a column with a default or an index: one release;
   - dropping, renaming or retyping a column or table: two releases — first stop reading and writing
-    it (or add the new one and backfill it, writing both), then drop it in the next release;
+    it (or add the new one and backfill it, writing both), then drop it in the next release. A table
+    may also move in one release when it leaves a view of the same name and columns that reads and
+    writes the new one, so there is a single copy of the data; the view is dropped in the next (see
+    `Appointments`). Create it with `security_invoker`, or it would read past row-level security;
   - a new `NOT NULL` column without a default: add it nullable, backfill, then constrain it.
   CI's *Migration safety* job flags `DropTable` / `DropColumn` / `Rename*` / `AlterColumn` in a
   pull request's new migrations for the reviewer to check against this rule.
@@ -278,7 +281,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   `Role` discriminator, not fixed column slots.
 - **Ducted outlets are child rows** (`DuctedUnitOutlet`: position, system type, vent count); pricing is
   summed per outlet.
-- **Crew assignment is many-to-many** (`InstallationInstaller`); crews come from `Installer.Crew`.
+- **Whatever takes someone's time is an `Appointment`**: one table, `appointments`, with a class per
+  `type` (`ScheduledInstallation`, `RepairScheduleEntry`), so "is this person free?" is one question.
+  What a type must have is a check constraint (`ck_appointments_type`); a new type extends it. It lives
+  in the store of its quote or repair.
+- **Crew assignment is many-to-many** (`AppointmentInstaller`); crews come from `Installer.Crew`.
 - **An installer's store limits where they are offered, not who sees them.** `Installer.StoreId` is
   optional (null = every store) and the entity stays `ITenantOwned`, so records of any store can show
   their name. `OfferedReferences.EnsureOfferedInstallersAsync` takes the record's store and refuses a
@@ -293,7 +300,7 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
 - **`FGasRecord` parent FKs cascade** — a record is meaningless without its parent, and the XOR
   check between parents must hold.
 - **Document columns hold storage paths** (`quotes.pdf_path`, `repairs.pdf_path`,
-  `scheduled_installations.report_pdf_path`, `quote_attachments.file_path`). Branding columns
+  `appointments.report_pdf_path`, `quote_attachments.file_path`). Branding columns
   (`portal_brandings.*_url`, `tenant_brandings.*_url`) hold real public URLs, because those assets
   are public.
 - **Sketches are vector JSON** (`FloorPlanSketchJson`, validated by `FloorPlanSketchValidator`);
