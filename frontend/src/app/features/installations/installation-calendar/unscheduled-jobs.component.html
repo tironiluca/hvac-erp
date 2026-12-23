@@ -19,51 +19,58 @@
   </mat-form-field>
 
   <div class="jobs__list" cdkDropList cdkDropListSortingDisabled [cdkDropListEnterPredicate]="takesNothing">
-    @for (job of store.jobs(); track job.type + job.jobId) {
-      <article
-        class="job"
-        [class.job--repair]="job.type === 'Repair'"
-        [class.job--saving]="store.saving() === job"
-        cdkDrag
-        [cdkDragData]="job"
-      >
-        <a class="job__client" [routerLink]="link(job)" draggable="false">{{ job.clientName }}</a>
-        <div class="job__meta">
-          @if (job.type === 'Repair') { <mat-icon class="job__kind" aria-hidden="true">build</mat-icon> }
-          <span>{{ job.reference }}</span>
-          @if (job.city) { <span>· {{ job.city }}</span> }
-          @if (storeName(job); as store) { <span>· {{ store }}</span> }
-        </div>
-        @if (job.description) { <p class="job__description">{{ job.description }}</p> }
-        <div class="job__foot">
-          <span>
-            @if (job.urgent) { <strong class="job__urgent">{{ 'installations.calendar.jobs.urgent' | transloco }}</strong> · }
-            {{ 'installations.calendar.jobs.since' | transloco: { date: (job.since | date: 'd MMM y') } }}
-            @if (job.estimatedHalfDays; as halfDays) {
-              @let length = lengthInWords(halfDays);
-              <br />{{ 'installations.calendar.jobs.estimate' | transloco: { length: (length.key | transloco: length.params) } }}
-            }
-          </span>
-          <button
-            mat-button
-            type="button"
-            class="job__schedule"
-            [attr.aria-label]="'installations.calendar.jobs.scheduleJob' | transloco: { reference: job.reference, client: job.clientName }"
-            (click)="schedule.emit(job)"
-          >
-            {{ 'installations.calendar.jobs.schedule' | transloco }}
-          </button>
-        </div>
-      </article>
-    } @empty {
-      @if (!store.loading()) {
-        <p class="jobs__note">
-          {{
-            'installations.calendar.jobs.' + (store.failed() ? 'loadError' : store.search() ? 'noMatch' : 'none')
-              | transloco
-          }}
-        </p>
+    @for (group of store.groups(); track group.city) {
+      @if (store.byCity()) {
+        <h3 class="jobs__city">
+          {{ group.city ?? ('installations.calendar.jobs.noCity' | transloco) }}
+          <span>{{ group.jobs.length }}{{ group.more ? '+' : '' }}</span>
+        </h3>
       }
+      @for (job of group.jobs; track job.type + job.jobId) {
+        <article
+          class="job"
+          [class.job--repair]="job.type === 'Repair'"
+          [class.job--saving]="store.saving() === job"
+          cdkDrag
+          [cdkDragData]="job"
+        >
+          <a class="job__client" [routerLink]="link(job)" draggable="false">{{ job.clientName }}</a>
+          <div class="job__meta">
+            @if (job.type === 'Repair') { <mat-icon class="job__kind" aria-hidden="true">build</mat-icon> }
+            <span>{{ job.reference }}</span>
+            @if (job.city) { <span>· {{ job.city }}</span> }
+            @if (storeName(job); as store) { <span>· {{ store }}</span> }
+          </div>
+          @if (job.description) { <p class="job__description">{{ job.description }}</p> }
+          <div class="job__foot">
+            <span>
+              @if (job.urgent) { <strong class="job__urgent">{{ 'installations.calendar.jobs.urgent' | transloco }}</strong> · }
+              {{ 'installations.calendar.jobs.since' | transloco: { date: (job.since | date: 'd MMM y') } }}
+              @if (job.estimatedHalfDays; as halfDays) {
+                @let length = lengthInWords(halfDays);
+                <br />{{ 'installations.calendar.jobs.estimate' | transloco: { length: (length.key | transloco: length.params) } }}
+              }
+            </span>
+            <button
+              mat-button
+              type="button"
+              class="job__schedule"
+              [attr.aria-label]="'installations.calendar.jobs.scheduleJob' | transloco: { reference: job.reference, client: job.clientName }"
+              (click)="schedule.emit(job)"
+            >
+              {{ 'installations.calendar.jobs.schedule' | transloco }}
+            </button>
+          </div>
+        </article>
+      }
+    }
+    @if (!store.jobs().length && !store.loading()) {
+      <p class="jobs__note">
+        {{
+          'installations.calendar.jobs.' + (store.failed() ? 'loadError' : store.search() ? 'noMatch' : 'none')
+            | transloco
+        }}
+      </p>
     }
     @if (store.canGrow) {
       <button mat-stroked-button type="button" (click)="store.showMore()">

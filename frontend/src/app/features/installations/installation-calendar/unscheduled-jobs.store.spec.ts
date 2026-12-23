@@ -41,6 +41,24 @@ describe('UnscheduledJobsStore', () => {
     expect([store.jobs().map((j) => j.jobId), store.total()]).toEqual([[1, 3], 2]);
   });
 
+  it('groups the jobs by city when that is their order, however a city was typed', () => {
+    const { store, unscheduled } = setup(2);
+    expect([store.byCity(), store.groups().length]).toEqual([false, 1]);
+
+    const cities = ['Como', ' como', 'Monza', 'Monza', null];
+    const items = cities.map((city, i) => ({ ...job(i + 1), city }) as UnscheduledJob);
+    unscheduled.mockReturnValue(of({ items, total: 5, page: 1, size: 25 }));
+    store.order('city');
+    const shown = () => store.groups().map((g) => [g.city, g.jobs.length, g.more]);
+    expect(store.byCity()).toBe(true);
+    expect(shown()).toEqual([['Como', 2, false], ['Monza', 2, false], [null, 1, false]]);
+
+    // The list stops here: the last city may have more.
+    unscheduled.mockReturnValue(of({ items: items.slice(0, 3), total: 30, page: 1, size: 25 }));
+    store.load();
+    expect(shown()).toEqual([['Como', 2, false], ['Monza', 1, true]]);
+  });
+
   it('keeps the list and says so when it cannot be loaded', () => {
     const { store, unscheduled } = setup(2);
     unscheduled.mockReturnValueOnce(throwError(() => new Error('offline')));

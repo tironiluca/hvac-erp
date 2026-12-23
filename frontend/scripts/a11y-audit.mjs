@@ -5,7 +5,7 @@
 //
 // Usage (from frontend/, with `npm start` running):
 //   node scripts/a11y-audit.mjs [--dark] [--phone] [--base http://localhost:4200] [route…]
-// A route may end in `#search`, `#menu`, `#month`, `#jobs`, `#reserve`, `#new`, `#views`, `#columns`,
+// A route may end in `#search`, `#menu`, `#month`, `#jobs`, `#cities`, `#reserve`, `#new`, `#views`, `#columns`,
 // `#select`, `#import` or `#row` to open the search dialog, the phone menu, the calendar's month view, its jobs to
 // schedule or its dialog to reserve time, the list's "new" dialog, saved views, the wide table's column
 // chooser, by ticking the first row the bulk-actions bar, the import dialog with a file read, or the first row's dialog before the audit.
@@ -29,7 +29,7 @@ const routes = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--b
 const ROUTES = [
   '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1',
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
-  '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
+  '/installations', '/installations#month', '/installations#jobs', '/installations#cities', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
   '/settings/company/audit-log', '/settings/company/installers', '/settings/company/installers#row', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices#import', '/settings/company/unit-matrices/1', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
@@ -135,7 +135,17 @@ for (const spec of routes.length ? routes : ROUTES) {
   if (action === 'menu') await page.click('.shell__menu-btn');
   if (action === 'month') await page.getByText('Month', { exact: true }).first().click();
   if (action === 'new') await page.locator('.hvac-page__header button').first().click();
-  if (action === 'jobs') await page.getByRole('button', { name: 'To schedule' }).click();
+  if (action === 'jobs' || action === 'cities') {
+    const toggle = page.getByRole('button', { name: 'To schedule' });
+    await toggle.waitFor();
+    // The app remembers the list open from an earlier route.
+    if (!(await page.locator('hvac-unscheduled-jobs').count())) await toggle.click();
+  }
+  if (action === 'cities') {
+    await page.getByLabel('Order', { exact: true }).click();
+    await page.getByRole('option', { name: 'By city' }).click();
+    await page.locator('.jobs__city').first().waitFor();
+  }
   if (action === 'reserve') await page.getByRole('button', { name: 'Reserve time' }).click();
   if (action === 'views') await page.getByRole('button', { name: 'Saved views', exact: true }).click();
   if (action === 'columns') await page.getByRole('button', { name: 'Columns', exact: true }).click();

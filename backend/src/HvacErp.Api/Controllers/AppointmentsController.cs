@@ -29,7 +29,8 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
 
     /// <summary>
     /// The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a
-    /// visit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest.
+    /// visit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest;
+    /// <c>sort=city</c> goes city by city, each in that order, and those without a city last.
     /// </summary>
     [HttpGet("unscheduled")]
     public async Task<ActionResult<PagedResult<UnscheduledJobDto>>> ListUnscheduled([FromQuery] UnscheduledJobQuery query, CancellationToken cancellationToken) =>

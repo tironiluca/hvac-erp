@@ -27,6 +27,7 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { toLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { anInstaller } from '../../../testing/api-fixtures';
 import { InstallationCalendarComponent } from './installation-calendar.component';
+import { UnscheduledJobsStore } from './unscheduled-jobs.store';
 import { ScheduleJobDialogComponent } from './schedule-job-dialog.component';
 import { TimeBlockDialogComponent } from './time-block-dialog.component';
 import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
@@ -600,6 +601,16 @@ describe('InstallationCalendarComponent', () => {
 
       TestBed.resetTestingModule();
       expect(titles(setup([], undefined, undefined, [quote]).el)).toEqual(['Waiting 60']);
+    });
+
+    it('go under the name of their city when ordered by it', () => {
+      const { el, fixture } = open([{ ...quote, city: 'Monza' }, { ...repair, city: null }]);
+      expect(el.querySelector('.jobs__city')).toBeNull();
+      fixture.debugElement.injector.get(UnscheduledJobsStore).order('city');
+      fixture.detectChanges();
+      const words = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+      expect([...el.querySelectorAll('.jobs__city')].map(words)).toEqual(['Monza 1', 'installations.calendar.jobs.noCity 1']);
+      expect(titles(el)).toEqual(['Waiting 60', 'Waiting 45']);
     });
 
     it('are not for who cannot plan', () => {

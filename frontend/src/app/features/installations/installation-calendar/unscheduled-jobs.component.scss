@@ -34,6 +34,25 @@
   overflow-y: auto;
 }
 
+// Stays in view while its jobs scroll by.
+.jobs__city {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 4px 2px;
+  background: var(--mat-sys-surface-container-low);
+  font: var(--mat-sys-title-small);
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
 .jobs__note {
   margin: 8px 0;
   color: var(--mat-sys-on-surface-variant);

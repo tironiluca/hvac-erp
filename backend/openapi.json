@@ -151,7 +151,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a\nvisit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest.",
+        "summary": "The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a\nvisit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest;\n`sort=city` goes city by city, each in that order, and those without a city last.",
         "parameters": [
           {
             "name": "type",

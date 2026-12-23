@@ -1711,6 +1711,7 @@
           "since": "Newest first",
           "city": "By city"
         },
+        "noCity": "No city",
         "urgent": "Urgent",
         "since": "since {{date}}",
         "estimate": "About {{length}}",

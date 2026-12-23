@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, merge, of, switchMap } from 'rxjs';
 import { Appointment, JobType, UnscheduledJob } from '../../../core/models/appointment.model';
@@ -8,6 +8,14 @@ import { AppointmentsService } from '../../../core/services/appointments.service
 /** The orders the list offers, as the API names them. */
 export const JOB_SORTS = ['priority', 'since:desc', 'city'] as const;
 export type JobSort = (typeof JOB_SORTS)[number];
+
+/** Jobs shown together: those of one city (null: they have none), or the whole list in any other order. */
+export interface JobGroup {
+  city: string | null;
+  jobs: UnscheduledJob[];
+  /** The list stops within this city: it may have more. */
+  more: boolean;
+}
 
 const STEP = 25;
 /** Several changes in a row, a repair deleted with its visits or a busy planner elsewhere, load the list once. */
@@ -23,6 +31,11 @@ export class UnscheduledJobsStore {
 
   readonly jobs = signal<UnscheduledJob[]>([]);
   readonly total = signal(0);
+  /** Whether the jobs shown go city by city: the order asked for, once they arrive in it. */
+  readonly byCity = signal(false);
+  readonly groups = computed((): JobGroup[] =>
+    this.byCity() ? groupByCity(this.jobs(), this.total()) : [{ city: null, jobs: this.jobs(), more: false }],
+  );
   readonly loading = signal(false);
   readonly failed = signal(false);
   /** The job being planned: a request for it is on its way. */
@@ -51,6 +64,7 @@ export class UnscheduledJobsStore {
         this.loading.set(false);
         this.failed.set(page === null);
         if (!page) return;
+        this.byCity.set(this.sort() === 'city');
         this.jobs.set(page.items);
         this.total.set(page.total);
       });
@@ -103,4 +117,19 @@ export class UnscheduledJobsStore {
     this.size = STEP;
     this.load();
   }
+}
+
+/** One group per city, however its name was typed; the API lists each city's jobs one after another. */
+function groupByCity(jobs: UnscheduledJob[], total: number): JobGroup[] {
+  const groups = new Map<string, JobGroup>();
+  for (const job of jobs) {
+    const city = job.city?.trim() || null;
+    const key = city?.toLowerCase() ?? '';
+    const group = groups.get(key);
+    if (group) group.jobs.push(job);
+    else groups.set(key, { city, jobs: [job], more: false });
+  }
+  const last = [...groups.values()].at(-1);
+  if (last) last.more = jobs.length < total;
+  return [...groups.values()];
 }
