@@ -181,6 +181,10 @@ same pull request as the change; cutting a release moves those lines under the d
   GitHub which pull request they are for instead of reading a file
   its run wrote, no checkout leaves credentials behind, and a release or a Pages deploy started by hand
   runs only from `main`. No migration or setting to change.
+- **Vercel deploys only `main` and branches named `preview/…`** (`frontend/vercel.json`), so that previews
+  of pull requests no longer use up the plan's daily deployments and hold back production.
+  **Deployment**: nothing to do, unless the SPA is on Vercel and its production branch is not `main`: then
+  put that branch's name in `vercel.json` ([deploy-your-own.md](docs/deploy-your-own.md#3-a-static-host-the-spa)).
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).
