@@ -92,6 +92,7 @@ public sealed partial class LegacyImporter(AppDbContext context)
     {
         await context.ClientSources.LoadAsync(cancellationToken);
         await context.Clients.LoadAsync(cancellationToken);
+        await context.ClientFormerCodes.LoadAsync(cancellationToken);
         await context.ProductPriceLists.Include(p => p.DiscountTiers).LoadAsync(cancellationToken);
         await context.Products.LoadAsync(cancellationToken);
         await LoadOpenWorkAsync(files.Select(f => f.Kind).ToHashSet(), cancellationToken);
@@ -174,6 +175,17 @@ public sealed partial class LegacyImporter(AppDbContext context)
         edited.ForEach(r => r.Touch(ImportedBy));
     }
 
+    /// <summary>The clients by code, and by the codes of those merged into them.</summary>
+    private Dictionary<string, Client> ClientsByCode()
+    {
+        var byCode = context.Clients.Local.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        foreach (var former in context.ClientFormerCodes.Local)
+        {
+            byCode.TryAdd(former.Code, former.Client);
+        }
+        return byCode;
+    }
+
     private void ImportClients(CsvTable table, ImportFileReport result)
     {
         var columns = MapColumns<Client>(table, ClientFields, [SourceColumn, ReferredByColumn], result);
@@ -182,13 +194,14 @@ public sealed partial class LegacyImporter(AppDbContext context)
             return;
         }
 
-        var byCode = context.Clients.Local.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var byCode = ClientsByCode();
         var codeColumn = columns.Fields[nameof(Client.Code)];
         // Every code the file brings, so a referral can name a client further down the file.
         var codesInFile = table.Rows.Select(r => r[codeColumn]).Where(c => c.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var referrals = new List<(Client Client, string Code)>();
         var unchanged = new HashSet<Client>();
+        var merged = new List<string>();
 
         foreach (var row in table.Rows)
         {
@@ -199,6 +212,13 @@ public sealed partial class LegacyImporter(AppDbContext context)
             }
 
             var existing = byCode.GetValueOrDefault(code);
+            if (existing is not null && !string.Equals(existing.Code, code, StringComparison.OrdinalIgnoreCase))
+            {
+                // Its values were weighed when it was merged; the old system still has it as it was.
+                merged.Add(code);
+                result.Unchanged++;
+                continue;
+            }
             var client = existing ?? new Client();
             var changes = Read(client, columns, row, out var errors, existing is null ? [] : [nameof(Client.Code)]);
 
@@ -260,12 +280,18 @@ public sealed partial class LegacyImporter(AppDbContext context)
             }
         }
 
+        if (merged.Count > 0)
+        {
+            result.Notes.Add($"{merged.Count} rows left alone, their clients were merged into others: {string.Join(", ", merged.Take(10))}{(merged.Count > 10 ? ", …" : "")}");
+        }
+
         // Every row is in place now: resolve the referrals, which may point further down the file.
         foreach (var (client, code) in referrals)
         {
             var referrer = byCode.GetValueOrDefault(code);
             // No referrer: its own row was rejected, so the run writes nothing anyway.
-            if (referrer is null || ReferenceEquals(client.ReferredByClient, referrer) || (referrer.Id != 0 && client.ReferredByClientId == referrer.Id))
+            // The client itself: whoever referred it was merged into it.
+            if (referrer is null || ReferenceEquals(client, referrer) || ReferenceEquals(client.ReferredByClient, referrer) || (referrer.Id != 0 && client.ReferredByClientId == referrer.Id))
             {
                 continue;
             }

@@ -5,14 +5,17 @@ import { environment } from '../../../environments/environment';
 import {
   Client,
   ClientDataExport,
+  ClientDuplicate,
   ClientListQuery,
   ClientMatch,
   ClientMatchRequest,
+  ClientMergePreview,
   ClientOverview,
+  MergeClientsRequest,
   UpsertClientRequest,
 } from '../models/client.model';
 import { EVERY_STORE } from '../interceptors/tenant.interceptor';
-import { PagedResult, pageParams } from '../models/paging.model';
+import { PageQuery, PagedResult, pageParams } from '../models/paging.model';
 
 /** How many matches a client picker offers. */
 export const CLIENT_PICKER_SIZE = 20;
@@ -45,6 +48,30 @@ export class ClientsService {
   /** Clients who may be the one being entered: the same tax code, number or e-mail. The surest first. */
   findMatches(typed: ClientMatchRequest): Observable<ClientMatch[]> {
     return this.http.post<ClientMatch[]>(`${this.baseUrl}/matches`, typed);
+  }
+
+  /** Pairs of clients who may be the same, the surest first (Admin only). */
+  duplicates(query: PageQuery): Observable<PagedResult<ClientDuplicate>> {
+    return this.http.get<PagedResult<ClientDuplicate>>(`${this.baseUrl}/duplicates`, { params: pageParams(query) });
+  }
+
+  /** Remembers that two clients are different people, or forgets it (Admin only). */
+  setDistinct(firstId: number, secondId: number, distinct: boolean): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/duplicates/distinct`, { firstId, secondId, distinct });
+  }
+
+  /** What merging a client into another would do; like the merge itself, asked for every store (Admin only). */
+  mergePreview(keepId: number, removeId: number): Observable<ClientMergePreview> {
+    return this.http.get<ClientMergePreview>(`${this.baseUrl}/${keepId}/merge/${removeId}`, {
+      context: new HttpContext().set(EVERY_STORE, true),
+    });
+  }
+
+  /** Merges a client into another, for good; 409 when either changed since the preview (Admin only). */
+  merge(keepId: number, request: MergeClientsRequest): Observable<Client> {
+    return this.http.post<Client>(`${this.baseUrl}/${keepId}/merge`, request, {
+      context: new HttpContext().set(EVERY_STORE, true),
+    });
   }
 
   /** Creates a client (409 when the code is taken). */

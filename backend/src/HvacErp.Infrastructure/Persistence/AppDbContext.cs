@@ -123,6 +123,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ExtraType> ExtraTypes => Set<ExtraType>();
     public DbSet<IncentiveScheme> IncentiveSchemes => Set<IncentiveScheme>();
     public DbSet<Client> Clients => Set<Client>();
+    public DbSet<ClientFormerCode> ClientFormerCodes => Set<ClientFormerCode>();
+    public DbSet<ClientDistinction> ClientDistinctions => Set<ClientDistinction>();
 
     public DbSet<VatOption> VatOptions => Set<VatOption>();
     public DbSet<RepairStatus> RepairStatuses => Set<RepairStatus>();

@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Params, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Client } from '../../../core/models/client.model';
 import { ClientsService } from '../../../core/services/clients.service';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { ClientsListComponent } from './clients-list.component';
 import { aClient } from '../../../testing/api-fixtures';
@@ -17,6 +18,7 @@ describe('ClientsListComponent', () => {
   let list: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
   let dialogResult: unknown;
+  let admin = false;
 
   function setup(params: Params = {}) {
     list = vi.fn(() =>
@@ -38,7 +40,9 @@ describe('ClientsListComponent', () => {
         }),
       ],
       providers: [
+        provideRouter([]),
         { provide: ClientsService, useValue: { list } },
+        { provide: CurrentUserService, useValue: { isAdmin: () => admin } },
         {
           provide: LookupsService,
           useValue: { getClientSources: () => of([{ id: 3, description: 'Web' }]) },
@@ -47,13 +51,13 @@ describe('ClientsListComponent', () => {
           provide: ActivatedRoute,
           useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
         },
-        { provide: Router, useValue: { navigate } },
         {
           provide: MatDialog,
           useValue: { open: vi.fn(() => ({ afterClosed: () => of(dialogResult) })) },
         },
       ],
     });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navigate as never);
     const fixture = TestBed.createComponent(ClientsListComponent);
     fixture.detectChanges();
     TestBed.tick();
@@ -130,5 +134,12 @@ describe('ClientsListComponent', () => {
     dialogResult = client(9);
     component.openCreateDialog();
     expect(navigate).toHaveBeenCalledWith(['/clients', 9]);
+  });
+
+  it('leads an Admin, and nobody else, to the possible duplicates', () => {
+    expect(setup().el.querySelector('a[href="/clients/duplicates"]')).toBeNull();
+    TestBed.resetTestingModule();
+    admin = true;
+    expect(setup().el.querySelector('a[href="/clients/duplicates"]')).not.toBeNull();
   });
 });

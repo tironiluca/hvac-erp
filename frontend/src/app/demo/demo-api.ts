@@ -10,7 +10,12 @@ import {
   ClientFGasRecord,
   ClientOverview,
   ClientMatch,
+  ClientDuplicate,
+  ClientField,
   ClientMatchRequest,
+  ClientMergePreview,
+  ClientMergeSide,
+  MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import type { Statistics, StatisticsMonth } from '../core/models/statistics.model';
@@ -115,6 +120,12 @@ const notInDemo = () => problem(400, NOT_IN_DEMO);
 const day = (iso: string | null | undefined) => (iso ?? '').slice(0, 10);
 const lower = (value: unknown) => String(value ?? '').toLowerCase();
 const clone = <T>(value: T): T => structuredClone(value);
+/** A tax code or VAT number as compared: letters and digits, without the country in front of a VAT number. */
+const taxCodeKey = (value?: string | null) =>
+  (value ?? '').replace(/[^a-z\d]/gi, '').toUpperCase().replace(/^[A-Z]{2}(?=\d{8,}$)/, '');
+const differentTaxCodes = (a: Client, b: Client) =>
+  !!taxCodeKey(a.taxCode) && !!taxCodeKey(b.taxCode) && taxCodeKey(a.taxCode) !== taxCodeKey(b.taxCode);
+const pairKey = (a: number, b: number) => `${Math.min(a, b)}-${Math.max(a, b)}`;
 
 const OVER = 'This appointment is over. To change when or who, set it back to planned, or plan another one.';
 /** The status of what was just planned. */
@@ -155,6 +166,10 @@ export class DemoApi {
   private readonly members: Member[];
   private readonly repairEvents: ActivityItem[] = [];
   private readonly productPrices = new Map<number, ProductPrice[]>();
+  /** The codes of merged clients, by the client each became. */
+  private formerCodes: { clientId: number; code: string }[] = [];
+  /** Pairs said not to be the same, as `lower-higher` ids. */
+  private readonly distinctClients = new Set<string>();
   private nextId = FIRST_NEW_ID;
   private readonly routes: [string, RegExp, Handler][] = [];
 
@@ -220,7 +235,7 @@ export class DemoApi {
       this.page(this.clients, r.params, {
         sorts: { fullName: (c) => c.fullName, code: (c) => c.code, city: (c) => c.city, source: (c) => c.sourceDescription },
         defaultSort: 'fullName',
-        search: (c, t) => [c.fullName, c.code, c.phone, c.mobile].some((v) => lower(v).includes(t)),
+        search: (c, t) => [c.fullName, c.code, c.phone, c.mobile, ...this.formerCodesOf(c.id)].some((v) => lower(v).includes(t)),
         filters: {
           sourceId: (c, v) => String(c.sourceId) === v,
           city: (c, v) => lower(c.city) === lower(v),
@@ -229,6 +244,20 @@ export class DemoApi {
     );
     this.on('GET', '/clients/{id}/export', (m) => this.clientExport(+m[1]));
     this.on('GET', '/clients/{id}/overview', (m) => this.found(this.clientOverview(+m[1])));
+    this.on('GET', '/clients/duplicates', (_, r) => {
+      const pairs = this.clientDuplicates();
+      const [page, size] = [Number(r.params.get('page') ?? 1), Number(r.params.get('size') ?? 25)];
+      return ok({ items: pairs.slice((page - 1) * size, page * size), total: pairs.length, page, size });
+    });
+    this.on('PUT', '/clients/duplicates/distinct', (_, r) => {
+      const { firstId, secondId, distinct } = r.body as { firstId: number; secondId: number; distinct: boolean };
+      const pair = pairKey(firstId, secondId);
+      if (distinct) this.distinctClients.add(pair);
+      else this.distinctClients.delete(pair);
+      return noContent();
+    });
+    this.on('GET', '/clients/{id}/merge/{otherId}', (m) => this.found(this.mergePreview(+m[1], +m[2])));
+    this.on('POST', '/clients/{id}/merge', (m, r) => this.mergeClients(+m[1], r.body as MergeClientsRequest));
     this.on('GET', '/clients/{id}', (m) => this.found(this.clients.find((c) => c.id === +m[1])));
     this.on('POST', '/clients/matches', (_, r) => ok(this.clientMatches(r.body as ClientMatchRequest)));
     this.on('POST', '/clients', (_, r) => ok(this.saveClient(null, r.body as Client)));
@@ -1106,7 +1135,7 @@ export class DemoApi {
     return {
       clients: group(
         this.clients
-          .filter((c) => [c.fullName, c.code, c.phone, c.mobile].some((v) => lower(v).includes(t)))
+          .filter((c) => [c.fullName, c.code, c.phone, c.mobile, ...this.formerCodesOf(c.id)].some((v) => lower(v).includes(t)))
           .map((c) => ({ id: c.id, fullName: c.fullName, code: c.code, city: c.city ?? null, phone: c.phone ?? null })),
       ),
       quotes: group(
@@ -1167,6 +1196,7 @@ export class DemoApi {
     ];
     return {
       client,
+      formerCodes: this.formerCodesOf(id),
       referredByClientName: this.clients.find((c) => c.id === client.referredByClientId)?.fullName ?? null,
       quotes: newest(quotes.map((q) => this.quoteListItem(q)), (q) => q.createdAt),
       appointments: newest(appointments, (a) => a.date),
@@ -1185,6 +1215,7 @@ export class DemoApi {
       exportedAt: this.now().toISOString(),
       exportedBy: DEMO_USER,
       client,
+      formerCodes: this.formerCodesOf(id),
       referredByClientCode: this.clients.find((c) => c.id === client.referredByClientId)?.code ?? null,
       quotes,
       erpOrders: [],
@@ -1313,10 +1344,66 @@ export class DemoApi {
 
   // ---- Writes ----------------------------------------------------------------------------------
 
+  private formerCodesOf(clientId: number): string[] {
+    return this.formerCodes.filter((c) => c.clientId === clientId).map((c) => c.code);
+  }
+
+  /** Mirrors `ClientMergeService.ListDuplicatesAsync`. */
+  private clientDuplicates(): ClientDuplicate[] {
+    return [...this.clients]
+      .sort((a, b) => a.id - b.id)
+      .flatMap((first) =>
+        this.clientMatches({ taxCode: first.taxCode, phone: first.phone, mobile: first.mobile, email: first.email, exceptId: first.id })
+          .filter((match) => match.id > first.id && !this.distinctClients.has(pairKey(first.id, match.id)))
+          .map((match): ClientDuplicate => ({
+            first, second: this.clients.find((c) => c.id === match.id)!, same: match.same, strong: match.strong,
+          })),
+      )
+      .filter((pair) => !differentTaxCodes(pair.first, pair.second))
+      .sort((a, b) => Number(b.strong) - Number(a.strong) || b.same.length - a.same.length || a.first.fullName.localeCompare(b.first.fullName));
+  }
+
+  private mergePreview(keepId: number, removeId: number): ClientMergePreview | undefined {
+    const side = (id: number): ClientMergeSide | undefined => {
+      const client = this.clients.find((c) => c.id === id);
+      return client && {
+        client,
+        referredByName: this.clients.find((c) => c.id === client.referredByClientId)?.fullName ?? null,
+        quotes: this.quotes.filter((q) => q.clientId === id).length,
+        repairs: this.repairs.filter((r) => r.clientId === id).length,
+        referred: this.clients.filter((c) => c.referredByClientId === id).length,
+      };
+    };
+    const [keep, remove] = [side(keepId), side(removeId)];
+    if (!keep || !remove || keepId === removeId) return undefined;
+    return { keep, remove, obstacles: differentTaxCodes(keep.client, remove.client) ? ['DifferentTaxCodes'] : [] };
+  }
+
+  /** Mirrors `ClientMergeService.MergeAsync`. */
+  private mergeClients(keepId: number, body: MergeClientsRequest): DemoResponse {
+    const preview = this.mergePreview(keepId, body.removeId);
+    if (!preview) return notFound();
+    if (preview.obstacles.length) return problem(400, 'The two clients have different tax codes, so they are not the same customer.');
+    const [kept, gone] = [preview.keep.client, preview.remove.client];
+    const fields: Record<ClientField, (keyof Client)[]> = {
+      FullName: ['fullName'], Address: ['address'], City: ['city'], Phone: ['phone'], Mobile: ['mobile'], Email: ['email'], TaxCode: ['taxCode'],
+      ShippingAddress: ['shippingAddress'], ShippingCity: ['shippingCity'], Source: ['sourceId', 'sourceDescription'], ReferredBy: ['referredByClientId'],
+    };
+    const taken = Object.fromEntries((body.take ?? []).flatMap((field) => fields[field]).map((key) => [key, gone[key]]));
+    for (const row of [...this.quotes, ...this.repairs].filter((x) => x.clientId === gone.id)) row.clientId = keepId;
+    for (const client of this.clients.filter((c) => c.referredByClientId === gone.id)) client.referredByClientId = keepId;
+    this.formerCodes = [...this.formerCodes.map((c) => (c.clientId === gone.id ? { ...c, clientId: keepId } : c)), { clientId: keepId, code: gone.code }];
+    this.remove(this.clients, gone.id, 'Client');
+    this.log('Client', keepId, 'Merged', { Client: { old: `${gone.code} ${gone.fullName}`, new: `${kept.code} ${kept.fullName}` } });
+    const merged = { ...kept, ...taken };
+    if (merged.referredByClientId === keepId) merged.referredByClientId = null;
+    return ok(this.saveClient(keepId, merged));
+  }
+
   /** Who a client being entered may already be: the same tax code, number (its last nine digits) or e-mail. */
   private clientMatches(typed: ClientMatchRequest): ClientMatch[] {
-    const code = (v?: string | null) => (v ?? '').replace(/[^a-z\d]/gi, '').toUpperCase().replace(/^[A-Z]{2}(?=\d{8,}$)/, '');
     const digits = (v?: string | null) => (v ?? '').replace(/\D/g, '').slice(-9);
+    const code = taxCodeKey;
     const same = (a: string, b: string, least: number) => a.length >= least && a === b;
     const phones = [digits(typed.phone), digits(typed.mobile)];
     return this.clients

@@ -6,11 +6,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { joinDetails } from '../../../core/layout/compact-layout';
 import { Client } from '../../../core/models/client.model';
 import { ClientsService } from '../../../core/services/clients.service';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { DataTableCellDirective } from '../../../shared/data-table/data-table-cell.directive';
 import { DataTableComponent } from '../../../shared/data-table/data-table.component';
@@ -55,6 +56,7 @@ const SUMMARY: DataTableSummary<Client> = {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
     TranslocoModule,
   ],
   templateUrl: './clients-list.component.html',
@@ -64,6 +66,9 @@ export class ClientsListComponent {
   private readonly clientsService = inject(ClientsService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+
+  /** Reviewing possible duplicates follows the API's AdminOnly policy. */
+  protected readonly isAdmin = inject(CurrentUserService).isAdmin;
 
   protected readonly columns = COLUMNS;
   protected readonly summary = SUMMARY;

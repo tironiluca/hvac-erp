@@ -61,6 +61,7 @@ const aDocument = (kind: ClientDocument['kind'], values: Partial<ClientDocument>
 
 const overview = (values: Partial<ClientOverview> = {}): ClientOverview => ({
   client: aClient({ id: 7, code: 'CP7', city: 'Milano', mobile: '333 1' }),
+  formerCodes: ['C0009'],
   referredByClientName: null,
   quotes: { items: [], total: 0 },
   appointments: { items: [], total: 0 },

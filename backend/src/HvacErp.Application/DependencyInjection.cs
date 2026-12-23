@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<ICatalogueService, CatalogueService>();
         services.AddScoped<IProductAdminService, ProductAdminService>();
         services.AddScoped<IClientDataService, ClientDataService>();
+        services.AddScoped<IClientMergeService, ClientMergeService>();
         services.AddScoped<IClientOverviewService, ClientOverviewService>();
         services.TryAddSingleton(TimeProvider.System);
 

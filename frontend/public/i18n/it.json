@@ -875,7 +875,7 @@
     }
   },
   "auditLog": {
-    "subtitle": "Ogni modifica ad accessi, impostazioni, catalogo e clienti dell'azienda, e ogni preventivo, riparazione, visita di riparazione, installazione o registro F-gas eliminato. Le chiavi segrete risultano modificate, mai il loro valore. Anche le esportazioni dei dati di un cliente vengono registrate.",
+    "subtitle": "Ogni modifica ad accessi, impostazioni, catalogo e clienti dell'azienda, e ogni preventivo, riparazione, visita di riparazione, installazione o registro F-gas eliminato. Le chiavi segrete risultano modificate, mai il loro valore. Anche le esportazioni dei dati e le unioni di clienti vengono registrate.",
     "search": "Cerca per persona o chiave del record",
     "empty": "Nessuna modifica registrata.",
     "at": "Quando",
@@ -891,7 +891,8 @@
       "Created": "Creato",
       "Updated": "Modificato",
       "Deleted": "Eliminato",
-      "Exported": "Esportato"
+      "Exported": "Esportato",
+      "Merged": "Unito"
     },
     "entities": {
       "Tenant": "Azienda",
@@ -1278,6 +1279,35 @@
       },
       "confirm": "{{ name }} ({{ code }}) ha già questo codice fiscale o partita IVA. Salvare come cliente distinto?"
     },
+    "duplicates": {
+      "title": "Possibili doppioni",
+      "subtitle": "Clienti con lo stesso codice fiscale, numero di telefono o indirizzo e-mail. Apri una coppia per confrontarli: niente viene unito da solo.",
+      "empty": "Nessun possibile doppione.",
+      "first": "Inserito prima",
+      "second": "Inserito dopo",
+      "same": "In comune",
+      "pair": "Clienti"
+    },
+    "merge": {
+      "title": "Confronta due clienti",
+      "hint": "Unendoli, i preventivi, le riparazioni e le segnalazioni di un cliente passano all'altro, in tutti i negozi, e il primo viene eliminato. Il suo codice trova ancora il cliente che resta.",
+      "keep": "Quale resta",
+      "quotes": "Preventivi: {{ count }}",
+      "repairs": "Riparazioni: {{ count }}",
+      "referred": "Clienti segnalati: {{ count }}",
+      "nothing": "vuoto",
+      "obstacles": {
+        "DifferentTaxCodes": "Hanno codici fiscali diversi, quindi non sono lo stesso cliente. Se uno è sbagliato, correggilo prima.",
+        "OrderNotSent": "Un ordine del cliente che verrebbe eliminato non è ancora arrivato all'ERP. Invialo prima, oppure tieni quel cliente."
+      },
+      "distinct": "Non sono lo stesso",
+      "distinctSaved": "Annotato: questi due non verranno più proposti",
+      "action": "Unisci",
+      "confirm": "Unire {{ gone }} a {{ kept }}? {{ gone }} viene eliminato. L'operazione non si può annullare.",
+      "done": "I due clienti ora sono uno solo",
+      "loadError": "Impossibile confrontare i due clienti",
+      "error": "Impossibile salvare"
+    },
     "page": {
       "open": "Apri la scheda di {{ name }}",
       "back": "Tutti i clienti",
@@ -1304,7 +1334,8 @@
       "showLess": "Mostra meno",
       "newestOnly": "I {{ count }} più recenti di {{ total }}.",
       "missing": "Questo cliente non esiste o appartiene a un'altra azienda.",
-      "loadError": "Impossibile caricare il cliente"
+      "loadError": "Impossibile caricare il cliente",
+      "formerCodes": "Codici precedenti"
     }
   },
   "quotes": {

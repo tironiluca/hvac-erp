@@ -553,12 +553,15 @@ exports, tenants / stores) becomes a real data grid that scales with the data.
   entities with `Include` and maps in memory; select the DTO in SQL when the paging contract lands
   (clients done: `ToPageAsync` takes the projection). Done for every list: each list endpoint
   selects its row DTO in SQL; only the calendar window and the detail pages load entities.
-- [ ] **Customer deduplication**: suggest possible matches on normalized tax code, telephone or e-mail
+- [x] **Customer deduplication**: suggest possible matches on normalized tax code, telephone or e-mail
   when entering a client. An Admin can preview and explicitly merge records in the same tenant, with
   transactional relationship and history preservation, conflict checks, audit trail and access tests.
   Never merge automatically. ([#169](https://github.com/tironiluca/hvac-erp/issues/169))
-  *In place: the client form names who has the same tax code, number or e-mail, and asks before a second
-  client with the same tax code. Open: the list of possible duplicates and the merge.*
+  Done: the client form names who has the same tax code, number or e-mail and asks before a second client
+  with the same tax code; *Clients → Possible duplicates* lists the pairs, remembers those that are not the
+  same, and merges two side by side ([features.md](features.md#possible-duplicates)). Migration
+  `ClientMerges`. `ClientMatchTests`, `ClientMergeTests` (also on Postgres, with a quote arriving during
+  the merge), `ClientsApiTests`. Two clients that share nothing are not proposed.
 
 ## 9. A proper README, quick start and docs
 

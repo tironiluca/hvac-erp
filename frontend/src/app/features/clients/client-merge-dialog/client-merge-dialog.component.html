@@ -1,0 +1,97 @@
+<h2 mat-dialog-title>{{ 'clients.merge.title' | transloco }}</h2>
+
+<mat-dialog-content>
+  @if (preview()) {
+    <p class="hvac-card__hint">{{ 'clients.merge.hint' | transloco }}</p>
+
+    <div class="merge__row">
+      <span class="merge__label" id="merge-keep">{{ 'clients.merge.keep' | transloco }}</span>
+      <mat-radio-group
+        class="merge__sides"
+        aria-labelledby="merge-keep"
+        [ngModel]="keepId()"
+        (ngModelChange)="keep($event)"
+      >
+        @for (side of sides(); track side.client.id) {
+          <mat-radio-button class="merge__side" [value]="side.client.id" [disabled]="busy()">
+            <strong>{{ side.client.fullName }}</strong>
+            <span class="merge__detail">{{ side.client.code }}</span>
+            <span class="merge__detail">{{
+              'clients.merge.quotes' | transloco: { count: side.quotes }
+            }}</span>
+            <span class="merge__detail">{{
+              'clients.merge.repairs' | transloco: { count: side.repairs }
+            }}</span>
+            @if (side.referred) {
+              <span class="merge__detail">{{
+                'clients.merge.referred' | transloco: { count: side.referred }
+              }}</span>
+            }
+          </mat-radio-button>
+        }
+      </mat-radio-group>
+    </div>
+
+    @for (difference of differences(); track difference.field) {
+      <div class="merge__row">
+        <span class="merge__label" [id]="'merge-' + difference.field">{{
+          difference.label | transloco
+        }}</span>
+        <mat-radio-group
+          class="merge__sides"
+          [attr.aria-labelledby]="'merge-' + difference.field"
+          [ngModel]="valueFrom(difference)"
+          (ngModelChange)="choose(difference.field, $event)"
+        >
+          @for (value of difference.values; track value.id) {
+            <mat-radio-button class="merge__side" [value]="value.id" [disabled]="busy()">
+              @if (value.text) {
+                {{ value.text }}
+              } @else {
+                <span class="merge__detail">{{ 'clients.merge.nothing' | transloco }}</span>
+              }
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
+    }
+
+    <div role="status">
+      @for (obstacle of obstacles(); track obstacle) {
+        <p class="merge__obstacle">
+          <mat-icon>block</mat-icon>
+          {{ 'clients.merge.obstacles.' + obstacle | transloco }}
+        </p>
+      }
+    </div>
+  } @else if (error(); as error) {
+    <p role="alert">{{ error }}</p>
+  } @else {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (preview()) {
+    <button
+      mat-button
+      type="button"
+      class="merge__distinct"
+      [disabled]="busy()"
+      (click)="notTheSame()"
+    >
+      {{ 'clients.merge.distinct' | transloco }}
+    </button>
+  }
+  <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="busy() || !preview() || obstacles().length > 0"
+    (click)="merge()"
+  >
+    {{ 'clients.merge.action' | transloco }}
+  </button>
+</mat-dialog-actions>

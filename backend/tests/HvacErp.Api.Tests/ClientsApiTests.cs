@@ -76,6 +76,44 @@ public class ClientsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task An_admin_reviews_possible_duplicates_and_merges_two()
+    {
+        var (admin, sales) = (factory.ClientAs("Admin"), factory.ClientAs("Sales"));
+        async Task<ClientDto> New(string code, string name, string? email) =>
+            (await (await sales.PostAsJsonAsync("/api/clients", new UpsertClientRequest(code, name, null, null, "0342 555 777", null, email, null, null, null, null, null)))
+                .Content.ReadFromJsonAsync<ClientDto>())!;
+        var (keep, gone, other) = (await New("MERGE1", "Kept", null), await New("MERGE2", "Gone", "gone@example.com"), await New("MERGE3", "Another", null));
+
+        async Task<List<string>> Pairs() => [.. (await admin.GetFromJsonAsync<JsonElement>("/api/clients/duplicates?size=100")).GetProperty("items").EnumerateArray()
+            .Select(p => $"{p.GetProperty("first").GetProperty("code")}={p.GetProperty("second").GetProperty("code")} {p.GetProperty("same")}").Where(p => p.StartsWith("MERGE"))];
+        Assert.Equal(3, (await Pairs()).Count);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/api/clients/duplicates/distinct", new { firstId = other.Id, secondId = keep.Id, distinct = true })).StatusCode);
+        Assert.Equal(["MERGE1=MERGE2 [\"Phone\"]", "MERGE2=MERGE3 [\"Phone\"]"], (await Pairs()).Order());
+
+        var preview = await admin.GetFromJsonAsync<JsonElement>($"/api/clients/{keep.Id}/merge/{gone.Id}");
+        Assert.Equal(("MERGE1", "MERGE2", 0), (
+            preview.GetProperty("keep").GetProperty("client").GetProperty("code").GetString(),
+            preview.GetProperty("remove").GetProperty("client").GetProperty("code").GetString(),
+            preview.GetProperty("obstacles").GetArrayLength()));
+
+        var url = $"/api/clients/{keep.Id}/merge";
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(url, new { removeId = gone.Id })).StatusCode); // without having seen them
+        var stale = await admin.PostAsJsonAsync(url, new { removeId = gone.Id, keepVersion = keep.RowVersion, removeVersion = keep.RowVersion });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var merged = await admin.PostAsJsonAsync(url, new { removeId = gone.Id, keepVersion = keep.RowVersion, removeVersion = gone.RowVersion, take = new[] { "Email" } });
+        Assert.Equal(HttpStatusCode.OK, merged.StatusCode);
+        var stayed = await merged.Content.ReadFromJsonAsync<ClientDto>();
+        Assert.Equal(("Kept", "gone@example.com"), (stayed!.FullName, stayed.Email));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/clients/{gone.Id}")).StatusCode);
+        var page = await admin.GetFromJsonAsync<JsonElement>($"/api/clients/{keep.Id}/overview");
+        Assert.Equal("MERGE2", page.GetProperty("formerCodes")[0].GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await sales.PostAsJsonAsync("/api/clients",
+            new UpsertClientRequest("merge2", "Someone else", null, null, null, null, null, null, null, null, null, null))).StatusCode);
+        Assert.Empty(await Pairs());
+    }
+
+    [Fact]
     public async Task The_overview_is_open_to_every_role_and_misses_with_a_404()
     {
         await SeedAsync(factory.ClientAs("Sales"), "OV", 1);

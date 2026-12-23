@@ -35,6 +35,7 @@ public class ClientOverviewService(
         return new ClientOverviewDto(
             client,
             referrer,
+            await context.ClientFormerCodes.Where(c => c.ClientId == clientId).OrderBy(c => c.Id).Select(c => c.Code).ToListAsync(cancellationToken),
             new ClientRecordsDto<QuoteListItemDto>(quotePage.Items, quotePage.Total),
             await GetAppointmentsAsync(clientId, cancellationToken),
             new ClientRecordsDto<RepairListItemDto>(repairPage.Items, repairPage.Total),

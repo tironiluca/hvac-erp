@@ -11,6 +11,9 @@ public enum ExclusiveScope
 
     /// <summary>Booking installers: who is free, then the appointment. Key: the tenant id, since an installer may work for several stores.</summary>
     FieldSchedule = 2,
+
+    /// <summary>Making one client of two. Key: the tenant id.</summary>
+    ClientMerges = 3,
 }
 
 /// <summary>

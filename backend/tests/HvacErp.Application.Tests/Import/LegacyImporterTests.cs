@@ -108,6 +108,30 @@ public class LegacyImporterTests
     }
 
     [Fact]
+    public async Task A_client_merged_into_another_stays_merged_and_their_rows_go_to_the_one_that_stayed()
+    {
+        await RunAsync(apply: true, (ImportKind.Clients, Clients));
+        await using (var db = Db())
+        {
+            // C002 was merged into C001, which it had referred.
+            var kept = await db.Clients.SingleAsync(c => c.Code == "C001");
+            (kept.ReferredByClientId, kept.City) = (null, "Monza");
+            db.Clients.Remove(await db.Clients.SingleAsync(c => c.Code == "C002"));
+            db.ClientFormerCodes.Add(new ClientFormerCode { ClientId = kept.Id, Code = "C002" });
+            await db.SaveChangesAsync();
+        }
+
+        var report = await RunAsync(apply: true, (ImportKind.Clients, "code;full_name;city;referred_by\nC001;Mario Rossi;Milano;C002\nC002;Anna Bianchi;Roma;\nC003;Luca Neri;Como;C002"));
+
+        Assert.True(report.Applied);
+        Assert.Equal((1, 1, 1), (report.Files[0].Added, report.Files[0].Updated, report.Files[0].Unchanged));
+        Assert.Contains(report.Files[0].Notes, n => n.Contains("merged into others: C002"));
+        await using var after = Db();
+        var clients = await after.Clients.Include(c => c.ReferredByClient).OrderBy(c => c.Code).ToListAsync();
+        Assert.Equal(["C001 Milano ", "C003 Como C001"], clients.Select(c => $"{c.Code} {c.City} {c.ReferredByClient?.Code}"));
+    }
+
+    [Fact]
     public async Task Any_rejected_row_blocks_the_whole_run_and_says_why()
     {
         var report = await RunAsync(apply: true, (ImportKind.Clients, $"""
