@@ -66,6 +66,16 @@
     </div>
 
     <div class="cal__filters">
+      <mat-form-field class="cal__type" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'installations.calendar.filterType' | transloco }}</mat-label>
+        <mat-select [formControl]="typeFilter">
+          <mat-option [value]="null">{{ 'installations.calendar.allTypes' | transloco }}</mat-option>
+          @for (type of types; track type) {
+            <mat-option [value]="type">{{ 'installations.calendar.types.' + type | transloco }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'installations.calendar.filterInstaller' | transloco }}</mat-label>
         <mat-select [formControl]="installerFilter" multiple>
@@ -90,7 +100,7 @@
         </mat-select>
       </mat-form-field>
 
-      @if (installerFilter.value.length || crewFilter.value != null) {
+      @if (typeFilter.value || installerFilter.value.length || crewFilter.value != null) {
         <button mat-icon-button (click)="clearFilters()" [matTooltip]="'installations.calendar.clearFilters' | transloco" [attr.aria-label]="'installations.calendar.clearFilters' | transloco">
           <mat-icon>filter_alt_off</mat-icon>
         </button>
@@ -141,14 +151,22 @@
               <div
                 class="cal__band"
                 [class.cal__band--full]="row.slot === 'FullDay'"
+                [class.cal__band--visits]="row.slot === null"
                 cdkDropList
                 [cdkDropListData]="row"
+                [cdkDropListEnterPredicate]="canEnter"
                 (cdkDropListDropped)="onWeekDrop($event)"
               >
-                <span class="cal__band-label">{{ 'installations.slots.' + row.slot | transloco }}</span>
+                <span class="cal__band-label">
+                  {{
+                    (row.slot === null ? 'installations.calendar.types.Repair' : 'installations.slots.' + row.slot)
+                      | transloco
+                  }}
+                </span>
                 @for (item of row.items; track item.id) {
                   <article
                     class="cal__card"
+                    [class.cal__card--visit]="item.type === 'Repair'"
                     [class.cal__card--saving]="pending().has(item.id)"
                     [style.border-left-color]="lane.color"
                     cdkDrag
@@ -157,7 +175,8 @@
                   >
                     <div class="cal__card-title">{{ item.clientName }}</div>
                     <div class="cal__card-meta">
-                      <span>#{{ item.quoteNumber }}</span>
+                      @if (item.type === 'Repair') { <mat-icon class="cal__kind">build</mat-icon> }
+                      <span>{{ item.reference }}</span>
                       @if (item.city) { <span>· {{ item.city }}</span> }
                     </div>
                     @if (item.installers.length) {
@@ -204,6 +223,7 @@
               @for (item of cell.items.slice(0, monthChipLimit); track item.id) {
                 <article
                   class="cal__chip"
+                  [class.cal__chip--visit]="item.type === 'Repair'"
                   [class.cal__chip--saving]="pending().has(item.id)"
                   [style.border-left-color]="cardColor(item)"
                   [matTooltip]="chipTooltip(item)"
@@ -212,9 +232,13 @@
                   [cdkDragData]="item"
                   (click)="openDetail(item)"
                 >
-                  <span class="cal__chip-slot">{{ slotInitial(item.slot) }}</span>
+                  @if (item.slot) {
+                    <span class="cal__chip-slot">{{ slotInitial(item.slot) }}</span>
+                  } @else {
+                    <mat-icon class="cal__kind">build</mat-icon>
+                  }
                   <span class="cal__chip-title">{{ item.clientName }}</span>
-                  <span class="cal__chip-quote">#{{ item.quoteNumber }}</span>
+                  <span class="cal__chip-reference">{{ item.reference }}</span>
                 </article>
               }
               @if (cell.items.length > monthChipLimit) {

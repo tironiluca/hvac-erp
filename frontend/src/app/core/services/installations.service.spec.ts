@@ -26,14 +26,4 @@ describe('InstallationsService', () => {
     expect(params.keys()).toEqual(['from', 'hasReportPdf', 'page']);
     expect(params.get('hasReportPdf')).toBe('false');
   });
-
-  it('loads the calendar window from its own endpoint', () => {
-    service.calendar('2026-11-30T00:00:00', '2027-01-03T00:00:00').subscribe();
-
-    const params = http.expectOne((r) => r.url === `${base}/calendar`).request.params;
-    expect([params.get('from'), params.get('to')]).toEqual([
-      '2026-11-30T00:00:00',
-      '2027-01-03T00:00:00',
-    ]);
-  });
 });

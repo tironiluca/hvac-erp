@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using HvacErp.Application.Dtos;
 using HvacErp.Domain.Entities;
@@ -56,7 +58,7 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             using var system = db.AsSystem();
             luigi = db.Installers.Single(i => i.TenantId == TenantId).Id;
-            repair = db.Repairs.Single(r => r.TenantId == TenantId).Id;
+            repair = db.Repairs.Single(r => r.TenantId == TenantId && r.Description == "Leak").Id;
             quotes = [.. db.Quotes.Where(q => q.TenantId == TenantId).OrderBy(q => q.Number).Select(q => q.Id)];
         }
         var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
@@ -93,5 +95,77 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
         Assert.Equal("Luigi", (await changed.Content.ReadFromJsonAsync<RepairScheduleEntryDto>())!.InstallerName);
         Assert.Equal(HttpStatusCode.NoContent, (await sales.DeleteAsync($"{visits}/{visit.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await sales.DeleteAsync($"{visits}/{visit.Id}")).StatusCode);
+    }
+
+    /// <summary>
+    /// An installation and a visit dragged on the calendar reach whoever has it open; a tab opened before the
+    /// calendar had visits still hears of the installation, on the address and under the name it knows.
+    /// </summary>
+    [Fact]
+    public async Task A_move_reaches_open_calendars_of_this_and_the_previous_release()
+    {
+        int installation, visit;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            var client = new Client { TenantId = TenantId, Code = "K2", FullName = "Moved Srl" };
+            var planned = new ScheduledInstallation
+            {
+                TenantId = TenantId, StoreId = StoreId, Date = DateTime.UtcNow.Date.AddDays(20), Slot = DaySlotCodes.FullDay,
+                Quote = new Quote { TenantId = TenantId, StoreId = StoreId, Number = 50, CurrentStatus = QuoteStatusCodes.Confirmed, Client = client },
+            };
+            var booked = new RepairScheduleEntry
+            {
+                TenantId = TenantId, StoreId = StoreId, Date = DateTime.UtcNow.Date.AddDays(20),
+                Repair = new Repair { TenantId = TenantId, StoreId = StoreId, Client = client, Description = "Noise" },
+            };
+            db.AddRange(planned, booked);
+            db.SaveChanges();
+            (installation, visit) = (planned.Id, booked.Id);
+        }
+
+        HubConnection Watch(string hub) => new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory.Server.BaseAddress, $"hubs/{hub}"), options =>
+            {
+                options.Transports = HttpTransportType.LongPolling;
+                options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                options.Headers[ApiFactory.RoleHeader] = "Sales";
+                options.Headers[ApiFactory.TenantHeader] = TenantId.ToString();
+                options.Headers[ApiFactory.StoresHeader] = StoreId.ToString();
+            })
+            .Build();
+        await using var now = Watch("calendar");
+        await using var before = Watch("installations");
+        var changed = new List<AppointmentDto>();
+        var both = new TaskCompletionSource();
+        var old = new TaskCompletionSource<ScheduledInstallationDto>();
+        now.On<AppointmentDto>("AppointmentChanged", a =>
+        {
+            changed.Add(a);
+            if (changed.Count == 2) both.TrySetResult();
+        });
+        before.On<ScheduledInstallationDto>("InstallationChanged", i => old.TrySetResult(i));
+        await now.StartAsync();
+        await before.StartAsync();
+
+        var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
+        var day = $"{DateTime.UtcNow.Date.AddDays(21):yyyy-MM-dd}T00:00:00";
+        Task<HttpResponseMessage> Move(int id, string? slot) =>
+            sales.PatchAsJsonAsync($"/api/appointments/{id}/schedule", new { date = day, slot, installerIds = Array.Empty<int>() });
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Move(installation, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Move(visit, DaySlotCodes.FullDay)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Move(installation, DaySlotCodes.FullDay)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Move(visit, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Move(987654, null)).StatusCode);
+
+        await both.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([installation, visit], changed.Select(a => a.Id));
+        var heard = await old.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal((installation, "50/1", "Moved Srl", changed[0].RowVersion), (heard.Id, heard.QuoteNumber, heard.ClientName, heard.RowVersion));
+
+        var calendar = await sales.GetFromJsonAsync<List<AppointmentDto>>($"/api/appointments?from={day}&to={day}");
+        Assert.Equal([("Installation", "50/1"), ("Repair", $"#{changed[1].JobId}")], calendar!.Select(a => (a.Type, a.Reference)));
     }
 }

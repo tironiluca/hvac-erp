@@ -85,7 +85,7 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITenantContext, RequestTenantContext>();
 
 // SignalR-backed implementation of the Application-layer calendar broadcast port.
-builder.Services.AddScoped<IInstallationCalendarNotifier, InstallationCalendarNotifier>();
+builder.Services.AddScoped<ICalendarNotifier, CalendarNotifier>();
 
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -321,6 +321,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapAppHealthChecks();
-app.MapHub<InstallationCalendarHub>("/hubs/installations");
+app.MapHub<CalendarHub>("/hubs/calendar");
+// Where tabs opened before the hub was renamed still connect; goes with the next release.
+app.MapHub<CalendarHub>("/hubs/installations");
 
 app.Run();

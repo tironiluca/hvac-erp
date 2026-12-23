@@ -12,12 +12,9 @@ namespace HvacErp.Application.Services;
 public class InstallationService(
     IAppDbContext context,
     ICurrentUser currentUser,
-    IInstallationCalendarNotifier notifier,
+    ICalendarNotifier notifier,
     IFileStorageService? storage = null) : IInstallationService
 {
-    /// <summary>The longest calendar window one request may load (a month grid is at most six weeks).</summary>
-    public const int MaxCalendarDays = 93;
-
     // Built per instance: the store name is read through this request's context.
     private ListSort<ScheduledInstallation> listSort => new ListSort<ScheduledInstallation>(s => s.Id, "date", defaultDescending: true)
         .Add("date", s => s.Date)
@@ -76,16 +73,7 @@ public class InstallationService(
 
     public async Task<List<ScheduledInstallationDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        if (to < from)
-        {
-            throw new BusinessRuleException("The calendar window ends before it starts.");
-        }
-
-        if ((to - from).TotalDays > MaxCalendarDays)
-        {
-            throw new BusinessRuleException($"The calendar window is at most {MaxCalendarDays} days.");
-        }
-
+        CalendarAppointments.EnsureWindow(from, to);
         var installations = await context.ScheduledInstallations
             .Include(s => s.Quote).ThenInclude(q => q.Client)
             .Include(s => s.Installers).ThenInclude(i => i.Installer)
@@ -180,7 +168,7 @@ public class InstallationService(
         context.ScheduledInstallations.Remove(installation);
         await context.SaveChangesAsync(cancellationToken);
 
-        await notifier.InstallationDeletedAsync(id, installation.StoreId, cancellationToken);
+        await notifier.AppointmentDeletedAsync(id, installation.StoreId, cancellationToken);
 
         if (storage is not null && installation.ReportPdfPath is not null)
         {
@@ -259,9 +247,8 @@ public class InstallationService(
 
     private async Task<ScheduledInstallationDto> ReloadNotifyAsync(int id, CancellationToken cancellationToken)
     {
-        var dto = ToDto(await LoadDetailedAsync(id, cancellationToken));
-        await notifier.InstallationChangedAsync(dto, cancellationToken);
-        return dto;
+        await notifier.AppointmentChangedAsync(await context.GetCalendarAppointmentAsync(id, cancellationToken), cancellationToken);
+        return ToDto(await LoadDetailedAsync(id, cancellationToken));
     }
 
     private async Task<ScheduledInstallation> LoadDetailedAsync(int id, CancellationToken cancellationToken) =>

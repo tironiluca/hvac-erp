@@ -58,6 +58,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
             var quotes = new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user);
             var repairs = new RepairService(db, user);
             var installations = new InstallationService(db, user, new RecordingCalendarNotifier());
+            var calendar = new AppointmentService(db, installations, repairs);
             var lookups = new LookupService(db);
             var search = new SearchService(db);
 
@@ -73,6 +74,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("repairs, first page", async () => (await repairs.ListAsync(new RepairListQuery())).Items.Count),
                 ("repairs, search", async () => (await repairs.ListAsync(new RepairListQuery { Search = "perdita" })).Items.Count),
                 ("installations, first page", async () => (await installations.ListAsync(new InstallationListQuery())).Items.Count),
+                ("calendar, six weeks", async () => (await calendar.GetCalendarAsync(DateTime.UtcNow.Date.AddDays(-21), DateTime.UtcNow.Date.AddDays(21))).Count),
                 ("product picker, browse", async () => (await lookups.GetProductsAsync(new ProductLookupQuery { Category = "Outdoor", Limit = 21 })).Count),
                 ("product picker, search", async () => (await lookups.GetProductsAsync(new ProductLookupQuery { Category = "Indoor", Search = "daikin 25", Limit = 21 })).Count),
                 ("toolbar search", async () => { var r = await search.SearchAsync("ross", 5); return r.Clients.Items.Count + r.Quotes.Items.Count + r.Repairs.Items.Count; }),

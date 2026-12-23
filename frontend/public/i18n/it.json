@@ -166,7 +166,7 @@
     "clients": "Clienti",
     "quotes": "Preventivi",
     "repairs": "Riparazioni e Revisioni",
-    "installations": "Installazioni",
+    "installations": "Calendario",
     "fgas": "Registro F-Gas",
     "erpExports": "Invii all'ERP",
     "erpConnection": "Connessione ERP",
@@ -1520,9 +1520,9 @@
     "deleted": "Installazione eliminata",
     "saveError": "Impossibile salvare l'installazione",
     "calendar": {
-      "title": "Calendario installazioni",
+      "title": "Calendario",
       "calendarView": "Calendario",
-      "listView": "Elenco",
+      "listView": "Elenco installazioni",
       "today": "Oggi",
       "viewWeek": "Settimana",
       "viewMonth": "Mese",
@@ -1535,6 +1535,12 @@
       "count": "{{count}} appuntamenti in vista",
       "live": "Sincronizzazione in tempo reale attiva",
       "offline": "Sincronizzazione in tempo reale non disponibile — le modifiche restano salvate",
+      "filterType": "Tipo",
+      "allTypes": "Tutti i tipi",
+      "types": {
+        "Installation": "Installazioni",
+        "Repair": "Visite di riparazione"
+      },
       "filterInstaller": "Installatori",
       "filterCrew": "Squadra",
       "allCrews": "Tutte le squadre",
@@ -1544,7 +1550,8 @@
       "conflict": "Un altro utente ha spostato questo appuntamento — calendario aggiornato",
       "moveError": "Impossibile spostare l'appuntamento",
       "more": "+{{count}} altri",
-      "crewOfAnotherStore": "Questa riga non è una squadra del negozio dell'appuntamento."
+      "crewOfAnotherStore": "Questa riga non è una squadra del negozio dell'appuntamento.",
+      "whoGoes": "Chi va a questa visita?"
     }
   },
   "scheduleConflicts": {

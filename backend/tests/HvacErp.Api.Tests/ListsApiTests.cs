@@ -193,6 +193,8 @@ public class ListsApiTests : IClassFixture<ApiFactory>
     [InlineData("/api/installations?from=yesterday", "'yesterday' is not valid")]
     [InlineData("/api/installations/calendar?from=2026-12-01T00:00:00", "'to'")]
     [InlineData("/api/installations/calendar?from=2026-01-01T00:00:00&to=2026-06-01T00:00:00", "at most 93 days")]
+    [InlineData("/api/appointments?from=2026-12-01T00:00:00", "'to'")]
+    [InlineData("/api/appointments?from=2026-01-01T00:00:00&to=2026-06-01T00:00:00", "at most 93 days")]
     public async Task A_request_outside_the_contract_is_a_400_saying_why(string url, string reason)
     {
         var response = await Caller().GetAsync(url);
