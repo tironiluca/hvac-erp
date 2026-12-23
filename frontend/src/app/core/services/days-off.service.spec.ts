@@ -31,7 +31,7 @@ describe('DaysOffService', () => {
     service.save(4, REQUEST).subscribe();
     service.delete(4).subscribe();
     const added = http.expectOne(base).request;
-    const [changed, removed] = http.match(`${base}/4`).map((r) => r.request);
+    const [changed, removed] = http.match(({ url }) => url === `${base}/4`).map((r) => r.request);
     expect([added.method, added.body, changed.method, changed.body, removed.method]).toEqual(['POST', REQUEST, 'PUT', REQUEST, 'DELETE']);
   });
 });
