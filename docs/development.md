@@ -73,6 +73,9 @@ cd frontend && npm run check:api
 # End-to-end smoke suite: real API and Postgres, Chromium (see "End-to-end suite" below)
 cd frontend && npm run e2e
 
+# Screenshots of the key screens against the committed ones (see "Screenshot tests" below)
+cd frontend && npm run visual
+
 # An upgrade from the previous release, on a local Postgres (see "Release-upgrade test" below)
 node backend/tests/upgrade/release-upgrade.mjs
 
@@ -134,6 +137,38 @@ test quicker; stop them after changing the API.
 
 Keep it short: it proves that the layers fit together. A rule or a corner case belongs in the
 Application, API or component tests.
+
+## Screenshot tests
+
+`frontend/visual/screens.spec.ts` opens the key screens and compares each with its picture in
+`frontend/visual/baseline/`: on a desktop and a phone, light and dark, in English and Italian. It catches what the
+other tests cannot see: a lost margin, a cut-off label, a colour that is wrong in the dark theme. CI's *Screenshots* job
+runs it on every change.
+
+```bash
+cd frontend
+npx playwright install chromium       # once
+npm run visual                        # about half a minute; no backend needed
+npx playwright show-report visual-report
+npm run visual -- --update-snapshots  # the new look is meant: take the pictures that differ again
+```
+
+The app is the [try-it demo](demo.md)'s build, so all data is invented. It reads `visual/data.json`, a copy of
+the demo's data, and the clock starts when that was recorded. Recording the demo again therefore changes no picture. When
+a screen needs a field the copy lacks, run `cp demo/data.json visual/data.json` and take the pictures again.
+
+**When the job fails**, open the `visual-report` artifact of the run: it shows the expected picture, the new one and
+the difference. Either it is a mistake, or the change is meant and its pictures belong in the same pull request. Whoever
+changes a screen updates its pictures; the reviewer looks at them in the pull request, where GitHub shows
+both side by side. Do not update them just to get a green check.
+
+**The pictures are taken on Linux.** macOS and Windows draw letters differently, so there `npm run visual` only checks that
+the screens open. Take the pictures from the `visual-baseline` artifact of the failed run instead: it replaces
+`frontend/visual/baseline/`. A new Playwright version can bring a browser that draws slightly differently, and then
+its pull request needs new pictures too.
+
+Add a screen when it is one people use every day, with the few looks that say something about it. The rest is for
+component tests and `scripts/a11y-audit.mjs`.
 
 ## Release-upgrade test
 

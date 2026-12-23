@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test",
+    "visual": "playwright test --config playwright.visual.config.ts",
     "generate:api": "openapi-typescript ../backend/openapi.json -o src/app/core/api/schema.ts",
     "check:api": "openapi-typescript ../backend/openapi.json -o src/app/core/api/schema.ts --check",
     "check:i18n": "node scripts/check-i18n.mjs",

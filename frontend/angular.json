@@ -139,6 +139,9 @@
             },
             "e2e": {
               "buildTarget": "hvac-erp:build:e2e"
+            },
+            "demo": {
+              "buildTarget": "hvac-erp:build:demo"
             }
           },
           "defaultConfiguration": "development"

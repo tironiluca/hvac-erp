@@ -1,0 +1,5 @@
+/* Only while a picture is taken: what is not part of the app, or moves. */
+aside[aria-label='About this demo'],
+.mat-ripple-element {
+  display: none !important;
+}
