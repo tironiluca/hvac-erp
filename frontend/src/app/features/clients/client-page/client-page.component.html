@@ -95,7 +95,7 @@
               <!-- A calendar day, stored as midnight UTC: the same day wherever it is read. -->
               {{ a.date | date: 'dd/MM/yyyy' : 'UTC' }}
               @if (a.slot) {
-                · {{ 'installations.slots.' + a.slot | transloco }}
+                · {{ 'installations.slots.' + a.slot | transloco }} <hvac-until [time]="a" />
               }
             </span>
             <span class="client__meta">

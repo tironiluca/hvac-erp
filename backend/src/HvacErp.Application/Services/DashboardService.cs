@@ -3,6 +3,7 @@ using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
 using HvacErp.Application.Modules;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -133,9 +134,9 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
             .ToDictionaryAsync(s => s.Code, s => s.SortOrder, cancellationToken);
 
         var installations = await context.ScheduledInstallations.AsNoTracking()
+            .TakingDays(from, to)
             .Include(s => s.Quote).ThenInclude(q => q.Client)
             .Include(s => s.Installers).ThenInclude(i => i.Installer)
-            .Where(s => s.Date >= from && s.Date < to)
             .ToListAsync(cancellationToken);
 
         return installations
@@ -149,7 +150,8 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
                 s.Quote.InstallationCity ?? s.Quote.Client.City,
                 s.Date,
                 s.Slot!,
-                s.Installers.Select(i => i.Installer.Name).OrderBy(n => n).ToList()))
+                s.Installers.Select(i => i.Installer.Name).OrderBy(n => n).ToList(),
+                s.HalfDays))
             .ToList();
     }
 

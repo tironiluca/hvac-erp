@@ -1,4 +1,5 @@
-import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -14,7 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { QuotesService } from '../../../core/services/quotes.service';
@@ -23,12 +24,19 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { Client } from '../../../core/models/client.model';
 import { Installer, LookupItem } from '../../../core/models/lookup.model';
-import { QuoteListItem } from '../../../core/models/quote.model';
+import { QuoteDetail, QuoteListItem } from '../../../core/models/quote.model';
 import { MAX_PAGE_SIZE } from '../../../core/models/paging.model';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
-import { DaySlot, ScheduledInstallation, UpsertScheduledInstallationRequest } from '../../../core/models/installation.model';
+import {
+  DaySlot,
+  InstallationListItem,
+  ScheduledInstallation,
+  UpsertScheduledInstallationRequest,
+} from '../../../core/models/installation.model';
 import { FloorPlanSketchComponent } from '../../../shared/floor-plan-sketch/floor-plan-sketch.component';
-import { toLocalDateTimeIso } from '../../../core/utils/date.util';
+import { UntilFieldComponent } from '../../../shared/planned-time/until-field.component';
+import { UntilComponent } from '../../../shared/planned-time/until.component';
+import { fromLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { openDocument } from '../../../core/utils/open-document';
 import { offered } from '../../../core/utils/offered';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
@@ -36,6 +44,7 @@ import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe'
 @Component({
   selector: 'hvac-installation-form',
   imports: [
+    DatePipe,
     SelectablePipe,
     ReactiveFormsModule,
     RouterLink,
@@ -50,6 +59,8 @@ import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe'
     MatTooltipModule,
     TranslocoModule,
     FloorPlanSketchComponent,
+    UntilComponent,
+    UntilFieldComponent,
   ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './installation-form.component.html',
@@ -90,17 +101,25 @@ export class InstallationFormComponent {
   protected form = new FormGroup({
     date: new FormControl<Date | null>(null, { validators: [Validators.required] }),
     slot: new FormControl<DaySlot>('Morning', { nonNullable: true, validators: [Validators.required] }),
+    halfDays: new FormControl<number | null>(null),
     notes: new FormControl(''),
     installerIds: new FormControl<number[]>([], { nonNullable: true }),
     floorPlanSketch: new FormControl<FloorPlanSketch | null>(null),
   });
 
-  private readonly quoteId = toSignal(this.quoteIdControl.valueChanges);
+  private readonly chosenQuoteId = toSignal(this.quoteIdControl.valueChanges);
+  /** The quote to plan one more installation for (`?quoteId=`): there is none to choose. */
+  protected readonly givenQuote = signal<QuoteDetail | null>(null);
+
+  /** The other installations of the same quote: work done over several visits. */
+  protected readonly sameQuote = signal<InstallationListItem[]>([]);
+
   /** The store of the job, its quote's: whose installers are offered. Unknown until a quote is chosen. */
   protected readonly storeId = computed(
     () =>
       this.installation()?.storeId ??
-      this.quoteOptions().find((q) => q.id === this.quoteId())?.storeId,
+      this.givenQuote()?.storeId ??
+      this.quoteOptions().find((q) => q.id === this.chosenQuoteId())?.storeId,
   );
 
   constructor() {
@@ -118,18 +137,54 @@ export class InstallationFormComponent {
       )
       .subscribe((results) => this.clientOptions.set(results));
 
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      const id = Number(idParam);
+    this.quoteIdControl.valueChanges
+      .pipe(
+        // Not the last quote's while this one's are on their way.
+        switchMap((id) => (id ? this.ofQuote(id).pipe(startWith([])) : of([]))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((installations) => this.sameQuote.set(installations));
+
+    // From one installation of a quote to another the page stays, only the address changes.
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const id = Number(params.get('id')) || null;
       this.installationId.set(id);
-      this.installationsService.getById(id).subscribe((detail) => {
-        this.populateForm(detail);
-        this.installation.set(detail);
-        this.loading.set(false);
-      });
-    } else {
+      if (id) {
+        this.open(id);
+      } else {
+        this.startNew(Number(this.route.snapshot.queryParamMap.get('quoteId')) || null);
+      }
+    });
+  }
+
+  private open(id: number): void {
+    this.loading.set(true);
+    this.installationsService.getById(id).subscribe((detail) => {
+      if (this.installationId() !== id) return;
+      this.populateForm(detail);
+      this.installation.set(detail);
+      this.quoteIdControl.setValue(detail.quoteId);
       this.loading.set(false);
+    });
+  }
+
+  private startNew(quoteId: number | null): void {
+    if (!quoteId) {
+      this.loading.set(false);
+      return;
     }
+    this.quotesService.getById(quoteId).subscribe((quote) => {
+      this.givenQuote.set(quote);
+      this.quoteIdControl.setValue(quote.id);
+      this.loading.set(false);
+    });
+  }
+
+  /** The other installations of a quote, the first day first. */
+  private ofQuote(quoteId: number) {
+    return this.installationsService
+      .list({ quoteId, sort: 'date:asc', size: MAX_PAGE_SIZE })
+      .pipe(map((page) => page.items.filter((i) => i.id !== this.installationId())));
   }
 
   protected displayClient(value: Client | string | null): string {
@@ -147,13 +202,20 @@ export class InstallationFormComponent {
   }
 
   protected quoteLabel(quote: QuoteListItem): string {
-    const label = quote.revision > 0 ? `${quote.number}/${quote.version}.${quote.revision}` : `${quote.number}/${quote.version}`;
-    return `${label} — ${quote.finalPrice.toFixed(2)} €`;
+    return `${this.quoteNumber(quote)} — ${quote.finalPrice.toFixed(2)} €`;
+  }
+
+  protected quoteNumber({ number, version, revision }: Pick<QuoteListItem, 'number' | 'version' | 'revision'>): string {
+    return revision > 0 ? `${number}/${version}.${revision}` : `${number}/${version}`;
+  }
+
+  protected crewLabel(installation: InstallationListItem): string {
+    return installation.installers.map((i) => i.name).join(', ');
   }
 
   protected async submit(): Promise<void> {
     const id = this.installationId();
-    const quoteId = id ? this.installation()?.quoteId : this.quoteIdControl.value;
+    const quoteId = this.quoteIdControl.value;
 
     if (this.form.invalid || !quoteId || this.saving()) {
       this.form.markAllAsTouched();
@@ -168,6 +230,7 @@ export class InstallationFormComponent {
       quoteId,
       date: toLocalDateTimeIso(raw.date!),
       slot: raw.slot,
+      halfDays: raw.halfDays,
       notes: raw.notes || undefined,
       installerIds: raw.installerIds,
       floorPlanSketch: raw.floorPlanSketch ?? null,
@@ -176,7 +239,7 @@ export class InstallationFormComponent {
     const save$ = this.scheduleConflicts.confirming((acceptConflicts) =>
       id
         ? this.installationsService.update(id, { ...request, acceptConflicts })
-        : this.installationsService.create({ ...request, acceptConflicts }),
+        : this.installationsService.create({ ...request, another: this.sameQuote().length > 0, acceptConflicts }),
     );
     save$.subscribe({
       next: (detail) => {
@@ -234,8 +297,9 @@ export class InstallationFormComponent {
 
   private populateForm(detail: ScheduledInstallation): void {
     this.form.patchValue({
-      date: new Date(detail.date),
+      date: fromLocalDateIso(detail.date.slice(0, 10)),
       slot: detail.slot,
+      halfDays: detail.halfDays,
       notes: detail.notes ?? '',
       installerIds: detail.installers.map((i) => i.id),
       floorPlanSketch: detail.floorPlanSketch ?? null,

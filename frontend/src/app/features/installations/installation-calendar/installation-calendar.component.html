@@ -169,18 +169,21 @@
                 >
                   <span class="cal__band-label">
                     {{
-                      (row.slot === null ? 'installations.calendar.types.Repair' : 'installations.slots.' + row.slot)
+                      (row.slot === null ? 'installations.anyTime' : 'installations.slots.' + row.slot)
                         | transloco
                     }}
                   </span>
-                  @for (item of row.items; track item.id) {
+                  @for (piece of row.items; track piece.item.id) {
+                    @let item = piece.item;
                     <article
                       class="cal__card"
                       [class.cal__card--visit]="item.type === 'Repair'"
                       [class.cal__card--saving]="pending().has(item.id)"
+                      [class.cal__card--going-on]="piece.day > 1"
                       [style.border-left-color]="lane.color"
                       cdkDrag
                       [cdkDragData]="item"
+                      [cdkDragDisabled]="piece.day > 1"
                       (click)="openDetail(item)"
                     >
                       <div class="cal__card-title">{{ item.clientName }}</div>
@@ -189,6 +192,16 @@
                         <span>{{ item.reference }}</span>
                         @if (item.city) { <span>· {{ item.city }}</span> }
                       </div>
+                      @if (piece.days > 1 || (piece.slot && piece.slot !== row.slot)) {
+                        <div class="cal__card-meta">
+                          @if (piece.days > 1) {
+                            <span>{{ 'installations.calendar.dayOf' | transloco: { n: piece.day, count: piece.days } }}</span>
+                          }
+                          @if (piece.slot && piece.slot !== row.slot) {
+                            <span>{{ 'installations.slots.' + piece.slot | transloco }}</span>
+                          }
+                        </div>
+                      }
                       @if (item.installers.length) {
                         <div class="cal__card-crew">{{ crewLabel(item) }}</div>
                       } @else {
@@ -229,21 +242,25 @@
                 (cdkDropListDropped)="onMonthDrop($event)"
               >
                 <span class="cal__mcell-dom">{{ cell.day | date: 'd' }}</span>
-                @for (item of cell.items.slice(0, monthChipLimit); track item.id) {
+                @for (piece of cell.items.slice(0, monthChipLimit); track piece.item.id) {
+                  @let item = piece.item;
                   <article
                     class="cal__chip"
                     [class.cal__chip--visit]="item.type === 'Repair'"
                     [class.cal__chip--saving]="pending().has(item.id)"
+                    [class.cal__chip--going-on]="piece.day > 1"
                     [style.border-left-color]="cardColor(item)"
-                    [matTooltip]="chipTooltip(item)"
+                    [matTooltip]="chipTooltip(piece)"
                     matTooltipClass="cal__tip"
                     cdkDrag
                     [cdkDragData]="item"
+                    [cdkDragDisabled]="piece.day > 1"
                     (click)="openDetail(item)"
                   >
-                    @if (item.slot) {
-                      <span class="cal__chip-slot">{{ slotInitial(item.slot) }}</span>
-                    } @else {
+                    @if (piece.slot) {
+                      <span class="cal__chip-slot">{{ slotInitial(piece.slot) }}</span>
+                    }
+                    @if (item.type === 'Repair') {
                       <mat-icon class="cal__kind">build</mat-icon>
                     }
                     <span class="cal__chip-title">{{ item.clientName }}</span>

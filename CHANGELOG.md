@@ -13,6 +13,19 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Jobs that take several days, and several per quote**: an installation can go on until noon or the evening
+  of a later day (up to 14 days). The calendar shows it on each day it takes, a move keeps its length, and
+  the double-booking warning checks every day. *Plan another day* adds an installation to a quote that has
+  one, and the installation form lists them all. Repair visits can have a time band, which counts for double
+  bookings (third part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),
+  [features.md](docs/features.md#longer-jobs-and-return-visits)). **API**: `halfDays` on appointments and
+  installations, `another` to plan one more installation for a quote, `slot` on repair visits, and a `quoteId`
+  filter on `GET /api/installations`. **Deployment**: apply the migration `AppointmentLength` **before** the new
+  version starts; the calendar, installations and repairs need its column. It adds an empty column and widens
+  a rule, so the running version keeps working. After a rollback, a longer job shows its first day only.
+- Roadmap tracks six additional enhancements for concurrent editing, customer deduplication,
+  operational exceptions, route optimisation, visual regression and release-upgrade tests
+  (issues #168–#173; see the [roadmap](docs/ROADMAP.md)). **Deployment**: no changes; these remain planned work.
 - **The jobs still to schedule, beside the calendar**: confirmed quotes without an installation and open
   repairs without a visit, urgent and longest waiting first, with a search. Drag one onto a crew's day, or
   use its *Schedule* button, which asks when and who (second part of
@@ -178,6 +191,10 @@ same pull request as the change; cutting a release moves those lines under the d
   GitHub which pull request they are for instead of reading a file
   its run wrote, no checkout leaves credentials behind, and a release or a Pages deploy started by hand
   runs only from `main`. No migration or setting to change.
+- **Vercel deploys only `main` and branches named `preview/…`** (`frontend/vercel.json`), so that previews
+  of pull requests no longer use up the plan's daily deployments and hold back production.
+  **Deployment**: nothing to do, unless the SPA is on Vercel and its production branch is not `main`: then
+  put that branch's name in `vercel.json` ([deploy-your-own.md](docs/deploy-your-own.md#3-a-static-host-the-spa)).
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).

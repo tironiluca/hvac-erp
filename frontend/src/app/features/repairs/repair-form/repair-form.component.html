@@ -174,7 +174,12 @@
         <div class="schedule-list">
           @for (entry of r.scheduleEntries; track entry.id) {
             <div class="schedule-list__item" [class.schedule-list__item--edited]="entry.id === editedVisitId()">
-              <span class="schedule-list__date">{{ entry.date | date: 'dd/MM/yyyy' }}</span>
+              <span class="schedule-list__date">
+                {{ entry.date | date: 'dd/MM/yyyy' }}
+                @if (entry.slot) {
+                  · {{ 'installations.slots.' + entry.slot | transloco }}
+                }
+              </span>
               <span>{{ entry.installerName || ('repairs.noInstaller' | transloco) }}</span>
               @if (entry.notes) {
                 <span class="schedule-list__notes">{{ entry.notes }}</span>
@@ -218,6 +223,15 @@
             <input matInput [matDatepicker]="schedulePicker" [formControl]="scheduleDate" />
             <mat-datepicker-toggle matSuffix [for]="schedulePicker" />
             <mat-datepicker #schedulePicker />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'repairs.scheduleSlot' | transloco }}</mat-label>
+            <mat-select [formControl]="scheduleSlot" canSelectNullableOptions>
+              <mat-option [value]="null">{{ 'installations.anyTime' | transloco }}</mat-option>
+              @for (slot of offered(daySlots(), editedSlot()); track slot.code) {
+                <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
+              }
+            </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline" class="grow">
             <mat-label>{{ 'repairs.scheduleNotes' | transloco }}</mat-label>

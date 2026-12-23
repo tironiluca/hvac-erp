@@ -320,11 +320,11 @@ describe('DemoApi edits', () => {
     const visit = repair.scheduleEntries[0];
     const on = (date: string) =>
       get<Appointment[]>(demo, `/appointments?from=${date.slice(0, 10)}&to=${date.slice(0, 10)}`).find((a) => a.id === visit.id);
-    expect(on(visit.date)).toMatchObject({ type: 'Repair', jobId: repair.id, reference: `#${repair.id}`, slot: null });
+    expect(on(visit.date)).toMatchObject({ type: 'Repair', jobId: repair.id, reference: `#${repair.id}`, slot: visit.slot });
 
     const url = `/appointments/${visit.id}/schedule`;
     const moved = { date: '2027-06-02T00:00:00', slot: null, installerIds: [] };
-    expect(call(demo, 'PATCH', url, { ...moved, slot: 'Morning' }).status).toBe(400);
+    expect(call(demo, 'PATCH', url, { ...moved, slot: 'Morning' }).body).toMatchObject({ slot: 'Morning' });
     expect(call(demo, 'PATCH', url, moved).body).toMatchObject({ id: visit.id, date: moved.date, installers: [] });
     expect(on(moved.date)).toMatchObject({ notes: visit.notes });
   });
@@ -340,11 +340,33 @@ describe('DemoApi edits', () => {
 
     const plan = (job: UnscheduledJob, slot: string | null) =>
       call(demo, 'POST', '/appointments', { type: job.type, jobId: job.jobId, date: '2027-06-03T00:00:00', slot, installerIds: [] });
-    expect([plan(quote, null).status, plan(repair, 'Morning').status]).toEqual([400, 400]);
+    expect(plan(quote, null).status).toBe(400);
     expect(plan(quote, 'Morning').body).toMatchObject({ type: 'Installation', jobId: quote.jobId, slot: 'Morning' });
-    expect(plan(repair, null).body).toMatchObject({ type: 'Repair', jobId: repair.jobId, slot: null });
-    expect(plan(quote, 'Morning').status).toBe(400); // one installation per quote
+    expect(plan(repair, 'Afternoon').body).toMatchObject({ type: 'Repair', jobId: repair.jobId, slot: 'Afternoon' });
+    expect(plan(quote, 'Morning').status).toBe(400); // one more is planned from the installation
     expect(list().total).toBe(total - 2);
+  });
+
+  it('has longer jobs on every day they take, and more than one per quote when asked', () => {
+    const demo = api();
+    const { quoteId } = data.installations[0];
+    const who = 986;
+    const create = (over: object) =>
+      call(demo, 'POST', '/installations', { quoteId, date: '2027-06-08T00:00:00', slot: 'Afternoon', halfDays: 4, installerIds: [who], ...over });
+    expect(create({}).status).toBe(400);
+    const { id } = create({ another: true }).body as { id: number };
+    const of = get<PagedResult<{ id: number }>>(demo, `/installations?quoteId=${quoteId}&from=2027-06-10&size=100`);
+    expect(of.items.map((i) => i.id)).toEqual([id]);
+
+    const on = (date: string) => get<Appointment[]>(demo, `/appointments?from=${date}&to=${date}`).some((a) => a.id === id);
+    expect(['2027-06-07', '2027-06-08', '2027-06-09', '2027-06-10', '2027-06-11'].map(on)).toEqual([false, true, true, true, false]);
+
+    // It is over at noon of the last day.
+    const last = { another: true, date: '2027-06-10T00:00:00', halfDays: null };
+    expect(create({ ...last, slot: 'Morning' }).body).toMatchObject({ conflicts: [{ installerId: who, halfDays: 4 }] });
+    expect(create({ ...last, slot: 'Afternoon' }).status).toBe(200);
+    const move = { date: '2027-07-05T00:00:00', slot: 'Morning', installerIds: [who] };
+    expect(call(demo, 'PATCH', `/appointments/${id}/schedule`, move).body).toMatchObject({ slot: 'FullDay', halfDays: 4 });
   });
 
   it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {

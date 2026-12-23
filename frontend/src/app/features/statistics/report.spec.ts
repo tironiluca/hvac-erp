@@ -7,8 +7,8 @@ const data: Dashboard = {
   openRepairsByStatus: [{ status: 'New', count: 6 }, { status: 'Waiting', count: 2 }],
   urgentOpenRepairs: 1,
   weekInstallations: [
-    { id: 1, quoteId: 1, quoteNumber: '1/1', clientName: 'Sample client', city: null, date: '2026-12-28T00:00:00Z', slot: 'Morning', installers: [] },
-    { id: 2, quoteId: 2, quoteNumber: '2/1', clientName: 'Another client', city: null, date: '2027-01-03T00:00:00Z', slot: 'Afternoon', installers: [] },
+    { id: 1, quoteId: 1, quoteNumber: '1/1', clientName: 'Sample client', city: null, date: '2026-12-28T00:00:00Z', slot: 'Morning', halfDays: null, installers: [] },
+    { id: 2, quoteId: 2, quoteNumber: '2/1', clientName: 'Another client', city: null, date: '2027-01-03T00:00:00Z', slot: 'Afternoon', halfDays: null, installers: [] },
   ],
   recentActivity: [],
   erpExportsFailed: 0,
@@ -24,6 +24,14 @@ describe('statistics report', () => {
     expect(report.installations).toBe(2);
     expect(report.days.map((day) => day.count)).toEqual([1, 0, 0, 0, 0, 0, 1]);
     expect(report.days[6].date).toBe('2027-01-03');
+  });
+
+  it('counts work of several days on each of them, once in the week', () => {
+    const [first] = data.weekInstallations;
+    const long = { ...first, date: '2026-12-26T00:00:00Z', slot: 'FullDay', halfDays: 7 };
+    const report = reportSnapshot({ ...data, weekInstallations: [long, first] });
+    expect(report.days.map((day) => day.count)).toEqual([2, 1, 0, 0, 0, 0, 0]);
+    expect(report.installations).toBe(2);
   });
 
   it('handles an empty week and never exports customer data', () => {

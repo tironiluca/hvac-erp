@@ -246,7 +246,7 @@
                     "$ref": "#/components/schemas/RescheduleAppointmentRequest"
                   }
                 ],
-                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length."
               }
             },
             "text/json": {
@@ -256,7 +256,7 @@
                     "$ref": "#/components/schemas/RescheduleAppointmentRequest"
                   }
                 ],
-                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length."
               }
             },
             "application/*+json": {
@@ -266,7 +266,7 @@
                     "$ref": "#/components/schemas/RescheduleAppointmentRequest"
                   }
                 ],
-                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length."
               }
             }
           }
@@ -3065,9 +3065,18 @@
         "summary": "One page of scheduled installations: `page` (from 1), `size` (1–100, default 25),\n`sort` (`date`, `client` or `store`, optionally `:asc` / `:desc`; default\nlatest date first), `search` (client name or code, case-insensitive, or the quote number), and\nthe filters `from` / `to` (days, inclusive), `hasReportPdf` and `storeId` (within\nthe caller's stores). Returns the rows with the total matching across every page; 400 for a page\nor size out of range or a sort the list does not offer.",
         "parameters": [
           {
+            "name": "quoteId",
+            "in": "query",
+            "description": "Only the installations of this quote.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
-            "description": "Only installations on or after this day.",
+            "description": "Only installations on or after this day, one still going on included.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -3076,7 +3085,7 @@
           {
             "name": "to",
             "in": "query",
-            "description": "Only installations on or before this day.",
+            "description": "Only installations that start on or before this day.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -3482,7 +3491,7 @@
                     "$ref": "#/components/schemas/RescheduleInstallationRequest"
                   }
                 ],
-                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409."
+                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409. A longer one keeps its length."
               }
             },
             "text/json": {
@@ -3492,7 +3501,7 @@
                     "$ref": "#/components/schemas/RescheduleInstallationRequest"
                   }
                 ],
-                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409."
+                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409. A longer one keeps its length."
               }
             },
             "application/*+json": {
@@ -3502,7 +3511,7 @@
                     "$ref": "#/components/schemas/RescheduleInstallationRequest"
                   }
                 ],
-                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409."
+                "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409. A longer one keeps its length."
               }
             }
           }
@@ -9323,7 +9332,8 @@
           "slot",
           "notes",
           "rowVersion",
-          "installers"
+          "installers",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -9359,11 +9369,12 @@
           },
           "date": {
             "type": "string",
+            "description": "The day it starts.",
             "format": "date-time"
           },
           "slot": {
             "type": "string",
-            "description": "The time band; null for a repair visit, which has only a day.",
+            "description": "The time band it starts in; null for a repair visit some time that day.",
             "nullable": true
           },
           "notes": {
@@ -9379,6 +9390,12 @@
             "items": {
               "$ref": "#/components/schemas/InstallerSummaryDto"
             }
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band; null when it does not.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -9543,7 +9560,8 @@
           "date",
           "slot",
           "installers",
-          "notes"
+          "notes",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -9571,7 +9589,7 @@
           },
           "slot": {
             "type": "string",
-            "description": "The part of the day, for an installation.",
+            "description": "The part of the day; null for a repair visit some time that day.",
             "nullable": true
           },
           "installers": {
@@ -9584,6 +9602,12 @@
           "notes": {
             "type": "string",
             "description": "The appointment's own notes.",
+            "nullable": true
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -10539,7 +10563,8 @@
           "city",
           "date",
           "slot",
-          "installers"
+          "installers",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -10573,6 +10598,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -11872,7 +11903,8 @@
           "date",
           "slot",
           "hasReportPdf",
-          "installers"
+          "installers",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -11916,6 +11948,12 @@
             "items": {
               "$ref": "#/components/schemas/InstallerSummaryDto"
             }
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -14564,7 +14602,8 @@
           "installerId",
           "installerName",
           "date",
-          "notes"
+          "notes",
+          "slot"
         ],
         "type": "object",
         "properties": {
@@ -14587,6 +14626,11 @@
           },
           "notes": {
             "type": "string",
+            "nullable": true
+          },
+          "slot": {
+            "type": "string",
+            "description": "The time band; null for some time that day.",
             "nullable": true
           }
         },
@@ -14748,7 +14792,7 @@
           },
           "slot": {
             "type": "string",
-            "description": "Required for an installation; null for a repair visit.",
+            "description": "The time band it starts in: required for an installation, optional for a repair visit.",
             "nullable": true
           },
           "installerIds": {
@@ -14770,7 +14814,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+        "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length."
       },
       "RescheduleInstallationRequest": {
         "required": [
@@ -14804,7 +14848,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409."
+        "description": "Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /\ncrew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`\nthe caller last saw; a mismatch is a 409. A longer one keeps its length."
       },
       "RetryErpExportsRequest": {
         "required": [
@@ -14886,7 +14930,12 @@
           },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although the installer is on a full-day installation that day (409 otherwise)."
+            "description": "Goes ahead although the installer is on an installation at that time (409 otherwise)."
+          },
+          "slot": {
+            "type": "string",
+            "description": "The time band, a code of `/api/lookups/day-slots`; null for some time that day.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -14901,7 +14950,8 @@
           "slot",
           "reference",
           "clientName",
-          "otherStoreName"
+          "otherStoreName",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -14918,11 +14968,12 @@
           },
           "date": {
             "type": "string",
+            "description": "Its first day.",
             "format": "date-time"
           },
           "slot": {
             "type": "string",
-            "description": "The installation's time band; null for a repair visit, which has only a day.",
+            "description": "The time band it starts in; null for a repair visit some time that day.",
             "nullable": true
           },
           "reference": {
@@ -14938,6 +14989,12 @@
           "otherStoreName": {
             "type": "string",
             "description": "The store it belongs to when that is not one the caller is working in.",
+            "nullable": true
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, when it goes on past its first time band.",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -15011,7 +15068,7 @@
           },
           "slot": {
             "type": "string",
-            "description": "Required for an installation; null for a repair visit.",
+            "description": "The time band it starts in: required for an installation, optional for a repair visit.",
             "nullable": true
           },
           "installerIds": {
@@ -15029,6 +15086,12 @@
           "acceptConflicts": {
             "type": "boolean",
             "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "For an installation: how long it lasts, in half-days, when that is more than its time band.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -15050,7 +15113,8 @@
           "updatedAt",
           "updatedBy",
           "installers",
-          "floorPlanSketch"
+          "floorPlanSketch",
+          "halfDays"
         ],
         "type": "object",
         "properties": {
@@ -15111,7 +15175,13 @@
               "$ref": "#/components/schemas/InstallerSummaryDto"
             }
           },
-          "floorPlanSketch": { }
+          "floorPlanSketch": { },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
+            "format": "int32",
+            "nullable": true
+          }
         },
         "additionalProperties": false,
         "description": "A scheduled installation as shown on the calendar; `RowVersion` is the optimistic-concurrency token."
@@ -16801,7 +16871,8 @@
             "format": "date-time"
           },
           "slot": {
-            "type": "string"
+            "type": "string",
+            "description": "The time band it starts in."
           },
           "notes": {
             "type": "string",
@@ -16818,6 +16889,16 @@
           "acceptConflicts": {
             "type": "boolean",
             "description": "Goes ahead although someone of the crew is already booked at that time (409 otherwise)."
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days, when that is more than its time band; at most 14 days.",
+            "format": "int32",
+            "nullable": true
+          },
+          "another": {
+            "type": "boolean",
+            "description": "The quote may already have an installation: this is one more, for work with a break in between. Without it that is\nrefused, so two people do not plan the same job twice."
           }
         },
         "additionalProperties": false,

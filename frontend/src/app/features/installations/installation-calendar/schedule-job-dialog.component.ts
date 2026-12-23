@@ -15,6 +15,7 @@ import { Installer } from '../../../core/models/lookup.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { toLocalDateIso } from '../../../core/utils/date.util';
 import { offered } from '../../../core/utils/offered';
+import { UntilFieldComponent } from '../../../shared/planned-time/until-field.component';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 
 export interface ScheduleJobData {
@@ -24,10 +25,11 @@ export interface ScheduleJobData {
   installers: Installer[];
 }
 
-/** When a job is done and who goes; `day` is `yyyy-MM-dd`. */
+/** When a job is done and who goes; `day` is `yyyy-MM-dd`, `halfDays` the length of a longer one. */
 export interface JobPlan {
   day: string;
   slot: DaySlot | null;
+  halfDays?: number | null;
   installerIds: number[];
 }
 
@@ -44,6 +46,7 @@ export interface JobPlan {
     MatSelectModule,
     SelectablePipe,
     TranslocoModule,
+    UntilFieldComponent,
   ],
   providers: [provideNativeDateAdapter()],
   template: `
@@ -58,6 +61,17 @@ export interface JobPlan {
           <mat-datepicker #picker />
           <mat-error>{{ 'installations.calendar.jobs.dateRequired' | transloco }}</mat-error>
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'installations.slot' | transloco }}</mat-label>
+          <mat-select [formControl]="visit ? form.controls.visitSlot : form.controls.slot" [canSelectNullableOptions]="visit">
+            @if (visit) {
+              <mat-option [value]="null">{{ 'installations.anyTime' | transloco }}</mat-option>
+            }
+            @for (slot of offered(slots()); track slot.code) {
+              <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         @if (visit) {
           <mat-form-field appearance="outline">
             <mat-label>{{ 'installations.calendar.jobs.installer' | transloco }}</mat-label>
@@ -69,14 +83,7 @@ export interface JobPlan {
             </mat-select>
           </mat-form-field>
         } @else {
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'installations.slot' | transloco }}</mat-label>
-            <mat-select formControlName="slot">
-              @for (slot of offered(slots()); track slot.code) {
-                <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <hvac-until-field [date]="form.controls.date" [slot]="form.controls.slot" [halfDays]="form.controls.halfDays" />
           <mat-form-field appearance="outline">
             <mat-label>{{ 'installations.crew' | transloco }}</mat-label>
             <mat-select formControlName="installerIds" multiple>
@@ -115,19 +122,22 @@ export class ScheduleJobDialogComponent {
   protected readonly form = new FormGroup({
     date: new FormControl<Date | null>(this.data.day, { validators: [Validators.required] }),
     slot: new FormControl<DaySlot>('Morning', { nonNullable: true }),
+    halfDays: new FormControl<number | null>(null),
+    visitSlot: new FormControl<DaySlot | null>(null),
     installerIds: new FormControl<number[]>([], { nonNullable: true }),
     installerId: new FormControl<number | null>(null),
   });
 
   protected submit(): void {
-    const { date, slot, installerIds, installerId } = this.form.getRawValue();
+    const { date, slot, halfDays, visitSlot, installerIds, installerId } = this.form.getRawValue();
     if (this.form.invalid || !date) {
       this.form.markAllAsTouched();
       return;
     }
     this.dialogRef.close({
       day: toLocalDateIso(date),
-      slot: this.visit ? null : slot,
+      slot: this.visit ? visitSlot : slot,
+      halfDays: this.visit ? null : halfDays,
       installerIds: this.visit ? (installerId === null ? [] : [installerId]) : installerIds,
     });
   }

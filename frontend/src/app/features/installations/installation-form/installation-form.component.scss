@@ -76,6 +76,10 @@ mat-form-field {
     font-size: 0.75rem;
     color: var(--mat-sys-on-surface-variant);
   }
+
+  a {
+    color: var(--mat-sys-primary);
+  }
 }
 
 .step-actions {
