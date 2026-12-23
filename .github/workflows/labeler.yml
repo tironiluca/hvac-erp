@@ -1,39 +1,47 @@
 name: Labeler
 
-# Adds path labels (backend, frontend, database, translations, documentation, github_actions) to
-# pull requests, forks included. It runs from `main` after *Pull request intake*, with a token that
-# can write labels; it reads only the pull request's number from that run and never checks out or
-# runs the pull request's code. The labels' rules are .github/labeler.yml, read from `main`.
+# Add path labels to pull requests, forks included. This privileged workflow never downloads
+# pull request artifacts or checks out pull request code. The PR is identified using
+# GitHub-owned workflow metadata and the API; label rules are read from the default branch.
 on:
   workflow_run:
     workflows: [Pull request intake]
     types: [completed]
 
 permissions:
-  actions: read
   contents: read
-  pull-requests: write
 
 jobs:
   label:
     name: Path labels
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Which pull request
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
         run: |
           set -euo pipefail
-          gh run download "$RUN_ID" --repo "$REPO" --name pull-request --dir pr
-          number=$(head -c 20 pr/number | tr -d '\n')
-          # The file comes from a run on the pull request: accept a number and nothing else.
+          # Resolve the current open PR from GitHub-owned run metadata, not an artifact
+          # authored by the pull request. Fork runs may have an empty pull_requests array.
+          number=$(gh api --paginate -X GET "repos/$REPO/pulls" -f state=open \
+            -f "head=$HEAD_OWNER:$HEAD_BRANCH" --jq '.[]' |
+            jq -s -r --arg repo_id "$HEAD_REPO_ID" \
+              '[.[] | select((.head.repo.id | tostring) == $repo_id)] |
+               if length == 1 then .[0].number else empty end')
+          if [ -z "$number" ]; then echo "No unique open pull request for this run."; exit 0; fi
           [[ "$number" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Not a pull request number."; exit 1; }
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/labeler@v7
+      - if: steps.pr.outputs.number != ''
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
         with:
           pr-number: ${{ steps.pr.outputs.number }}

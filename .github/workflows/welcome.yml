@@ -1,9 +1,7 @@
 name: Welcome
 
-# Greets someone opening their first issue or pull request here, and points them at the guides.
-# Pull requests reach it through *Pull request intake*: it runs from `main` with a token that can
-# comment, reads only the pull request's number from that run and never checks out or runs the pull
-# request's code. Bots (Dependabot, …) and the maintainer are not greeted.
+# Greet first-time contributors. The privileged PR path uses GitHub-owned run metadata,
+# never downloads artifacts or executes code from the PR, and checks for existing greetings.
 on:
   issues:
     types: [opened]
@@ -12,19 +10,26 @@ on:
     types: [completed]
 
 permissions:
-  actions: read
-  issues: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: welcome-${{ github.event_name }}-${{ github.event.issue.number || github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 jobs:
   greet:
     name: First contribution
     runs-on: ubuntu-latest
-    if: github.event_name == 'issues' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'issues' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
+    permissions:
+      issues: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Comment when this is their first issue or pull request
@@ -35,12 +40,15 @@ jobs:
             number="$ISSUE_NUMBER"
           else
             kind=pr
-            gh run download "$RUN_ID" --repo "$REPO" --name pull-request --dir pr
-            number=$(head -c 20 pr/number | tr -d '\n')
-            action=$(head -c 20 pr/action | tr -d '\n')
-            # The files come from a run on the pull request: accept a number and nothing else.
+            # Resolve the current open PR from GitHub-owned run metadata, not an artifact
+            # authored by the pull request. Fork runs may have an empty pull_requests array.
+            number=$(gh api --paginate -X GET "repos/$REPO/pulls" -f state=open \
+              -f "head=$HEAD_OWNER:$HEAD_BRANCH" --jq '.[]' |
+              jq -s -r --arg repo_id "$HEAD_REPO_ID" \
+                '[.[] | select((.head.repo.id | tostring) == $repo_id)] |
+                 if length == 1 then .[0].number else empty end')
+            if [ -z "$number" ]; then echo "No unique open pull request for this run."; exit 0; fi
             [[ "$number" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Not a pull request number."; exit 1; }
-            if [ "$action" != opened ]; then echo "Not a new pull request."; exit 0; fi
           fi
 
           # Who opened it, read from the API rather than from the pull request's run.
@@ -57,4 +65,8 @@ jobs:
           else
             text="Thanks for your first pull request, @$author! Checks run automatically; [CONTRIBUTING.md]($base/CONTRIBUTING.md) has the rules a change follows (tests, migrations, docs), and the template's checklist says what reviewers look for."
           fi
+          # Synchronize/reopen events and retries are harmless: never post the same greeting twice.
+          already=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[]' |
+            jq -s --arg body "$text" 'any(.[]; .user.login == "github-actions[bot]" and .body == $body)')
+          if [ "$already" = true ]; then echo "Already welcomed."; exit 0; fi
           gh api "repos/$REPO/issues/$number/comments" -f body="$text"

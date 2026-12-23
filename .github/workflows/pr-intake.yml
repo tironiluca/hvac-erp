@@ -1,9 +1,7 @@
 name: Pull request intake
 
-# Records which pull request an event was for, for the workflows that must write to it (Labeler,
-# Welcome). They run from `main` through `workflow_run` with a token that can write labels and
-# comments; this one runs on the pull request with no permissions and never builds or runs its code.
-# (`pull_request_target` would be the direct way, but its runs never start in this repository.)
+# Signal the trusted labeler and welcome workflows without executing PR code or passing
+# PR-controlled artifacts to privileged jobs. They resolve the PR through the GitHub API.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -15,17 +13,5 @@ jobs:
     name: Record the pull request
     runs-on: ubuntu-latest
     steps:
-      - name: Write its number and the event
-        env:
-          NUMBER: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
-        run: |
-          mkdir pr
-          printf '%s\n' "$NUMBER" > pr/number
-          printf '%s\n' "$ACTION" > pr/action
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pull-request
-          path: pr/
-          retention-days: 1
+      - name: Record event
+        run: echo "Pull request event received."
