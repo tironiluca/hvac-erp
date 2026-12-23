@@ -59,6 +59,23 @@ public class ClientsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Says_who_a_client_may_already_be()
+    {
+        var sales = factory.ClientAs("Sales");
+        await sales.PostAsJsonAsync("/api/clients", new UpsertClientRequest("MATCH1", "Known client", null, "Lecco",
+            "0341 555 010", null, null, "KNWCLN80A01F205X", null, null, null, null));
+
+        var response = await sales.PostAsJsonAsync("/api/clients/matches", new { taxCode = "knwcln80a01f205x", phone = "+39 0341555010" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var matches = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var match = Assert.Single(matches.RootElement.EnumerateArray());
+        Assert.Equal(("MATCH1", "Lecco", true),
+            (match.GetProperty("code").GetString(), match.GetProperty("city").GetString(), match.GetProperty("strong").GetBoolean()));
+        Assert.Equal(["TaxCode", "Phone"], match.GetProperty("same").EnumerateArray().Select(f => f.GetString()));
+    }
+
+    [Fact]
     public async Task The_overview_is_open_to_every_role_and_misses_with_a_404()
     {
         await SeedAsync(factory.ClientAs("Sales"), "OV", 1);

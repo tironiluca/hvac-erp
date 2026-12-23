@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -9,13 +10,14 @@ import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/ma
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Observable, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, firstValueFrom, merge, of, switchMap } from 'rxjs';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
-import { Client, UpsertClientRequest } from '../../../core/models/client.model';
+import { Client, ClientMatch, UpsertClientRequest } from '../../../core/models/client.model';
 import { ClientSource } from '../../../core/models/lookup.model';
 import { StaleRecordService } from '../../../shared/stale-record/stale-record.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -39,6 +41,7 @@ export interface ClientFormDialogData {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    RouterLink,
     TranslocoModule,
   ],
   templateUrl: './client-form-dialog.component.html',
@@ -62,6 +65,9 @@ export class ClientFormDialogComponent {
   protected exporting = signal(false);
   protected clientSources = signal<ClientSource[]>([]);
   protected referralOptions = signal<Client[]>([]);
+  /** Who this client may already be, by what was typed. */
+  protected readonly matches = signal<ClientMatch[]>([]);
+  protected readonly surelyKnown = computed(() => this.matches().some((m) => m.strong));
 
   protected form = new FormGroup({
     code: new FormControl(this.data.client?.code ?? '', { nonNullable: true, validators: [Validators.required] }),
@@ -98,6 +104,40 @@ export class ClientFormDialogComponent {
         }),
       )
       .subscribe((results) => this.referralOptions.set(results.filter((c) => c.id !== this.data.client?.id)));
+
+    const { taxCode, phone, mobile, email } = this.form.controls;
+    merge(taxCode.valueChanges, phone.valueChanges, mobile.valueChanges, email.valueChanges)
+      .pipe(
+        debounceTime(400),
+        switchMap(() => this.findMatches()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((matches) => this.matches.set(matches));
+  }
+
+  /** A help, not a condition: when it cannot be asked, there is nobody to show. */
+  private findMatches(): Observable<ClientMatch[]> {
+    const { taxCode, phone, mobile, email } = this.form.getRawValue();
+    if (![taxCode, phone, mobile, email].some((value) => value?.trim())) {
+      return of([]);
+    }
+    return this.clientsService
+      .findMatches({ taxCode, phone, mobile, email, exceptId: this.data.client?.id })
+      .pipe(catchError(() => of([])));
+  }
+
+  /** Whether to go on although someone else has the tax code that was typed. */
+  private async isAnotherClient(): Promise<boolean> {
+    const taxCode = this.form.controls.taxCode;
+    if (!taxCode.dirty || !taxCode.value) {
+      return true;
+    }
+    this.matches.set(await firstValueFrom(this.findMatches()));
+    const known = this.matches().find((m) => m.strong);
+    return (
+      !known ||
+      window.confirm(this.transloco.translate('clients.matches.confirm', { name: known.fullName, code: known.code }))
+    );
   }
 
   displayReferral(value: Client | string | null): string {
@@ -118,6 +158,10 @@ export class ClientFormDialogComponent {
     }
 
     this.submitting.set(true);
+    if (!(await this.isAnotherClient())) {
+      this.submitting.set(false);
+      return;
+    }
     const raw = this.form.getRawValue();
     const referral = this.referralControl.value;
 

@@ -1677,6 +1677,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clients who may be the one being entered: the same tax code (`strong`), phone number or e-mail, whatever
+         *     spaces or prefixes they were typed with; the surest first, at most five. Saves nothing. A POST, so that nobody's
+         *     contact details end up in an address or a log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ClientMatchRequest"];
+                    "text/json": components["schemas"]["ClientMatchRequest"];
+                    "application/*+json": components["schemas"]["ClientMatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClientMatchDto"][];
+                        "application/json": components["schemas"]["ClientMatchDto"][];
+                        "text/json": components["schemas"]["ClientMatchDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/branding": {
         parameters: {
             query?: never;
@@ -7929,6 +7977,35 @@ export interface components {
              * @description How many there are in all.
              */
             total: number;
+        };
+        /** @description A client who may be the one being entered. */
+        ClientMatchDto: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            fullName: string;
+            city: string | null;
+            /** @description What they have in common. */
+            same: components["schemas"]["ClientMatchField"][];
+            /** @description Whether it is almost certainly the same customer (the same tax code). */
+            strong: boolean;
+        };
+        /**
+         * @description What two clients have in common.
+         * @enum {string}
+         */
+        ClientMatchField: "TaxCode" | "Phone" | "Email";
+        /** @description What is about to be saved for a client, to look for others it may already be. */
+        ClientMatchRequest: {
+            taxCode?: string | null;
+            phone?: string | null;
+            mobile?: string | null;
+            email?: string | null;
+            /**
+             * Format: int32
+             * @description The client being edited, which is no match for itself.
+             */
+            exceptId?: number | null;
         };
         /**
          * @description The client page: the registry entry and, of every kind of record that names the client, the newest

@@ -49,6 +49,16 @@ public class ClientsController(IClientService clients, IClientDataService client
     public async Task<ActionResult<ClientDataExportDto>> Export(int id, CancellationToken cancellationToken) =>
         Ok(await clientData.ExportAsync(id, cancellationToken));
 
+    /// <summary>
+    /// Clients who may be the one being entered: the same tax code (<c>strong</c>), phone number or e-mail, whatever
+    /// spaces or prefixes they were typed with; the surest first, at most five. Saves nothing. A POST, so that nobody's
+    /// contact details end up in an address or a log.
+    /// </summary>
+    [HttpPost("matches")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    public async Task<ActionResult<IReadOnlyList<ClientMatchDto>>> FindMatches(ClientMatchRequest request, CancellationToken cancellationToken) =>
+        Ok(await clients.FindMatchesAsync(request, cancellationToken));
+
     /// <summary>Creates a client. 409 when the client code is already taken.</summary>
     [HttpPost]
     [Authorize(Policy = Policies.SalesOrAdmin)]

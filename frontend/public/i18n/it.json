@@ -1268,6 +1268,16 @@
     "export": "Esporta dati",
     "exportHint": "Tutto ciò che è registrato su questo cliente, in tutti i negozi, in un file (per una richiesta di accesso ai dati). L'esportazione viene registrata nel registro modifiche.",
     "exportError": "Impossibile esportare i dati del cliente",
+    "matches": {
+      "known": "Questo cliente probabilmente c'è già:",
+      "maybe": "Forse questo cliente c'è già:",
+      "same": {
+        "TaxCode": "stesso codice fiscale o partita IVA",
+        "Phone": "stesso numero di telefono",
+        "Email": "stessa e-mail"
+      },
+      "confirm": "{{ name }} ({{ code }}) ha già questo codice fiscale o partita IVA. Salvare come cliente distinto?"
+    },
     "page": {
       "open": "Apri la scheda di {{ name }}",
       "back": "Tutti i clienti",

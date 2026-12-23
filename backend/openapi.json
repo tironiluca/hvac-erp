@@ -2503,6 +2503,79 @@
         }
       }
     },
+    "/api/clients/matches": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Clients who may be the one being entered: the same tax code (`strong`), phone number or e-mail, whatever\nspaces or prefixes they were typed with; the surest first, at most five. Saves nothing. A POST, so that nobody's\ncontact details end up in an address or a log.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientMatchRequest"
+                  }
+                ],
+                "description": "What is about to be saved for a client, to look for others it may already be."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientMatchRequest"
+                  }
+                ],
+                "description": "What is about to be saved for a client, to look for others it may already be."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientMatchRequest"
+                  }
+                ],
+                "description": "What is about to be saved for a client, to look for others it may already be."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientMatchDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientMatchDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientMatchDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/branding": {
       "get": {
         "tags": [
@@ -11364,6 +11437,84 @@
         },
         "additionalProperties": false,
         "description": "One kind of record on the client page."
+      },
+      "ClientMatchDto": {
+        "required": [
+          "id",
+          "code",
+          "fullName",
+          "city",
+          "same",
+          "strong"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "same": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientMatchField"
+            },
+            "description": "What they have in common."
+          },
+          "strong": {
+            "type": "boolean",
+            "description": "Whether it is almost certainly the same customer (the same tax code)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A client who may be the one being entered."
+      },
+      "ClientMatchField": {
+        "enum": [
+          "TaxCode",
+          "Phone",
+          "Email"
+        ],
+        "type": "string",
+        "description": "What two clients have in common."
+      },
+      "ClientMatchRequest": {
+        "type": "object",
+        "properties": {
+          "taxCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobile": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "exceptId": {
+            "type": "integer",
+            "description": "The client being edited, which is no match for itself.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "What is about to be saved for a client, to look for others it may already be."
       },
       "ClientOverviewDto": {
         "required": [

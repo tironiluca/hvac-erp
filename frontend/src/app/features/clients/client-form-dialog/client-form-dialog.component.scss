@@ -22,6 +22,45 @@ mat-form-field {
   width: 100%;
 }
 
+// There from the start, so that a screen reader announces what appears in it; out of the grid while empty.
+.client-matches-place:empty {
+  position: absolute;
+}
+
+// Who the client may already be: a remark under the fields it comes from, not an error.
+.client-matches {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-body-medium);
+
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    color: inherit;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    display: block;
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.client-matches__title {
+  margin: 0;
+  font-weight: 500;
+}
+
 // The record's own actions (export, delete) sit apart from Cancel / Save.
 .client-dialog__delete {
   margin-right: auto;

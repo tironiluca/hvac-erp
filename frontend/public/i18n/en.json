@@ -1268,6 +1268,16 @@
     "export": "Export data",
     "exportHint": "Everything held about this client, in every store, as a file (for a data-access request). The export is recorded in the audit log.",
     "exportError": "Could not export the client's data",
+    "matches": {
+      "known": "This client is probably already here:",
+      "maybe": "Perhaps this client is already here:",
+      "same": {
+        "TaxCode": "same tax code",
+        "Phone": "same phone number",
+        "Email": "same e-mail"
+      },
+      "confirm": "{{ name }} ({{ code }}) already has this tax code. Save this as a separate client?"
+    },
     "page": {
       "open": "Open the page of {{ name }}",
       "back": "All clients",

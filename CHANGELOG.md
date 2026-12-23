@@ -13,6 +13,9 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Already a client?** The client form names clients with the same tax code, phone number or e-mail, and asks before
+  saving a second one with the same tax code ([#169](https://github.com/tironiluca/hvac-erp/issues/169),
+  [features.md](docs/features.md#client-page)). Nothing to do for a deployment.
 - **Screens are compared with pictures**: CI opens the key screens (desktop and phone, light and dark, English and
   Italian) and fails when one looks different from the picture in the repository (job *Screenshots*, `npm run visual`;
   [development.md](docs/development.md#screenshot-tests)). Nothing changes for a deployment.
