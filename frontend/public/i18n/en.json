@@ -1551,7 +1551,31 @@
       "moveError": "Could not move the appointment",
       "more": "+{{count}} more",
       "crewOfAnotherStore": "That row is not a crew of this appointment's store.",
-      "whoGoes": "Who goes on this visit?"
+      "whoGoes": "Who goes on this visit?",
+      "jobs": {
+        "title": "To schedule",
+        "search": "Client, city or number",
+        "sort": "Order",
+        "sorts": {
+          "priority": "Urgent, then waiting longest",
+          "since": "Newest first",
+          "city": "By city"
+        },
+        "urgent": "Urgent",
+        "since": "since {{date}}",
+        "schedule": "Schedule",
+        "scheduleJob": "Schedule {{reference}}, {{client}}",
+        "none": "Nothing left to schedule",
+        "noMatch": "No job matches",
+        "loadError": "Could not load the jobs to schedule",
+        "showMore": "Show more",
+        "first": "The first {{count}} of {{total}}: search to find the others",
+        "dialogTitle": "Schedule this job",
+        "dateRequired": "Choose a day that is not in the past",
+        "installer": "Installer",
+        "scheduled": "{{client}} is on the calendar",
+        "scheduleError": "Could not schedule this job"
+      }
     }
   },
   "scheduleConflicts": {

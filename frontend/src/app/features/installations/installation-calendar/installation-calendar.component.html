@@ -1,4 +1,4 @@
-<div class="hvac-page cal" [class.cal--shared]="viewers().length">
+<div class="hvac-page cal" [class.cal--shared]="viewers().length" [class.cal--planning]="planning()">
   <header class="hvac-page__header">
     <div>
       <h1>{{ 'installations.calendar.title' | transloco }}</h1>
@@ -26,6 +26,13 @@
       }
     </div>
     <div class="hvac-page__actions">
+      @if (canPlan()) {
+        <button mat-stroked-button type="button" [attr.aria-expanded]="planning()" (click)="togglePlanning()">
+          <mat-icon>assignment</mat-icon>
+          {{ 'installations.calendar.jobs.title' | transloco }}
+          @if (toPlan.total()) { <span class="cal__to-plan">{{ toPlan.total() }}</span> }
+        </button>
+      }
       <button mat-stroked-button (click)="openList()">
         <mat-icon>list</mat-icon>
         {{ 'installations.calendar.listView' | transloco }}
@@ -108,157 +115,160 @@
     </div>
   </div>
 
-  @if (loading()) {
-    <div class="hvac-loading"><mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" /></div>
-  } @else if (viewMode() === 'week') {
-    <div
-      class="cal__week"
-      cdkDropListGroup
-      tabindex="0"
-      role="region"
-      [attr.aria-label]="'installations.calendar.viewWeek' | transloco"
-    >
-      <div class="cal__corner"></div>
-      @for (head of weekdayHeaders(); track head.day) {
-        <div class="cal__dayhead" [class.cal__dayhead--today]="head.isToday">
-          <span class="cal__dow">{{ head.day | date: 'EEE' }}</span>
-          <span class="cal__dom">{{ head.day | date: 'd MMM' }}</span>
-        </div>
-      }
+  <div class="cal__board" cdkDropListGroup>
+    @if (planning()) {
+      <hvac-unscheduled-jobs class="cal__jobs" (schedule)="askSchedule($event)" />
+    }
+    @if (loading()) {
+      <div class="hvac-loading"><mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" /></div>
+    } @else if (viewMode() === 'week') {
+      <div
+        class="cal__week"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'installations.calendar.viewWeek' | transloco"
+      >
+        <div class="cal__corner"></div>
+        @for (head of weekdayHeaders(); track head.day) {
+          <div class="cal__dayhead" [class.cal__dayhead--today]="head.isToday">
+            <span class="cal__dow">{{ head.day | date: 'EEE' }}</span>
+            <span class="cal__dom">{{ head.day | date: 'd MMM' }}</span>
+          </div>
+        }
 
-      @for (lane of weekLanes(); track lane.laneId) {
-        <div class="cal__lanehead" [style.--crew-color]="lane.color">
-          <span class="cal__lane-dot"></span>
-          @if (lane.crew; as crew) {
-            <span class="cal__lane-name">
-              {{ 'installations.calendar.crew' | transloco: { n: crew.crew } }}
-              @if (crewStore(crew); as store) {
-                <span class="cal__lane-store">{{ store }}</span>
+        @for (lane of weekLanes(); track lane.laneId) {
+          <div class="cal__lanehead" [style.--crew-color]="lane.color">
+            <span class="cal__lane-dot"></span>
+            @if (lane.crew; as crew) {
+              <span class="cal__lane-name">
+                {{ 'installations.calendar.crew' | transloco: { n: crew.crew } }}
+                @if (crewStore(crew); as store) {
+                  <span class="cal__lane-store">{{ store }}</span>
+                }
+              </span>
+            } @else {
+              {{ 'installations.calendar.noCrewLane' | transloco }}
+            }
+          </div>
+
+          @for (cell of lane.cells; track cell.dayKey) {
+            <div
+              class="cal__cell"
+              [class.cal__cell--today]="cell.isToday"
+              [class.cal__cell--collapsed]="cell.collapsed"
+            >
+              @for (row of cell.rows; track row.id) {
+                <div
+                  class="cal__band"
+                  [class.cal__band--full]="row.slot === 'FullDay'"
+                  [class.cal__band--visits]="row.slot === null"
+                  cdkDropList
+                  [cdkDropListData]="row"
+                  [cdkDropListEnterPredicate]="canEnter"
+                  (cdkDropListDropped)="onWeekDrop($event)"
+                >
+                  <span class="cal__band-label">
+                    {{
+                      (row.slot === null ? 'installations.calendar.types.Repair' : 'installations.slots.' + row.slot)
+                        | transloco
+                    }}
+                  </span>
+                  @for (item of row.items; track item.id) {
+                    <article
+                      class="cal__card"
+                      [class.cal__card--visit]="item.type === 'Repair'"
+                      [class.cal__card--saving]="pending().has(item.id)"
+                      [style.border-left-color]="lane.color"
+                      cdkDrag
+                      [cdkDragData]="item"
+                      (click)="openDetail(item)"
+                    >
+                      <div class="cal__card-title">{{ item.clientName }}</div>
+                      <div class="cal__card-meta">
+                        @if (item.type === 'Repair') { <mat-icon class="cal__kind">build</mat-icon> }
+                        <span>{{ item.reference }}</span>
+                        @if (item.city) { <span>· {{ item.city }}</span> }
+                      </div>
+                      @if (item.installers.length) {
+                        <div class="cal__card-crew">{{ crewLabel(item) }}</div>
+                      } @else {
+                        <div class="cal__card-crew cal__card-crew--none">
+                          {{ 'installations.calendar.noCrew' | transloco }}
+                        </div>
+                      }
+                    </article>
+                  }
+                </div>
               }
-            </span>
-          } @else {
-            {{ 'installations.calendar.noCrewLane' | transloco }}
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Focusable: on a phone the month scrolls sideways, also with the arrow keys. -->
+      <div
+        class="cal__month"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'installations.calendar.viewMonth' | transloco"
+      >
+        <div class="cal__month-head">
+          @for (head of weekdayHeaders(); track head.day) {
+            <span>{{ head.day | date: 'EEE' }}</span>
           }
         </div>
-
-        @for (cell of lane.cells; track cell.dayKey) {
-          <div
-            class="cal__cell"
-            [class.cal__cell--today]="cell.isToday"
-            [class.cal__cell--collapsed]="cell.collapsed"
-          >
-            @for (row of cell.rows; track row.id) {
+        @for (week of monthWeeks(); track $index) {
+          <div class="cal__month-row">
+            @for (cell of week; track cell.dayKey) {
               <div
-                class="cal__band"
-                [class.cal__band--full]="row.slot === 'FullDay'"
-                [class.cal__band--visits]="row.slot === null"
+                class="cal__mcell"
+                [class.cal__mcell--out]="!cell.inMonth"
+                [class.cal__mcell--today]="cell.isToday"
                 cdkDropList
-                [cdkDropListData]="row"
-                [cdkDropListEnterPredicate]="canEnter"
-                (cdkDropListDropped)="onWeekDrop($event)"
+                [cdkDropListData]="cell"
+                (cdkDropListDropped)="onMonthDrop($event)"
               >
-                <span class="cal__band-label">
-                  {{
-                    (row.slot === null ? 'installations.calendar.types.Repair' : 'installations.slots.' + row.slot)
-                      | transloco
-                  }}
-                </span>
-                @for (item of row.items; track item.id) {
+                <span class="cal__mcell-dom">{{ cell.day | date: 'd' }}</span>
+                @for (item of cell.items.slice(0, monthChipLimit); track item.id) {
                   <article
-                    class="cal__card"
-                    [class.cal__card--visit]="item.type === 'Repair'"
-                    [class.cal__card--saving]="pending().has(item.id)"
-                    [style.border-left-color]="lane.color"
+                    class="cal__chip"
+                    [class.cal__chip--visit]="item.type === 'Repair'"
+                    [class.cal__chip--saving]="pending().has(item.id)"
+                    [style.border-left-color]="cardColor(item)"
+                    [matTooltip]="chipTooltip(item)"
+                    matTooltipClass="cal__tip"
                     cdkDrag
                     [cdkDragData]="item"
                     (click)="openDetail(item)"
                   >
-                    <div class="cal__card-title">{{ item.clientName }}</div>
-                    <div class="cal__card-meta">
-                      @if (item.type === 'Repair') { <mat-icon class="cal__kind">build</mat-icon> }
-                      <span>{{ item.reference }}</span>
-                      @if (item.city) { <span>· {{ item.city }}</span> }
-                    </div>
-                    @if (item.installers.length) {
-                      <div class="cal__card-crew">{{ crewLabel(item) }}</div>
+                    @if (item.slot) {
+                      <span class="cal__chip-slot">{{ slotInitial(item.slot) }}</span>
                     } @else {
-                      <div class="cal__card-crew cal__card-crew--none">
-                        {{ 'installations.calendar.noCrew' | transloco }}
-                      </div>
+                      <mat-icon class="cal__kind">build</mat-icon>
                     }
+                    <span class="cal__chip-title">{{ item.clientName }}</span>
+                    <span class="cal__chip-reference">{{ item.reference }}</span>
                   </article>
+                }
+                @if (cell.items.length > monthChipLimit) {
+                  <button
+                    type="button"
+                    class="cal__more"
+                    [matTooltip]="moreTooltip(cell)"
+                    matTooltipClass="cal__tip"
+                    (click)="openDay(cell.day)"
+                  >
+                    {{
+                      'installations.calendar.more'
+                        | transloco: { count: cell.items.length - monthChipLimit }
+                    }}
+                  </button>
                 }
               </div>
             }
           </div>
         }
-      }
-    </div>
-  } @else {
-    <!-- Focusable: on a phone the month scrolls sideways, also with the arrow keys. -->
-    <div
-      class="cal__month"
-      cdkDropListGroup
-      tabindex="0"
-      role="region"
-      [attr.aria-label]="'installations.calendar.viewMonth' | transloco"
-    >
-      <div class="cal__month-head">
-        @for (head of weekdayHeaders(); track head.day) {
-          <span>{{ head.day | date: 'EEE' }}</span>
-        }
       </div>
-      @for (week of monthWeeks(); track $index) {
-        <div class="cal__month-row">
-          @for (cell of week; track cell.dayKey) {
-            <div
-              class="cal__mcell"
-              [class.cal__mcell--out]="!cell.inMonth"
-              [class.cal__mcell--today]="cell.isToday"
-              cdkDropList
-              [cdkDropListData]="cell"
-              (cdkDropListDropped)="onMonthDrop($event)"
-            >
-              <span class="cal__mcell-dom">{{ cell.day | date: 'd' }}</span>
-              @for (item of cell.items.slice(0, monthChipLimit); track item.id) {
-                <article
-                  class="cal__chip"
-                  [class.cal__chip--visit]="item.type === 'Repair'"
-                  [class.cal__chip--saving]="pending().has(item.id)"
-                  [style.border-left-color]="cardColor(item)"
-                  [matTooltip]="chipTooltip(item)"
-                  matTooltipClass="cal__tip"
-                  cdkDrag
-                  [cdkDragData]="item"
-                  (click)="openDetail(item)"
-                >
-                  @if (item.slot) {
-                    <span class="cal__chip-slot">{{ slotInitial(item.slot) }}</span>
-                  } @else {
-                    <mat-icon class="cal__kind">build</mat-icon>
-                  }
-                  <span class="cal__chip-title">{{ item.clientName }}</span>
-                  <span class="cal__chip-reference">{{ item.reference }}</span>
-                </article>
-              }
-              @if (cell.items.length > monthChipLimit) {
-                <button
-                  type="button"
-                  class="cal__more"
-                  [matTooltip]="moreTooltip(cell)"
-                  matTooltipClass="cal__tip"
-                  (click)="openDay(cell.day)"
-                >
-                  {{
-                    'installations.calendar.more'
-                      | transloco: { count: cell.items.length - monthChipLimit }
-                  }}
-                </button>
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
-  }
+    }
+  </div>
 </div>

@@ -198,20 +198,10 @@ public class RepairService(
             throw new ConflictException("This appointment was changed by someone else — your calendar has been refreshed.");
         }
 
-        if (request.Slot is not null)
-        {
-            throw new BusinessRuleException("A repair visit is planned for a day, without a time of day.");
-        }
-
-        var people = request.InstallerIds.Distinct().ToList();
-        if (people.Count > 1)
-        {
-            throw new BusinessRuleException("A repair visit has one installer.");
-        }
-
         await SaveScheduleEntryAsync(
             visit.Repair, visit,
-            new SaveRepairScheduleEntryRequest(people.Count == 0 ? null : people[0], request.Date, visit.Notes, request.AcceptConflicts),
+            new SaveRepairScheduleEntryRequest(
+                VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, visit.Notes, request.AcceptConflicts),
             cancellationToken);
     }
 

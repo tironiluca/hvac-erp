@@ -1,3 +1,4 @@
+using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 
 namespace HvacErp.Application.Interfaces;
@@ -10,6 +11,15 @@ public interface IAppointmentService
     /// most <see cref="Scheduling.CalendarAppointments.MaxDays"/> days (400 otherwise).
     /// </summary>
     Task<List<AppointmentDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
+
+    /// <summary>The jobs to plan: confirmed quotes without an installation and open repairs without a visit.</summary>
+    Task<PagedResult<UnscheduledJobDto>> ListUnscheduledAsync(UnscheduledJobQuery request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Plans the installation of a confirmed quote or a visit of a repair, under the rules of its type; refused
+    /// when someone is already booked at that time unless the request accepts it.
+    /// </summary>
+    Task<AppointmentDto> ScheduleAsync(ScheduleJobRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Moves an appointment to another day, time band or people; refused when someone else changed it first, or

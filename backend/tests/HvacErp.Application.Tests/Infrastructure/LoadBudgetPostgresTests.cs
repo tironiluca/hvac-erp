@@ -75,6 +75,8 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("repairs, search", async () => (await repairs.ListAsync(new RepairListQuery { Search = "perdita" })).Items.Count),
                 ("installations, first page", async () => (await installations.ListAsync(new InstallationListQuery())).Items.Count),
                 ("calendar, six weeks", async () => (await calendar.GetCalendarAsync(DateTime.UtcNow.Date.AddDays(-21), DateTime.UtcNow.Date.AddDays(21))).Count),
+                ("jobs to plan, first page", async () => (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery())).Items.Count),
+                ("jobs to plan, search", async () => (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery { Search = "ross" })).Items.Count),
                 ("product picker, browse", async () => (await lookups.GetProductsAsync(new ProductLookupQuery { Category = "Outdoor", Limit = 21 })).Count),
                 ("product picker, search", async () => (await lookups.GetProductsAsync(new ProductLookupQuery { Category = "Indoor", Search = "daikin 25", Limit = 21 })).Count),
                 ("toolbar search", async () => { var r = await search.SearchAsync("ross", 5); return r.Clients.Items.Count + r.Quotes.Items.Count + r.Repairs.Items.Count; }),

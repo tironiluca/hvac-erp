@@ -170,4 +170,92 @@ public class AppointmentServiceTests
         await _repairs.DeleteAsync(_repair.Id);
         Assert.Equal([first, second], _notifier.Deleted);
     }
+
+    private async Task<IReadOnlyList<UnscheduledJobDto>> ToPlanAsync(UnscheduledJobQuery? query = null) =>
+        (await _sut.ListUnscheduledAsync(query ?? new UnscheduledJobQuery())).Items;
+
+    [Fact]
+    public async Task The_jobs_to_plan_are_confirmed_quotes_and_open_repairs_with_nothing_booked()
+    {
+        var waiting = new DateTime(2026, 3, 2, 9, 0, 0, DateTimeKind.Utc);
+        _quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = waiting });
+        _repair.InsertedAt = waiting.AddDays(-1);
+        _db.AddRange(
+            new RepairStatus { Code = RepairStatusCodes.New, Label = "New" },
+            new RepairStatus { Code = RepairStatusCodes.Closed, Label = "Closed", IsTerminal = true });
+        var client = _quote.ClientId;
+        _db.AddRange(
+            new Quote { ClientId = client, Number = 13, CurrentStatus = QuoteStatusCodes.SurveyDone },
+            new Repair { ClientId = client, Description = "Done", Status = RepairStatusCodes.Closed },
+            new Repair { ClientId = client, Description = "To be paid", Status = RepairStatusCodes.AwaitingPayment },
+            new Repair { ClientId = client, Description = "No heating", Urgent = true, InsertedAt = waiting.AddDays(9) });
+        await _db.SaveChangesAsync();
+
+        var jobs = await ToPlanAsync();
+
+        // Urgent first, then by how long they have waited.
+        Assert.Equal(["No heating", "Leak", null], jobs.Select(j => j.Description));
+        Assert.Equal(
+            ("Installation", _quote.Id, "12/3", "Mario Rossi", "Monza", false, waiting),
+            (jobs[2].Type, jobs[2].JobId, jobs[2].Reference, jobs[2].ClientName, jobs[2].City, jobs[2].Urgent, jobs[2].Since));
+        Assert.Equal(("Repair", _repair.Id, $"#{_repair.Id}", "Milano"), (jobs[1].Type, jobs[1].JobId, jobs[1].Reference, jobs[1].City));
+
+        var installation = await InstallationAsync();
+        await VisitAsync();
+        Assert.Equal(["No heating"], (await ToPlanAsync()).Select(j => j.Description));
+
+        await _installations.DeleteAsync(installation);
+        Assert.Contains(await ToPlanAsync(), j => j.Reference == "12/3");
+    }
+
+    [Theory]
+    [InlineData(null, "monza", new[] { "Installation" })]
+    [InlineData(null, "12", new[] { "Installation" })]
+    [InlineData(null, "rossi", new[] { "Installation", "Repair" })]
+    [InlineData("Repair", null, new[] { "Repair" })]
+    [InlineData("Installation", "milano", new string[0])]
+    public async Task The_jobs_to_plan_are_searched_and_filtered(string? type, string? search, string[] expected)
+    {
+        var jobs = await ToPlanAsync(new UnscheduledJobQuery { Type = type, Search = search, Sort = "city:desc" });
+
+        Assert.Equal(expected, jobs.Select(j => j.Type));
+    }
+
+    [Fact]
+    public async Task A_repair_to_plan_is_found_by_the_number_people_use()
+    {
+        Assert.Equal([_repair.Id], (await ToPlanAsync(new UnscheduledJobQuery { Search = $"#{_repair.Id}", Type = "Repair" })).Select(j => j.JobId));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => ToPlanAsync(new UnscheduledJobQuery { Type = "Block" }));
+    }
+
+    [Fact]
+    public async Task A_quote_is_planned_from_the_calendar_once()
+    {
+        var plan = new ScheduleJobRequest("Installation", _quote.Id, Tomorrow, DaySlotCodes.Morning, [_luigi.Id, _mario.Id], "Bring the ladder");
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { Slot = null }));
+
+        var planned = await _sut.ScheduleAsync(plan);
+
+        Assert.Equal(("Installation", "12/3", Tomorrow, "Morning", "Bring the ladder"), (planned.Type, planned.Reference, planned.Date, planned.Slot, planned.Notes));
+        Assert.Equal(["Luigi", "Mario"], planned.Installers.Select(i => i.Name));
+        Assert.Equal([planned.Id], _notifier.Changed.Select(a => a.Id));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { AcceptConflicts = true }));
+    }
+
+    [Fact]
+    public async Task A_visit_is_planned_from_the_calendar_under_the_rules_of_a_visit()
+    {
+        await InstallationAsync(DaySlotCodes.FullDay, _luigi.Id);
+        var plan = new ScheduleJobRequest("Repair", _repair.Id, Tomorrow, null, [_luigi.Id]);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { Slot = DaySlotCodes.Morning }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { InstallerIds = [_luigi.Id, _mario.Id] }));
+        await Assert.ThrowsAsync<ScheduleConflictException>(() => _sut.ScheduleAsync(plan));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.ScheduleAsync(plan with { JobId = 987654 }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { Type = "Block" }));
+
+        var planned = await _sut.ScheduleAsync(plan with { AcceptConflicts = true });
+
+        Assert.Equal(("Repair", _repair.Id, null, "Luigi"), (planned.Type, planned.JobId, planned.Slot, planned.Installers.Single().Name));
+    }
 }

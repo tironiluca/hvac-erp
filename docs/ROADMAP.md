@@ -936,7 +936,7 @@ Nothing records a payment.
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
 **Today** — installations and repair visits are one table, `appointments`, and one calendar, which
-filters and moves both. A repair visit has one installer, a date and no slot. Booking someone twice is a
+filters and moves both and books the jobs still to plan from a list beside it. A repair visit has one installer, a date and no slot. Booking someone twice is a
 warning the planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be
 changed and removed. A quote can have exactly one installation, so a two-day job cannot be planned. An installation has no state — nothing says it
 happened.
@@ -979,8 +979,9 @@ happened.
   filter and colour, live updates for visits. (first part of
   [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: a visit sits under the time bands of its
   installer's crew; dropped on another crew's row it asks who goes. No migration.*
-- [ ] The unscheduled list beside the calendar, to drag from: confirmed quotes without an installation, open
-  repairs without a visit. (second part of [#86](https://github.com/tironiluca/hvac-erp/issues/86))
+- [x] The unscheduled list beside the calendar, to drag from: confirmed quotes without an installation, open
+  repairs without a visit. (second part of [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: searched,
+  sorted by urgency and wait, by date or by city; a* Schedule *button plans without dragging. No migration.*
 - [ ] Appointments longer than one time band, more than one per quote, a time band for a repair visit, and
   `Block`. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))

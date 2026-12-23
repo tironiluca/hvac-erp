@@ -13,6 +13,12 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **The jobs still to schedule, beside the calendar**: confirmed quotes without an installation and open
+  repairs without a visit, urgent and longest waiting first, with a search. Drag one onto a crew's day, or
+  use its *Schedule* button, which asks when and who (second part of
+  [#86](https://github.com/tironiluca/hvac-erp/issues/86), [features.md](docs/features.md#calendar)).
+  **API**: `GET /api/appointments/unscheduled` and `POST /api/appointments`. **Deployment**: no migration or
+  configuration changes.
 - **Repair visits on the calendar**, next to the installations: another colour, a band of their own under
   the time bands, a filter by type, and drag to another day or crew (the calendar asks who goes, since a
   visit takes one installer). Visits booked or removed on the repair show up live. The menu entry is now
