@@ -94,6 +94,10 @@ Check it: `https://<your-api-host>/health` answers `"status":"Healthy"` for both
 They are compiled in, so changing one needs a new build. If the host gives the SPA another address than
 the one you chose, correct it in `Cors__AllowedOrigins__0` and in Supabase's URL configuration.
 
+> **On Vercel**, [`vercel.json`](../frontend/vercel.json) deploys only `main` and branches named
+> `preview/…`, because every preview counts towards the plan's daily number of deployments. If your
+> production branch has another name, change `main` there, or nothing is deployed.
+
 ## 4. The first day
 
 Open the SPA and sign in as the user of step 1. The first sign-in with `Bootstrap__AdminEmail` becomes
