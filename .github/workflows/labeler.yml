@@ -34,6 +34,6 @@ jobs:
           [[ "$number" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Not a pull request number."; exit 1; }
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/labeler@v7
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           pr-number: ${{ steps.pr.outputs.number }}

@@ -172,7 +172,7 @@ frontend/                        Angular 22 app (see frontend/README.md)
 .github/scripts/check-links.mjs  CI: every relative link and #anchor in the Markdown files resolves
 docs/dashboard/                  roadmap dashboard, generated from docs/ROADMAP.md (build.mjs)
 .github/ISSUE_TEMPLATE/          the bug report and feature request forms
-.github/dependabot.yml           weekly, grouped dependency updates (NuGet, npm, GitHub Actions)
+.github/dependabot.yml           weekly, grouped dependency updates (NuGet, npm, GitHub Actions, Docker base images)
 docs/site/                       the project site's landing page (published by pages.yml)
 docs/*.md                        the documentation (index: docs/README.md)
 render.yaml                      Render Blueprint for the API (the README's Deploy to Render button)
