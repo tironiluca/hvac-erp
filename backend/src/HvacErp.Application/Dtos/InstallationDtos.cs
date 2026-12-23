@@ -93,7 +93,7 @@ public record ScheduledInstallationDto(
 
 /// <summary>Create / update payload for a scheduled installation.</summary>
 /// <param name="Slot">The time band it starts in.</param>
-/// <param name="AcceptConflicts">Goes ahead although someone of the crew is already booked at that time (409 otherwise).</param>
+/// <param name="AcceptConflicts">Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise).</param>
 /// <param name="HalfDays">How long it lasts, in half-days, when that is more than its time band; at most 14 days.</param>
 /// <param name="Another">
 /// The quote may already have an installation (one that was not done does not count): this is one more, for work with a break in between. Without it that is
@@ -115,7 +115,7 @@ public record UpsertScheduledInstallationRequest(
 /// crew only, never the linked quote. <see cref="RowVersion"/> is the <c>ConcurrencyToken</c>
 /// the caller last saw; a mismatch is a 409. A longer one keeps its length.
 /// </summary>
-/// <param name="AcceptConflicts">Goes ahead although someone of the crew is already booked at that time (409 otherwise).</param>
+/// <param name="AcceptConflicts">Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise).</param>
 public record RescheduleInstallationRequest(
     DateTime Date,
     string Slot,

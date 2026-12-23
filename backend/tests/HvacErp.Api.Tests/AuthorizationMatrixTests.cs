@@ -51,6 +51,9 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
         { "POST", "/api/appointments/blocks" },
         { "PUT", "/api/appointments/blocks/1" },
         { "DELETE", "/api/appointments/blocks/1" },
+        { "POST", "/api/days-off" },
+        { "PUT", "/api/days-off/1" },
+        { "DELETE", "/api/days-off/1" },
         { "POST", "/api/fgas-records" },
         { "POST", "/api/fgas-records/1/void" },
     };
@@ -99,6 +102,8 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     [InlineData("/api/installations")]
     [InlineData("/api/appointments?from=2026-12-01&to=2026-12-31")]
     [InlineData("/api/appointments/unscheduled")]
+    [InlineData("/api/days-off")]
+    [InlineData("/api/days-off/calendar?from=2026-12-01&to=2026-12-31")]
     [InlineData("/api/lookups/vat-options")]
     [InlineData("/api/me")]
     [InlineData("/api/branding/current")]

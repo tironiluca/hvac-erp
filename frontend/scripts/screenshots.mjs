@@ -189,6 +189,11 @@ const appointments = [
   ...reserved,
 ];
 
+const daysOff = [
+  { id: 70, installerId: null, installerName: null, name: 'Stocktaking', firstDay: day(4), lastDay: day(4), slot: 'Afternoon', everyYear: false },
+  { id: 71, installerId: 5, installerName: 'Fabio', name: null, firstDay: day(0), lastDay: day(0), slot: null, everyYear: false },
+];
+
 const branding = {
   primarySeed: '#2B6CB0', tertiarySeed: '#DD6B20', neutralSeed: '#5F6368', portalTitle: 'HVAC ERP',
   logoUrl: null, logoDarkUrl: null, faviconUrl: null, loginBackgroundUrl: null, updatedAt: '', company: false,
@@ -266,6 +271,7 @@ const api = {
     })),
   ),
   '/api/appointments': appointments,
+  '/api/days-off/calendar': daysOff,
   '/api/lookups/installers': installers,
   '/api/lookups/day-slots': lookup(['Morning', 'Afternoon', 'FullDay']),
   '/api/lookups/repair-statuses': lookup([

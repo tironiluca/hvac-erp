@@ -40,7 +40,7 @@ or a list of them. Nothing else grants access: signing in creates a profile and 
 | Ownership | Marker | Tables |
 |---|---|---|
 | A store of a tenant | `IStoreOwned` (`tenant_id` + `store_id`) | quotes, repairs, scheduled installations, F-Gas records, ERP exports |
-| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, price lists, service items, extra types, installers, operators…), incentive schemes, PDF templates, its own look (`tenant_brandings`), its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
+| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, price lists, service items, extra types, installers, operators…), days off, incentive schemes, PDF templates, its own look (`tenant_brandings`), its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
 | Everyone | — | the structural lookups (statuses, VAT options, day slots, departments, duct types, refrigerants, F-Gas record types), the deployment's look (`portal_brandings`), `users`, `tenants` |
 
 **The request** carries `X-Tenant-Id` and `X-Store-Id` (query `tenant` / `store` for SignalR). Both
@@ -288,6 +288,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   in the one it was made in. `CrewPlan` puts time and people on one, asking about double bookings. It
   can take several days (`half_days`): ask `PlannedTime` which ones, and find rows by day with its
   `TakingDays`, never by comparing `date` alone.
+- **Days off are not appointments**: `days_off` holds the closures of the company and the leave of its installers,
+  for every store at once. A row says who (`installer_id`, null = everyone) or why (`name`), never both; leave has
+  no reason on purpose. A holiday of every year is one row: read days through `DaysOff.GetDaysOffAsync`, which puts
+  it on its date in each year, not from the table. `ScheduleConflicts.EnsureFreeAsync` asks about them with the
+  bookings.
 - **An appointment keeps only its current status** (`status`, `status_reason`, `status_at`, set through
   `Appointment.Reach`), unlike quotes and repairs: a second attempt is an appointment of its own, so there
   is no history to keep. `NotDone` takes nobody's time and leaves the job to plan: a query about who is

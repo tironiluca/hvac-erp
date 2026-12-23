@@ -6,7 +6,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { ScheduleConflict } from '../../core/models/schedule-conflict.model';
 import { UntilComponent } from '../planned-time/until.component';
 
-/** Shows what the installers are already booked for; closes with true to book them anyway. */
+/** Shows what is in the way of a plan; closes with true to go ahead anyway. */
 @Component({
   selector: 'hvac-schedule-conflict-dialog',
   imports: [DatePipe, MatButtonModule, MatDialogModule, TranslocoModule, UntilComponent],

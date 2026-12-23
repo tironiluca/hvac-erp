@@ -1,0 +1,65 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div>
+      <h1>{{ 'daysOff.title' | transloco }}</h1>
+      <p class="hvac-page__subtitle">{{ 'daysOff.subtitle' | transloco }}</p>
+    </div>
+    <div class="hvac-page__actions">
+      <a mat-stroked-button routerLink="/installations">
+        <mat-icon>calendar_month</mat-icon>
+        {{ 'installations.calendar.calendarView' | transloco }}
+      </a>
+      @if (canPlan()) {
+        <button mat-flat-button type="button" (click)="open(null)">
+          <mat-icon>add</mat-icon>
+          {{ 'daysOff.new' | transloco }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <hvac-data-table
+    label="daysOff.title"
+    searchLabel="daysOff.search"
+    emptyText="daysOff.empty"
+    [columns]="columns"
+    [summary]="summary"
+    [query]="query"
+    [list]="entries"
+    (rowClick)="open($event)"
+  >
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'installations.calendar.jobs.installer' | transloco }}</mat-label>
+      <mat-select
+        [value]="query.state().filters.installerId ?? null"
+        (selectionChange)="query.setFilter('installerId', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+        @for (person of installers(); track person.id) {
+          <mat-option [value]="person.id">{{ person.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'daysOff.show' | transloco }}</mat-label>
+      <mat-select
+        canSelectNullableOptions
+        [value]="query.state().filters.past ?? null"
+        (selectionChange)="query.setFilter('past', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'daysOff.upcoming' | transloco }}</mat-option>
+        <mat-option [value]="true">{{ 'daysOff.pastToo' | transloco }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <ng-template hvacCell="when" let-entry>{{ when(entry) }}</ng-template>
+    <ng-template hvacCell="kind" let-entry>{{ kindKey(entry) | transloco }}</ng-template>
+    <ng-template hvacCell="kindCompact" let-entry>{{ kindKey(entry) | transloco }}</ng-template>
+
+    <ng-template hvacSummaryCell let-entry>
+      <span class="hvac-table__primary">{{ entry.installerName ?? entry.name }}</span>
+      <span class="hvac-table__secondary">{{ when(entry) }}</span>
+    </ng-template>
+  </hvac-data-table>
+</div>

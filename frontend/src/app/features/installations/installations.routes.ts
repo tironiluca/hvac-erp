@@ -11,6 +11,10 @@ export const INSTALLATIONS_ROUTES: Routes = [
     loadComponent: () => import('./installations-list/installations-list.component').then((m) => m.InstallationsListComponent),
   },
   {
+    path: 'days-off',
+    loadComponent: () => import('./days-off/days-off.component').then((m) => m.DaysOffComponent),
+  },
+  {
     path: 'new',
     loadComponent: () => import('./installation-form/installation-form.component').then((m) => m.InstallationFormComponent),
   },

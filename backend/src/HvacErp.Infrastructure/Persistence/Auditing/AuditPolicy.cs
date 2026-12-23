@@ -12,7 +12,7 @@ internal sealed record AuditPolicy(bool DeletesOnly = false, params string[] Hid
 
 /// <summary>
 /// The records whose changes are audited: who may work where (companies, stores, members and their
-/// store access), the company's settings, the catalogue and its prices, and clients — and the
+/// store access), the company's settings, the catalogue and its prices, days off, and clients — and the
 /// deletion of business records. Anything not listed is not audited.
 /// <para>
 /// Every column is recorded with its old and new value except the key, the tenant and the
@@ -47,6 +47,7 @@ internal static class AuditedEntities
         [typeof(Installer)] = Full,
         [typeof(Operator)] = Full,
         [typeof(ClientSource)] = Full,
+        [typeof(DayOff)] = Full,
         // People the company works for.
         [typeof(Client)] = Full,
         // Business records: removing one is what must leave a trace.

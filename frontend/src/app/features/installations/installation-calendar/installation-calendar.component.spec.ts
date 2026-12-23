@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Installer } from '../../../core/models/lookup.model';
 import {
@@ -19,6 +19,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { startOfWeek } from '../../../core/services/dashboard.service';
+import { DayOff } from '../../../core/models/day-off.model';
+import { DaysOffService } from '../../../core/services/days-off.service';
 import { CalendarRealtimeService } from '../../../core/services/calendar-realtime.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
@@ -100,6 +102,7 @@ describe('InstallationCalendarComponent', () => {
     people: Installer[] = PEOPLE,
     waiting: UnscheduledJob[] = [],
     role = 'Sales',
+    daysOff: () => Observable<DayOff[]> = () => of([]),
   ) {
     const unscheduled = vi.fn((_: object) => of({ items: waiting, total: waiting.length, page: 1, size: 25 }));
     const schedule = vi.fn((request: ScheduleJobRequest) =>
@@ -138,6 +141,7 @@ describe('InstallationCalendarComponent', () => {
             disconnect: () => Promise.resolve(),
           },
         },
+        { provide: DaysOffService, useValue: { calendar: daysOff } },
         { provide: LookupsService, useValue: { getInstallers: () => of(people), getDaySlots: () => of([]) } },
         { provide: SnackbarService, useValue: { error, success } },
         { provide: MatDialog, useValue: { open } },
@@ -164,6 +168,8 @@ describe('InstallationCalendarComponent', () => {
       reserve(): void;
       typeFilter: FormControl<string | null>;
       setView(mode: string): void;
+      installerFilter: FormControl<number[]>;
+      crewFilter: FormControl<string | null>;
     };
     const drop = (item: Appointment | UnscheduledJob, laneId: string, slot: string | null = 'Morning') =>
       calendar.onWeekDrop({
@@ -254,6 +260,62 @@ describe('InstallationCalendarComponent', () => {
     expect(reschedule).toHaveBeenCalledTimes(goAhead ? 2 : 1);
     expect(rowOf('Client 10')).toBe(row);
     expect(error).not.toHaveBeenCalled();
+  });
+
+  describe('days off', () => {
+    const off = (values: Partial<DayOff>): DayOff => ({
+      id: 1, installerId: null, installerName: null, name: null, firstDay: `${today}T00:00:00Z`, lastDay: `${today}T00:00:00Z`,
+      slot: null, everyYear: false, ...values,
+    });
+    const OFF = [
+      off({ name: 'Stocktaking', slot: 'Morning' }),
+      off({ id: 2, installerId: 1, installerName: 'Anna' }),
+      off({ id: 3, installerId: 3, installerName: 'Carla' }),
+    ];
+    const notes = (el: HTMLElement) =>
+      [...el.querySelectorAll('hvac-day-off-note .off')].map((n) =>
+        [...n.childNodes].map((c) => c.textContent!.trim()).filter(Boolean).join(': '),
+      );
+    const withDaysOff = (stores?: (typeof CENTRE)[]) => setup([], stores, PEOPLE, [], 'Sales', () => of(OFF));
+
+    it('says over the day why the company is closed and who is on leave', () => {
+      expect(notes(withDaysOff().el)).toEqual([
+        'event_busy: Stocktaking (installations.slots.morning)',
+        'person_off: daysOff.away',
+      ]);
+    });
+
+    it('counts who is on leave in the month, and names them to who asks', () => {
+      const { el, fixture, calendar } = withDaysOff();
+      calendar.setView('month');
+      fixture.detectChanges();
+      expect(notes(el)).toEqual(['event_busy: Stocktaking (installations.slots.morning)', 'person_off: 2']);
+      expect(el.querySelector('.off[role=img]')!.getAttribute('aria-label')).toBe('daysOff.away');
+    });
+
+    it('leaves out the leave of who is not in view, never a closed day', () => {
+      const count = (el: HTMLElement) => notes(el).at(-1);
+      const { el, fixture, calendar } = withDaysOff([AIRPORT]);
+      calendar.setView('month');
+      fixture.detectChanges();
+      expect(count(el)).toBe('person_off: 1'); // Anna works for the other store
+
+      calendar.crewFilter.setValue('1@2');
+      fixture.detectChanges();
+      expect(notes(el)).toEqual(['event_busy: Stocktaking (installations.slots.morning)']);
+      calendar.crewFilter.setValue('2');
+      fixture.detectChanges();
+      expect(count(el)).toBe('person_off: 1');
+      calendar.installerFilter.setValue([2]);
+      fixture.detectChanges();
+      expect(notes(el)).toHaveLength(1);
+    });
+
+    it('shows the plan when they cannot be read', () => {
+      const { el, rowOf } = setup([job(10, CENTRE.id, [1])], undefined, PEOPLE, [], 'Sales', () => throwError(() => new Error()));
+      expect(notes(el)).toEqual([]);
+      expect(rowOf('Client 10')).toBe('Crew 1 Centre');
+    });
   });
 
   describe('repair visits', () => {

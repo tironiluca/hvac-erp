@@ -17,13 +17,13 @@ public interface IAppointmentService
 
     /// <summary>
     /// Plans the installation of a confirmed quote or a visit of a repair, under the rules of its type; refused
-    /// when someone is already booked at that time unless the request accepts it.
+    /// when someone is not free at that time, or it is a day off unless the request accepts it.
     /// </summary>
     Task<AppointmentDto> ScheduleAsync(ScheduleJobRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Moves an appointment to another day, time band or people; refused when someone else changed it first, or
-    /// when someone is already booked at that time unless the request accepts it.
+    /// when someone is not free at that time, or it is a day off unless the request accepts it.
     /// </summary>
     Task<AppointmentDto> RescheduleAsync(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default);
 

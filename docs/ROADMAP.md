@@ -55,11 +55,11 @@ pull request).
 | Statistics | 🟡 | §7 — period sales reports done; additional metrics and management cockpit open |
 | Proper data tables (server paging, sort, filters, export), global search | 🟡 | §8 — API paging contract, `hvac-data-table`, clients, quotes, repairs and installations, toolbar search, column chooser, saved views, CSV / Excel export and bulk actions done; search over unit serials waits for §16; customer deduplication open |
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
-| Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
+| Offers / staff planning / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and the compatibility matrix open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done; blocked time, status, leave and holidays, and route optimisation open |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays and leave; the duration estimate, feeds, zones and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
@@ -623,8 +623,8 @@ in CI.
 
 Smaller than §11–§19 or dependent on them. Roughly in priority order.
 
-- **Staff planning and leave** — a calendar-style entry form over a new `leave` table; feeds crew
-  availability and the conflict check in the field calendar (§14).
+- **Staff planning** — working hours and requests for leave that someone approves. *Leave itself is entered under
+  Days off and counts in the field calendar's conflict check (§14).*
 - **Incentive paperwork tracking** — schemes are priced today (§4) but the practice behind them is
   not followed: per scheme, a checklist of required documents and a deadline as data; per quote, the
   checklist's state, uploaded documents (§18 archive) and a reminder before the deadline.
@@ -976,9 +976,9 @@ what was not done is to plan again. The dashboard has today's jobs.
   status; the other types come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
   ducted outlets, extras) through coefficients held as data.
-- **Conflicts**: overlapping bookings of an installer, leave (§10), and public holidays (a
-  calendar table per deployment) are a warning the planner must confirm, enforced server-side so
-  the SignalR drag path cannot skip it.
+- **Conflicts**: overlapping bookings of an installer, leave, and public holidays are a warning the planner must
+  confirm, enforced server-side so the SignalR drag path cannot skip it. *In place; the holidays are each company's
+  own, not the deployment's, since two companies need not close on the same days.*
 - **Views**: the existing crew week grid and month view gain a type filter and colour, a day
   view, a per-installer view, and an "unscheduled" side list (confirmed quotes with no
   appointment, open repairs with none) to drag from.
@@ -1021,7 +1021,12 @@ what was not done is to plan again. The dashboard has today's jobs.
   *Done: planned, on the way, in progress, done, or not done with the reason, which frees the crew and puts the
   job back among those to schedule; what is over keeps its time and crew. Installers have no accounts yet, so
   Sales and Admin set it. Migration `AppointmentStatus`.*
-- [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
+- [x] Holidays and leave in the conflict check. (first part of
+  [#88](https://github.com/tironiluca/hvac-erp/issues/88)) *Done:* Days off *on the calendar holds the company's
+  holidays and closures and its installers' leave, which has no reason; the calendar shows them, and planning on
+  them asks first. Migration `DaysOff`.*
+- [ ] Duration estimate from the quote: units, ducted outlets and extras, through coefficients held as data.
+  ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))
 - [ ] **Route optimisation**: after the duration, availability and zones/geocoding steps above (#86,
   #88, #89), suggest a daily multi-stop route for a crew or installer. Respect fixed bookings, appointment

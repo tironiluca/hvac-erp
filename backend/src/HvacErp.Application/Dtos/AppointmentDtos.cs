@@ -51,7 +51,7 @@ public record SetAppointmentStatusRequest(
 /// <param name="Slot">The time band it starts in: optional for a repair visit, required for the others.</param>
 /// <param name="InstallerIds">Everyone who goes; at most one for a repair visit, at least one for reserved time.</param>
 /// <param name="RowVersion">The <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
-/// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
+/// <param name="AcceptConflicts">Goes ahead although someone is not free at that time, or it is a day off (409 otherwise).</param>
 public record RescheduleAppointmentRequest(
     DateTime Date,
     string? Slot,
@@ -95,7 +95,7 @@ public record UnscheduledJobDto(
 /// <param name="JobId">The quote or the repair.</param>
 /// <param name="Slot">The time band it starts in: required for an installation, optional for a repair visit.</param>
 /// <param name="InstallerIds">Everyone who goes; at most one for a repair visit.</param>
-/// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
+/// <param name="AcceptConflicts">Goes ahead although someone is not free at that time, or it is a day off (409 otherwise).</param>
 /// <param name="HalfDays">For an installation: how long it lasts, in half-days, when that is more than its time band.</param>
 public record ScheduleJobRequest(
     string Type,
@@ -113,7 +113,7 @@ public record ScheduleJobRequest(
 /// <param name="InstallerIds">Whose time it takes; at least one.</param>
 /// <param name="HalfDays">How long it lasts, in half-days, when that is more than its time band.</param>
 /// <param name="RowVersion">For a change: the <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
-/// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
+/// <param name="AcceptConflicts">Goes ahead although someone is not free at that time, or it is a day off (409 otherwise).</param>
 public record SaveTimeBlockRequest(
     string Notes,
     DateTime Date,

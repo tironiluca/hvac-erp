@@ -162,9 +162,15 @@ The API sets it with `PATCH /api/appointments/{id}/status` (Sales and Admin): `s
 
 It counts for [double bookings](#double-bookings) exactly as an installation does. It is made, changed and removed at `/api/appointments/blocks` (type `Block`), and read and moved with every other appointment; removing it leaves an entry in the [audit log](#audit-log).
 
+### Days off
+
+*Days off*, on the calendar, lists the days on which nobody should be booked: the company is **closed**, for a holiday or anything else worth a name, or an installer is **on leave**. Each entry is a day, half of one, or several days in a row up to a year; a holiday can come back *every year* on its date. Leave has no reason: why someone is away can be about their health. Sales and Admin add, change and remove entries, everyone in the company reads them, and they count in all its stores. The list starts with what is still to come; the calendar's days show why the company is closed and who is on leave (in the month, how many), following its installer and crew filters.
+
+Planning on a day off asks first, like a [double booking](#double-bookings). So does giving leave to someone who already has work on those days. A closed day that is added over planned work changes nothing: what is planned stays, and shows under the closed day. The entries are at `/api/days-off` ([paged](#paging-sorting-and-filters)), and `GET /api/days-off/calendar?from=…&to=…` gives the days of a window of at most 93 days, holidays of every year included; changes are in the [audit log](#audit-log).
+
 ### Double bookings
 
-Planning someone who already has work at that time asks first: a dialog names the person and what is in the way, and *Book anyway* goes ahead. The rule lives in the API, so a drag on the calendar, the installation form, a repair visit and reserved time all meet it:
+Planning someone who already has work at that time asks first: a dialog names the person and what is in the way, and *Go ahead anyway* books them. The rule lives in the API, so a drag on the calendar, the installation form, a repair visit and reserved time all meet it:
 
 | Planned | Clashes with, on any day it takes |
 |---|---|
@@ -173,9 +179,9 @@ Planning someone who already has work at that time asks first: a dialog names th
 | Repair visit, morning or afternoon | An installation in the same half day, or a full-day one |
 | Repair visit at any time | A full-day installation; it fits around a half day |
 
-[Reserved time](#reserved-time) takes the place of an installation on either side of the table. Several visits in the same half day are normal and never clash; one booked for the full day clashes like a full-day installation. The visits of a repair that is over take nobody's time, and nor does [what was not done](#how-far-a-job-is).
+[Reserved time](#reserved-time) takes the place of an installation on either side of the table, and so does a [day off](#days-off) on its right: leave for whoever is on it, a closed day for everyone, also a job nobody is on yet. Several visits in the same half day are normal and never clash; one booked for the full day clashes like a full-day installation. The visits of a repair that is over take nobody's time, and nor does [what was not done](#how-far-a-job-is).
 
-Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client, the job or what the time is for. An edit that moves nothing asks only about whoever joins the crew, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with the bookings in `conflicts`, and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
+Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client, the job or what the time is for. An edit that moves nothing asks only about whoever joins the crew, and not about closed days, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with what is in the way in `conflicts` (`kind`: `Installation`, `Repair`, `Block`, `Leave` or `Holiday`, the last without an installer), and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
 
 **Repair visits** are booked on the repair, under *Appointments*, for a day and, if it matters, a time band, and can be changed or removed there (`PUT` / `DELETE /api/repairs/{id}/schedule/{entryId}`, Sales and Admin). A removed visit leaves an entry in the [audit log](#audit-log).
 
@@ -196,6 +202,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
 | `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `status`, `hasReportPdf`, `storeId`, `quoteId` | quote number, client name or code |
 | `GET /api/appointments/unscheduled` | `priority` (urgent, then waiting longest), `since`, `client`, `city` | `type` (`Installation`, `Repair`) | client name or code, city, quote or repair number |
+| `GET /api/days-off` | `firstDay`, `lastDay` | `from` (not over before that day; what comes back every year never is), `installerId` | holiday, installer |
 | `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `co2`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `type`, `technicianId`, `voided`, `storeId` | client name or code, gas, quote or repair number |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |
 | `GET /api/admin/installers` | `name`, `crew`, `department`, `store` | `active`, `storeId` (who works for that store: its own and those of every store) | name, e-mail, mobile |

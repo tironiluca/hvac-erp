@@ -67,6 +67,7 @@ public interface IAppDbContext
     DbSet<ScheduledInstallation> ScheduledInstallations { get; }
     DbSet<TimeBlock> TimeBlocks { get; }
     DbSet<AppointmentInstaller> AppointmentInstallers { get; }
+    DbSet<DayOff> DaysOff { get; }
 
     DbSet<PortalBranding> PortalBrandings { get; }
     DbSet<TenantBranding> TenantBrandings { get; }

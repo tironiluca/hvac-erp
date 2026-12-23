@@ -37,8 +37,8 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
 
     /// <summary>
     /// Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
-    /// a repair (a time band or only a day, at most one installer). 409 with <c>conflicts</c> when someone is already
-    /// booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// a repair (a time band or only a day, at most one installer). 409 with <c>conflicts</c> when someone is not
+    /// free at that time, or it is a day off (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [HttpPost]
     [Authorize(Policy = Policies.SalesOrAdmin)]
@@ -51,8 +51,8 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
     /// Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation
     /// needs a time band and cannot go into the past; a repair visit may do without a time band and has at most one
     /// installer; reserved time needs both a time band and someone.
-    /// 409 when someone else changed it first, or, with <c>conflicts</c>, when someone is already booked at that
-    /// time (<c>acceptConflicts</c> goes ahead).
+    /// 409 when someone else changed it first, or, with <c>conflicts</c>, when someone is not free at that
+    /// time, or it is a day off (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [HttpPatch("{id:int}/schedule")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
@@ -75,8 +75,8 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
         Ok(await appointments.SetStatusAsync(id, request, cancellationToken));
 
     /// <summary>
-    /// Reserves someone's time without a job, in the store selected. 409 with <c>conflicts</c> when someone is already
-    /// booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// Reserves someone's time without a job, in the store selected. 409 with <c>conflicts</c> when someone is not
+    /// free at that time, or it is a day off (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [HttpPost("blocks")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
@@ -87,7 +87,7 @@ public class AppointmentsController(IAppointmentService appointments, ITimeBlock
 
     /// <summary>
     /// Changes what reserved time is for, when or whose. 409 when someone else changed it first (<c>rowVersion</c>), or,
-    /// with <c>conflicts</c>, when someone is already booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// with <c>conflicts</c>, when someone is not free at that time, or it is a day off (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [HttpPut("blocks/{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]

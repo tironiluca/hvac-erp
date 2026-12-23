@@ -823,6 +823,7 @@
       "ScheduledInstallation": "Installazione",
       "RepairScheduleEntry": "Visita di riparazione",
       "TimeBlock": "Tempo riservato",
+      "DayOff": "Chiusure e assenze",
       "FGasRecord": "Registro F-gas"
     }
   },
@@ -1627,13 +1628,46 @@
       "reasonRequired": "Indica perché non è stato eseguito"
     }
   },
+  "daysOff": {
+    "title": "Chiusure e assenze",
+    "subtitle": "Festività e chiusure dell'azienda, e chi è assente: pianificare in quei giorni chiede prima conferma",
+    "new": "Aggiungi giorni",
+    "search": "Cerca per festività o installatore",
+    "empty": "Nessuna chiusura o assenza inserita",
+    "when": "Quando",
+    "what": "Festività o installatore",
+    "kind": "Tipo",
+    "kinds": {
+      "Closure": "Azienda chiusa",
+      "Leave": "Assente"
+    },
+    "show": "Mostra",
+    "upcoming": "Ancora da venire",
+    "pastToo": "Anche le passate",
+    "name": "Festività o motivo",
+    "nameRequired": "Indica perché l'azienda è chiusa",
+    "installerRequired": "Scegli chi è assente",
+    "noReason": "Il motivo non viene registrato",
+    "firstDay": "Primo giorno",
+    "lastDay": "Ultimo giorno",
+    "lastDayHint": "Lascia vuoto per un solo giorno",
+    "lastDayInvalid": "Scegli un giorno dopo il primo",
+    "everyYear": "Ogni anno",
+    "away": "Assenti: {{names}}",
+    "remove": "Rimuovi",
+    "removePrompt": "Rimuovere questi giorni?",
+    "saveError": "Impossibile salvare i giorni",
+    "removeError": "Impossibile rimuovere i giorni"
+  },
   "scheduleConflicts": {
-    "title": "Già impegnato",
-    "intro": "Qualcuno che stai pianificando ha già un lavoro in quel momento:",
-    "accept": "Pianifica comunque",
+    "title": "Non libero in quel momento",
+    "intro": "C'è già questo:",
+    "accept": "Procedi comunque",
     "Installation": "Installazione {{reference}}",
     "Repair": "Visita di riparazione {{reference}}",
     "Block": "Tempo riservato: {{reference}}",
+    "Leave": "Assente",
+    "Holiday": "{{reference}}",
     "otherStore": {
       "Installation": "Installazione del negozio {{store}}",
       "Repair": "Visita di riparazione del negozio {{store}}",

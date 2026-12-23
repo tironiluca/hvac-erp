@@ -159,6 +159,8 @@ public class DemoDataExport
                 if (appointment!["type"]!.GetValue<string>() == AppointmentTypeCodes.Block) blocks.Add(appointment.DeepClone());
             }
             Assert.NotEmpty(blocks);
+            var daysOff = await All("/api/days-off");
+            Assert.NotEmpty(daysOff);
 
             var fgas = new JsonArray();
             foreach (var quote in quotes)
@@ -192,6 +194,7 @@ public class DemoDataExport
                 ["repairs"] = repairs,
                 ["installations"] = installations,
                 ["blocks"] = blocks,
+                ["daysOff"] = daysOff,
                 ["fgasRecords"] = fgas,
                 ["reference"] = reference,
                 ["auditEntries"] = await All("/api/audit-entries"),

@@ -67,7 +67,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already\nbooked at that time (`acceptConflicts` goes ahead).",
+        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is not\nfree at that time, or it is a day off (`acceptConflicts` goes ahead).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -225,7 +225,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation\nneeds a time band and cannot go into the past; a repair visit may do without a time band and has at most one\ninstaller; reserved time needs both a time band and someone.\n409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "summary": "Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation\nneeds a time band and cannot go into the past; a repair visit may do without a time band and has at most one\ninstaller; reserved time needs both a time band and someone.\n409 when someone else changed it first, or, with `conflicts`, when someone is not free at that\ntime, or it is a day off (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -415,7 +415,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is already\nbooked at that time (`acceptConflicts` goes ahead).",
+        "summary": "Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is not\nfree at that time, or it is a day off (`acceptConflicts` goes ahead).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -499,7 +499,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Changes what reserved time is for, when or whose. 409 when someone else changed it first (`rowVersion`), or,\nwith `conflicts`, when someone is already booked at that time (`acceptConflicts` goes ahead).",
+        "summary": "Changes what reserved time is for, when or whose. 409 when someone else changed it first (`rowVersion`), or,\nwith `conflicts`, when someone is not free at that time, or it is a day off (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -2662,6 +2662,348 @@
         }
       }
     },
+    "/api/days-off": {
+      "get": {
+        "tags": [
+          "DaysOff"
+        ],
+        "summary": "The entries as they were made, paged, by first day unless sorted otherwise.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only those that are not over before this day; a holiday of every year never is.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "installerId",
+            "in": "query",
+            "description": "Only the leave of this installer.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDtoPagedResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "DaysOff"
+        ],
+        "summary": "Enters a closure of the company, with its name, or an installer's leave, without a reason. 409 with\n`conflicts` when the installer is booked on those days (`acceptConflicts` goes ahead).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/days-off/calendar": {
+      "get": {
+        "tags": [
+          "DaysOff"
+        ],
+        "summary": "What is off from from to to inclusive, by day; a holiday of every year is\nthere on its date in the years shown. Both are required; 400 when the window is reversed or longer than 93 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayOffDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayOffDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayOffDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/days-off/{id}": {
+      "put": {
+        "tags": [
+          "DaysOff"
+        ],
+        "summary": "Changes days off. The same 400s and 409 as entering them.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveDayOffRequest"
+                  }
+                ],
+                "description": "Enters or changes days off."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOffDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "DaysOff"
+        ],
+        "summary": "Removes days off: they can be planned on again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/erp-connection": {
       "get": {
         "tags": [
@@ -3474,7 +3816,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar\nviewers. 409 with `conflicts` when someone of the crew is already booked at that time; the same\nrequest with `acceptConflicts` books them anyway.",
+        "summary": "Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar\nviewers. 409 with `conflicts` when someone of the crew is not free at that time, or it is a day off; the same\nrequest with `acceptConflicts` books them anyway.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3774,7 +4116,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Replaced by `PATCH /api/appointments/{id}/schedule`; kept for one release, for calendars opened before it.\nDrag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,\nwith `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).",
+        "summary": "Replaced by `PATCH /api/appointments/{id}/schedule`; kept for one release, for calendars opened before it.\nDrag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,\nwith `conflicts`, when someone of the crew is not free at that time, or it is a day off (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -10996,6 +11338,97 @@
         "additionalProperties": false,
         "description": "Today's appointments of every type, a longer job on each of its days."
       },
+      "DayOffDto": {
+        "required": [
+          "id",
+          "installerId",
+          "installerName",
+          "name",
+          "firstDay",
+          "lastDay",
+          "slot",
+          "everyYear"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "installerId": {
+            "type": "integer",
+            "description": "Whose leave it is; null when the whole company is closed.",
+            "format": "int32",
+            "nullable": true
+          },
+          "installerName": {
+            "type": "string",
+            "description": "Their name.",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "The holiday, or why the company is closed; null for leave.",
+            "nullable": true
+          },
+          "firstDay": {
+            "type": "string",
+            "description": "The first day off. On the calendar, that of the year shown.",
+            "format": "date-time"
+          },
+          "lastDay": {
+            "type": "string",
+            "description": "The last day off; the same as `FirstDay` for a single day.",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "`Morning` or `Afternoon` when only half of a single day is off; null for whole days.",
+            "nullable": true
+          },
+          "everyYear": {
+            "type": "boolean",
+            "description": "A holiday on the same date each year, from its first day on."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Days on which nobody should be booked: a holiday or closure of the company, or an installer's leave."
+      },
+      "DayOffDtoPagedResult": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayOffDto"
+            },
+            "description": "The rows of this page, in the requested order."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the search and filters, across every page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page returned (1-based).",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "description": "The page size used.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, with the number of rows matching the request across every page."
+      },
       "DiscountTierDto": {
         "required": [
           "tierOrder",
@@ -15231,7 +15664,7 @@
           },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+            "description": "Goes ahead although someone is not free at that time, or it is a day off (409 otherwise)."
           }
         },
         "additionalProperties": false,
@@ -15265,7 +15698,7 @@
           },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although someone of the crew is already booked at that time (409 otherwise)."
+            "description": "Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise)."
           }
         },
         "additionalProperties": false,
@@ -15303,6 +15736,51 @@
         },
         "additionalProperties": false,
         "description": "How many failed exports went back in the queue."
+      },
+      "SaveDayOffRequest": {
+        "required": [
+          "firstDay"
+        ],
+        "type": "object",
+        "properties": {
+          "installerId": {
+            "type": "integer",
+            "description": "Whose leave it is; null when the whole company is closed.",
+            "format": "int32",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "The holiday, or why the company is closed: required for a closure, refused for leave.",
+            "nullable": true
+          },
+          "firstDay": {
+            "type": "string",
+            "description": "The first day off.",
+            "format": "date-time"
+          },
+          "lastDay": {
+            "type": "string",
+            "description": "The last day off, at most a year after the first; omitted for a single day.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "slot": {
+            "type": "string",
+            "description": "`Morning` or `Afternoon` when only half of a single day is off.",
+            "nullable": true
+          },
+          "everyYear": {
+            "type": "boolean",
+            "description": "For a closure: on the same date each year."
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "For leave: saves it although they are booked on those days (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Enters or changes days off."
       },
       "SaveFollowUpRequest": {
         "required": [
@@ -15404,7 +15882,7 @@
           },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+            "description": "Goes ahead although someone is not free at that time, or it is a day off (409 otherwise)."
           }
         },
         "additionalProperties": false,
@@ -15426,14 +15904,17 @@
         "properties": {
           "installerId": {
             "type": "integer",
-            "format": "int32"
+            "description": "Who is not free; null for a `Holiday`, which is everyone's.",
+            "format": "int32",
+            "nullable": true
           },
           "installerName": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "kind": {
             "type": "string",
-            "description": "`Installation`, `Repair` (a repair visit) or `Block` (time reserved without a job)."
+            "description": "`Installation`, `Repair` (a repair visit), `Block` (time reserved without a job), `Leave` or `Holiday`."
           },
           "date": {
             "type": "string",
@@ -15447,12 +15928,12 @@
           },
           "reference": {
             "type": "string",
-            "description": "The quote number (`12/1`), the repair (`#45`) or what the time is reserved for; null when it belongs to a store the caller is not working in.",
+            "description": "The quote number (`12/1`), the repair (`#45`) what the time is reserved for or the name of the holiday; null for leave, and when it belongs to a store the caller is not working in.",
             "nullable": true
           },
           "clientName": {
             "type": "string",
-            "description": "Whose job it is; null like Reference, and for reserved time.",
+            "description": "Whose job it is; null like Reference, and for what is no job.",
             "nullable": true
           },
           "otherStoreName": {
@@ -15468,7 +15949,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Something an installer is already booked for at the time asked."
+        "description": "What is in the way at the time asked: something an installer is booked for, their leave, or a day the company is closed."
       },
       "ScheduleConflictProblem": {
         "required": [
@@ -15507,7 +15988,7 @@
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictDto"
             },
-            "description": "What the installers are already booked for."
+            "description": "What is in the way: bookings, leave and closed days."
           }
         },
         "additionalProperties": { },
@@ -15554,7 +16035,7 @@
           },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+            "description": "Goes ahead although someone is not free at that time, or it is a day off (409 otherwise)."
           },
           "halfDays": {
             "type": "integer",
@@ -17403,7 +17884,7 @@
           "floorPlanSketch": { },
           "acceptConflicts": {
             "type": "boolean",
-            "description": "Goes ahead although someone of the crew is already booked at that time (409 otherwise)."
+            "description": "Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise)."
           },
           "halfDays": {
             "type": "integer",
@@ -17592,6 +18073,10 @@
     {
       "name": "Dashboard",
       "description": "Home dashboard aggregates (`/api/dashboard`), readable by any signed-in user."
+    },
+    {
+      "name": "DaysOff",
+      "description": "The company's holidays and closures, and its installers' leave (`/api/days-off`). They count for every store\nof the company; planning on them is a 409 with `conflicts`, like a double booking."
     },
     {
       "name": "ErpConnection",

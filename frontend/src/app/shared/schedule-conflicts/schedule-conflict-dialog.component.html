@@ -5,7 +5,7 @@
   <ul class="conflicts">
     @for (c of conflicts; track $index) {
       <li>
-        <strong>{{ c.installerName }}</strong>
+        <strong>{{ c.kind === 'Holiday' ? ('daysOff.kinds.Closure' | transloco) : c.installerName }}</strong>
         <span>
           {{ c.date.slice(0, 10) | date: 'dd/MM/yyyy' }}
           @if (c.slot) {
