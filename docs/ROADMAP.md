@@ -557,6 +557,8 @@ exports, tenants / stores) becomes a real data grid that scales with the data.
   when entering a client. An Admin can preview and explicitly merge records in the same tenant, with
   transactional relationship and history preservation, conflict checks, audit trail and access tests.
   Never merge automatically. ([#169](https://github.com/tironiluca/hvac-erp/issues/169))
+  *In place: the client form names who has the same tax code, number or e-mail, and asks before a second
+  client with the same tax code. Open: the list of possible duplicates and the merge.*
 
 ## 9. A proper README, quick start and docs
 

@@ -6,6 +6,12 @@ export type Client = ApiSchemas['ClientDto'];
 
 export type UpsertClientRequest = ApiSchemas['UpsertClientRequest'];
 
+/** What is typed for a client, to look for others it may already be (`POST /api/clients/matches`). */
+export type ClientMatchRequest = ApiSchemas['ClientMatchRequest'];
+
+/** A client who may be the one being entered, and what they share. */
+export type ClientMatch = ApiSchemas['ClientMatchDto'];
+
 /** A page of the client registry: `search` matches name, code, phone or mobile; sortable by `fullName`, `code`, `city`, `source`. */
 export type ClientListQuery = ApiQuery<'/api/clients'>;
 

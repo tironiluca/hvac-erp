@@ -69,6 +69,8 @@ to assigned jobs, the field workspace and an offline queue remain in
 | F-Gas Records | Those of the client's quotes and repairs; hidden while the `FGas` [module](#module-switches) is off |
 | Documents | Quote PDFs, work orders and uploaded photos; each opens through its own record ([documents](#documents)) |
 
+**Already a client?** While a client is being entered or edited, the form looks for others with the same tax code or VAT number, phone or mobile number, or e-mail, however they were typed (spaces, dots, `+39`, `IT`), and names up to five with what they share and a link to each. A shared number or e-mail is only a hint: families and offices share them. The same tax code is almost certainly the same customer, so saving asks first; a branch of the same company can still be saved as a client of its own. The API offers it to Sales and Admins as `POST /api/clients/matches`, which saves nothing and looks only within the company.
+
 A panel shows five records and *Show all* the rest, up to the newest 50 of each kind, with the total beside its title. The page reads `GET /api/clients/{id}/overview`, open to every role. A client belongs to the company and their records to a store, so the page shows the records of the stores the user is working in. Sales and Admin users edit the client there and start a quote or a repair with the client filled in (`/quotes/new?clientId=…`, `/repairs/new?clientId=…`).
 
 ## Quotes

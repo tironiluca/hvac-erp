@@ -10,6 +10,11 @@ public interface IClientService
     Task<PagedResult<ClientDto>> ListAsync(ClientListQuery request, CancellationToken cancellationToken = default);
     /// <summary>Gets one client.</summary>
     Task<ClientDto> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Clients who may be the one being entered: the same tax code, phone number or e-mail, however they were typed. The
+    /// surest first, at most five. Nothing is decided here: the person entering the client does.
+    /// </summary>
+    Task<IReadOnlyList<ClientMatchDto>> FindMatchesAsync(ClientMatchRequest request, CancellationToken cancellationToken = default);
     /// <summary>Creates a client.</summary>
     Task<ClientDto> CreateAsync(UpsertClientRequest request, CancellationToken cancellationToken = default);
     /// <summary>Updates a client.</summary>

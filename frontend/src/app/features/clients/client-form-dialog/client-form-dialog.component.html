@@ -52,6 +52,30 @@
       <input matInput type="email" formControlName="email" />
     </mat-form-field>
 
+    <div class="span-2 client-matches-place" role="status">
+      @if (matches().length) {
+        <div class="client-matches">
+          <p class="client-matches__title">
+            {{ (surelyKnown() ? 'clients.matches.known' : 'clients.matches.maybe') | transloco }}
+          </p>
+          <ul>
+            @for (match of matches(); track match.id) {
+              <li>
+                <a [routerLink]="['/clients', match.id]" target="_blank"
+                  >{{ match.fullName }} ({{ match.code }}){{ match.city ? ', ' + match.city : '' }}</a
+                >
+                <span>
+                  @for (field of match.same; track field) {
+                    {{ 'clients.matches.same.' + field | transloco }}{{ $last ? '' : ', ' }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
     <mat-form-field appearance="outline">
       <mat-label>{{ 'clients.shippingAddress' | transloco }}</mat-label>
       <input matInput formControlName="shippingAddress" />

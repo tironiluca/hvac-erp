@@ -1,11 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { Client } from '../../../core/models/client.model';
+import { Client, ClientMatch } from '../../../core/models/client.model';
 import { ClientsService } from '../../../core/services/clients.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { LookupsService } from '../../../core/services/lookups.service';
@@ -38,6 +40,7 @@ describe('ClientFormDialogComponent', () => {
         }),
       ],
       providers: [
+        provideRouter([]),
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: ClientsService, useValue: { exportData, search: () => of([]), ...calls } },
@@ -117,5 +120,69 @@ describe('ClientFormDialogComponent', () => {
     expect(open).toHaveBeenCalledOnce();
     expect(snackbarError).toHaveBeenCalledOnce();
     expect(update.mock.calls.map(([, r]) => r.rowVersion)).toEqual(['v1', 'v2']);
+  });
+
+  describe('who the client may already be', () => {
+    const rossi: ClientMatch = { id: 3, code: 'C/03', fullName: 'Rossi', city: 'Como', same: ['Phone', 'Email'], strong: false };
+    const type = (fixture: ReturnType<typeof setup>['fixture'], values: Record<string, string>) => {
+      const form = (fixture.componentInstance as unknown as { form: FormGroup }).form;
+      form.patchValue({ code: 'N/01', fullName: 'New', ...values });
+      Object.keys(values).forEach((name) => form.get(name)!.markAsDirty());
+    };
+    const submit = (fixture: ReturnType<typeof setup>['fixture']) =>
+      (fixture.componentInstance as unknown as { submit(): Promise<void> }).submit();
+
+    afterEach(() => vi.useRealTimers());
+
+    it('shows them once the typing stops, with what they share and a way to look', () => {
+      vi.useFakeTimers();
+      const findMatches = vi.fn(() => of([rossi]));
+      const { fixture } = setup(false, {}, { findMatches });
+
+      type(fixture, { phone: '031 555 010' });
+      type(fixture, { email: 'info@example.com' });
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+
+      expect(findMatches).toHaveBeenCalledOnce();
+      expect(findMatches).toHaveBeenCalledWith({ taxCode: '', phone: '031 555 010', mobile: '', email: 'info@example.com', exceptId: undefined });
+      const shown = fixture.nativeElement.querySelector('.client-matches') as HTMLElement;
+      expect(shown.textContent).toContain('Rossi (C/03), Como');
+      expect(shown.textContent).toContain('clients.matches.maybe');
+      expect(shown.textContent!.replace(/\s+/g, ' ')).toContain('clients.matches.same.Phone, clients.matches.same.Email');
+      expect(shown.querySelector('a')!.getAttribute('href')).toBe('/clients/3');
+    });
+
+    it('asks before saving a second client with the same tax code, and only then', async () => {
+      const create = vi.fn(() => of(client));
+      const findMatches = vi.fn(() => of([{ ...rossi, same: ['TaxCode'], strong: true }]));
+      const { fixture } = setup(false, {}, { findMatches, create });
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+      type(fixture, { taxCode: 'RSSMRA80A01F205X' });
+      await submit(fixture);
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(create).not.toHaveBeenCalled();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('clients.matches.known');
+
+      confirm.mockReturnValue(true);
+      await submit(fixture);
+      expect(create).toHaveBeenCalledOnce();
+    });
+
+    it('saves without asking when only a number is shared, or when it cannot be looked up', async () => {
+      const confirm = vi.spyOn(window, 'confirm');
+      for (const findMatches of [() => of([rossi]), () => throwError(() => new HttpErrorResponse({ status: 500 }))]) {
+        TestBed.resetTestingModule();
+        const create = vi.fn(() => of(client));
+        const { fixture } = setup(false, {}, { findMatches, create });
+
+        type(fixture, { taxCode: 'RSSMRA80A01F205X' });
+        await submit(fixture);
+        expect(create).toHaveBeenCalledOnce();
+      }
+      expect(confirm).not.toHaveBeenCalled();
+    });
   });
 });

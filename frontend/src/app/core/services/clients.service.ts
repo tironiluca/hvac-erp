@@ -6,6 +6,8 @@ import {
   Client,
   ClientDataExport,
   ClientListQuery,
+  ClientMatch,
+  ClientMatchRequest,
   ClientOverview,
   UpsertClientRequest,
 } from '../models/client.model';
@@ -38,6 +40,11 @@ export class ClientsService {
   /** The client page: the client and the newest quotes, appointments, repairs, F-Gas records and documents. */
   getOverview(id: number): Observable<ClientOverview> {
     return this.http.get<ClientOverview>(`${this.baseUrl}/${id}/overview`);
+  }
+
+  /** Clients who may be the one being entered: the same tax code, number or e-mail. The surest first. */
+  findMatches(typed: ClientMatchRequest): Observable<ClientMatch[]> {
+    return this.http.post<ClientMatch[]>(`${this.baseUrl}/matches`, typed);
   }
 
   /** Creates a client (409 when the code is taken). */

@@ -46,6 +46,18 @@ const SCREENS: Screen[] = [
   { name: 'quotes', route: '/quotes', looks: [desktop, dark, phoneItalian] },
   { name: 'quote-wizard', route: '/quotes/new', looks: [desktop, italian, phone] },
   {
+    // The tax code and number of a client who is there already.
+    name: 'client-known',
+    route: '/clients',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.getByRole('button', { name: /New client|Nuovo cliente/ }).click();
+      await page.getByLabel(/^(Tax code|Codice fiscale)/).fill('mrt mrc63h12l484f');
+      await page.getByLabel(/^(Phone|Telefono)/).fill('+39 02 4837560');
+      await page.locator('.client-matches').scrollIntoViewIfNeeded();
+    },
+  },
+  {
     name: 'quote-summary',
     route: '/quotes/22',
     looks: [desktop, phoneDark],

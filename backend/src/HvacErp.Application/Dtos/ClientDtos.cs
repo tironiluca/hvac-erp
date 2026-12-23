@@ -51,6 +51,28 @@ public record UpsertClientRequest(
     int? ReferredByClientId,
     string? RowVersion = null);
 
+/// <summary>What is about to be saved for a client, to look for others it may already be.</summary>
+/// <param name="ExceptId">The client being edited, which is no match for itself.</param>
+public record ClientMatchRequest(string? TaxCode, string? Phone, string? Mobile, string? Email, int? ExceptId = null);
+
+/// <summary>What two clients have in common.</summary>
+public enum ClientMatchField
+{
+    /// <summary>The tax code or VAT number: almost certainly the same customer.</summary>
+    TaxCode,
+
+    /// <summary>A phone or mobile number, which a family or an office may share.</summary>
+    Phone,
+
+    /// <summary>The e-mail address, which may be shared too.</summary>
+    Email,
+}
+
+/// <summary>A client who may be the one being entered.</summary>
+/// <param name="Same">What they have in common.</param>
+/// <param name="Strong">Whether it is almost certainly the same customer (the same tax code).</param>
+public record ClientMatchDto(int Id, string Code, string FullName, string? City, IReadOnlyList<ClientMatchField> Same, bool Strong);
+
 /// <summary>
 /// Everything held about one client, for a data-access request: their registry entry and every quote,
 /// order sent to the ERP, repair, installation and F-Gas record that names them. Documents are listed

@@ -49,6 +49,50 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
             ?? throw new NotFoundException(nameof(Client), id);
     }
 
+    public async Task<IReadOnlyList<ClientMatchDto>> FindMatchesAsync(ClientMatchRequest request, CancellationToken cancellationToken = default)
+    {
+        var taxCode = ContactKeys.TaxCode(request.TaxCode);
+        var phones = new[] { ContactKeys.Phone(request.Phone), ContactKeys.Phone(request.Mobile) }.OfType<string>().Distinct().ToArray();
+        var (phone, other) = (phones.ElementAtOrDefault(0), phones.ElementAtOrDefault(1) ?? phones.ElementAtOrDefault(0));
+        var email = ContactKeys.Email(request.Email);
+        if (taxCode is null && phone is null && email is null) return [];
+
+        // The database narrows the clients down on the bare letters and digits; what they really share is worked out below.
+        var candidates = await context.Clients
+            .Where(c => c.Id != request.ExceptId)
+            .Select(c => new
+            {
+                Client = c,
+                Tax = c.TaxCode!.Replace(" ", "").Replace(".", "").Replace("-", "").Replace("/", "").ToUpper(),
+                Phone = c.Phone!.Replace(" ", "").Replace(".", "").Replace("-", "").Replace("/", "").Replace("(", "").Replace(")", ""),
+                Mobile = c.Mobile!.Replace(" ", "").Replace(".", "").Replace("-", "").Replace("/", "").Replace("(", "").Replace(")", ""),
+            })
+            .Where(c =>
+                (taxCode != null && c.Client.TaxCode != null && c.Tax.EndsWith(taxCode)) ||
+                (phone != null && c.Client.Phone != null && (c.Phone.EndsWith(phone) || c.Phone.EndsWith(other!))) ||
+                (phone != null && c.Client.Mobile != null && (c.Mobile.EndsWith(phone) || c.Mobile.EndsWith(other!))) ||
+                (email != null && c.Client.Email != null && c.Client.Email.ToLower() == email))
+            .OrderByDescending(c => taxCode != null && c.Client.TaxCode != null && c.Tax.EndsWith(taxCode))
+            .ThenBy(c => c.Client.Id)
+            .Take(20)
+            .Select(c => new { c.Client.Id, c.Client.Code, c.Client.FullName, c.Client.City, c.Client.TaxCode, c.Client.Phone, c.Client.Mobile, c.Client.Email })
+            .ToListAsync(cancellationToken);
+
+        return candidates
+            .Select(c =>
+            {
+                var same = new List<ClientMatchField>();
+                if (taxCode is not null && ContactKeys.TaxCode(c.TaxCode) == taxCode) same.Add(ClientMatchField.TaxCode);
+                if (phones.Contains(ContactKeys.Phone(c.Phone)) || phones.Contains(ContactKeys.Phone(c.Mobile))) same.Add(ClientMatchField.Phone);
+                if (email is not null && ContactKeys.Email(c.Email) == email) same.Add(ClientMatchField.Email);
+                return new ClientMatchDto(c.Id, c.Code, c.FullName, c.City, same, same.Contains(ClientMatchField.TaxCode));
+            })
+            .Where(m => m.Same.Count > 0)
+            .OrderByDescending(m => m.Strong).ThenByDescending(m => m.Same.Count).ThenBy(m => m.Id)
+            .Take(5)
+            .ToList();
+    }
+
     public async Task<ClientDto> CreateAsync(UpsertClientRequest request, CancellationToken cancellationToken = default)
     {
         var client = new Client();

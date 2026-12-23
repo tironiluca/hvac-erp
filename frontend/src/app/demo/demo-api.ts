@@ -9,6 +9,8 @@ import {
   ClientDocument,
   ClientFGasRecord,
   ClientOverview,
+  ClientMatch,
+  ClientMatchRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
 import type { Statistics, StatisticsMonth } from '../core/models/statistics.model';
@@ -228,6 +230,7 @@ export class DemoApi {
     this.on('GET', '/clients/{id}/export', (m) => this.clientExport(+m[1]));
     this.on('GET', '/clients/{id}/overview', (m) => this.found(this.clientOverview(+m[1])));
     this.on('GET', '/clients/{id}', (m) => this.found(this.clients.find((c) => c.id === +m[1])));
+    this.on('POST', '/clients/matches', (_, r) => ok(this.clientMatches(r.body as ClientMatchRequest)));
     this.on('POST', '/clients', (_, r) => ok(this.saveClient(null, r.body as Client)));
     this.on('PUT', '/clients/{id}', (m, r) => this.withRow(this.clients, +m[1], () => ok(this.saveClient(+m[1], r.body as Client))));
     this.on('DELETE', '/clients/{id}', (m) => {
@@ -1309,6 +1312,26 @@ export class DemoApi {
   }
 
   // ---- Writes ----------------------------------------------------------------------------------
+
+  /** Who a client being entered may already be: the same tax code, number (its last nine digits) or e-mail. */
+  private clientMatches(typed: ClientMatchRequest): ClientMatch[] {
+    const code = (v?: string | null) => (v ?? '').replace(/[^a-z\d]/gi, '').toUpperCase().replace(/^[A-Z]{2}(?=\d{8,}$)/, '');
+    const digits = (v?: string | null) => (v ?? '').replace(/\D/g, '').slice(-9);
+    const same = (a: string, b: string, least: number) => a.length >= least && a === b;
+    const phones = [digits(typed.phone), digits(typed.mobile)];
+    return this.clients
+      .filter((c) => c.id !== typed.exceptId)
+      .map((c): ClientMatch => {
+        const strong = same(code(typed.taxCode), code(c.taxCode), 5);
+        const phone = phones.some((p) => same(p, digits(c.phone), 6) || same(p, digits(c.mobile), 6));
+        const email = same((typed.email ?? '').trim().toLowerCase(), (c.email ?? '').toLowerCase(), 3);
+        const found = [strong && 'TaxCode', phone && 'Phone', email && 'Email'].filter((f) => f !== false);
+        return { id: c.id, code: c.code, fullName: c.fullName, city: c.city, same: found as ClientMatch['same'], strong };
+      })
+      .filter((m) => m.same.length > 0)
+      .sort((a, b) => Number(b.strong) - Number(a.strong) || b.same.length - a.same.length || a.id - b.id)
+      .slice(0, 5);
+  }
 
   private saveClient(id: number | null, body: Client): Client {
     const sources = this.get<{ id: number; description: string }[]>('/lookups/client-sources') ?? [];

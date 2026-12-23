@@ -15,6 +15,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     public static TheoryData<string, string> Mutations => new()
     {
         { "POST", "/api/clients" },
+        { "POST", "/api/clients/matches" },
         { "PUT", "/api/clients/1" },
         { "POST", "/api/quotes" },
         { "PUT", "/api/quotes/1" },

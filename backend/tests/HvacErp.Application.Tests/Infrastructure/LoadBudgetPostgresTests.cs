@@ -67,6 +67,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("clients, first page", async () => (await clients.ListAsync(new ClientListQuery())).Items.Count),
                 ("clients, last page", async () => (await clients.ListAsync(new ClientListQuery { Page = 52 })).Items.Count),
                 ("clients, search", async () => (await clients.ListAsync(new ClientListQuery { Search = "ross" })).Items.Count),
+                ("clients, who it may already be", async () => (await clients.FindMatchesAsync(new ClientMatchRequest("RSSMRA80A01F205X", "02 5550199", "333 5550199", "no.one@example.com"))).Count + 1),
                 ("quotes, first page", async () => (await quotes.ListAsync(new QuoteListQuery())).Items.Count),
                 ("quotes, by status", async () => (await quotes.ListAsync(new QuoteListQuery { Status = "Confirmed" })).Items.Count),
                 ("quotes, by client name", async () => (await quotes.ListAsync(new QuoteListQuery { Sort = "client" })).Items.Count),
