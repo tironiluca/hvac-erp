@@ -127,9 +127,10 @@ const bookings = [
   [3, 'FullDay', 2, 2, 2],
   [3, 'Morning', 6, 6, 1],
   [4, 'Afternoon', 3, 3, 1],
-  [4, 'Morning', 1, 1, 3],
+  [4, 'Morning', 1, 1, 2],
+  [3, 'FullDay', 3, 3, 3, 3],
 ];
-const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo], i) => ({
+const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo, halfDays = null], i) => ({
   id: 40 + i,
   storeId: 1,
   quoteId,
@@ -138,16 +139,17 @@ const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo], i) => 
   city: city(clientId),
   date: day(offset),
   slot,
+  halfDays,
   hasReportPdf: i % 3 === 0,
   rowVersion: `v${i}`,
   installers: crew(crewNo),
 }));
 
 const visits = [
-  [0, 1, 3],
-  [2, 2, 1],
-  [3, 4, 3],
-].map(([offset, row, installerId], i) => ({
+  [0, 1, 3, 'Morning'],
+  [2, 2, 1, null],
+  [4, 4, 3, null],
+].map(([offset, row, installerId, slot], i) => ({
   id: 80 + i,
   type: 'Repair',
   storeId: 1,
@@ -156,7 +158,8 @@ const visits = [
   clientName: repairs[row].clientName,
   city: city(repairs[row].clientId),
   date: day(offset),
-  slot: null,
+  slot,
+  halfDays: null,
   notes: null,
   rowVersion: `r${i}`,
   installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
@@ -209,6 +212,7 @@ const api = {
       city: c.city,
       date: c.date,
       slot: c.slot,
+      halfDays: c.halfDays,
       installers: c.installers.map((i) => i.name),
     })),
     recentActivity: [

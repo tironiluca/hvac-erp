@@ -1,6 +1,7 @@
 using HvacErp.Application.Pricing;
 using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Services;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -773,6 +774,8 @@ public static class DemoDataSeeder
                 {
                     Installers = Chance(0.85) ? [new AppointmentInstaller { InstallerId = Pick(installers).Id }] : [],
                     Date = d.Date.AddDays(e * Rng.Next(1, 4)),
+                    // About half are promised for a part of the day, the others for some time that day.
+                    Slot = Weighted((DaySlotCodes.Morning, 30), (DaySlotCodes.Afternoon, 25), ("", 45)) is { Length: > 0 } slot ? slot : null,
                     Notes = Pick(ScheduleNotes),
                 });
             }
@@ -849,7 +852,7 @@ public static class DemoDataSeeder
     /// same span after, so both the week and the month calendar views are genuinely full: several
     /// crews busy on most working days, a healthy share of full-day bookings to exercise the
     /// Morning / Afternoon → Full day collapse, and the odd split day where one crew works both
-    /// halves. Every row links to a random quote that has an installation (here a quote may back several).
+    /// halves; some full days go on for one or two more, which keeps that crew off the days they take. Every row links to a random quote that has an installation (here a quote may back several).
     /// </summary>
     private static List<ScheduledInstallation> BuildCalendarFill(List<Quote> confirmed, List<Installer> installers)
     {
@@ -861,6 +864,7 @@ public static class DemoDataSeeder
         }
 
         var today = DateTime.UtcNow.Date;
+        var away = new Dictionary<List<Installer>, DateTime>(); // a crew on a longer job, and its last day
         for (var offset = -CalendarFillRadiusDays; offset <= CalendarFillRadiusDays; offset++)
         {
             var date = DateTime.SpecifyKind(today.AddDays(offset), DateTimeKind.Utc);
@@ -874,7 +878,20 @@ public static class DemoDataSeeder
             foreach (var crew in busyCrews)
             {
                 var pattern = Rng.NextDouble();
-                if (pattern < 0.45)
+                if (away.TryGetValue(crew, out var until) && date <= until)
+                {
+                    continue;
+                }
+
+                // Not over a Sunday: longer work goes on without a break.
+                if (pattern < 0.12 && date.DayOfWeek <= DayOfWeek.Thursday)
+                {
+                    var job = NewFill(Pick(confirmed), date, DaySlotCodes.FullDay, crew);
+                    job.HalfDays = Rng.Next(3, 6);
+                    away[crew] = PlannedTime.Of(job).LastDay;
+                    list.Add(job);
+                }
+                else if (pattern < 0.45)
                 {
                     list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.FullDay, crew));
                 }

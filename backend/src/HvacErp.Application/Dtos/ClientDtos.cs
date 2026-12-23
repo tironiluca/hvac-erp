@@ -130,9 +130,10 @@ public enum ClientAppointmentKind
 /// <param name="RecordId">The installation's id, or the repair's.</param>
 /// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>
 /// <param name="Date">The calendar day.</param>
-/// <param name="Slot">The part of the day, for an installation.</param>
+/// <param name="Slot">The part of the day; null for a repair visit some time that day.</param>
 /// <param name="Installers">Who goes.</param>
 /// <param name="Notes">The appointment's own notes.</param>
+/// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band.</param>
 public record ClientAppointmentDto(
     ClientAppointmentKind Kind,
     int RecordId,
@@ -140,7 +141,8 @@ public record ClientAppointmentDto(
     DateTime Date,
     string? Slot,
     IReadOnlyList<string> Installers,
-    string? Notes);
+    string? Notes,
+    int? HalfDays);
 
 /// <summary>An F-Gas record with the quote or repair it is on.</summary>
 /// <param name="Reference">The quote's number (<c>12/1</c>) or the repair's (<c>#45</c>).</param>

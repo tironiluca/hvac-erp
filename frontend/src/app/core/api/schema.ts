@@ -2100,9 +2100,11 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Only installations on or after this day. */
+                    /** @description Only the installations of this quote. */
+                    quoteId?: number;
+                    /** @description Only installations on or after this day, one still going on included. */
                     from?: string;
-                    /** @description Only installations on or before this day. */
+                    /** @description Only installations that start on or before this day. */
                     to?: string;
                     /** @description Only installations whose work-order PDF exists (true) or does not yet (false). */
                     hasReportPdf?: boolean;
@@ -6697,14 +6699,22 @@ export interface components {
             clientName: string;
             /** @description The city of the quote's installation address, else the client's. */
             city: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description The day it starts.
+             */
             date: string;
-            /** @description The time band; null for a repair visit, which has only a day. */
+            /** @description The time band it starts in; null for a repair visit some time that day. */
             slot: string | null;
             notes: string | null;
             /** @description Sent back when it is moved; a mismatch is a 409. */
             rowVersion: string;
             installers: components["schemas"]["InstallerSummaryDto"][];
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band; null when it does not.
+             */
+            halfDays: number | null;
         };
         /** @description One entry of the audit log. */
         AuditEntryDto: {
@@ -6796,12 +6806,17 @@ export interface components {
              * @description The calendar day.
              */
             date: string;
-            /** @description The part of the day, for an installation. */
+            /** @description The part of the day; null for a repair visit some time that day. */
             slot: string | null;
             /** @description Who goes. */
             installers: string[];
             /** @description The appointment's own notes. */
             notes: string | null;
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
+             */
+            halfDays: number | null;
         };
         /** @description One kind of record on the client page. */
         ClientAppointmentDtoClientRecordsDto: {
@@ -7213,6 +7228,11 @@ export interface components {
             date: string;
             slot: string;
             installers: string[];
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
+             */
+            halfDays: number | null;
         };
         /** @description One rung of a price list's cascading discount ladder (HvacErp.Domain.Entities.PriceListDiscountTier). */
         DiscountTierDto: {
@@ -7793,6 +7813,11 @@ export interface components {
             slot: string;
             hasReportPdf: boolean;
             installers: components["schemas"]["InstallerSummaryDto"][];
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
+             */
+            halfDays: number | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         InstallationListItemDtoPagedResult: {
@@ -8843,6 +8868,8 @@ export interface components {
             /** Format: date-time */
             date: string;
             notes: string | null;
+            /** @description The time band; null for some time that day. */
+            slot: string | null;
         };
         /** @description A labour / consumable line on a repair. */
         RepairServiceItemDto: {
@@ -8892,11 +8919,11 @@ export interface components {
          * @enum {string}
          */
         RepairType: "Repair" | "Revision";
-        /** @description Moves an appointment on the calendar: its day, time band and people, never the job it is for. */
+        /** @description Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length. */
         RescheduleAppointmentRequest: {
             /** Format: date-time */
             date: string;
-            /** @description Required for an installation; null for a repair visit. */
+            /** @description The time band it starts in: required for an installation, optional for a repair visit. */
             slot?: string | null;
             /** @description Everyone who goes; at most one for a repair visit. */
             installerIds: number[];
@@ -8908,7 +8935,7 @@ export interface components {
         /**
          * @description Lightweight drag-and-drop reschedule from the shared calendar — moves date / time band /
          *     crew only, never the linked quote. HvacErp.Application.Dtos.RescheduleInstallationRequest.RowVersion is the `ConcurrencyToken`
-         *     the caller last saw; a mismatch is a 409.
+         *     the caller last saw; a mismatch is a 409. A longer one keeps its length.
          */
         RescheduleInstallationRequest: {
             /** Format: date-time */
@@ -8954,8 +8981,10 @@ export interface components {
             /** Format: date-time */
             date: string;
             notes?: string | null;
-            /** @description Goes ahead although the installer is on a full-day installation that day (409 otherwise). */
+            /** @description Goes ahead although the installer is on an installation at that time (409 otherwise). */
             acceptConflicts?: boolean;
+            /** @description The time band, a code of `/api/lookups/day-slots`; null for some time that day. */
+            slot?: string | null;
         };
         /** @description Something an installer is already booked for at the time asked. */
         ScheduleConflictDto: {
@@ -8964,9 +8993,12 @@ export interface components {
             installerName: string;
             /** @description `Installation` or `Repair` (a repair visit). */
             kind: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Its first day.
+             */
             date: string;
-            /** @description The installation's time band; null for a repair visit, which has only a day. */
+            /** @description The time band it starts in; null for a repair visit some time that day. */
             slot: string | null;
             /** @description The quote number (`12/1`) or the repair (`#45`); null when it belongs to a store the caller is not working in. */
             reference: string | null;
@@ -8974,6 +9006,11 @@ export interface components {
             clientName: string | null;
             /** @description The store it belongs to when that is not one the caller is working in. */
             otherStoreName: string | null;
+            /**
+             * Format: int32
+             * @description How long it lasts, when it goes on past its first time band.
+             */
+            halfDays: number | null;
         };
         /** @description The body of the 409 for a booking that would put someone in two places; other 409s have no `conflicts`. */
         ScheduleConflictProblem: {
@@ -8999,13 +9036,18 @@ export interface components {
             jobId: number;
             /** Format: date-time */
             date: string;
-            /** @description Required for an installation; null for a repair visit. */
+            /** @description The time band it starts in: required for an installation, optional for a repair visit. */
             slot?: string | null;
             /** @description Everyone who goes; at most one for a repair visit. */
             installerIds: number[];
             notes?: string | null;
             /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
             acceptConflicts?: boolean;
+            /**
+             * Format: int32
+             * @description For an installation: how long it lasts, in half-days, when that is more than its time band.
+             */
+            halfDays?: number | null;
         };
         /** @description A scheduled installation as shown on the calendar; `RowVersion` is the optimistic-concurrency token. */
         ScheduledInstallationDto: {
@@ -9034,6 +9076,11 @@ export interface components {
             updatedBy: string | null;
             installers: components["schemas"]["InstallerSummaryDto"][];
             floorPlanSketch: unknown;
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
+             */
+            halfDays: number | null;
         };
         /** @description A client found by name, code, phone, mobile or tax code. */
         SearchClientHitDto: {
@@ -9759,12 +9806,23 @@ export interface components {
             quoteId: number;
             /** Format: date-time */
             date: string;
+            /** @description The time band it starts in. */
             slot: string;
             notes?: string | null;
             installerIds: number[];
             floorPlanSketch?: unknown;
             /** @description Goes ahead although someone of the crew is already booked at that time (409 otherwise). */
             acceptConflicts?: boolean;
+            /**
+             * Format: int32
+             * @description How long it lasts, in half-days, when that is more than its time band; at most 14 days.
+             */
+            halfDays?: number | null;
+            /**
+             * @description The quote may already have an installation: this is one more, for work with a break in between. Without it that is
+             *     refused, so two people do not plan the same job twice.
+             */
+            another?: boolean;
         };
         /** @description Adds or edits a service item (labour or consumable line). */
         UpsertServiceItemRequest: {

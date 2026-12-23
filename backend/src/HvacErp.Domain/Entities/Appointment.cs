@@ -21,6 +21,12 @@ public abstract class Appointment : IStoreOwned
     /// <summary><see cref="Entities.DaySlot"/> lookup code (<see cref="DaySlotCodes"/>); null when only the day is known.</summary>
     public string? Slot { get; set; }
 
+    /// <summary>
+    /// How long it lasts, in half-days from the start of <see cref="Slot"/>, when it goes on past that time
+    /// band: three from <see cref="DaySlotCodes.FullDay"/> end at noon the next day. Null: that band only.
+    /// </summary>
+    public int? HalfDays { get; set; }
+
     public string? Notes { get; set; }
 
     /// <summary>
@@ -60,7 +66,7 @@ public class ScheduledInstallation : Appointment
     public string? FloorPlanSketchJson { get; set; }
 }
 
-/// <summary>A visit planned for a repair, by day only, with at most one installer.</summary>
+/// <summary>A visit planned for a repair, with at most one installer; without a <see cref="Appointment.Slot"/> it is some time that day.</summary>
 public class RepairScheduleEntry : Appointment
 {
     public int RepairId { get; set; }

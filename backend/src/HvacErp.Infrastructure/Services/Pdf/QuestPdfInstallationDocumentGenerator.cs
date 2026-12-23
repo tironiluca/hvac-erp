@@ -3,6 +3,7 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using HvacErp.Application.Common;
 using HvacErp.Application.Pdf;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using ZXing;
 using ZXing.Common;
@@ -19,7 +20,7 @@ public class QuestPdfInstallationDocumentGenerator : IInstallationDocumentGenera
 {
     static QuestPdfInstallationDocumentGenerator() => Configure();
 
-    public byte[] Generate(ScheduledInstallation installation, string slotLabel, PdfRenderContext context)
+    public byte[] Generate(ScheduledInstallation installation, PdfRenderContext context)
     {
         var def = context.Definition;
         var page = def.Page;
@@ -34,7 +35,7 @@ public class QuestPdfInstallationDocumentGenerator : IInstallationDocumentGenera
                 p.DefaultTextStyle(x => x.FontSize((float)page.BaseFontSize).FontFamily(ResolveFontFamily(page.FontFamily)));
 
                 p.Header().Element(c => ComposeHeader(
-                    c, def.Header, context, MetaLines(installation, slotLabel, l), l.ClientHeading, installation.Quote.Client, l));
+                    c, def.Header, context, MetaLines(installation, context, l), l.ClientHeading, installation.Quote.Client, l));
                 p.Content().Element(c => ComposeContent(c, installation, def, l));
                 p.Footer().Element(c => ComposeFooter(c, def.Footer, l));
             });
@@ -43,10 +44,10 @@ public class QuestPdfInstallationDocumentGenerator : IInstallationDocumentGenera
         return document.GeneratePdf();
     }
 
-    private static List<MetaLine> MetaLines(ScheduledInstallation installation, string slotLabel, PdfLabels l) =>
+    private static List<MetaLine> MetaLines(ScheduledInstallation installation, PdfRenderContext context, PdfLabels l) =>
     [
         new($"{l.InstallationSheetNumber} {installation.Id}", Bold: true),
-        new($"{installation.Date:dd/MM/yyyy} — {slotLabel}"),
+        new(context.Print(PlannedTime.Of(installation))),
         new($"{l.QuoteReference} {installation.Quote.Number}/{installation.Quote.Version}.{installation.Quote.Revision}", Size: 9),
     ];
 

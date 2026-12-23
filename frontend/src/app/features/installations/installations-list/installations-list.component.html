@@ -74,7 +74,7 @@
     </ng-template>
 
     <ng-template hvacCell="slot" let-installation>
-      {{ 'installations.slots.' + installation.slot | transloco }}
+      {{ 'installations.slots.' + installation.slot | transloco }} <hvac-until [time]="installation" />
     </ng-template>
 
     <ng-template hvacCell="pdf" let-installation>
@@ -101,8 +101,7 @@
       <span class="hvac-table__primary">{{ installation.clientName }}</span>
       <span class="hvac-table__secondary">
         {{ installation.date | date: 'dd/MM/yyyy' }} ·
-        {{ 'installations.slots.' + installation.slot | transloco
-        }}{{ installation.installers.length ? ' · ' + crewLabel(installation) : '' }}
+        {{ 'installations.slots.' + installation.slot | transloco }} <hvac-until [time]="installation" />{{ installation.installers.length ? ' · ' + crewLabel(installation) : '' }}
       </span>
     </ng-template>
   </hvac-data-table>

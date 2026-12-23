@@ -1,5 +1,6 @@
 import type { Dashboard } from '../../core/models/dashboard.model';
 import { fromLocalDateIso, toLocalDateIso } from '../../core/utils/date.util';
+import { daysOf } from '../../shared/planned-time/planned-time';
 
 export interface ReportMetric {
   label: string;
@@ -29,7 +30,8 @@ export function reportSnapshot(data: Dashboard) {
     const date = toLocalDateIso(day);
     return {
       date,
-      count: data.weekInstallations.filter((job) => job.date.slice(0, 10) === date).length,
+      // Work of several days is on each of them; the week's total has it once.
+      count: data.weekInstallations.filter((job) => daysOf(job).some((d) => d.day === date)).length,
     };
   });
 
@@ -44,7 +46,7 @@ export function reportSnapshot(data: Dashboard) {
       count: status.count,
     })),
     days,
-    installations: days.reduce((sum, day) => sum + day.count, 0),
+    installations: data.weekInstallations.length,
     maxDaily: Math.max(1, ...days.map((day) => day.count)),
   };
 }

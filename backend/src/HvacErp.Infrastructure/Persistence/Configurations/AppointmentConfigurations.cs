@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -8,17 +9,30 @@ namespace HvacErp.Infrastructure.Persistence.Configurations;
 /// <summary>EF Core mapping for <see cref="Appointment"/>: one table, a class per <c>type</c>.</summary>
 public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 {
-    /// <summary>What each type must have. A new type is added here and in a migration.</summary>
+    /// <summary>
+    /// What each type must have. A new type is added here and in a migration, a release before anything writes it:
+    /// <c>Block</c>, time kept free of jobs, is the next.
+    /// </summary>
     private const string TypeRule =
         "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) " +
-        "OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)";
+        "OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) " +
+        "OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)";
+
+    /// <summary>A length is for what goes on past its first time band; 28 half-days are <see cref="PlannedTime.MaxDays"/>.</summary>
+    private const string LengthRule = "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)";
 
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
-        builder.ToTable("appointments", t => t.HasCheckConstraint("ck_appointments_type", TypeRule));
+        builder.ToTable("appointments", t =>
+        {
+            t.HasCheckConstraint("ck_appointments_type", TypeRule);
+            t.HasCheckConstraint("ck_appointments_half_days", LengthRule);
+        });
         builder.HasDiscriminator<string>("Type")
             .HasValue<ScheduledInstallation>(AppointmentTypeCodes.Installation)
-            .HasValue<RepairScheduleEntry>(AppointmentTypeCodes.Repair);
+            .HasValue<RepairScheduleEntry>(AppointmentTypeCodes.Repair)
+            // A type of a later release, met after a rollback, is left out rather than an error.
+            .IsComplete(false);
         builder.Property<string>("Type").HasMaxLength(20).IsRequired();
 
         builder.Property(a => a.Slot).HasMaxLength(30);

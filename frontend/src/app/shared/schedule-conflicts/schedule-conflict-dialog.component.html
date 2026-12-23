@@ -9,7 +9,7 @@
         <span>
           {{ c.date.slice(0, 10) | date: 'dd/MM/yyyy' }}
           @if (c.slot) {
-            · {{ 'installations.slots.' + c.slot | transloco }}
+            · {{ 'installations.slots.' + c.slot | transloco }} <hvac-until [time]="c" />
           }
           ·
           @if (c.otherStoreName) {

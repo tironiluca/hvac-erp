@@ -3,6 +3,7 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using HvacErp.Application.Common;
 using HvacErp.Application.Pdf;
+using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 using static HvacErp.Infrastructure.Services.Pdf.PdfRenderSupport;
@@ -35,7 +36,7 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
 
                 p.Header().Element(c => ComposeHeader(
                     c, def.Header, context, MetaLines(repair, typeLabel, l), l.ClientHeading, repair.Client, l));
-                p.Content().Element(c => ComposeContent(c, repair, def, l));
+                p.Content().Element(c => ComposeContent(c, repair, context, l));
                 p.Footer().Element(c => ComposeFooter(c, def.Footer, l));
             });
         });
@@ -57,8 +58,9 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
         return lines;
     }
 
-    private static void ComposeContent(IContainer container, Repair repair, PdfTemplateDefinition def, PdfLabels l)
+    private static void ComposeContent(IContainer container, Repair repair, PdfRenderContext context, PdfLabels l)
     {
+        var def = context.Definition;
         var baseFont = def.Page.BaseFontSize;
 
         container.PaddingTop(15).Column(column =>
@@ -79,7 +81,7 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
                         ComposeDescription(column, section, repair, baseFont);
                         break;
                     case "repair.appointments":
-                        ComposeAppointments(column, section, baseFont, repair.ScheduleEntries, l);
+                        ComposeAppointments(column, section, baseFont, repair.ScheduleEntries, context, l);
                         break;
                     case "repair.serviceItems":
                         ComposeServiceItems(column, section, baseFont, repair.ServiceItems, l);
@@ -158,7 +160,7 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
     }
 
     private static void ComposeAppointments(
-        ColumnDescriptor column, PdfSection section, double baseFont, ICollection<RepairScheduleEntry> entries, PdfLabels l)
+        ColumnDescriptor column, PdfSection section, double baseFont, ICollection<RepairScheduleEntry> entries, PdfRenderContext context, PdfLabels l)
     {
         if (entries.Count == 0 || section.Columns.Count == 0)
         {
@@ -190,7 +192,7 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
                     {
                         table.Cell().Element(BodyCell).Text(c.Key switch
                         {
-                            "date" => $"{entry.Date:dd/MM/yyyy}",
+                            "date" => context.Print(PlannedTime.Of(entry)),
                             "installer" => entry.Installers.Count == 0 ? "-" : string.Join(", ", entry.Installers.Select(i => i.Installer.Name)),
                             "notes" => entry.Notes ?? "-",
                             _ => string.Empty,

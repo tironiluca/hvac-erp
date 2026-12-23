@@ -59,7 +59,7 @@ pull request).
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table and the double-booking warning done; the calendar on it, status, leave and holidays open |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, the calendar on it and the double-booking warning done; status, leave and holidays open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
@@ -936,16 +936,16 @@ Nothing records a payment.
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
 **Today** — installations and repair visits are one table, `appointments`, and one calendar, which
-filters and moves both and books the jobs still to plan from a list beside it. A repair visit has one installer, a date and no slot. Booking someone twice is a
-warning the planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be
-changed and removed. A quote can have exactly one installation, so a two-day job cannot be planned. An installation has no state — nothing says it
-happened.
+filters and moves both and books the jobs still to plan from a list beside it. An installation can take
+several days, and a quote can have several; a repair visit has one installer, a date and an optional time
+band. Booking someone twice is a warning the planner confirms, enforced by the API (`ScheduleConflicts`),
+and repair visits can be changed and removed. An installation has no state — nothing says it happened.
 
 **Design**
 - **`appointments`** replaces the two shapes: type (`Installation` / `Repair` / `Revision` /
   `Survey` / `Block`), parent (quote or repair), start day + slot, **duration in half-days**, crew
   or individual installers, status (`Planned` → `EnRoute` → `InProgress` → `Done` / `NotDone` with
-  a reason), notes, concurrency token. *In place with the first two types; the other types, duration
+  a reason), notes, concurrency token. *In place with the first two types and the duration; the other types
   and status come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
   ducted outlets, extras) through coefficients held as data.
@@ -982,8 +982,13 @@ happened.
 - [x] The unscheduled list beside the calendar, to drag from: confirmed quotes without an installation, open
   repairs without a visit. (second part of [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: searched,
   sorted by urgency and wait, by date or by city; a* Schedule *button plans without dragging. No migration.*
-- [ ] Appointments longer than one time band, more than one per quote, a time band for a repair visit, and
-  `Block`. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
+- [x] Appointments longer than one time band, more than one per quote, a time band for a repair visit. (third
+  part of [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: a job lasts up to 14 days and shows on each
+  of them; the double-booking warning checks every day; planning a second installation for a quote is a
+  choice, not an accident. Migration `AppointmentLength`.*
+- [ ] `Block`: time reserved without a job. ([#86](https://github.com/tironiluca/hvac-erp/issues/86)) *The database
+  accepts the type and the release that has `AppointmentLength` ignores rows of it, so it can follow without
+  a migration and be rolled back.*
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))

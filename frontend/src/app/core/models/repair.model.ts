@@ -1,5 +1,6 @@
 import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
 import { FloorPlanSketch } from './floor-plan-sketch.model';
+import { DaySlot } from './installation.model';
 
 export type RepairType = ApiSchemas['RepairType'];
 
@@ -28,11 +29,11 @@ export type RepairListItem = Narrow<ApiSchemas['RepairListItemDto'], { status: R
 
 export type RepairServiceItemLine = ApiSchemas['RepairServiceItemDto'];
 
-export type RepairScheduleEntry = ApiSchemas['RepairScheduleEntryDto'];
+export type RepairScheduleEntry = Narrow<ApiSchemas['RepairScheduleEntryDto'], { slot: DaySlot | null }>;
 
 export type RepairDetail = Narrow<
   ApiSchemas['RepairDetailDto'],
-  { status: RepairStatus; floorPlanSketch: FloorPlanSketch | null }
+  { status: RepairStatus; floorPlanSketch: FloorPlanSketch | null; scheduleEntries: RepairScheduleEntry[] }
 >;
 
 export type RepairServiceItemInput = ApiSchemas['RepairServiceItemInput'];
@@ -56,6 +57,9 @@ export type ChangeRepairStatusesRequest = Narrow<
 /** What a bulk status change did: repairs moved, and those already in the status. */
 export type BulkStatusChangeResult = ApiSchemas['BulkStatusChangeResult'];
 
-export type SaveRepairScheduleEntryRequest = ApiSchemas['SaveRepairScheduleEntryRequest'];
+export type SaveRepairScheduleEntryRequest = Narrow<
+  ApiSchemas['SaveRepairScheduleEntryRequest'],
+  { slot?: DaySlot | null }
+>;
 
 export type RepairPdfResponse = ApiSchemas['RepairPdfResponse'];

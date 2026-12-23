@@ -138,23 +138,32 @@ Records older than the `FGasRefrigerants` migration keep the gas as it was typed
 
 Where the calendar mixes several stores, a crew number belongs to a store: the installers with number 1 who work for one store are a row of their own, named after it, and those of another store a second one. Installers who work for every store join the crew each store has under their number, and have a row without a store for the stores that have none. An appointment sits in the row of its own store's crew, or under *No crew* when its installers have moved to another store since. Dropping it on another row puts that crew's active installers on it, and the row of another store's crew is refused; another day or time in the same row keeps whoever is on it.
 
+### Longer jobs and return visits
+
+An installation starts in a time band of a day, and its *Until* field says when it ends if it goes on past it: at noon or in the evening of a later day, up to 14 days in all. Every day in between counts, weekends included; work with a break in it is planned as several installations. The calendar shows a longer job on each day it takes, in the time band it takes of that day, as *Day 2 of 3*. It is moved by its first day and keeps its length; the other days, with a dashed edge, only open it.
+
+A quote can have several installations: *Plan another day* on an installation, or choosing a quote that already has one in the installation form, which lists what is planned already and links it. Each has its own day, crew, notes and work order. The API asks for `another: true` to add one, so that nobody plans the same job twice by mistake. Lengths travel as `halfDays`, counted from the start of the first time band; none means that band only. A move (`PATCH`) keeps the length, and saving the installation form sets it.
+
 ### Double bookings
 
 Planning someone who already has work at that time asks first: a dialog names the person and the job in the way, and *Book anyway* goes ahead. The rule lives in the API, so a drag on the calendar, the installation form and a repair visit all meet it:
 
-| Planned | Clashes with, on the same day |
+| Planned | Clashes with, on any day it takes |
 |---|---|
-| Installation, morning or afternoon | An installation in the same half day, or a full-day one |
+| Installation, morning or afternoon | An installation or a repair visit in the same half day, or a full-day one |
 | Installation, full day | Any installation, and any visit of a repair that is still open |
-| Repair visit (a day without a time) | A full-day installation; it fits around a half day, and several visits in a day are normal |
+| Repair visit, morning or afternoon | An installation in the same half day, or a full-day one |
+| Repair visit at any time | A full-day installation; it fits around a half day |
+
+Several visits in the same half day are normal and never clash; one booked for the full day clashes like a full-day installation. The visits of a repair that is over take nobody's time.
 
 Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client or the job. An edit that moves nothing asks only about whoever joins the crew, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with the bookings in `conflicts`, and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
 
-**Repair visits** are booked on the repair, under *Appointments*, and can be changed or removed there (`PUT` / `DELETE /api/repairs/{id}/schedule/{entryId}`, Sales and Admin). A removed visit leaves an entry in the [audit log](#audit-log).
+**Repair visits** are booked on the repair, under *Appointments*, for a day and, if it matters, a time band, and can be changed or removed there (`PUT` / `DELETE /api/repairs/{id}/schedule/{entryId}`, Sales and Admin). A removed visit leaves an entry in the [audit log](#audit-log).
 
-On the calendar a visit has a day but no time, so in the week view it sits in a band of its own under the time bands of its installer's crew. Dropped on another day it moves there; dropped on another crew's row it goes to someone of that crew, and the calendar asks who when there are several, since a visit takes one installer. Its card opens the repair. Installations and visits are read together from `GET /api/appointments?from=…&to=…` and moved with `PATCH /api/appointments/{id}/schedule` (Sales and Admin), each under the rules of its type; they are edited and cancelled on their own job.
+On the calendar a visit sits in its time band; one at any time has a band of its own under the time bands of its installer's crew. Dropped on a morning or an afternoon it takes that time, and on *Full day* it keeps its own, since that is all the cell of a crew out for the day offers; dropped on another crew's row it goes to someone of that crew, and the calendar asks who when there are several, since a visit takes one installer. Its card opens the repair. Installations and visits are read together from `GET /api/appointments?from=…&to=…` and moved with `PATCH /api/appointments/{id}/schedule` (Sales and Admin), each under the rules of its type; they are edited and cancelled on their own job.
 
-**To schedule**, for Sales and Admin, opens the jobs nobody has planned yet beside the calendar: confirmed quotes without an installation, and open repairs without a visit (one only waiting to be paid is left out). Urgent ones come first, then those waiting longest; the list can also start from the newest or go by city, is searched by client, city or number, and follows the calendar's *Type* filter. A job is dragged onto a crew's day to book it: an installation takes the time band and the whole crew, a repair one installer as above. Dropped on a day of the month view, or planned with its *Schedule* button (also from the keyboard, or on a phone), it asks when and who. It leaves the list for everyone at once, and returns when its only appointment is cancelled. The list comes from `GET /api/appointments/unscheduled` ([paged](#paging-sorting-and-filters)) and a job is booked with `POST /api/appointments`, under the same rules as on its own page.
+**To schedule**, for Sales and Admin, opens the jobs nobody has planned yet beside the calendar: confirmed quotes without an installation, and open repairs without a visit (one only waiting to be paid is left out). Urgent ones come first, then those waiting longest; the list can also start from the newest or go by city, is searched by client, city or number, and follows the calendar's *Type* filter. A job is dragged onto a crew's day to book it: an installation takes the time band and the whole crew, a repair the time band and one installer as above. Dropped on a day of the month view, or planned with its *Schedule* button (also from the keyboard, or on a phone), it asks when, until when and who. It leaves the list for everyone at once, and returns when its only appointment is cancelled. The list comes from `GET /api/appointments/unscheduled` ([paged](#paging-sorting-and-filters)) and a job is booked with `POST /api/appointments`, under the same rules as on its own page.
 
 ## Lists
 
@@ -167,7 +176,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/clients` | `fullName`, `code`, `city`, `source` | `sourceId`, `city` | name, code, phone, mobile |
 | `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine` | number, client name or code |
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
-| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`), `hasReportPdf`, `storeId` | quote number, client name or code |
+| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `hasReportPdf`, `storeId`, `quoteId` | quote number, client name or code |
 | `GET /api/appointments/unscheduled` | `priority` (urgent, then waiting longest), `since`, `client`, `city` | `type` (`Installation`, `Repair`) | client name or code, city, quote or repair number |
 | `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `co2`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `type`, `technicianId`, `voided`, `storeId` | client name or code, gas, quote or repair number |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |

@@ -37,6 +37,7 @@ import {
 } from '../../../core/models/appointment.model';
 import { DaySlot, InstallerSummary } from '../../../core/models/installation.model';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
+import { daysOf, startingSlot } from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
 import { JobPlan, ScheduleJobData, ScheduleJobDialogComponent } from './schedule-job-dialog.component';
@@ -52,8 +53,8 @@ const NO_CREW: LaneId = 'none';
 const HALF_DAY_SLOTS: DaySlot[] = ['Morning', 'Afternoon'];
 const SLOT_SORT: Record<DaySlot, number> = { FullDay: 0, Morning: 1, Afternoon: 2 };
 /** By time of day; what has only a day, a repair visit, comes last. */
-const byTime = (a: Appointment, b: Appointment) => timeOf(a) - timeOf(b);
-const timeOf = (a: Appointment) => (a.slot === null ? 3 : SLOT_SORT[a.slot]);
+const byTime = (a: Piece, b: Piece) => timeOf(a) - timeOf(b);
+const timeOf = (a: Piece) => (a.slot === null ? 3 : SLOT_SORT[a.slot]);
 
 /** Deterministic per-crew accent — index by (crew - 1); the "no crew" lane uses a neutral token. */
 const CREW_COLORS = [
@@ -61,14 +62,24 @@ const CREW_COLORS = [
   '#3949ab', '#c0ca33', '#d81b60', '#00acc1',
 ];
 
+/** An appointment on one of the days it takes. */
+interface Piece {
+  item: Appointment;
+  /** The time band it takes of this day; null for a repair visit some time that day. */
+  slot: DaySlot | null;
+  /** Which of its days this is, from 1. It is moved by the first. */
+  day: number;
+  days: number;
+}
+
 /** One droppable band inside a (crew, day) cell of the week grid. */
 interface SlotDrop {
   id: string;
   dayKey: string;
   laneId: LaneId;
-  /** The time band; null for the band of the repair visits, which have only a day. */
+  /** The time band; null for the repair visits that have only a day. */
   slot: DaySlot | null;
-  items: Appointment[];
+  items: Piece[];
 }
 
 interface WeekCell {
@@ -77,7 +88,7 @@ interface WeekCell {
   isToday: boolean;
   /** True when this crew has a full-day booking here — Morning and Afternoon collapse into one row. */
   collapsed: boolean;
-  /** The time bands, then the repair visits if there are any. */
+  /** The time bands, then the repair visits without one if there are any. */
   rows: SlotDrop[];
 }
 
@@ -101,7 +112,7 @@ interface MonthCell {
   dayKey: string;
   isToday: boolean;
   inMonth: boolean;
-  items: Appointment[];
+  items: Piece[];
 }
 
 @Component({
@@ -250,10 +261,24 @@ export class InstallationCalendarComponent {
     );
   });
 
+  /** What to show on each day (`yyyy-MM-dd`), by time. */
+  private readonly piecesByDay = computed(() => {
+    const byDay = new Map<string, Piece[]>();
+    for (const item of this.visibleAppointments()) {
+      daysOf(item).forEach(({ day, slot }, i, all) => {
+        const pieces = byDay.get(day) ?? [];
+        pieces.push({ item, slot, day: i + 1, days: all.length });
+        byDay.set(day, pieces);
+      });
+    }
+    byDay.forEach((pieces) => pieces.sort(byTime));
+    return byDay;
+  });
+
   // ---- week grid (crews as rows, days as columns) ----------------------
   protected readonly weekLanes = computed<WeekLane[]>(() => {
     if (this.viewMode() !== 'week') return [];
-    const items = this.visibleAppointments();
+    const pieces = this.piecesByDay();
     const todayKey = dateKey(new Date());
     const days = this.gridDays();
 
@@ -269,9 +294,7 @@ export class InstallationCalendarComponent {
         color: this.laneColor(laneId),
         cells: days.map((day) => {
           const dayKey = dateKey(day);
-          const cellItems = items
-            .filter((i) => i.date.slice(0, 10) === dayKey && this.laneOf(i) === laneId)
-            .sort(byTime);
+          const cellItems = (pieces.get(dayKey) ?? []).filter((p) => this.laneOf(p.item) === laneId);
           const visits = cellItems.filter((i) => i.slot === null);
           const collapsed = cellItems.some((i) => i.slot === 'FullDay');
           const rows: SlotDrop[] = collapsed
@@ -289,7 +312,7 @@ export class InstallationCalendarComponent {
   // ---- month grid (one cell per day) -----------------------------------
   protected readonly monthWeeks = computed<MonthCell[][]>(() => {
     if (this.viewMode() !== 'month') return [];
-    const items = this.visibleAppointments();
+    const pieces = this.piecesByDay();
     const todayKey = dateKey(new Date());
     const anchorMonth = this.anchor().getMonth();
 
@@ -300,9 +323,7 @@ export class InstallationCalendarComponent {
         dayKey,
         isToday: dayKey === todayKey,
         inMonth: day.getMonth() === anchorMonth,
-        items: items
-          .filter((i) => i.date.slice(0, 10) === dayKey)
-          .sort(byTime),
+        items: pieces.get(dayKey) ?? [],
       };
     });
 
@@ -312,8 +333,8 @@ export class InstallationCalendarComponent {
   });
 
   protected readonly totalVisible = computed(() => {
-    const keys = new Set(this.gridDays().map(dateKey));
-    return this.visibleAppointments().filter((i) => keys.has(i.date.slice(0, 10))).length;
+    const pieces = this.piecesByDay();
+    return new Set(this.gridDays().flatMap((day) => (pieces.get(dateKey(day)) ?? []).map((p) => p.item.id))).size;
   });
 
   constructor() {
@@ -405,10 +426,11 @@ export class InstallationCalendarComponent {
   }
 
   /** Full text for a month chip whose title is ellipsised in the fixed-height cell. */
-  protected chipTooltip(item: Appointment): string {
+  protected chipTooltip({ item, day, days }: Piece): string {
+    const which = days > 1 ? `\n${this.transloco.translate('installations.calendar.dayOf', { n: day, count: days })}` : '';
     const crew = this.crewLabel(item) || this.transloco.translate('installations.calendar.noCrew');
     const city = item.city ? ` · ${item.city}` : '';
-    return `${item.clientName} · ${this.jobName(item)}${city}\n${crew}`;
+    return `${item.clientName} · ${this.jobName(item)}${city}\n${crew}${which}`;
   }
 
   /** "Installation 12/1", "Repair visit #45". */
@@ -420,7 +442,7 @@ export class InstallationCalendarComponent {
   protected moreTooltip(cell: MonthCell): string {
     return cell.items
       .slice(this.monthChipLimit)
-      .map((i) => `${i.slot ? this.slotInitial(i.slot) + ' · ' : ''}${i.clientName} · ${this.jobName(i)}`)
+      .map(({ item, slot }) => `${slot ? this.slotInitial(slot) + ' · ' : ''}${item.clientName} · ${this.jobName(item)}`)
       .join('\n');
   }
 
@@ -454,15 +476,16 @@ export class InstallationCalendarComponent {
     drop.data.slot !== null || drag.data.type === 'Repair';
 
   /**
-   * Week grid: a drop retargets day + time band + crew; a repair visit, on any band, only day + installer.
-   * A job to plan is booked there.
+   * Week grid: a drop retargets day + time band + crew (a repair visit: one installer); longer work keeps its
+   * length. A job to plan is booked there.
    */
   protected onWeekDrop(event: CdkDragDrop<SlotDrop>): void {
     if (event.previousContainer === event.container) return;
     const item = event.item.data as Draggable;
     const target = event.container.data;
     const visit = item.type === 'Repair';
-    const slot = visit ? null : target.slot;
+    // "Full day" is all a crew's cell offers once it is out for the day: a visit there keeps its own time.
+    const slot = visit && target.slot === 'FullDay' ? (isJob(item) ? null : item.slot) : target.slot;
 
     const crew = this.crews().find((c) => c.id === target.laneId);
     if (crew && laneOfCrew(this.crews(), crew.crew, item.storeId) !== crew) {
@@ -522,7 +545,7 @@ export class InstallationCalendarComponent {
       .subscribe((plan) => this.scheduleJob(job, plan));
   }
 
-  private scheduleJob(job: UnscheduledJob, { day, slot, installerIds }: JobPlan): void {
+  private scheduleJob(job: UnscheduledJob, { day, slot, halfDays, installerIds }: JobPlan): void {
     this.toPlan.saving.set(job);
     this.scheduleConflicts
       .confirming((acceptConflicts) =>
@@ -531,6 +554,7 @@ export class InstallationCalendarComponent {
           jobId: job.jobId,
           date: `${day}T00:00:00`,
           slot,
+          halfDays: halfDays ?? null,
           installerIds,
           notes: null,
           acceptConflicts,
@@ -564,7 +588,7 @@ export class InstallationCalendarComponent {
     const optimistic: Appointment = {
       ...item,
       date: newDate,
-      slot,
+      slot: slot && startingSlot(slot, item.halfDays),
       installers: this.summariesFor(installerIds, item.installers),
     };
     this.upsert(optimistic);
@@ -613,7 +637,7 @@ export class InstallationCalendarComponent {
     });
   }
 
-  private slotDrop(dayKey: string, laneId: LaneId, slot: DaySlot | null, items: Appointment[]): SlotDrop {
+  private slotDrop(dayKey: string, laneId: LaneId, slot: DaySlot | null, items: Piece[]): SlotDrop {
     return { id: `${dayKey}::${laneId}::${slot ?? 'visits'}`, dayKey, laneId, slot, items };
   }
 

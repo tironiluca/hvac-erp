@@ -38,14 +38,14 @@ public class ScheduleConflictTests
     private static RepairService Repairs(AppDbContext db) => new(db, new FakeCurrentUser());
 
     private Task<ScheduledInstallationDto> InstallAsync(
-        string slot, DateTime? day = null, bool accept = false, AppDbContext? db = null, params Installer[] crew)
+        string slot, DateTime? day = null, bool accept = false, AppDbContext? db = null, int? halfDays = null, params Installer[] crew)
     {
         db ??= _db;
         var quote = new Quote { ClientId = _client.Id, Number = _number++, CurrentStatus = QuoteStatusCodes.Confirmed };
         db.Quotes.Add(quote);
         db.SaveChanges();
         return Installations(db).CreateAsync(new UpsertScheduledInstallationRequest(
-            quote.Id, day ?? Day, slot, null, crew.Select(i => i.Id).ToList(), AcceptConflicts: accept));
+            quote.Id, day ?? Day, slot, null, crew.Select(i => i.Id).ToList(), AcceptConflicts: accept, HalfDays: halfDays));
     }
 
     private Repair AddRepair(string status = RepairStatusCodes.New)
@@ -128,6 +128,58 @@ public class ScheduleConflictTests
         var conflict = Assert.Single(await ConflictsAsync(
             () => Installations(TestDb.Create(databaseName: _database)).UpdateAsync(accepted.Id, Edit(_luigi.Id, _mario.Id))));
         Assert.Equal("Mario", conflict.InstallerName);
+    }
+
+    [Theory] // Luigi is away from the first afternoon to noon of the third day.
+    [InlineData(0, DaySlotCodes.Morning, null, false)]
+    [InlineData(0, DaySlotCodes.Afternoon, null, true)]
+    [InlineData(1, DaySlotCodes.Morning, null, true)]
+    [InlineData(2, DaySlotCodes.Morning, null, true)]
+    [InlineData(2, DaySlotCodes.Afternoon, null, false)]
+    [InlineData(3, DaySlotCodes.FullDay, null, false)]
+    [InlineData(-1, DaySlotCodes.FullDay, 3, false)]
+    [InlineData(-1, DaySlotCodes.FullDay, 4, true)]
+    [InlineData(-5, DaySlotCodes.FullDay, 28, true)]
+    public async Task A_longer_installation_takes_every_half_day_until_it_ends(int day, string slot, int? halfDays, bool clash)
+    {
+        await InstallAsync(DaySlotCodes.Afternoon, halfDays: 4, crew: _luigi);
+
+        var booking = () => InstallAsync(slot, Day.AddDays(day), halfDays: halfDays, crew: _luigi);
+
+        if (!clash)
+        {
+            await booking();
+            return;
+        }
+        var conflict = Assert.Single(await ConflictsAsync(booking));
+        Assert.Equal((Day, DaySlotCodes.Afternoon, 4), (conflict.Date, conflict.Slot, conflict.HalfDays));
+    }
+
+    [Fact]
+    public async Task Making_an_installation_longer_asks_about_the_days_it_adds()
+    {
+        await InstallAsync(DaySlotCodes.Morning, Day.AddDays(1), crew: _luigi);
+        var first = await InstallAsync(DaySlotCodes.FullDay, crew: _luigi);
+        var longer = new UpsertScheduledInstallationRequest(first.QuoteId, Day, DaySlotCodes.FullDay, null, [_luigi.Id], HalfDays: 3);
+
+        Assert.Equal(Day.AddDays(1), Assert.Single(await ConflictsAsync(() => Installations(_db).UpdateAsync(first.Id, longer))).Date);
+        Assert.Equal(3, (await Installations(_db).UpdateAsync(first.Id, longer with { AcceptConflicts = true })).HalfDays);
+    }
+
+    [Fact]
+    public async Task A_repair_visit_with_a_time_band_clashes_with_an_installation_then_but_not_with_other_visits()
+    {
+        var repair = AddRepair();
+        await InstallAsync(DaySlotCodes.Morning, crew: _luigi);
+        SaveRepairScheduleEntryRequest Visit(string slot) => new(_luigi.Id, Day, null, Slot: slot);
+
+        var visit = await Repairs(_db).AddScheduleEntryAsync(repair.Id, Visit(DaySlotCodes.Afternoon));
+        await Repairs(_db).AddScheduleEntryAsync(repair.Id, Visit(DaySlotCodes.Afternoon));
+        Assert.Equal("100/1", Assert.Single(await ConflictsAsync(() => Repairs(_db).AddScheduleEntryAsync(repair.Id, Visit(DaySlotCodes.Morning)))).Reference);
+
+        // Only its time changes, which asks as well.
+        await ConflictsAsync(() => Repairs(_db).UpdateScheduleEntryAsync(repair.Id, visit.Id, Visit(DaySlotCodes.Morning)));
+        Assert.Equal(2, (await ConflictsAsync(() => InstallAsync(DaySlotCodes.Afternoon, crew: _luigi))).Count);
     }
 
     [Fact]

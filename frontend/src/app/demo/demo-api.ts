@@ -22,7 +22,7 @@ import {
   ScheduleJobRequest,
   UnscheduledJob,
 } from '../core/models/appointment.model';
-import { DaySlot, InstallationListItem, ScheduledInstallation } from '../core/models/installation.model';
+import { InstallationListItem, ScheduledInstallation, UpsertScheduledInstallationRequest } from '../core/models/installation.model';
 import {
   ExtraType,
   IncentiveScheme,
@@ -60,6 +60,7 @@ import {
 import { ScheduleConflict } from '../core/models/schedule-conflict.model';
 import { certificateState } from '../core/utils/certificate.util';
 import { toLocalDateIso } from '../core/utils/date.util';
+import { daysOf, PlannedDay, PlannedTime, startingSlot } from '../shared/planned-time/planned-time';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 
@@ -101,6 +102,14 @@ const notInDemo = () => problem(400, NOT_IN_DEMO);
 const day = (iso: string | null | undefined) => (iso ?? '').slice(0, 10);
 const lower = (value: unknown) => String(value ?? '').toLowerCase();
 const clone = <T>(value: T): T => structuredClone(value);
+
+const visitTime = (visit: SaveRepairScheduleEntryRequest): PlannedTime => ({ date: visit.date, slot: visit.slot ?? null });
+
+const sameTime = (a: PlannedTime, b: PlannedTime) =>
+  day(a.date) === day(b.date) && a.slot === b.slot && (a.halfDays ?? null) === (b.halfDays ?? null);
+
+const overlap = (a: PlannedDay, b: PlannedDay | undefined, bothVisits: boolean) =>
+  !!b && (a.slot === 'FullDay' || b.slot === 'FullDay' || (!bothVisits && a.slot !== null && a.slot === b.slot));
 
 /**
  * The API of the try-it demo, in the browser: list endpoints with the real paging, sorting, search
@@ -349,7 +358,7 @@ export class DemoApi {
       this.withRow(this.repairs, +m[1], (x) =>
         this.withRow(x.scheduleEntries, +m[2], (entry) => {
           const body = r.body as SaveRepairScheduleEntryRequest;
-          const changed = entry.installerId !== (body.installerId ?? null) || day(entry.date) !== day(body.date);
+          const changed = entry.installerId !== (body.installerId ?? null) || !sameTime(entry, visitTime(body));
           const clash = changed ? this.visitClash(body) : null;
           if (clash) return clash;
           return ok(Object.assign(entry, this.visitOf(body)));
@@ -372,17 +381,18 @@ export class DemoApi {
         defaultSort: 'date:desc',
         search: (i, t) => lower(i.quoteNumber).includes(t) || lower(i.clientName).includes(t),
         filters: {
-          from: (i, v) => day(i.date) >= v,
+          from: (i, v) => daysOf(i).at(-1)!.day >= v,
           to: (i, v) => day(i.date) <= v,
           hasReportPdf: (i, v) => String(i.hasReportPdf) === v,
           storeId: (i, v) => String(i.storeId) === v,
+          quoteId: (i, v) => String(i.quoteId) === v,
         },
       }),
     );
     this.on('GET', '/installations/{id}', (m) => this.found(this.installations.find((i) => i.id === +m[1])));
-    this.on('POST', '/installations', (_, r) => this.saveInstallation(null, r.body as InstallationInput));
+    this.on('POST', '/installations', (_, r) => this.saveInstallation(null, r.body as UpsertScheduledInstallationRequest));
     this.on('PUT', '/installations/{id}', (m, r) =>
-      this.withRow(this.installations, +m[1], () => this.saveInstallation(+m[1], r.body as InstallationInput)),
+      this.withRow(this.installations, +m[1], () => this.saveInstallation(+m[1], r.body as UpsertScheduledInstallationRequest)),
     );
     this.on('DELETE', '/installations/{id}', (m) => this.remove(this.installations, +m[1], 'ScheduledInstallation'));
 
@@ -390,7 +400,7 @@ export class DemoApi {
     this.on('GET', '/appointments', (_, r) => {
       const from = day(r.params.get('from'));
       const to = day(r.params.get('to'));
-      return ok(this.appointments().filter((a) => day(a.date) >= from && day(a.date) <= to));
+      return ok(this.appointments().filter((a) => daysOf(a).some((d) => d.day >= from && d.day <= to)));
     });
     this.on('GET', '/appointments/unscheduled', (_, r) =>
       this.page(this.unscheduledJobs(), r.params, {
@@ -796,7 +806,7 @@ export class DemoApi {
   private installationListItem(i: ScheduledInstallation): InstallationListItem & Row {
     return {
       ...this.storeOf(i.storeId), id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName,
-      city: i.city, date: i.date, slot: i.slot, hasReportPdf: i.hasReportPdf, installers: i.installers,
+      city: i.city, date: i.date, slot: i.slot, halfDays: i.halfDays, hasReportPdf: i.hasReportPdf, installers: i.installers,
     };
   }
 
@@ -977,11 +987,11 @@ export class DemoApi {
       openRepairsByStatus: open.map((s) => ({ status: s.code, count: this.repairs.filter((r) => r.status === s.code).length })),
       urgentOpenRepairs: this.repairs.filter((r) => r.urgent && !terminal.has(r.status)).length,
       weekInstallations: this.installations
-        .filter((i) => day(i.date) >= from && day(i.date) < to)
+        .filter((i) => daysOf(i).some((d) => d.day >= from && d.day < to))
         .sort((a, b) => a.date.localeCompare(b.date) || (slotOrder.get(a.slot) ?? 0) - (slotOrder.get(b.slot) ?? 0))
         .map((i) => ({
           id: i.id, quoteId: i.quoteId, quoteNumber: i.quoteNumber, clientName: i.clientName, city: i.city,
-          date: i.date, slot: i.slot, installers: i.installers.map((x) => x.name).sort(),
+          date: i.date, slot: i.slot, halfDays: i.halfDays, installers: i.installers.map((x) => x.name).sort(),
         })),
       recentActivity: [...quoteActivity, ...repairActivity]
         .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
@@ -1043,11 +1053,11 @@ export class DemoApi {
 
     const appointments: ClientAppointment[] = [
       ...installations.map((i) => ({
-        kind: 'Installation' as const, recordId: i.id, reference: i.quoteNumber, date: i.date, slot: i.slot,
+        kind: 'Installation' as const, recordId: i.id, reference: i.quoteNumber, date: i.date, slot: i.slot, halfDays: i.halfDays,
         installers: i.installers.map((x) => x.name).sort(), notes: i.notes ?? null,
       })),
       ...repairs.flatMap((r) => r.scheduleEntries.map((e) => ({
-        kind: 'RepairVisit' as const, recordId: r.id, reference: `#${r.id}`, date: e.date, slot: null,
+        kind: 'RepairVisit' as const, recordId: r.id, reference: `#${r.id}`, date: e.date, slot: e.slot, halfDays: null,
         installers: e.installerName ? [e.installerName] : [], notes: e.notes ?? null,
       }))),
     ];
@@ -1437,12 +1447,17 @@ export class DemoApi {
     this.log('Repair', repair.id, 'Updated', { status: { new: status } });
   }
 
-  private saveInstallation(id: number | null, body: InstallationInput): DemoResponse {
+  private saveInstallation(id: number | null, body: UpsertScheduledInstallationRequest): DemoResponse {
     const quote = this.quotes.find((q) => q.id === body.quoteId);
     if (!quote) return problem(400, 'Choose a quote for the installation.');
+    if (id === null && !body.another && this.installations.some((i) => i.quoteId === quote.id)) {
+      return problem(400, 'This quote already has a scheduled installation — change that one, or plan another one for the same quote.');
+    }
     const client = this.clients.find((c) => c.id === quote.clientId);
     const before = id === null ? undefined : this.installations.find((i) => i.id === id);
-    const clash = this.installationClash(body, before);
+    const halfDays = body.halfDays ?? null;
+    const time = { date: body.date, slot: startingSlot(body.slot, halfDays), halfDays };
+    const clash = this.installationClash({ ...body, ...time }, before);
     if (clash) return clash;
     const installation: ScheduledInstallation = {
       ...(before ?? { id: this.id(), storeId: this.me().storeId ?? 1, hasReportPdf: false }),
@@ -1450,8 +1465,7 @@ export class DemoApi {
       quoteNumber: displayNumber(quote),
       clientName: quote.clientName,
       city: quote.installationCity ?? client?.city ?? null,
-      date: body.date,
-      slot: body.slot,
+      ...time,
       notes: body.notes,
       installers: this.installerSummaries(body.installerIds ?? []),
       floorPlanSketch: body.floorPlanSketch ?? null,
@@ -1474,11 +1488,12 @@ export class DemoApi {
     return [
       ...this.installations.map((i): Appointment => ({
         id: i.id, type: 'Installation', storeId: i.storeId, jobId: i.quoteId, reference: i.quoteNumber, clientName: i.clientName,
-        city: i.city, date: i.date, slot: i.slot, notes: i.notes, rowVersion: i.rowVersion, installers: i.installers,
+        city: i.city, date: i.date, slot: i.slot, halfDays: i.halfDays, notes: i.notes, rowVersion: i.rowVersion, installers: i.installers,
       })),
       ...this.repairs.flatMap((r) => r.scheduleEntries.map((v): Appointment => ({
         id: v.id, type: 'Repair', storeId: r.storeId, jobId: r.id, reference: `#${r.id}`, clientName: r.clientName,
-        city: this.clients.find((c) => c.id === r.clientId)?.city ?? null, date: v.date, slot: null, notes: v.notes, rowVersion: '',
+        city: this.clients.find((c) => c.id === r.clientId)?.city ?? null, date: v.date, slot: v.slot, halfDays: null,
+        notes: v.notes, rowVersion: '',
         installers: v.installerId === null ? [] : [{ id: v.installerId, name: v.installerName ?? '' }],
       }))),
     ];
@@ -1508,7 +1523,7 @@ export class DemoApi {
     const { slot } = body;
     const planned = (id: number) => ok(this.appointments().find((a) => a.id === id));
     if (body.type === 'Repair') {
-      if (slot !== null || body.installerIds.length > 1) return problem(400, 'A repair visit has a day and one installer.');
+      if (body.installerIds.length > 1) return problem(400, 'One installer goes on a repair visit.');
       return this.withRow(this.repairs, body.jobId, (repair) => {
         const visit = { ...body, installerId: body.installerIds[0] ?? null };
         const clash = this.visitClash(visit);
@@ -1519,7 +1534,6 @@ export class DemoApi {
       });
     }
     if (slot === null) return problem(400, 'Choose the time of day of the installation.');
-    if (this.installations.some((i) => i.quoteId === body.jobId)) return problem(400, 'This quote already has an installation.');
     const saved = this.saveInstallation(null, { ...body, quoteId: body.jobId, slot, notes: body.notes ?? undefined });
     return saved.status === 200 ? planned((saved.body as ScheduledInstallation).id) : saved;
   }
@@ -1532,21 +1546,21 @@ export class DemoApi {
     const moved = () => ok(this.appointments().find((a) => a.id === id));
     const visit = this.repairs.flatMap((r) => r.scheduleEntries).find((v) => v.id === id);
     if (visit) {
-      if (body.slot !== null || body.installerIds.length > 1) return problem(400, 'A repair visit has a day and one installer.');
+      if (body.installerIds.length > 1) return problem(400, 'One installer goes on a repair visit.');
       const plan = { ...body, installerId: body.installerIds[0] ?? null, notes: visit.notes };
-      const changed = plan.installerId !== visit.installerId || day(plan.date) !== day(visit.date);
+      const changed = plan.installerId !== visit.installerId || !sameTime(visit, visitTime(plan));
       const clash = changed ? this.visitClash(plan) : null;
       if (clash) return clash;
       Object.assign(visit, this.visitOf(plan));
       return moved();
     }
     return this.withRow(this.installations, id, (i) => {
-      const { slot } = body;
-      if (slot === null) return problem(400, 'Choose the time of day of the installation.');
+      if (body.slot === null) return problem(400, 'Choose the time of day of the installation.');
+      const slot = startingSlot(body.slot, i.halfDays);
       if (body.rowVersion && body.rowVersion !== i.rowVersion) {
         return problem(409, 'Someone else changed this appointment meanwhile.');
       }
-      const clash = this.installationClash({ ...body, slot }, i);
+      const clash = this.installationClash({ ...body, slot, halfDays: i.halfDays }, i);
       if (clash) return clash;
       Object.assign(i, {
         date: body.date,
@@ -1566,44 +1580,39 @@ export class DemoApi {
       installerId: body.installerId ?? null,
       installerName: this.installerName(body.installerId),
       date: body.date,
+      slot: body.slot ?? null,
       notes: body.notes ?? null,
     };
   }
 
-  /** The 409 for a visit whose installer is on a full-day installation; null when free or accepted. */
+  /** The 409 for a visit whose installer is out at that time; null when free or accepted. */
   private visitClash(body: SaveRepairScheduleEntryRequest): DemoResponse | null {
-    return body.acceptConflicts || !body.installerId ? null : this.clash([body.installerId], body.date, null);
+    return body.acceptConflicts || !body.installerId ? null : this.clash([body.installerId], visitTime(body), true);
   }
 
   /** The 409 for an installation whose crew is booked; an edit that moves nothing asks only about whom it adds. */
   private installationClash(
-    body: Pick<RescheduleAppointmentRequest, 'date' | 'installerIds' | 'acceptConflicts'> & { slot: DaySlot },
+    body: Pick<RescheduleAppointmentRequest, 'installerIds' | 'acceptConflicts'> & PlannedTime,
     before?: ScheduledInstallation,
   ): DemoResponse | null {
     if (body.acceptConflicts) return null;
-    const moved = !before || day(before.date) !== day(body.date) || before.slot !== body.slot;
+    const moved = !before || !sameTime(before, body);
     const asked = moved ? body.installerIds : body.installerIds.filter((id) => !before.installers.some((x) => x.id === id));
-    return this.clash(asked, body.date, body.slot, before?.id);
+    return this.clash(asked, body, false, before?.id);
   }
 
-  /** As `ScheduleConflicts` in the API: time bands that overlap clash, a visit (no band) only with a full day. */
-  private clash(installerIds: number[], date: string, slot: DaySlot | null, exceptId?: number): DemoResponse | null {
-    const overlaps = (other: DaySlot) => other === 'FullDay' || slot === 'FullDay' || other === slot;
-    const conflicts: ScheduleConflict[] = this.installations
-      .filter((i) => i.id !== exceptId && day(i.date) === day(date) && overlaps(i.slot))
-      .flatMap((i) => i.installers.filter((x) => installerIds.includes(x.id)).map((x) => ({
-        installerId: x.id, installerName: x.name, kind: 'Installation' as const, date: i.date, slot: i.slot,
-        reference: i.quoteNumber, clientName: i.clientName, otherStoreName: null,
+  /** As `ScheduleConflicts` in the API: on some day the time bands overlap; two visits in one half-day do not clash. */
+  private clash(installerIds: number[], when: PlannedTime, visit: boolean, exceptId?: number): DemoResponse | null {
+    const days = new Map(daysOf(when).map((d) => [d.day, d]));
+    const over = this.closedRepairStatuses();
+    const closed = new Set(this.repairs.filter((r) => over.includes(r.status)).map((r) => r.id));
+    const conflicts: ScheduleConflict[] = this.appointments()
+      .filter((a) => a.id !== exceptId && !(a.type === 'Repair' && closed.has(a.jobId)))
+      .filter((a) => daysOf(a).some((d) => overlap(d, days.get(d.day), visit && a.type === 'Repair')))
+      .flatMap((a) => a.installers.filter((x) => installerIds.includes(x.id)).map((x) => ({
+        installerId: x.id, installerName: x.name, kind: a.type, date: a.date, slot: a.slot, halfDays: a.halfDays,
+        reference: a.reference, clientName: a.clientName, otherStoreName: null,
       })));
-    if (slot === 'FullDay') {
-      const over = this.closedRepairStatuses();
-      conflicts.push(...this.repairs.filter((r) => !over.includes(r.status)).flatMap((r) => r.scheduleEntries
-        .filter((v) => v.installerId !== null && installerIds.includes(v.installerId) && day(v.date) === day(date))
-        .map((v) => ({
-          installerId: v.installerId!, installerName: v.installerName ?? '', kind: 'Repair' as const, date: v.date, slot: null,
-          reference: `#${r.id}`, clientName: r.clientName, otherStoreName: null,
-        }))));
-    }
     if (conflicts.length === 0) return null;
     const { status, body } = problem(409, 'Already booked at that time.');
     return { status, body: { ...(body as object), conflicts } };
@@ -1667,16 +1676,6 @@ export class DemoApi {
     return `demo-${this.id()}`;
   }
 }
-
-type InstallationInput = {
-  quoteId: number;
-  date: string;
-  slot: ScheduledInstallation['slot'];
-  notes?: string;
-  installerIds: number[];
-  acceptConflicts?: boolean;
-  floorPlanSketch?: ScheduledInstallation['floorPlanSketch'];
-};
 
 const REFERENCE_DEFAULT_SORT: Record<string, string> = {
   installers: 'name', operators: 'name', 'client-sources': 'description', products: 'brand', 'product-types': 'name',

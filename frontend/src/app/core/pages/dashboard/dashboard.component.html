@@ -112,7 +112,7 @@
               <li>
                 <a [routerLink]="['/installations', i.id]">
                   <span class="dashboard__when">
-                    {{ i.date | date: 'dd/MM' }} · {{ 'installations.slots.' + i.slot | transloco }}
+                    {{ i.date | date: 'dd/MM' }} · {{ 'installations.slots.' + i.slot | transloco }} <hvac-until [time]="i" />
                   </span>
                   <span class="dashboard__what">
                     {{ i.clientName }}

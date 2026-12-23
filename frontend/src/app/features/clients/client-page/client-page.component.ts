@@ -32,10 +32,12 @@ import {
   ClientFormDialogData,
 } from '../client-form-dialog/client-form-dialog.component';
 import { RecordPanelComponent, RecordRowDirective } from './record-panel.component';
+import { daysOf } from '../../../shared/planned-time/planned-time';
+import { UntilComponent } from '../../../shared/planned-time/until.component';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'failed';
 
-/** An appointment with whether its day is still to come (today included). */
+/** An appointment with whether it is still to come, or going on (today included). */
 export type AppointmentRow = ClientAppointment & { upcoming: boolean };
 
 /**
@@ -46,7 +48,7 @@ export function orderAppointments(
   appointments: readonly ClientAppointment[],
   today: string,
 ): AppointmentRow[] {
-  const rows = appointments.map((a) => ({ ...a, upcoming: a.date.slice(0, 10) >= today }));
+  const rows = appointments.map((a) => ({ ...a, upcoming: daysOf(a).at(-1)!.day >= today }));
   return [...rows.filter((a) => a.upcoming).reverse(), ...rows.filter((a) => !a.upcoming)];
 }
 
@@ -73,6 +75,7 @@ function place(address: string | null, city: string | null): string {
     RecordRowDirective,
     RouterLink,
     TranslocoModule,
+    UntilComponent,
   ],
   templateUrl: './client-page.component.html',
   styleUrl: './client-page.component.scss',
