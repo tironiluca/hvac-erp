@@ -9,7 +9,7 @@
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 HVAC ERP covers the daily work of an installer: a client registry, quotes priced by a pricing
-engine, repairs and yearly revisions, a real-time installation calendar for crews, F-Gas records
+engine, repairs and yearly revisions, a real-time calendar for crews, F-Gas records
 and generated PDFs, with confirmed orders sent to the company's main ERP. One installation serves
 several companies, each with its own stores, and the database keeps them apart. Names, colours,
 logos and hosts are configuration and data, never code.
@@ -18,7 +18,7 @@ logos and hosts are configuration and data, never code.
 [Get started](#quick-start) · [Documentation](docs/README.md) · [API reference](https://tironiluca.github.io/hvac-erp/api/) ·
 [Roadmap](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-![The installation calendar: crews as rows, days as columns, bookings in morning, afternoon and full-day bands](docs/screenshots/installation-calendar.png)
+![The calendar: crews as rows, days as columns, installations in morning, afternoon and full-day bands with the repair visits below](docs/screenshots/installation-calendar.png)
 
 *Actual application UI with invented demo data. More in the [screenshot gallery](docs/features.md#screenshots).*
 
@@ -28,7 +28,7 @@ logos and hosts are configuration and data, never code.
 | --- | --- |
 | Quotes | Catalogue units, price lists with discount ladders, ducted systems, extras, VAT and [incentive schemes](docs/features.md#incentive-schemes); a live price preview; PDF |
 | Repairs and revisions | Status workflow with history, service items, urgent flags, bulk status changes, work-order PDFs |
-| Installation calendar | Crews × days in morning, afternoon and full-day bands; drag to reschedule, live for every viewer ([details](docs/features.md#installation-calendar)) |
+| Calendar | Installations and repair visits, crews × days in morning, afternoon and full-day bands; drag to reschedule, live for every viewer ([details](docs/features.md#calendar)) |
 | Clients and lists | Global search (`Ctrl+K`), server-side paging and filters, saved views, column chooser, CSV / Excel export, bulk actions, phone layout ([details](docs/features.md#lists)) |
 | Companies and access | Tenants and stores, roles per company (Admin, Sales, Warehouse), row-level security, two-step sign-in, audit log ([details](docs/tenancy-and-access.md)) |
 | Integration | Confirmed orders to the company's ERP through an outbox with retries and status read-back ([details](docs/erp-integration.md)) |

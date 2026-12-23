@@ -167,7 +167,11 @@ public class ListsPostgresTests
                 branch.AddRange(
                     quote,
                     new ScheduledInstallation { Quote = quote, Date = Start },
-                    new Repair { Client = client, InsertedAt = Start, Description = "Branch repair", Type = RepairType.Repair });
+                    new Repair
+                    {
+                        Client = client, InsertedAt = Start, Description = "Branch repair", Type = RepairType.Repair,
+                        ScheduleEntries = { new RepairScheduleEntry { Date = Start, StoreId = BranchId } },
+                    });
                 await branch.SaveChangesAsync();
             }
 
@@ -190,6 +194,39 @@ public class ListsPostgresTests
 
             Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
+
+            // The calendar reads both types, and moves a visit of the other store, in SQL.
+            var calendar = new AppointmentService(both, installations, repairs);
+            var branchDay = (await calendar.GetCalendarAsync(Start, Start)).Where(a => a.StoreId == BranchId).OrderBy(a => a.Type).ToList();
+            Assert.Equal(["1/1", $"#{both.Repairs.Single(r => r.StoreId == BranchId).Id}"], branchDay.Select(a => a.Reference));
+            Assert.Equal(["Installation", "Repair"], branchDay.Select(a => a.Type));
+            var moved = await calendar.RescheduleAsync(
+                branchDay[1].Id, new RescheduleAppointmentRequest(Start.AddDays(1), null, [], branchDay[1].RowVersion));
+            Assert.Equal((branchDay[1].Id, Start.AddDays(1)), (moved.Id, moved.Date));
+            Assert.DoesNotContain(
+                await new AppointmentService(
+                    db, new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()), new RepairService(db, new FakeCurrentUser()))
+                    .GetCalendarAsync(Start, Start.AddDays(1)),
+                a => a.StoreId != Store.DefaultId);
+
+            // The jobs to plan come from two tables, in one order, from the caller's stores only.
+            Assert.Equal(Rows / 2, (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery())).Total);
+            await installations.DeleteAsync(branchDay[0].Id);
+            await repairs.DeleteScheduleEntryAsync(moved.JobId, moved.Id);
+            var toPlan = await calendar.ListUnscheduledAsync(new UnscheduledJobQuery { Size = 100 });
+            Assert.Equal(Rows / 2 + 2, toPlan.Total);
+            Assert.Equal(toPlan.Items.OrderBy(j => j.Since).Select(j => j.Since), toPlan.Items.Select(j => j.Since));
+            Assert.Equal(["1/1", moved.Reference], toPlan.Items.Where(j => j.StoreId == BranchId).OrderBy(j => j.Type).Select(j => j.Reference));
+            foreach (var sort in new[] { "priority:desc", "since:desc", "client", "city", "city:desc" })
+            {
+                var pages = new List<(string, int)>();
+                for (var page = 1; page <= 4; page++)
+                {
+                    pages.AddRange((await calendar.ListUnscheduledAsync(new UnscheduledJobQuery { Sort = sort, Size = 10, Page = page })).Items.Select(j => (j.Type, j.JobId)));
+                }
+                Assert.Equal(toPlan.Total, pages.Distinct().Count());
+            }
+            Assert.Equal(["1/1"], (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery { Type = "Installation", Search = "1" })).Items.Select(j => j.Reference));
 
             var gas = new FGasRecordService(both, new FakeCurrentUser(), TimeProvider.System);
             Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);

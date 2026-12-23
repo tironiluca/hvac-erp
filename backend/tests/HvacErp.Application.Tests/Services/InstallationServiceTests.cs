@@ -52,7 +52,8 @@ public class InstallationServiceTests
         Assert.Equal("Milano", dto.City);
         Assert.Equal(2, dto.Installers.Count); // duplicate installer id de-duplicated
         Assert.Equal("planner@example.com", dto.UpdatedBy);
-        Assert.Same(dto, Assert.Single(_notifier.Changed));
+        var broadcast = Assert.Single(_notifier.Changed);
+        Assert.Equal((dto.Id, "Installation", dto.RowVersion), (broadcast.Id, broadcast.Type, broadcast.RowVersion));
     }
 
     [Fact]

@@ -117,7 +117,7 @@ public class CalendarHubPresenceTests
 {
     private static HubConnection Connect(ApiFactory factory, string role) =>
         new HubConnectionBuilder()
-            .WithUrl(new Uri(factory.Server.BaseAddress, "hubs/installations"), options =>
+            .WithUrl(new Uri(factory.Server.BaseAddress, "hubs/calendar"), options =>
             {
                 options.Transports = HttpTransportType.LongPolling;
                 options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();

@@ -1,0 +1,87 @@
+using Microsoft.EntityFrameworkCore;
+using HvacErp.Application.Common;
+using HvacErp.Application.Dtos;
+using HvacErp.Application.Interfaces;
+using HvacErp.Application.Scheduling;
+using HvacErp.Domain.Entities;
+using HvacErp.Domain.Enums;
+
+namespace HvacErp.Application.Services;
+
+/// <summary>Default <see cref="IAppointmentService"/>: reads every type together, hands a move to the service of its type.</summary>
+public class AppointmentService(IAppDbContext context, IInstallationService installations, IRepairService repairs) : IAppointmentService
+{
+    public Task<List<AppointmentDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    {
+        CalendarAppointments.EnsureWindow(from, to);
+        // Whole days: an older or imported visit may carry a time of day.
+        var (start, end) = (from.Date, to.Date.AddDays(1));
+        return context.Appointments.Where(a => a.Date >= start && a.Date < end).ToCalendarAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<UnscheduledJobDto>> ListUnscheduledAsync(UnscheduledJobQuery request, CancellationToken cancellationToken = default)
+    {
+        var jobs = UnscheduledJobs.Of(context, request.Type);
+        if (request.SearchTerm is { } search)
+        {
+            var term = search.ToLower();
+            var number = int.TryParse(search.TrimStart('#'), out var parsed) ? parsed : (int?)null;
+            jobs = jobs.Where(j =>
+                j.Number == number || j.ClientName.ToLower().Contains(term) || j.ClientCode.ToLower().Contains(term) ||
+                (j.City != null && j.City.ToLower().Contains(term)));
+        }
+
+        var page = await jobs.ToPageAsync(request, UnscheduledJobs.Sort, j => j, cancellationToken);
+        return new PagedResult<UnscheduledJobDto>(
+            page.Items.Select(j => new UnscheduledJobDto(
+                j.Type, j.JobId, j.StoreId,
+                j.Type == AppointmentTypeCodes.Repair ? $"#{j.JobId}" : QuoteMappingExtensions.DisplayNumber(j.Number, j.Version!.Value, j.Revision!.Value),
+                j.ClientName, j.City, j.Urgent, j.Since, j.Description)).ToList(),
+            page.Total, page.Page, page.Size);
+    }
+
+    public async Task<AppointmentDto> ScheduleAsync(ScheduleJobRequest request, CancellationToken cancellationToken = default)
+    {
+        var id = request.Type switch
+        {
+            AppointmentTypeCodes.Installation => (await installations.CreateAsync(
+                new UpsertScheduledInstallationRequest(
+                    request.JobId, request.Date, RequiredSlot(request.Slot), request.Notes, request.InstallerIds,
+                    AcceptConflicts: request.AcceptConflicts),
+                cancellationToken)).Id,
+            AppointmentTypeCodes.Repair => (await repairs.AddScheduleEntryAsync(
+                request.JobId,
+                new SaveRepairScheduleEntryRequest(
+                    VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, request.Notes, request.AcceptConflicts),
+                cancellationToken)).Id,
+            _ => throw UnscheduledJobs.Unknown(request.Type),
+        };
+
+        return await context.GetCalendarAppointmentAsync(id, cancellationToken);
+    }
+
+    private static string RequiredSlot(string? slot) =>
+        slot ?? throw new BusinessRuleException("Choose the time of day of the installation.");
+
+    public async Task<AppointmentDto> RescheduleAsync(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default)
+    {
+        if (await context.RepairScheduleEntries.AnyAsync(v => v.Id == id, cancellationToken))
+        {
+            await repairs.RescheduleVisitAsync(id, request, cancellationToken);
+        }
+        else if (await context.ScheduledInstallations.AnyAsync(s => s.Id == id, cancellationToken))
+        {
+            await installations.RescheduleAsync(
+                id,
+                new RescheduleInstallationRequest(
+                    request.Date, RequiredSlot(request.Slot), request.InstallerIds, request.RowVersion, request.AcceptConflicts),
+                cancellationToken);
+        }
+        else
+        {
+            throw new NotFoundException(nameof(Appointment), id);
+        }
+
+        return await context.GetCalendarAppointmentAsync(id, cancellationToken);
+    }
+}

@@ -156,7 +156,9 @@ public static class DemoDataSeeder
         Console.WriteLine($"DemoDataSeeder: {repairs.Count} repairs/revisions.");
 
         var installations = BuildInstallations(confirmed, installers);
-        installations.AddRange(BuildCalendarFill(confirmed, installers));
+        // The confirmed quotes without an installation stay so: they are the jobs to plan beside the calendar.
+        var planned = installations.Select(i => i.QuoteId).ToHashSet();
+        installations.AddRange(BuildCalendarFill(confirmed.Where(q => planned.Contains(q.Id)).ToList(), installers));
         context.ScheduledInstallations.AddRange(installations);
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {installations.Count} scheduled installations.");
@@ -770,7 +772,7 @@ public static class DemoDataSeeder
                 repair.ScheduleEntries.Add(new RepairScheduleEntry
                 {
                     Installers = Chance(0.85) ? [new AppointmentInstaller { InstallerId = Pick(installers).Id }] : [],
-                    Date = d.AddDays(e * Rng.Next(1, 4)),
+                    Date = d.Date.AddDays(e * Rng.Next(1, 4)),
                     Notes = Pick(ScheduleNotes),
                 });
             }
@@ -847,7 +849,7 @@ public static class DemoDataSeeder
     /// same span after, so both the week and the month calendar views are genuinely full: several
     /// crews busy on most working days, a healthy share of full-day bookings to exercise the
     /// Morning / Afternoon → Full day collapse, and the odd split day where one crew works both
-    /// halves. Every row links to a random confirmed quote (a quote may back several).
+    /// halves. Every row links to a random quote that has an installation (here a quote may back several).
     /// </summary>
     private static List<ScheduledInstallation> BuildCalendarFill(List<Quote> confirmed, List<Installer> installers)
     {

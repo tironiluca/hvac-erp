@@ -8,7 +8,8 @@ using HvacErp.Domain.Entities;
 namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="Interfaces.IRepairService"/> over EF Core.</summary>
-public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFileStorageService? storage = null) : IRepairService
+public class RepairService(
+    IAppDbContext context, ICurrentUser currentUser, IFileStorageService? storage = null, ICalendarNotifier? notifier = null) : IRepairService
 {
     // Built per instance: the status order reads the lookup table through this request's context.
     private readonly ListSort<Repair> listSort = new ListSort<Repair>(r => r.Id, "insertedAt", defaultDescending: true)
@@ -182,6 +183,26 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         var (_, entry) = await LoadScheduleEntryAsync(id, entryId, cancellationToken);
         context.RepairScheduleEntries.Remove(entry);
         await context.SaveChangesAsync(cancellationToken);
+        await NotifyDeletedAsync([entry.Id], entry.StoreId, cancellationToken);
+    }
+
+    public async Task RescheduleVisitAsync(int visitId, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default)
+    {
+        var visit = await context.RepairScheduleEntries
+            .Include(v => v.Repair).Include(v => v.Installers)
+            .FirstOrDefaultAsync(v => v.Id == visitId, cancellationToken)
+            ?? throw new NotFoundException(nameof(RepairScheduleEntry), visitId);
+
+        if (Guid.TryParse(request.RowVersion, out var seen) && seen != visit.ConcurrencyToken)
+        {
+            throw new ConflictException("This appointment was changed by someone else — your calendar has been refreshed.");
+        }
+
+        await SaveScheduleEntryAsync(
+            visit.Repair, visit,
+            new SaveRepairScheduleEntryRequest(
+                VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, visit.Notes, request.AcceptConflicts),
+            cancellationToken);
     }
 
     /// <summary>Through the repair, so a visit is reached only as one of its own.</summary>
@@ -191,7 +212,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
             .Include(r => r.ScheduleEntries.Where(e => e.Id == entryId)).ThenInclude(e => e.Installers)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
-        return (repair, repair.ScheduleEntries.SingleOrDefault() ?? throw new NotFoundException(nameof(RepairScheduleEntry), entryId));
+        return (repair, repair.ScheduleEntries.SingleOrDefault(e => e.Id == entryId) ?? throw new NotFoundException(nameof(RepairScheduleEntry), entryId));
     }
 
     /// <summary>
@@ -235,6 +256,11 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
             await plan.CommitAsync(cancellationToken);
         }
 
+        if (notifier is not null)
+        {
+            await notifier.AppointmentChangedAsync(await context.GetCalendarAppointmentAsync(entry.Id, cancellationToken), cancellationToken);
+        }
+
         var installerName = request.InstallerId is not null
             ? await context.Installers.Where(i => i.Id == request.InstallerId).Select(i => i.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
@@ -254,12 +280,28 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         }
 
         // Children (service lines, appointments, status events) cascade in the database.
+        var visits = await context.RepairScheduleEntries.Where(v => v.RepairId == id).Select(v => v.Id).ToListAsync(cancellationToken);
         context.Repairs.Remove(repair);
         await context.SaveChangesAsync(cancellationToken);
+        await NotifyDeletedAsync(visits, repair.StoreId, cancellationToken);
 
         if (storage is not null && repair.PdfPath is not null)
         {
             await storage.TryDeleteAsync(repair.PdfPath, cancellationToken);
+        }
+    }
+
+    /// <summary>Takes the visits off the calendars open now.</summary>
+    private async Task NotifyDeletedAsync(IEnumerable<int> visitIds, int storeId, CancellationToken cancellationToken)
+    {
+        if (notifier is null)
+        {
+            return;
+        }
+
+        foreach (var id in visitIds)
+        {
+            await notifier.AppointmentDeletedAsync(id, storeId, cancellationToken);
         }
     }
 

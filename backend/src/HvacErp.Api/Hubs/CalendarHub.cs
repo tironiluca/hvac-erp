@@ -9,8 +9,8 @@ using HvacErp.Application.Dtos;
 namespace HvacErp.Api.Hubs;
 
 /// <summary>
-/// Server-push channel for the shared installation calendar. Every member connects once; the server
-/// broadcasts <c>ScheduledInstallation</c> changes as they are saved so drag-and-drop reschedules
+/// Server-push channel for the shared calendar. Every member connects once; the server
+/// broadcasts appointments as they are saved so drag-and-drop reschedules
 /// land on everyone's grid immediately, and it keeps a live roster of who currently has the
 /// calendar open (presence) so each viewer can see the others. Clients never invoke hub methods —
 /// this is one-directional fan-out.
@@ -25,7 +25,7 @@ namespace HvacErp.Api.Hubs;
 /// empty roster as "unknown", never as "nobody".
 /// </summary>
 [Authorize]
-public sealed class InstallationCalendarHub(ICalendarPresenceStore presence) : Hub<IInstallationCalendarClient>
+public sealed class CalendarHub(ICalendarPresenceStore presence) : Hub<ICalendarClient>
 {
     /// <inheritdoc />
     public override async Task OnConnectedAsync()
@@ -73,19 +73,29 @@ public static class CalendarGroups
     /// <summary>Everyone of a tenant with the calendar open (presence roster).</summary>
     public static string Tenant(int tenantId) => $"tenant:{tenantId.ToString(CultureInfo.InvariantCulture)}";
 
-    /// <summary>Everyone watching a store's installations.</summary>
+    /// <summary>Everyone watching a store's appointments.</summary>
     public static string Store(int storeId) => Store(storeId.ToString(CultureInfo.InvariantCulture));
 
-    /// <summary>Everyone watching a store's installations, from the store-id claim value.</summary>
+    /// <summary>Everyone watching a store's appointments, from the store-id claim value.</summary>
     public static string Store(string storeId) => $"store:{storeId}";
 }
 
-/// <summary>Strongly-typed client contract mirrored by <c>installation-realtime.service.ts</c> on the frontend.</summary>
-public interface IInstallationCalendarClient
+/// <summary>Strongly-typed client contract mirrored by <c>calendar-realtime.service.ts</c> on the frontend.</summary>
+public interface ICalendarClient
 {
-    /// <summary>An installation was created, edited or moved.</summary>
+    /// <summary>An appointment was created, edited or moved.</summary>
+    Task AppointmentChanged(AppointmentDto appointment);
+
+    /// <summary>An appointment was cancelled.</summary>
+    Task AppointmentDeleted(int appointmentId);
+
+    /// <summary>
+    /// <see cref="AppointmentChanged"/> as the web app of the previous release knows it, for tabs opened before
+    /// the update: installations only, and only what its calendar shows.
+    /// </summary>
     Task InstallationChanged(ScheduledInstallationDto installation);
-    /// <summary>An installation was cancelled.</summary>
+
+    /// <summary><see cref="AppointmentDeleted"/> for the same tabs.</summary>
     Task InstallationDeleted(int installationId);
 
     /// <summary>The full set of users currently viewing the calendar (includes the recipient).</summary>
