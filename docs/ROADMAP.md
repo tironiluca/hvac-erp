@@ -57,7 +57,7 @@ pull request).
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
-| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
+| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and the compatibility matrix open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done; blocked time, status, leave and holidays, and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
@@ -825,6 +825,20 @@ adds no new policy shape.
 - **Price-list import**: Excel / CSV upload → dry run showing added / changed / deactivated rows
   and the price delta → apply in one transaction; export in the same layout.
 
+- **Compatibility matrix**: which indoor units (splits) an outdoor unit accepts, and in which
+  combinations. *Today a quote only compares the refrigerant and adds up the power
+  (`QuotePricingService.ValidateCompatibility`), so a pair the manufacturer does not allow can be sold.*
+  - Manufacturers publish it per outdoor unit, in PDF data books: the indoor models it accepts, how many
+    at once, and a table of the size combinations allowed, with the capacity of each.
+  - So as data: per outdoor unit, the most indoor units it takes; the indoor units it accepts (outdoor
+    row, indoor column); the combinations by size; and where that comes from (document, edition, page).
+  - An outdoor unit with a matrix is checked against it, on the server and in the wizard's preview, and
+    the wizard offers only what still fits. One without keeps today's two checks, so the matrix can grow
+    brand by brand.
+  - Filled by hand, from a CSV / Excel file with a dry run like the price lists', or read from the
+    manufacturer's PDF (§22). What is read is a draft beside its page: nothing counts until someone in
+    the company has confirmed it.
+
 **Rules that come with it**
 - **Deactivate, never delete** anything a quote references (the foreign keys already `RESTRICT`).
 - **Price history**: `product_prices` (product, valid from, price columns) so a catalogue change is
@@ -878,6 +892,10 @@ adds no new policy shape.
   Code and calculation are fixed once added; the customer's share of an invoice discount is fixed once
   a quote carries it, because saved quotes read it from the scheme.*
 - [ ] Price-list import / export; reprice policy. ([#77](https://github.com/tironiluca/hvac-erp/issues/77))
+- [ ] Compatibility matrix: the tables, its screen under Settings → Company → Catalogue, the check on quotes
+  and the wizard's choice of units.
+- [ ] Compatibility matrix from a CSV / Excel file, with a dry run and the document it comes from.
+- [ ] Compatibility matrix read from a manufacturer's PDF into a draft to confirm (needs the answer in §22).
 
 ## 13. Quote lifecycle — from enquiry to money
 
@@ -1472,6 +1490,9 @@ discussion; record the answer here and close it.
   can do. ([#53](https://github.com/tironiluca/hvac-erp/issues/53))
 - **Reprice policy for drafts** (§12): keep the prices a draft was quoted at, or follow the
   catalogue. ([#54](https://github.com/tironiluca/hvac-erp/issues/54))
+- **Reading manufacturers' documents** (§12): their combination tables are PDFs, each laid out its own way.
+  Read them with rules written per manufacturer (free, only for the layouts covered), or with an AI
+  service (any layout, a cost per document, and an account to choose)?
 - **Fields with no home yet**: a surveyor distinct from the agent (proposed: the survey
   appointment of §13); a free-text quote memo and an "additional option" memo; an ad-hoc one-off
   priced line (today `ManualDiscount` + `Rounding` are the escape hatches for an off-catalogue
