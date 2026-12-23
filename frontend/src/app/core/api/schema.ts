@@ -2901,6 +2901,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/installation-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's hours; all zero when it has not entered any. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallationTimesDto"];
+                        "application/json": components["schemas"]["InstallationTimesDto"];
+                        "text/json": components["schemas"]["InstallationTimesDto"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sets the company's hours. Appointments already planned stay as they are. 400 for a negative figure, more
+         *     than 100 hours for one piece of work, or a day of no hours or more than 24.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InstallationTimesDto"];
+                    "text/json": components["schemas"]["InstallationTimesDto"];
+                    "application/*+json": components["schemas"]["InstallationTimesDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallationTimesDto"];
+                        "application/json": components["schemas"]["InstallationTimesDto"];
+                        "text/json": components["schemas"]["InstallationTimesDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lookups/installers": {
         parameters: {
             query?: never;
@@ -5008,6 +5077,49 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/installation-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How long the quote takes a crew to install: its units, air outlets and extras, each times the company's
+         *     hours for one. Both figures are null when the company has not entered its hours or nothing is to install.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallationEstimateDto"];
+                        "application/json": components["schemas"]["InstallationEstimateDto"];
+                        "text/json": components["schemas"]["InstallationEstimateDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7982,6 +8094,11 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             active: boolean;
+            /**
+             * Format: double
+             * @description A crew's hours for one of it, for the estimated length of an installation.
+             */
+            installationHours: number;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         ExtraTypeDtoPagedResult: {
@@ -8300,6 +8417,19 @@ export interface components {
             /** @description False once retired: offered only to the quotes that already carry it. */
             active: boolean;
         };
+        /** @description How long the installation of a quote takes a crew; both null when the company has not said how long its work takes. */
+        InstallationEstimateDto: {
+            /**
+             * Format: double
+             * @description The units, the air outlets and the extras of the quote, each times its hours.
+             */
+            hours: number | null;
+            /**
+             * Format: int32
+             * @description The same in half-days of the calendar, begun ones counted whole: at least one, at most the longest an appointment may be.
+             */
+            halfDays: number | null;
+        };
         /** @description A scheduled installation as a row of the list: who, when, which crew, whether the work order exists, which store. */
         InstallationListItemDto: {
             /** Format: int32 */
@@ -8350,6 +8480,37 @@ export interface components {
         /** @description Public URL of a generated installation work order. */
         InstallationPdfResponse: {
             url: string;
+        };
+        /**
+         * @description How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then
+         *     there is no estimate.
+         */
+        InstallationTimesDto: {
+            /**
+             * Format: double
+             * @description A crew's hours for one outdoor unit.
+             */
+            outdoorUnitHours: number;
+            /**
+             * Format: double
+             * @description A crew's hours for one indoor unit, its pipes included.
+             */
+            indoorUnitHours: number;
+            /**
+             * Format: double
+             * @description The same where the pipes are already in the wall; null: no less.
+             */
+            preparedIndoorUnitHours?: number | null;
+            /**
+             * Format: double
+             * @description A crew's hours for one air outlet of a ducted unit.
+             */
+            airOutletHours: number;
+            /**
+             * Format: double
+             * @description The hours a crew works in a day.
+             */
+            hoursPerDay: number;
         };
         /** @description An installer and their crew; `Active` false once retired (kept for the records naming them). */
         InstallerDto: {
@@ -9922,6 +10083,11 @@ export interface components {
             since: string;
             /** @description What is wrong, for a repair. */
             description: string | null;
+            /**
+             * Format: int32
+             * @description How long an installation takes by its quote (`GET /api/quotes/{id}/installation-estimate`); null for a repair, and without the company's installation times.
+             */
+            estimatedHalfDays: number | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         UnscheduledJobDtoPagedResult: {
@@ -10067,6 +10233,11 @@ export interface components {
             sortOrder: number;
             /** @description False retires it: it stays on the quotes that name it and is no longer offered. */
             active?: boolean;
+            /**
+             * Format: double
+             * @description A crew's hours for one of it, for the estimated length of an installation; 0 when it adds none.
+             */
+            installationHours?: number;
         };
         /** @description Create payload for an F-Gas record (exactly one of quote / repair). */
         UpsertFGasRecordRequest: {

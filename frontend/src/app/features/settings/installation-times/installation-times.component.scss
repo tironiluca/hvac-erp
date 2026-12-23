@@ -1,0 +1,20 @@
+.times {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.times__note {
+  margin: 0;
+}
+
+.times__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.times__note a {
+  color: var(--mat-sys-primary);
+}

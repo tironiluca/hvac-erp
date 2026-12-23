@@ -34,11 +34,14 @@ public class AppointmentService(
         }
 
         var page = await jobs.ToPageAsync(request, UnscheduledJobs.Sort, j => j, cancellationToken);
+        var estimates = await context.EstimateInstallationsAsync(
+            page.Items.Where(j => j.Type == AppointmentTypeCodes.Installation).Select(j => j.JobId).ToList(), cancellationToken);
         return new PagedResult<UnscheduledJobDto>(
             page.Items.Select(j => new UnscheduledJobDto(
                 j.Type, j.JobId, j.StoreId,
                 j.Type == AppointmentTypeCodes.Repair ? $"#{j.JobId}" : QuoteMappingExtensions.DisplayNumber(j.Number, j.Version!.Value, j.Revision!.Value),
-                j.ClientName, j.City, j.Urgent, j.Since, j.Description)).ToList(),
+                j.ClientName, j.City, j.Urgent, j.Since, j.Description,
+                j.Type == AppointmentTypeCodes.Installation ? estimates.GetValueOrDefault(j.JobId)?.HalfDays : null)).ToList(),
             page.Total, page.Page, page.Size);
     }
 

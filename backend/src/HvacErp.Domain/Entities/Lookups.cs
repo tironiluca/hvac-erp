@@ -125,6 +125,9 @@ public class ExtraType : ITenantOwned
     /// <summary>True for extras billed flat, outside the VAT-blended total (legacy WiFi module behaviour).</summary>
     public bool ExcludedFromVat { get; set; }
 
+    /// <summary>A crew's hours for one of it (see <see cref="InstallationTimes"/>); 0 when it adds none worth counting.</summary>
+    public decimal InstallationHours { get; set; }
+
     public int SortOrder { get; set; }
     public bool Active { get; set; } = true;
 }

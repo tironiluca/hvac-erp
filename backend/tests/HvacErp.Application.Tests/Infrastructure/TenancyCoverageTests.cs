@@ -42,6 +42,7 @@ public class TenancyCoverageTests
             .Concat(FGasVoids.SecuredTables)
             .Concat(Appointments.SecuredTables)
             .Concat(DaysOff.SecuredTables)
+            .Concat(InstallationDuration.SecuredTables)
             .Except(Appointments.ReplacedTables)
             .ToHashSet();
         Assert.Empty(tenantOwned.Except(classified));
@@ -97,9 +98,11 @@ public class TenancyCoverageTests
             .. FGasVoids.AppendOnlyChildTables.Select(c => c.Table),
             .. Appointments.StoreTables, .. Appointments.ChildTables.Select(c => c.Table),
             .. DaysOff.SecuredTables,
+            .. InstallationDuration.SecuredTables,
         ];
         string[] laterTenantOwned = [.. MultiTenancy.TenantOwnedTables, .. TenantSettings.SecuredTables, .. AuditTrail.SecuredTables, .. QuoteFollowUps.SecuredTables,
-            .. ProductPriceHistory.SecuredTables, .. FGasVoids.SecuredTables, .. Appointments.SecuredTables, .. DaysOff.SecuredTables];
+            .. ProductPriceHistory.SecuredTables, .. FGasVoids.SecuredTables, .. Appointments.SecuredTables, .. DaysOff.SecuredTables,
+            .. InstallationDuration.SecuredTables];
 
         Assert.Equal(laterTenantOwned.Order(), withPolicies.Order());
         Assert.Equal(withPolicies.Length, withPolicies.Distinct().Count());

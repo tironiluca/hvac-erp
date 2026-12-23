@@ -17,6 +17,7 @@ export const AUDITED_ENTITIES = [
   'TenantBranding',
   'TenantErpConnection',
   'PdfTemplate',
+  'InstallationTimes',
   'Product',
   'ProductPriceList',
   'PriceListDiscountTier',

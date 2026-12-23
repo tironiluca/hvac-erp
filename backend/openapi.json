@@ -4289,6 +4289,98 @@
         }
       }
     },
+    "/api/admin/installation-times": {
+      "get": {
+        "tags": [
+          "InstallationTimes"
+        ],
+        "summary": "The company's hours; all zero when it has not entered any.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "InstallationTimes"
+        ],
+        "summary": "Sets the company's hours. Appointments already planned stay as they are. 400 for a negative figure, more\nthan 100 hours for one piece of work, or a day of no hours or more than 24.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstallationTimesDto"
+                  }
+                ],
+                "description": "How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then\nthere is no estimate."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstallationTimesDto"
+                  }
+                ],
+                "description": "How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then\nthere is no estimate."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstallationTimesDto"
+                  }
+                ],
+                "description": "How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then\nthere is no estimate."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationTimesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lookups/installers": {
       "get": {
         "tags": [
@@ -7059,6 +7151,47 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/installation-estimate": {
+      "get": {
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "How long the quote takes a crew to install: its units, air outlets and extras, each times the company's\nhours for one. Both figures are null when the company has not entered its hours or nothing is to install.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationEstimateDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationEstimateDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationEstimateDto"
+                }
+              }
+            }
           }
         }
       }
@@ -11963,7 +12096,8 @@
           "quantityBased",
           "excludedFromVat",
           "sortOrder",
-          "active"
+          "active",
+          "installationHours"
         ],
         "type": "object",
         "properties": {
@@ -11997,6 +12131,11 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "installationHours": {
+            "type": "number",
+            "description": "A crew's hours for one of it, for the estimated length of an installation.",
+            "format": "double"
           }
         },
         "additionalProperties": false,
@@ -12711,6 +12850,29 @@
         "additionalProperties": false,
         "description": "An incentive scheme with its calculation (HvacErp.Domain.Entities.IncentiveScheme). The quote\nwizard offers them on the quote, and its live price preview mirrors the server calculation from\nthese parameters. A retired one (Active false) is listed so a quote that carries it\ncan keep it; the wizard offers it only to those quotes."
       },
+      "InstallationEstimateDto": {
+        "required": [
+          "hours",
+          "halfDays"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "description": "The units, the air outlets and the extras of the quote, each times its hours.",
+            "format": "double",
+            "nullable": true
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "The same in half-days of the calendar, begun ones counted whole: at least one, at most the longest an appointment may be.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "How long the installation of a quote takes a crew; both null when the company has not said how long its work takes."
+      },
       "InstallationListItemDto": {
         "required": [
           "id",
@@ -12837,6 +12999,45 @@
         },
         "additionalProperties": false,
         "description": "Public URL of a generated installation work order."
+      },
+      "InstallationTimesDto": {
+        "required": [
+          "outdoorUnitHours",
+          "indoorUnitHours",
+          "airOutletHours",
+          "hoursPerDay"
+        ],
+        "type": "object",
+        "properties": {
+          "outdoorUnitHours": {
+            "type": "number",
+            "description": "A crew's hours for one outdoor unit.",
+            "format": "double"
+          },
+          "indoorUnitHours": {
+            "type": "number",
+            "description": "A crew's hours for one indoor unit, its pipes included.",
+            "format": "double"
+          },
+          "preparedIndoorUnitHours": {
+            "type": "number",
+            "description": "The same where the pipes are already in the wall; null: no less.",
+            "format": "double",
+            "nullable": true
+          },
+          "airOutletHours": {
+            "type": "number",
+            "description": "A crew's hours for one air outlet of a ducted unit.",
+            "format": "double"
+          },
+          "hoursPerDay": {
+            "type": "number",
+            "description": "The hours a crew works in a day.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then\nthere is no estimate."
       },
       "InstallerDto": {
         "required": [
@@ -16780,7 +16981,8 @@
           "city",
           "urgent",
           "since",
-          "description"
+          "description",
+          "estimatedHalfDays"
         ],
         "type": "object",
         "properties": {
@@ -16821,6 +17023,12 @@
           "description": {
             "type": "string",
             "description": "What is wrong, for a repair.",
+            "nullable": true
+          },
+          "estimatedHalfDays": {
+            "type": "integer",
+            "description": "How long an installation takes by its quote (`GET /api/quotes/{id}/installation-estimate`); null for a repair, and without the company's installation times.",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -17178,6 +17386,11 @@
           "active": {
             "type": "boolean",
             "description": "False retires it: it stays on the quotes that name it and is no longer offered."
+          },
+          "installationHours": {
+            "type": "number",
+            "description": "A crew's hours for one of it, for the estimated length of an installation; 0 when it adds none.",
+            "format": "double"
           }
         },
         "additionalProperties": false,
@@ -18093,6 +18306,10 @@
     {
       "name": "Installations",
       "description": "Scheduled installations for confirmed quotes (`/api/installations`), shown on the calendar with the repair visits (`/api/appointments`)."
+    },
+    {
+      "name": "InstallationTimes",
+      "description": "How long the company's installations take (`/api/admin/installation-times`): the hours that estimate the\nlength of a new one. Admin of the current tenant only; the estimate of a quote is for everyone who can read it."
     },
     {
       "name": "Lookups",

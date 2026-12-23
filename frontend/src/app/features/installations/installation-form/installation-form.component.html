@@ -90,6 +90,19 @@
           </div>
         }
 
+        @if (estimated(); as estimated) {
+          <p class="span-2 installation-form__estimate">
+            {{
+              'installations.estimate'
+                | transloco
+                  : {
+                      hours: (estimated.hours | number: '1.0-2'),
+                      length: (estimated.length.key | transloco: estimated.length.params),
+                    }
+            }}
+          </p>
+        }
+
         <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.date' | transloco }}</mat-label>
           <input matInput [matDatepicker]="datePicker" formControlName="date" />

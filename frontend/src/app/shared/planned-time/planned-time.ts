@@ -42,6 +42,27 @@ export function startingSlot(slot: DaySlot, halfDays: number | null | undefined)
   return halfDays && slot === 'Morning' ? 'FullDay' : slot;
 }
 
+/** A time band and how many half-days it goes on for. */
+export interface PlannedLength {
+  slot: DaySlot;
+  halfDays: number | null;
+}
+
+/** Work of `halfDays` that starts in `slot`, in the one form it is stored in: no length where the band says it all. */
+export function lasting(slot: DaySlot, halfDays: number | null | undefined): PlannedLength {
+  if (!halfDays || halfDays <= (slot === 'FullDay' ? 2 : 1)) return { slot, halfDays: null };
+  const start = startingSlot(slot, halfDays);
+  return { slot: start, halfDays: start === 'FullDay' && halfDays === 2 ? null : halfDays };
+}
+
+/** The words for a number of half-days, "2½ days": a translation key and what goes in it. */
+export function lengthInWords(halfDays: number): { key: string; params: { days: number } } {
+  const days = Math.floor(halfDays / 2);
+  const half = halfDays % 2 === 1;
+  const word = days === 0 ? 'half' : days === 1 ? (half ? 'oneAndHalf' : 'one') : half ? 'manyAndHalf' : 'many';
+  return { key: `installations.length.${word}`, params: { days } };
+}
+
 function addDays(day: string, days: number): string {
   const date = fromLocalDateIso(day)!;
   date.setDate(date.getDate() + days);

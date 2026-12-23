@@ -28,6 +28,7 @@ public record UpsertServiceItemRequest(string Name, string? Description, decimal
 /// <param name="ExcludedFromVat">True for an extra billed flat, outside the VAT-blended total.</param>
 /// <param name="SortOrder">Position on the quote form.</param>
 /// <param name="Active">False retires it: it stays on the quotes that name it and is no longer offered.</param>
+/// <param name="InstallationHours">A crew's hours for one of it, for the estimated length of an installation; 0 when it adds none.</param>
 public record UpsertExtraTypeRequest(
     string Code,
     string Label,
@@ -36,7 +37,8 @@ public record UpsertExtraTypeRequest(
     bool QuantityBased,
     bool ExcludedFromVat,
     int SortOrder,
-    bool Active = true);
+    bool Active = true,
+    decimal InstallationHours = 0);
 
 /// <summary>
 /// An incentive scheme for its Admin: its calculation (<see cref="Domain.Entities.IncentiveScheme"/>),

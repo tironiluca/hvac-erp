@@ -15,6 +15,7 @@ import { Installer } from '../../../core/models/lookup.model';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { toLocalDateIso } from '../../../core/utils/date.util';
 import { offered } from '../../../core/utils/offered';
+import { lasting, lengthInWords } from '../../../shared/planned-time/planned-time';
 import { UntilFieldComponent } from '../../../shared/planned-time/until-field.component';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 
@@ -53,7 +54,12 @@ export interface JobPlan {
     <h2 mat-dialog-title>{{ 'installations.calendar.jobs.dialogTitle' | transloco }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <mat-dialog-content class="plan">
-        <p>{{ data.job.clientName }} · {{ data.job.reference }}</p>
+        <p>
+          {{ data.job.clientName }} · {{ data.job.reference }}
+          @if (estimate; as length) {
+            <br />{{ 'installations.calendar.jobs.dialogEstimate' | transloco: { length: (length.key | transloco: length.params) } }}
+          }
+        </p>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.date' | transloco }}</mat-label>
           <input matInput [matDatepicker]="picker" [min]="earliest" formControlName="date" />
@@ -119,10 +125,14 @@ export class ScheduleJobDialogComponent {
   protected readonly offered = offered;
   protected readonly slots = toSignal(inject(LookupsService).getDaySlots(), { initialValue: [] });
 
+  /** How long its quote makes it, which the plan starts from. */
+  protected readonly estimate = this.data.job.estimatedHalfDays ? lengthInWords(this.data.job.estimatedHalfDays) : null;
+  private readonly proposed = lasting('Morning', this.data.job.estimatedHalfDays);
+
   protected readonly form = new FormGroup({
     date: new FormControl<Date | null>(this.data.day, { validators: [Validators.required] }),
-    slot: new FormControl<DaySlot>('Morning', { nonNullable: true }),
-    halfDays: new FormControl<number | null>(null),
+    slot: new FormControl<DaySlot>(this.proposed.slot, { nonNullable: true }),
+    halfDays: new FormControl<number | null>(this.proposed.halfDays),
     visitSlot: new FormControl<DaySlot | null>(null),
     installerIds: new FormControl<number[]>([], { nonNullable: true }),
     installerId: new FormControl<number | null>(null),

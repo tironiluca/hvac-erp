@@ -124,6 +124,7 @@ export const anExtraType = (values: Partial<ExtraType> = {}): ExtraType => ({
   excludedFromVat: false,
   sortOrder: 1,
   active: true,
+  installationHours: 0,
   ...values,
 });
 

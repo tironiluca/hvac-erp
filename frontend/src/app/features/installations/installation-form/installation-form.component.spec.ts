@@ -4,10 +4,11 @@ import { By } from '@angular/platform-browser';
 import { FormGroup } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Appointment } from '../../../core/models/appointment.model';
 import {
+  InstallationEstimate,
   InstallationListItem,
   InstallationListQuery,
   ScheduledInstallation,
@@ -30,7 +31,8 @@ const PLANNED = [
 ].map((i) => ({ ...i, quoteNumber: '60/1', clientName: 'Rossi', storeId: 1, installers: [], status: 'Planned', statusReason: null }));
 
 describe('InstallationFormComponent', () => {
-  function setup(id: string | null, quoteId?: string) {
+  function setup(id: string | null, quoteId?: string, estimate: () => Observable<InstallationEstimate> = () => of({ hours: null, halfDays: null })) {
+    const getInstallationEstimate = vi.fn((_: number) => estimate());
     const params = new BehaviorSubject(convertToParamMap(id ? { id } : {}));
     const service = {
       getById: (one: number) => of(PLANNED.find((i) => i.id === one) as unknown as ScheduledInstallation),
@@ -54,7 +56,7 @@ describe('InstallationFormComponent', () => {
         { provide: ClientsService, useValue: {} },
         {
           provide: QuotesService,
-          useValue: { getById: (one: number) => of({ id: one, number: one, version: 1, revision: 0, clientName: 'Rossi', storeId: 1 }) },
+          useValue: { getById: (one: number) => of({ id: one, number: one, version: 1, revision: 0, clientName: 'Rossi', storeId: 1 }), getInstallationEstimate },
         },
         { provide: LookupsService, useValue: { getInstallers: () => of([]), getDaySlots: () => of([]) } },
         { provide: SnackbarService, useValue: { error: vi.fn(), success: vi.fn() } },
@@ -77,7 +79,7 @@ describe('InstallationFormComponent', () => {
     /** Where the other installations of the quote are linked. */
     const others = () =>
       [...el.querySelectorAll('.quote-readonly a')].map((a) => [a.getAttribute('href'), a.textContent!.replace(/\s+/g, ' ').trim()]);
-    return { fixture, el, form, service, save, others, params };
+    return { fixture, el, form, service, save, others, params, getInstallationEstimate };
   }
 
   it('keeps how long an installation lasts, and shortens it when asked', () => {
@@ -116,6 +118,29 @@ describe('InstallationFormComponent', () => {
     expect(service.create).toHaveBeenCalledWith(
       expect.objectContaining({ quoteId: Number(quoteId), date: '2027-02-01T00:00:00', slot: 'Afternoon', halfDays: null, another }),
     );
+  });
+
+  it('starts from the length its quote makes it, unless other days of it are planned', () => {
+    const long = () => of({ hours: 17.5, halfDays: 5 });
+    const first = setup(null, '61', long);
+    first.fixture.detectChanges();
+    expect(first.el.querySelector('.installation-form__estimate')!.textContent).toContain('installations.estimate');
+    expect(first.form.value).toMatchObject({ slot: 'FullDay', halfDays: 5 });
+
+    TestBed.resetTestingModule();
+    const another = setup(null, '60', long);
+    another.fixture.detectChanges();
+    expect(another.el.querySelector('.installation-form__estimate')).not.toBeNull();
+    expect(another.form.value).toMatchObject({ slot: 'Morning', halfDays: null });
+
+    TestBed.resetTestingModule();
+    const saved = setup('5', undefined, long);
+    expect(saved.getInstallationEstimate).not.toHaveBeenCalled();
+    expect(saved.el.querySelector('.installation-form__estimate')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const unknown = setup(null, '61', () => throwError(() => new Error('offline')));
+    expect(unknown.form.value).toMatchObject({ slot: 'Morning', halfDays: null });
   });
 
   it('keeps when and who once it is over, and lets them change again when it is not', () => {

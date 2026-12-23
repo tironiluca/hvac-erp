@@ -71,3 +71,37 @@ public class TenantErpConnection : ITenantOwned
     /// <summary>E-mail of the Admin who last saved, when known.</summary>
     public string? UpdatedBy { get; set; }
 }
+
+/// <summary>
+/// How long a company's crews take to install what a quote has, from which the length of an installation is
+/// estimated; what an extra adds is on its <see cref="ExtraType"/>. One row per tenant at most; without it there
+/// is no estimate.
+/// </summary>
+public class InstallationTimes : ITenantOwned
+{
+    /// <summary>The most hours one figure may be: a unit that takes longer than two weeks is a typing mistake.</summary>
+    public const decimal MaxHours = 100;
+
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+
+    /// <summary>A crew's hours for one outdoor unit.</summary>
+    public decimal OutdoorUnitHours { get; set; }
+
+    /// <summary>A crew's hours for one indoor unit, its pipes included.</summary>
+    public decimal IndoorUnitHours { get; set; }
+
+    /// <summary>The same where the pipes are already in the wall (<see cref="Quote.Predisposed"/>); null: no less.</summary>
+    public decimal? PreparedIndoorUnitHours { get; set; }
+
+    /// <summary>A crew's hours for one air outlet of a ducted unit.</summary>
+    public decimal AirOutletHours { get; set; }
+
+    /// <summary>The hours a crew works in a day: half of them make a half-day of the calendar.</summary>
+    public decimal HoursPerDay { get; set; } = 8;
+
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>E-mail of the Admin who last saved, when known.</summary>
+    public string? UpdatedBy { get; set; }
+}

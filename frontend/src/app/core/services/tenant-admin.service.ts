@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   AddMemberRequest,
   CompanyDetail,
+  InstallationTimes,
   Member,
   StoreDetail,
   UpdateCompanyRequest,
@@ -29,6 +30,16 @@ export class TenantAdminService {
   /** Edits the company's name, legal name and VAT number (409 when another company has the name). */
   updateCompany(request: UpdateCompanyRequest): Observable<CompanyDetail> {
     return this.http.put<CompanyDetail>(`${this.baseUrl}/company`, request);
+  }
+
+  /** How long the company's work takes; all zero when it has not said. */
+  getInstallationTimes(): Observable<InstallationTimes> {
+    return this.http.get<InstallationTimes>(`${this.baseUrl}/installation-times`);
+  }
+
+  /** Sets how long the company's work takes: new estimates follow, planned installations stay. */
+  updateInstallationTimes(request: InstallationTimes): Observable<InstallationTimes> {
+    return this.http.put<InstallationTimes>(`${this.baseUrl}/installation-times`, request);
   }
 
   /** Every store, inactive ones included. */

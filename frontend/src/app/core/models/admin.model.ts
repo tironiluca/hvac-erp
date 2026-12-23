@@ -14,6 +14,9 @@ export const COMPANY_FIELD_LIMITS = {
   fGasCertificateNumber: 50,
 } as const;
 
+/** How long the company's work takes, in a crew's hours (`/api/admin/installation-times`). */
+export type InstallationTimes = ApiSchemas['InstallationTimesDto'];
+
 /** A store of the current company, as its Admin manages it (`/api/admin/stores`). */
 export type StoreDetail = ApiSchemas['StoreDto'];
 

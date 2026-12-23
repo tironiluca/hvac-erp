@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -15,7 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { QuotesService } from '../../../core/services/quotes.service';
@@ -32,11 +32,13 @@ import { MAX_PAGE_SIZE } from '../../../core/models/paging.model';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
 import {
   DaySlot,
+  InstallationEstimate,
   InstallationListItem,
   ScheduledInstallation,
   UpsertScheduledInstallationRequest,
 } from '../../../core/models/installation.model';
 import { FloorPlanSketchComponent } from '../../../shared/floor-plan-sketch/floor-plan-sketch.component';
+import { lasting, lengthInWords } from '../../../shared/planned-time/planned-time';
 import { UntilFieldComponent } from '../../../shared/planned-time/until-field.component';
 import { UntilComponent } from '../../../shared/planned-time/until.component';
 import { fromLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
@@ -44,10 +46,14 @@ import { openDocument } from '../../../core/utils/open-document';
 import { offered } from '../../../core/utils/offered';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 
+/** Of a quote's other installations and its length, until they are loaded. */
+const NOTHING_KNOWN: [InstallationListItem[], InstallationEstimate | null] = [[], null];
+
 @Component({
   selector: 'hvac-installation-form',
   imports: [
     DatePipe,
+    DecimalPipe,
     SelectablePipe,
     ReactiveFormsModule,
     RouterLink,
@@ -118,6 +124,13 @@ export class InstallationFormComponent {
   /** The other installations of the same quote: work done over several visits. */
   protected readonly sameQuote = signal<InstallationListItem[]>([]);
 
+  /** How long the chosen quote takes to install, for a new installation. */
+  private readonly estimate = signal<InstallationEstimate | null>(null);
+  protected readonly estimated = computed(() => {
+    const { hours, halfDays } = this.estimate() ?? {};
+    return hours && halfDays ? { hours, length: lengthInWords(halfDays) } : null;
+  });
+
   /** The store of the job, its quote's: whose installers are offered. Unknown until a quote is chosen. */
   protected readonly storeId = computed(
     () =>
@@ -154,10 +167,16 @@ export class InstallationFormComponent {
     this.quoteIdControl.valueChanges
       .pipe(
         // Not the last quote's while this one's are on their way.
-        switchMap((id) => (id ? this.ofQuote(id).pipe(startWith([])) : of([]))),
+        switchMap((id) =>
+          id ? forkJoin([this.ofQuote(id), this.estimateOf(id)]).pipe(startWith(NOTHING_KNOWN)) : of(NOTHING_KNOWN),
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe((installations) => this.sameQuote.set(installations));
+      .subscribe(([installations, estimate]) => {
+        this.sameQuote.set(installations);
+        this.estimate.set(estimate);
+        this.proposeLength();
+      });
 
     // From one installation of a quote to another the page stays, only the address changes.
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -192,6 +211,22 @@ export class InstallationFormComponent {
       this.quoteIdControl.setValue(quote.id);
       this.loading.set(false);
     });
+  }
+
+  /** How long a new installation takes by its quote; a saved one lasts as long as it was planned for. */
+  private estimateOf(quoteId: number): Observable<InstallationEstimate | null> {
+    return this.installationId()
+      ? of(null)
+      : this.quotesService.getInstallationEstimate(quoteId).pipe(catchError(() => of(null)));
+  }
+
+  /** Starts a new installation from the length its quote makes it, until the planner has chosen one. */
+  private proposeLength(): void {
+    const { slot, halfDays } = this.form.controls;
+    if (this.installationId() || slot.dirty || halfDays.dirty) return;
+    // One more of the same quote is for what is left, which nobody has said.
+    const partly = this.sameQuote().some((i) => i.status !== 'NotDone');
+    this.form.patchValue(lasting('Morning', partly ? null : this.estimate()?.halfDays));
   }
 
   /** The other installations of a quote, the first day first. */

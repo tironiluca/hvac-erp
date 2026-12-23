@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { InstallationEstimate } from '../models/installation.model';
 import { environment } from '../../../environments/environment';
 import {
   ErpExport,
@@ -61,6 +62,11 @@ export class QuotesService {
   /** Every version and revision under the quote's number, the quote included, oldest first. */
   getSeries(id: number): Observable<QuoteListItem[]> {
     return this.http.get<QuoteListItem[]>(`${this.baseUrl}/${id}/series`);
+  }
+
+  /** How long the quote takes a crew to install, by the hours its company has set. */
+  getInstallationEstimate(id: number): Observable<InstallationEstimate> {
+    return this.http.get<InstallationEstimate>(`${this.baseUrl}/${id}/installation-estimate`);
   }
 
   /** Records that the site survey happened. */

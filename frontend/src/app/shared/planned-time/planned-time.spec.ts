@@ -2,10 +2,30 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { DaySlot } from '../../core/models/installation.model';
-import { daysOf, endOf } from './planned-time';
+import { daysOf, endOf, lasting, lengthInWords } from './planned-time';
 import { UntilFieldComponent } from './until-field.component';
 
 describe('planned time', () => {
+  it.each([
+    ['Morning', null, 'Morning', null],
+    ['Morning', 1, 'Morning', null],
+    ['Morning', 2, 'FullDay', null],
+    ['Morning', 3, 'FullDay', 3],
+    ['Afternoon', 1, 'Afternoon', null],
+    ['Afternoon', 2, 'Afternoon', 2],
+    ['FullDay', 1, 'FullDay', null],
+    ['FullDay', 2, 'FullDay', null],
+    ['FullDay', 3, 'FullDay', 3],
+  ] as const)('starts in a %s and lasts %s half-days', (from, length, slot, halfDays) => {
+    expect(lasting(from, length)).toEqual({ slot, halfDays });
+  });
+
+  it('is said in days and halves', () => {
+    expect([1, 2, 3, 4, 7].map((n) => lengthInWords(n)).map(({ key, params }) => `${key.split('.')[2]} ${params.days}`)).toEqual([
+      'half 0', 'one 1', 'oneAndHalf 1', 'many 2', 'manyAndHalf 3',
+    ]);
+  });
+
   // As PlannedTimeTests in the API.
   it.each([
     ['Morning', null, ['08 Morning']],

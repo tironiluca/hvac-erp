@@ -1,0 +1,64 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div>
+      <h1>{{ 'settingsTree.sections.installationTimes.title' | transloco }}</h1>
+      <p class="hvac-page__subtitle">{{ 'admin.installationTimes.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else if (loadFailed()) {
+    <p class="hvac-empty">{{ 'admin.loadError' | transloco }}</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <mat-card class="hvac-card times">
+        @for (field of fields; track field.key) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.installationTimes.' + field.key | transloco }}</mat-label>
+            <input matInput type="number" inputmode="decimal" step="any" min="0" [max]="field.max" [formControlName]="field.key" />
+            <span matTextSuffix>h</span>
+            @if (field.hint) {
+              <mat-hint>{{ 'admin.installationTimes.' + field.hint | transloco }}</mat-hint>
+            }
+            <mat-error>{{ 'admin.installationTimes.invalid' | transloco: { max: field.max } }}</mat-error>
+          </mat-form-field>
+        }
+
+        <p class="times__note" aria-live="polite">
+          @if (example(); as example) {
+            {{
+              'admin.installationTimes.example'
+                | transloco
+                  : {
+                      hours: (example.hours | number: '1.0-2'),
+                      length: (example.length.key | transloco: example.length.params),
+                    }
+            }}
+          } @else {
+            {{ 'admin.installationTimes.none' | transloco }}
+          }
+        </p>
+        <p class="times__note">
+          {{ 'admin.installationTimes.extras' | transloco }}
+          <a routerLink="/settings/company/extra-types">{{ 'settingsTree.sections.extraTypes.title' | transloco }}</a>
+        </p>
+
+        <div class="times__actions">
+          <button mat-stroked-button type="button" (click)="revert()" [disabled]="saving() || form.pristine">
+            {{ 'settings.reset' | transloco }}
+          </button>
+          <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving()">
+            @if (saving()) {
+              <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
+            } @else {
+              {{ 'common.save' | transloco }}
+            }
+          </button>
+        </div>
+      </mat-card>
+    </form>
+  }
+</div>

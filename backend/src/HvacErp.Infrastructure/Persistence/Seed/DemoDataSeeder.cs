@@ -76,6 +76,33 @@ public static class DemoDataSeeder
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
+    /// <summary>A crew's hours for one of each extra that takes any.</summary>
+    private static readonly Dictionary<string, decimal> ExtraHours = new()
+    {
+        ["ELECTRICAL_WIRING"] = 2, ["ROOF_BRACKET"] = 1.5m, ["SCAFFOLDING"] = 3, ["EXTENSION_LADDER"] = 1, ["DRAIN_PUMP"] = 1,
+        ["INSULATION_FIXING"] = 1, ["PIPE_EXTENSION_M"] = 0.25m, ["EXTRA_HOLE_30CM"] = 0.5m, ["PIPE_INVERSION"] = 0.5m,
+        ["EXTRA_TRACE_M"] = 0.5m, ["WIFI"] = 0.25m,
+    };
+
+    /// <summary>How long the demo company's work takes, unless it has said so itself.</summary>
+    private static async Task SetInstallationTimesAsync(AppDbContext context, List<ExtraType> extraTypes, CancellationToken cancellationToken)
+    {
+        if (await context.InstallationTimes.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        context.InstallationTimes.Add(new InstallationTimes
+        {
+            OutdoorUnitHours = 2, IndoorUnitHours = 3, PreparedIndoorUnitHours = 1.5m, AirOutletHours = 1.5m,
+        });
+        foreach (var type in extraTypes.Where(e => e.InstallationHours == 0))
+        {
+            type.InstallationHours = ExtraHours.GetValueOrDefault(type.Code);
+        }
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     private static async Task SeedCoreAsync(AppDbContext context, int scale, CancellationToken cancellationToken)
     {
         Scale = Math.Clamp(scale, 1, MaxScale);
@@ -104,6 +131,7 @@ public static class DemoDataSeeder
         // Ad-hoc line items: every uncoded row (the coded ones are priced by the engine).
         var lineServiceItems = serviceItems.Where(s => s.Code == null).ToList();
         var extraTypes = await context.ExtraTypes.Where(e => e.Active).ToListAsync(cancellationToken);
+        await SetInstallationTimesAsync(context, extraTypes, cancellationToken);
         Schemes = await context.IncentiveSchemes.ToDictionaryAsync(s => s.Code, cancellationToken);
 
         var clients = BuildClients(sources);

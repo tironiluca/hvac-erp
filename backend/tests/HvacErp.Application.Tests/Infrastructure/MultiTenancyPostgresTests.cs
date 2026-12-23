@@ -242,6 +242,8 @@ public class MultiTenancyPostgresTests
                 INSERT INTO installers (tenant_id, name, active) VALUES (1, 'Mario', true), (2, 'Bruno', true);
                 INSERT INTO days_off (tenant_id, installer_id, first_day, last_day, every_year, updated_at)
                 SELECT tenant_id, id, now(), now(), false, now() FROM installers;
+                INSERT INTO installation_times (tenant_id, outdoor_unit_hours, indoor_unit_hours, air_outlet_hours, hours_per_day, updated_at)
+                SELECT id, 2, 3, 1, 8, now() FROM tenants;
                 INSERT INTO appointments (tenant_id, store_id, type, quote_id, date, slot, concurrency_token)
                 SELECT tenant_id, store_id, 'Installation', id, now(), 'Morning', gen_random_uuid() FROM quotes;
                 INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id)
@@ -320,6 +322,11 @@ public class MultiTenancyPostgresTests
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE days_off SET tenant_id = 1 WHERE tenant_id = 2"));
             Assert.Equal(0, await ExecuteAs(db, alfaStock, "DELETE FROM days_off"));
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "DELETE FROM days_off"));
+            // How long the company's work takes: everyone reads theirs, its Admin alone sets it.
+            Assert.Equal(1L, await As<long>(db, alfaStock, "SELECT count(*) FROM installation_times"));
+            Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM installation_times"));
+            Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE installation_times SET hours_per_day = 7"));
+            Assert.Equal(1, await ExecuteAs(db, alfaAdmin, "UPDATE installation_times SET hours_per_day = 7"));
             // Nor send an installer to work in another company's store.
             await db.Database.ExecuteSqlRawAsync("INSERT INTO installers (tenant_id, name, active, store_id) VALUES (1, 'Aldo', true, 2)");
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE installers SET store_id = 3 WHERE name = 'Aldo'"));

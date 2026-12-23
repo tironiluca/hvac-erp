@@ -13,6 +13,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { debounceTime } from 'rxjs';
 import { UnscheduledJob } from '../../../core/models/appointment.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
+import { lengthInWords } from '../../../shared/planned-time/planned-time';
 import { JOB_SORTS, UnscheduledJobsStore } from './unscheduled-jobs.store';
 
 /** The jobs still to plan, beside the calendar: dragged onto it, or planned with their button. */
@@ -43,6 +44,7 @@ export class UnscheduledJobsComponent {
   readonly schedule = output<UnscheduledJob>();
 
   protected readonly sorts = JOB_SORTS;
+  protected readonly lengthInWords = lengthInWords;
   protected readonly search = new FormControl(this.store.search(), { nonNullable: true });
   protected readonly sort = new FormControl(this.store.sort(), { nonNullable: true });
 

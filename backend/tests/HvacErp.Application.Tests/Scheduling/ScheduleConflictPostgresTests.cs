@@ -40,6 +40,31 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_jobs_to_plan_come_with_how_long_each_installation_takes()
+    {
+        if (Server is null) return;
+
+        await using var db = Open();
+        var client = new Client { Code = "E1", FullName = "Client" };
+        var unit = new Product { Brand = "Acme", Model = "A1", PriceListId = await db.ProductPriceLists.Select(p => p.Id).FirstAsync() };
+        var wiring = await db.ExtraTypes.SingleAsync(e => e.Code == "ELECTRICAL_WIRING");
+        wiring.InstallationHours = 0.5m;
+        Quote Confirmed(int number) => new() { Client = client, Number = number, CurrentStatus = QuoteStatusCodes.Confirmed };
+        var whole = Confirmed(901);
+        whole.Products.Add(new QuoteProduct { Product = unit, Role = ProductRole.ExternalUnit, Quantity = 1 });
+        whole.Products.Add(new QuoteProduct { Product = unit, Role = ProductRole.InternalUnit, Quantity = 2 });
+        whole.DuctedUnits.Add(new DuctedUnit { Outlets = [new DuctedUnitOutlet { Position = 1, VentCount = 3 }, new DuctedUnitOutlet { Position = 2, VentCount = 1 }] });
+        whole.Extras.Add(new QuoteExtra { ExtraTypeId = wiring.Id, Quantity = 3 });
+        db.AddRange(whole, Confirmed(902)); // the second has nothing on it
+        await db.SaveChangesAsync();
+        await new InstallationTimesService(db, new FakeCurrentUser()).UpdateAsync(new InstallationTimesDto(2, 3, null, 1, 8));
+
+        // 2 + 2×3 + 4×1 + 3×0.5 = 13.5 hours.
+        var jobs = await TestDb.CalendarOf(db).ListUnscheduledAsync(new UnscheduledJobQuery { Sort = "since" });
+        Assert.Equal([("901/1", 4), ("902/1", (int?)null)], jobs.Items.Select(j => (j.Reference, j.EstimatedHalfDays)).Order());
+    }
+
+    [Fact]
     public async Task The_days_an_appointment_takes_are_the_same_in_the_database_as_here()
     {
         if (Server is null) return;

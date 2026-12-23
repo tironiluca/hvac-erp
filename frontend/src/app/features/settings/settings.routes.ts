@@ -122,6 +122,14 @@ export const SETTINGS_ROUTES: Routes = [
             loadComponent: () => import('./crews/crews.component').then((m) => m.CrewsComponent),
           },
           {
+            path: 'installation-times',
+            data: { crumb: 'settingsTree.sections.installationTimes.title' },
+            loadComponent: () =>
+              import('./installation-times/installation-times.component').then(
+                (m) => m.InstallationTimesComponent,
+              ),
+          },
+          {
             path: 'erp-connection',
             canActivate: [moduleGuard('Erp')],
             data: { crumb: 'settingsTree.sections.erpConnection.title' },
