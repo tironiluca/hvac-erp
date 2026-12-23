@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, filter, merge, of } from 'rxjs';
+import { Observable, catchError, filter, merge, of, switchMap } from 'rxjs';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -23,10 +23,12 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { CalendarRealtimeService } from '../../../core/services/calendar-realtime.service';
 import { CalendarPrefsService } from '../../../core/services/calendar-prefs.service';
+import { DaysOffService } from '../../../core/services/days-off.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
+import { DayOff } from '../../../core/models/day-off.model';
 import { Installer } from '../../../core/models/lookup.model';
 import {
   Appointment,
@@ -39,10 +41,12 @@ import { toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { isOver } from '../../../shared/appointment-status/appointment-status';
 import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
+import { offByDay } from '../../../shared/days-off/days-off';
 import { daysOf, startingSlot } from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CalendarViewersComponent } from './calendar-viewers.component';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
+import { DayOffNoteComponent } from './day-off-note.component';
 import { JobPlan, ScheduleJobData, ScheduleJobDialogComponent } from './schedule-job-dialog.component';
 import { TimeBlockData, TimeBlockDialogComponent, TimeBlockOutcome } from './time-block-dialog.component';
 import { UnscheduledJobsComponent } from './unscheduled-jobs.component';
@@ -125,6 +129,7 @@ interface MonthCell {
     AppointmentStatusComponent,
     AppointmentStatusMenuComponent,
     CalendarViewersComponent,
+    DayOffNoteComponent,
     SelectablePipe,
     DatePipe,
     ReactiveFormsModule,
@@ -138,6 +143,7 @@ interface MonthCell {
     MatSelectModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    RouterLink,
     TranslocoModule,
     UnscheduledJobsComponent,
   ],
@@ -156,6 +162,7 @@ export class InstallationCalendarComponent {
   private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
   private router = inject(Router);
+  private daysOffService = inject(DaysOffService);
   private currentUser = inject(CurrentUserService);
   private destroyRef = inject(DestroyRef);
   protected readonly toPlan = inject(UnscheduledJobsStore);
@@ -214,7 +221,7 @@ export class InstallationCalendarComponent {
     const todayKey = dateKey(new Date());
     return this.gridDays()
       .slice(0, 7)
-      .map((day) => ({ day, isToday: dateKey(day) === todayKey }));
+      .map((day) => ({ day, dayKey: dateKey(day), isToday: dateKey(day) === todayKey }));
   });
 
   // ---- crews / filtering -------------------------------------------------
@@ -258,6 +265,33 @@ export class InstallationCalendarComponent {
           (crew == null || this.crewLaneOf(ins.id, i)?.id === crew),
       ),
     );
+  });
+
+  // ---- days off ----------------------------------------------------------
+  /** Beside the plan: without an answer the calendar shows none, and the server still asks before booking on one. */
+  private readonly daysOff = toSignal(
+    toObservable(this.range).pipe(
+      switchMap(({ start, end }) =>
+        this.daysOffService
+          .calendar(toLocalDateTimeIso(start), toLocalDateTimeIso(end))
+          .pipe(catchError(() => of<DayOff[]>([]))),
+      ),
+    ),
+    { initialValue: [] },
+  );
+
+  /** The closed days, and the leave of whom the stores in view and the filters show. */
+  protected readonly offByDay = computed(() => {
+    this.filterTick();
+    const selected = this.installerFilter.value;
+    const crew = this.crews().find((c) => c.id === this.crewFilter.value);
+    const shown = new Set(
+      this.installersInView()
+        .filter((i) => selected.length === 0 || selected.includes(i.id))
+        .filter((i) => !crew || (i.crew === crew.crew && (crew.storeId === null || i.storeId === null || i.storeId === crew.storeId)))
+        .map((i) => i.id),
+    );
+    return offByDay(this.daysOff().filter((d) => d.installerId === null || shown.has(d.installerId)));
   });
 
   /** What to show on each day (`yyyy-MM-dd`), by time. */

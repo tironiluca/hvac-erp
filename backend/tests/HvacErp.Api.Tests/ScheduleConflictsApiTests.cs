@@ -98,6 +98,40 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await sales.DeleteAsync($"{visits}/{visit.Id}")).StatusCode);
     }
 
+    /// <summary>A day off is entered, on the calendar, named by the same 409 as a double booking, changed and removed.</summary>
+    [Fact]
+    public async Task Planning_on_a_day_off_is_named_then_accepted()
+    {
+        var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
+        var day = $"{DateTime.UtcNow.Date.AddDays(40):yyyy-MM-dd}T00:00:00";
+        Assert.Equal(HttpStatusCode.BadRequest, (await sales.PostAsJsonAsync("/api/days-off", new { firstDay = day })).StatusCode);
+        var added = await sales.PostAsJsonAsync("/api/days-off", new { name = "Stocktaking", firstDay = day });
+        var closed = (await added.Content.ReadFromJsonAsync<DayOffDto>())!;
+
+        object Course(bool accept) => new { notes = "Course", date = day, slot = DaySlotCodes.FullDay, installerIds = Installers(), acceptConflicts = accept };
+        var refused = await sales.PostAsJsonAsync("/api/appointments/blocks", Course(accept: false));
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var conflict = Assert.Single((await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conflicts").EnumerateArray());
+        Assert.Equal(
+            ("Holiday", "Stocktaking", JsonValueKind.Null),
+            (conflict.GetProperty("kind").GetString(), conflict.GetProperty("reference").GetString(), conflict.GetProperty("installerId").ValueKind));
+        Assert.Equal(HttpStatusCode.OK, (await sales.PostAsJsonAsync("/api/appointments/blocks", Course(accept: true))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await sales.PutAsJsonAsync($"/api/days-off/{closed.Id}", new { name = "Works outing", firstDay = day })).StatusCode);
+        Assert.Equal("Works outing", Assert.Single((await sales.GetFromJsonAsync<List<DayOffDto>>($"/api/days-off/calendar?from={day}&to={day}"))!).Name);
+        Assert.Equal(1, (await sales.GetFromJsonAsync<PagedResult<DayOffDto>>("/api/days-off?search=outing"))!.Total);
+        Assert.Equal(HttpStatusCode.NoContent, (await sales.DeleteAsync($"/api/days-off/{closed.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await sales.DeleteAsync($"/api/days-off/{closed.Id}")).StatusCode);
+    }
+
+    private int[] Installers()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        using var system = db.AsSystem();
+        return [.. db.Installers.Where(i => i.TenantId == TenantId).Select(i => i.Id)];
+    }
+
     /// <summary>
     /// An installation and a visit dragged on the calendar reach whoever has it open; a tab opened before the
     /// calendar had visits still hears of the installation, on the address and under the name it knows.

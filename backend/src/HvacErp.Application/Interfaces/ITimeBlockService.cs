@@ -9,7 +9,7 @@ namespace HvacErp.Application.Interfaces;
 public interface ITimeBlockService
 {
     /// <summary>
-    /// Reserves time in the store the caller has selected; refused when someone is already booked then unless the
+    /// Reserves time in the store the caller has selected; refused when someone is not free then unless the
     /// request accepts it.
     /// </summary>
     Task<AppointmentDto> CreateAsync(SaveTimeBlockRequest request, CancellationToken cancellationToken = default);

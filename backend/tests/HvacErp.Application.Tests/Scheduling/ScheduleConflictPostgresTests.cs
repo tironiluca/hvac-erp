@@ -71,6 +71,47 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Days_off_are_found_listed_and_kept_whole_by_the_database()
+    {
+        if (Server is null) return;
+
+        var monday = new DateTime(2026, 3, 23, 0, 0, 0, DateTimeKind.Utc);
+        await using var db = Open();
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync("SET TIME ZONE 'Europe/Rome'");
+        var (luigi, sut) = (new Installer { Name = "Luigi" }, new DayOffService(db, new FakeCurrentUser()));
+        db.Add(luigi);
+        await db.SaveChangesAsync();
+        await sut.CreateAsync(new SaveDayOffRequest(null, "Spring day", monday.AddYears(-3), EveryYear: true));
+        await sut.CreateAsync(new SaveDayOffRequest(luigi.Id, null, monday.AddDays(-5), monday.AddDays(-1)));
+        await sut.CreateAsync(new SaveDayOffRequest(luigi.Id, null, monday, Slot: DaySlotCodes.Afternoon));
+
+        Assert.Equal(["Spring day", "Luigi"], (await sut.GetCalendarAsync(monday, monday.AddDays(6))).Select(d => d.InstallerName ?? d.Name!));
+        Assert.Equal(2, (await sut.ListAsync(new DayOffQuery { From = monday })).Total);
+        Assert.Equal(2, (await sut.ListAsync(new DayOffQuery { Search = "LUIGI", InstallerId = luigi.Id, Sort = "lastDay:desc" })).Total);
+        var refused = await Assert.ThrowsAsync<ScheduleConflictException>(() =>
+            db.EnsureFreeAsync([luigi.Id], new PlannedTime(monday, DaySlotCodes.Afternoon, 2), visit: false, 0, newTime: true, CancellationToken.None));
+        Assert.Equal([ScheduleConflicts.HolidayKind, ScheduleConflicts.LeaveKind], refused.Conflicts.Select(c => c.Kind));
+
+        foreach (var nonsense in new[]
+        {
+            new DayOff { FirstDay = monday, LastDay = monday },
+            new DayOff { FirstDay = monday, LastDay = monday.AddDays(-1), Name = "Backwards" },
+            new DayOff { FirstDay = monday, LastDay = monday.AddDays(1), Name = "Two mornings", Slot = DaySlotCodes.Morning },
+            new DayOff { FirstDay = monday, LastDay = monday, InstallerId = luigi.Id, Name = "Why" },
+            new DayOff { FirstDay = monday, LastDay = monday, InstallerId = luigi.Id, EveryYear = true },
+        })
+        {
+            db.Add(nonsense);
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            db.ChangeTracker.Clear();
+        }
+
+        await db.Installers.Where(i => i.Id == luigi.Id).ExecuteDeleteAsync(); // no record names him: his leave goes too
+        Assert.Equal("Spring day", (await db.DaysOff.SingleAsync()).Name);
+    }
+
+    [Fact]
     public async Task A_type_of_a_later_release_is_left_out_not_an_error()
     {
         if (Server is null) return;

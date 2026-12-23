@@ -823,6 +823,7 @@
       "ScheduledInstallation": "Installation",
       "RepairScheduleEntry": "Repair visit",
       "TimeBlock": "Reserved time",
+      "DayOff": "Days off",
       "FGasRecord": "F-gas record"
     }
   },
@@ -1627,13 +1628,46 @@
       "reasonRequired": "Say why it was not done"
     }
   },
+  "daysOff": {
+    "title": "Days off",
+    "subtitle": "Holidays and closures of the company, and who is on leave: planning on them asks first",
+    "new": "Add days off",
+    "search": "Search by holiday or installer",
+    "empty": "No days off entered",
+    "when": "When",
+    "what": "Holiday or installer",
+    "kind": "Type",
+    "kinds": {
+      "Closure": "Company closed",
+      "Leave": "On leave"
+    },
+    "show": "Show",
+    "upcoming": "Still to come",
+    "pastToo": "Past ones too",
+    "name": "Holiday or reason",
+    "nameRequired": "Say why the company is closed",
+    "installerRequired": "Choose who is on leave",
+    "noReason": "The reason is not recorded",
+    "firstDay": "First day off",
+    "lastDay": "Last day off",
+    "lastDayHint": "Leave empty for a single day",
+    "lastDayInvalid": "Choose a day after the first",
+    "everyYear": "Every year",
+    "away": "On leave: {{names}}",
+    "remove": "Remove",
+    "removePrompt": "Remove these days off?",
+    "saveError": "Could not save the days off",
+    "removeError": "Could not remove the days off"
+  },
   "scheduleConflicts": {
-    "title": "Already booked",
-    "intro": "Someone you are planning already has work at that time:",
-    "accept": "Book anyway",
+    "title": "Not free at that time",
+    "intro": "This is in the way:",
+    "accept": "Go ahead anyway",
     "Installation": "Installation {{reference}}",
     "Repair": "Repair visit {{reference}}",
     "Block": "Reserved time: {{reference}}",
+    "Leave": "On leave",
+    "Holiday": "{{reference}}",
     "otherStore": {
       "Installation": "Installation of the store {{store}}",
       "Repair": "Repair visit of the store {{store}}",

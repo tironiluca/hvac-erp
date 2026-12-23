@@ -28,7 +28,7 @@ logos and hosts are configuration and data, never code.
 | --- | --- |
 | Quotes | Catalogue units, price lists with discount ladders, ducted systems, extras, VAT and [incentive schemes](docs/features.md#incentive-schemes); a live price preview; PDF |
 | Repairs and revisions | Status workflow with history, service items, urgent flags, bulk status changes, work-order PDFs |
-| Calendar | Installations, repair visits and reserved time, crews × days in morning, afternoon and full-day bands; drag to reschedule, say how far each job is, live for every viewer ([details](docs/features.md#calendar)) |
+| Calendar | Installations, repair visits and reserved time, crews × days in morning, afternoon and full-day bands; drag to reschedule, a warning before a double booking or a day off, how far each job is, live for every viewer ([details](docs/features.md#calendar)) |
 | Clients and lists | Global search (`Ctrl+K`), server-side paging and filters, saved views, column chooser, CSV / Excel export, bulk actions, phone layout ([details](docs/features.md#lists)) |
 | Companies and access | Tenants and stores, roles per company (Admin, Sales, Warehouse), row-level security, two-step sign-in, audit log ([details](docs/tenancy-and-access.md)) |
 | Integration | Confirmed orders to the company's ERP through an outbox with retries and status read-back ([details](docs/erp-integration.md)) |

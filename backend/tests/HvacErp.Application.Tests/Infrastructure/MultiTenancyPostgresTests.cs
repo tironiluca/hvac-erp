@@ -240,6 +240,8 @@ public class MultiTenancyPostgresTests
                 INSERT INTO quote_status_events (tenant_id, quote_id, status, occurred_at) SELECT tenant_id, id, 'Draft', now() FROM quotes;
                 INSERT INTO quote_follow_ups (tenant_id, quote_id, due_date, created_at) SELECT tenant_id, id, now(), now() FROM quotes;
                 INSERT INTO installers (tenant_id, name, active) VALUES (1, 'Mario', true), (2, 'Bruno', true);
+                INSERT INTO days_off (tenant_id, installer_id, first_day, last_day, every_year, updated_at)
+                SELECT tenant_id, id, now(), now(), false, now() FROM installers;
                 INSERT INTO appointments (tenant_id, store_id, type, quote_id, date, slot, concurrency_token)
                 SELECT tenant_id, store_id, 'Installation', id, now(), 'Morning', gen_random_uuid() FROM quotes;
                 INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id)
@@ -275,6 +277,8 @@ public class MultiTenancyPostgresTests
                 Assert.Equal(2L, await As<long>(db, alfaAdmin, $"SELECT count(*) FROM {table}"));
                 Assert.Equal(0L, await As<long>(db, stranger, $"SELECT count(*) FROM {table}"));
             }
+            Assert.Equal(1L, await As<long>(db, alfaStock, "SELECT count(*) FROM days_off")); // every store plans around the company's
+            Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM days_off"));
             Assert.Equal(1L, await As<long>(db, alfaAdmin, "SELECT count(*) FROM product_prices"));
             Assert.Equal(0L, await As<long>(db, alfaClerk, "SELECT count(*) FROM product_prices")); // the Admin's history
 
@@ -312,6 +316,10 @@ public class MultiTenancyPostgresTests
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE scheduled_installations SET notes = 'changed' WHERE store_id = 2"));
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE scheduled_installations SET notes = 'changed'"));
             Assert.Equal(0, await ExecuteAs(db, alfaStock, "UPDATE appointments SET notes = 'changed'"));
+            // Nor give them leave; whoever plans enters and removes the leave of their own.
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE days_off SET tenant_id = 1 WHERE tenant_id = 2"));
+            Assert.Equal(0, await ExecuteAs(db, alfaStock, "DELETE FROM days_off"));
+            Assert.Equal(1, await ExecuteAs(db, alfaClerk, "DELETE FROM days_off"));
             // Nor send an installer to work in another company's store.
             await db.Database.ExecuteSqlRawAsync("INSERT INTO installers (tenant_id, name, active, store_id) VALUES (1, 'Aldo', true, 2)");
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE installers SET store_id = 3 WHERE name = 'Aldo'"));

@@ -141,7 +141,7 @@ async function booking(action: () => Promise<void>): Promise<void> {
   await action();
   if ((await answered).status() === 409) {
     answered = answer();
-    await page.getByRole('button', { name: 'Book anyway' }).click();
+    await page.getByRole('button', { name: 'Go ahead anyway' }).click();
   }
   expect((await answered).ok()).toBe(true);
 }

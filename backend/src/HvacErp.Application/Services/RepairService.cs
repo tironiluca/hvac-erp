@@ -213,7 +213,7 @@ public class RepairService(
 
     /// <summary>
     /// Saves a new or changed visit. The installer and time band it already had may stay although retired since. Someone
-    /// booked at that time is refused unless the request accepts it; asked again only when the time or the person changes.
+    /// not free at that time, or a closed day, is refused unless the request accepts it; asked again only when the time or the person changes.
     /// </summary>
     private async Task<RepairScheduleEntryDto> SaveScheduleEntryAsync(
         Repair repair, RepairScheduleEntry entry, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken)
@@ -228,16 +228,18 @@ public class RepairService(
         await using (var plan = await context.BeginPlanningAsync(cancellationToken))
         {
             var when = PlannedTime.Of(request.Date, request.Slot, null);
-            var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date || entry.Slot != request.Slot;
+            var moved = entry.Date.Date != request.Date.Date || entry.Slot != request.Slot;
+            var changed = moved || previous?.InstallerId != request.InstallerId;
             if (changed)
             {
                 entry.EnsureNotOver();
             }
 
             entry.StartOverWhenMoved(when);
-            if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)
+            if (!request.AcceptConflicts && changed)
             {
-                await context.EnsureFreeAsync([installerId], when, visit: true, entry.Id, cancellationToken);
+                await context.EnsureFreeAsync(
+                    request.InstallerId is { } installerId ? [installerId] : [], when, visit: true, entry.Id, newTime: moved, cancellationToken);
             }
 
             if (previous?.InstallerId != request.InstallerId)

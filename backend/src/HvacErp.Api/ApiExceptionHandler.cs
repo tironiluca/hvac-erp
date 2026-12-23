@@ -61,6 +61,6 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
 /// <summary>The body of the 409 for a booking that would put someone in two places; other 409s have no <c>conflicts</c>.</summary>
 public sealed class ScheduleConflictProblem : ProblemDetails
 {
-    /// <summary>What the installers are already booked for.</summary>
+    /// <summary>What is in the way: bookings, leave and closed days.</summary>
     public required IReadOnlyList<ScheduleConflictDto> Conflicts { get; init; }
 }

@@ -26,6 +26,10 @@
           {{ 'installations.calendar.reserved.new' | transloco }}
         </button>
       }
+      <a mat-stroked-button routerLink="/installations/days-off">
+        <mat-icon>beach_access</mat-icon>
+        {{ 'daysOff.title' | transloco }}
+      </a>
       <button mat-stroked-button (click)="openList()">
         <mat-icon>list</mat-icon>
         {{ 'installations.calendar.listView' | transloco }}
@@ -126,6 +130,7 @@
           <div class="cal__dayhead" [class.cal__dayhead--today]="head.isToday">
             <span class="cal__dow">{{ head.day | date: 'EEE' }}</span>
             <span class="cal__dom">{{ head.day | date: 'd MMM' }}</span>
+            <hvac-day-off-note [off]="offByDay().get(head.dayKey)" />
           </div>
         }
 
@@ -244,7 +249,10 @@
                 [cdkDropListData]="cell"
                 (cdkDropListDropped)="onMonthDrop($event)"
               >
-                <span class="cal__mcell-dom">{{ cell.day | date: 'd' }}</span>
+                <div class="cal__mcell-head">
+                  <hvac-day-off-note compact [off]="offByDay().get(cell.dayKey)" />
+                  <span class="cal__mcell-dom">{{ cell.day | date: 'd' }}</span>
+                </div>
                 @for (piece of cell.items.slice(0, monthChipLimit); track piece.item.id) {
                   @let item = piece.item;
                   <article

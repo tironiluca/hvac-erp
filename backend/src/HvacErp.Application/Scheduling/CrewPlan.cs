@@ -81,7 +81,7 @@ internal static class CrewPlan
     }
 
     /// <summary>
-    /// Puts time and installers on the appointment, without saving it. Someone already booked at that time is refused
+    /// Puts time and installers on the appointment, without saving it. Someone not free at that time, or a closed day, is refused
     /// unless <paramref name="acceptConflicts"/>; an edit that leaves the time alone asks only about whom it adds.
     /// Call it inside <see cref="BeginPlanningAsync"/>.
     /// </summary>
@@ -108,7 +108,7 @@ internal static class CrewPlan
         if (!acceptConflicts)
         {
             await context.EnsureFreeAsync(
-                moved ? installerIds : installerIds.Except(previous!).ToList(), when, visit: false, appointment.Id, cancellationToken);
+                moved ? installerIds : installerIds.Except(previous!).ToList(), when, visit: false, appointment.Id, newTime: moved, cancellationToken);
         }
 
         foreach (var installerId in installerIds.Distinct())

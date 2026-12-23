@@ -21,7 +21,7 @@ namespace HvacErp.Infrastructure.Persistence.Seed;
 /// first (they cascade): <c>DELETE FROM clients WHERE code LIKE 'DEMO%'</c> removes quotes,
 /// repairs with their visits, and F-Gas records with them — except the installations in
 /// <c>appointments</c> (quote FK is <c>RESTRICT</c>), so drop those first, and the reserved time
-/// there, which belongs to no client.
+/// there and the rows of <c>days_off</c>, which belong to no client.
 ///
 /// The RNG is fixed-seeded, so a given code version produces the same shape every time.
 /// </summary>
@@ -170,6 +170,11 @@ public static class DemoDataSeeder
         TellHowItWent([.. installations, .. repairs.SelectMany(r => r.ScheduleEntries)]);
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {reserved.Count} blocks of reserved time.");
+
+        var daysOff = BuildDaysOff([.. installations, .. repairs.SelectMany(r => r.ScheduleEntries), .. reserved], installers);
+        context.DaysOff.AddRange(daysOff);
+        await context.SaveChangesAsync(cancellationToken);
+        Console.WriteLine($"DemoDataSeeder: {daysOff.Count} days off.");
 
         var technicians = await CertifyAsync(context, installers, cancellationToken);
         var fgas = BuildFGasRecords(quotes.Concat(versioned).ToList(), repairs, technicians);
@@ -957,6 +962,47 @@ public static class DemoDataSeeder
             {
                 Date = date, Slot = slot, HalfDays = halfDays, Notes = notes,
                 Installers = [new AppointmentInstaller { InstallerId = person.Id }],
+            });
+        }
+        return list;
+    }
+
+    private static readonly (int Month, int Day, string Name)[] Holidays =
+    [
+        (1, 1, "Capodanno"), (1, 6, "Epifania"), (4, 25, "Festa della Liberazione"), (5, 1, "Festa del Lavoro"),
+        (6, 2, "Festa della Repubblica"), (8, 15, "Ferragosto"), (11, 1, "Ognissanti"), (12, 8, "Immacolata Concezione"),
+        (12, 25, "Natale"), (12, 26, "Santo Stefano"),
+    ];
+
+    /// <summary>
+    /// The public holidays of every year, and every fifth day around "today" the leave of someone who is not booked
+    /// then. In turn, as <see cref="BuildReservedTime"/>.
+    /// </summary>
+    private static List<DayOff> BuildDaysOff(List<Appointment> booked, List<Installer> installers)
+    {
+        var busy = booked
+            .SelectMany(a => PlannedTime.Of(a).Days().SelectMany(d => a.Installers.Select(i => (d.Day, i.InstallerId))))
+            .ToHashSet();
+        var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
+        var list = Holidays
+            .Select(h => new DateTime(today.Year - 1, h.Month, h.Day, 0, 0, 0, DateTimeKind.Utc))
+            .Select((day, i) => new DayOff { Name = Holidays[i].Name, FirstDay = day, LastDay = day, EveryYear = true, UpdatedAt = today })
+            .ToList();
+        for (var (offset, turn) = (-CalendarFillRadiusDays, 0); offset <= CalendarFillRadiusDays; offset += 5, turn++)
+        {
+            var first = today.AddDays(offset);
+            var last = first.AddDays(turn % 3);
+            var person = installers.Skip(turn % installers.Count).Concat(installers).FirstOrDefault(i =>
+                i.Crew is not null && Enumerable.Range(0, turn % 3 + 1).All(d => !busy.Contains((first.AddDays(d), i.Id))));
+            if (person is null || first.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            {
+                continue;
+            }
+
+            list.Add(new DayOff
+            {
+                InstallerId = person.Id, FirstDay = first, LastDay = last, UpdatedAt = today,
+                Slot = turn % 6 == 3 ? DaySlotCodes.Afternoon : null,
             });
         }
         return list;

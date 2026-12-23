@@ -4,6 +4,7 @@ import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 import type { Dashboard } from '../core/models/dashboard.model';
 import { ClientOverview } from '../core/models/client.model';
+import { DayOff } from '../core/models/day-off.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
 import type { Statistics } from '../core/models/statistics.model';
@@ -326,7 +327,7 @@ describe('DemoApi edits', () => {
     expect(on(visit.date)).toMatchObject({ type: 'Repair', jobId: repair.id, reference: `#${repair.id}`, slot: visit.slot });
 
     const url = `/appointments/${visit.id}/schedule`;
-    const moved = { date: '2027-06-02T00:00:00', slot: null, installerIds: [] };
+    const moved = { date: '2027-06-04T00:00:00', slot: null, installerIds: [] };
     expect(call(demo, 'PATCH', url, { ...moved, slot: 'Morning' }).body).toMatchObject({ slot: 'Morning' });
     expect(call(demo, 'PATCH', url, moved).body).toMatchObject({ id: visit.id, date: moved.date, installers: [] });
     expect(on(moved.date)).toMatchObject({ notes: visit.notes });
@@ -420,6 +421,38 @@ describe('DemoApi edits', () => {
     expect(call(demo, 'PUT', url, { ...course, halfDays: null, rowVersion: moved.rowVersion }).body).toMatchObject({ halfDays: null });
     expect(call(demo, 'DELETE', url).status).toBe(204);
     expect(call(demo, 'DELETE', url).status).toBe(404);
+  });
+
+  it('has the holidays of every year on their own dates, whenever it is opened', () => {
+    const demo = api(new Date('2030-08-05T09:00:00Z'));
+    const names = (from: string, to: string) =>
+      get<DayOff[]>(demo, `/days-off/calendar?from=${from}T00:00:00&to=${to}T00:00:00`).filter((d) => d.everyYear).map((d) => [d.name, d.firstDay]);
+    expect(names('2030-08-14', '2030-08-20')).toEqual([['Ferragosto', '2030-08-15T00:00:00Z']]);
+    expect(names('2030-12-26', '2031-01-03')).toEqual([['Capodanno', '2031-01-01T00:00:00Z'], ['Santo Stefano', '2030-12-26T00:00:00Z']]);
+    expect(names('2019-12-20', '2020-01-10')).toEqual([]);
+    const upcoming = get<PagedResult<DayOff>>(demo, '/days-off?from=2030-08-05&size=100').items;
+    expect(upcoming.every((d) => d.everyYear || d.lastDay >= '2030-08-05')).toBe(true);
+  });
+
+  it('asks before planning on a day off, and before giving leave to someone booked', () => {
+    const demo = api();
+    const who = 986;
+    const day = '2027-06-21T00:00:00';
+    const plan = (date: string, installerIds: number[]) =>
+      call(demo, 'PATCH', `/appointments/${PLANNED[0].id}/schedule`, { date, slot: 'Morning', installerIds });
+    expect(call(demo, 'POST', '/days-off', { installerId: null, name: ' ', firstDay: day }).status).toBe(400);
+    expect(call(demo, 'POST', '/days-off', { installerId: who, name: null, firstDay: day, lastDay: '2027-06-01T00:00:00' }).status).toBe(400);
+    const closed = call(demo, 'POST', '/days-off', { installerId: null, name: 'Stocktaking', firstDay: day, slot: 'Morning' }).body as DayOff;
+    expect(plan(day, []).body).toMatchObject({ conflicts: [{ kind: 'Holiday', reference: 'Stocktaking', installerId: null }] });
+    expect(call(demo, 'DELETE', `/days-off/${closed.id}`).status).toBe(204);
+    expect(plan(day, [who]).status).toBe(200);
+
+    const leave = { installerId: who, name: null, firstDay: '2027-06-18T00:00:00', lastDay: '2027-06-22T00:00:00' };
+    expect(call(demo, 'POST', '/days-off', leave).body).toMatchObject({ conflicts: [{ kind: 'Installation', installerId: who }] });
+    const given = call(demo, 'POST', '/days-off', { ...leave, acceptConflicts: true }).body as DayOff;
+    expect(plan('2027-06-22T00:00:00', [who]).body).toMatchObject({ conflicts: [{ kind: 'Leave', installerId: who, halfDays: 10 }] });
+    expect(plan('2027-06-22T00:00:00', []).status).toBe(200);
+    expect(call(demo, 'PUT', `/days-off/${given.id}`, { ...leave, lastDay: null }).body).toMatchObject({ id: given.id, lastDay: leave.firstDay });
   });
 
   it('says how far a job is: not done, it is to plan again and its crew is free', () => {

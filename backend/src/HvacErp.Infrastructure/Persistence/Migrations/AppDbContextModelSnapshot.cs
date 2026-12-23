@@ -371,6 +371,71 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("client_sources", (string)null);
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.DayOff", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EveryYear")
+                        .HasColumnType("boolean")
+                        .HasColumnName("every_year");
+
+                    b.Property<DateTime>("FirstDay")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_day");
+
+                    b.Property<int?>("InstallerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("installer_id");
+
+                    b.Property<DateTime>("LastDay")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_day");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slot")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("slot");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_days_off");
+
+                    b.HasIndex("InstallerId")
+                        .HasDatabaseName("ix_days_off_installer_id");
+
+                    b.HasIndex("TenantId", "FirstDay", "Id")
+                        .HasDatabaseName("ix_days_off_tenant_id_first_day_id");
+
+                    b.ToTable("days_off", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_days_off_days", "last_day >= first_day AND (slot IS NULL OR (slot IN ('Morning', 'Afternoon') AND last_day = first_day))");
+
+                            t.HasCheckConstraint("ck_days_off_kind", "(installer_id IS NULL) = (name IS NOT NULL) AND (installer_id IS NULL OR NOT every_year)");
+                        });
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.DaySlot", b =>
                 {
                     b.Property<string>("Code")
@@ -3131,6 +3196,17 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("ReferredByClient");
 
                     b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.DayOff", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Installer", "Installer")
+                        .WithMany()
+                        .HasForeignKey("InstallerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_days_off_installers_installer_id");
+
+                    b.Navigation("Installer");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.DuctedUnit", b =>

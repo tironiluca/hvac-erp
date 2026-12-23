@@ -29,7 +29,7 @@ const routes = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--b
 const ROUTES = [
   '/', '/#search', '/clients', '/clients#new', '/clients#views', ...(flag('phone') ? [] : ['/clients#columns']), '/clients/1',
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
-  '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/fgas', '/settings', '/settings/company',
+  '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
   '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
@@ -48,6 +48,10 @@ const appointments = [
   { id: 4, type: 'Repair', jobId: 9, reference: '#9', clientName: 'Sample Client', city: 'Springfield', slot: null, status: 'NotDone', statusReason: 'Nobody home' },
   { id: 5, type: 'Block', jobId: null, reference: null, clientName: null, city: null, slot: 'Afternoon', notes: 'Van service' },
 ].map((a) => ({ notes: null, halfDays: null, status: 'Planned', statusReason: null, statusAt: null, ...a, storeId: 1, date: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, rowVersion: 'v1', installers: [{ id: 1, name: 'Sample Installer' }] }));
+const daysOff = [
+  { id: 1, installerId: null, installerName: null, name: 'Stocktaking' },
+  { id: 2, installerId: 1, installerName: 'Sample Installer', name: null },
+].map((d) => ({ ...d, firstDay: appointments[0].date, lastDay: appointments[0].date, slot: null, everyYear: false }));
 const api = {
   '/api/me': { email: user.email, role: 'Admin', isPlatformAdmin: true, tenantId: 1, storeId: 1, modules: ['Erp', 'FGas'], tenants: [{ id: 1, name: 'Demo', role: 'Admin', stores: [{ id: 1, name: 'Main', city: null }] }] },
   '/api/clients': page1([{ id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', phone: '555 0100', mobile: null, sourceName: 'Web' }]),
@@ -69,6 +73,8 @@ const api = {
     { type: 'Repair', jobId: 9, storeId: 1, reference: '#9', clientName: 'Sample Client', city: 'Springfield', urgent: true, since: '2026-12-01T10:00:00Z', description: 'No cooling' },
     { type: 'Installation', jobId: 5, storeId: 1, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', urgent: false, since: '2026-12-01T10:00:00Z', description: null },
   ]),
+  '/api/days-off': page1(daysOff),
+  '/api/days-off/calendar': daysOff,
   '/api/fgas-records/register': page1([{ id: 1, clientName: 'Sample Client', reference: '12/1', quoteId: 5, repairId: null, gasType: 'R32', kilogramsOfGas: 1.2, isRefill: false, hasExtraCharge: true, recordedAt: '2026-12-01T10:00:00Z' }]),
   '/api/fgas-records/register/totals': [{ gasType: 'R32', records: 1, kilograms: 1.2, refillKilograms: 0.2 }],
   '/api/platform/lookups/repair-statuses': [

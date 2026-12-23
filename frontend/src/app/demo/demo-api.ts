@@ -59,10 +59,12 @@ import {
   SaveRepairScheduleEntryRequest,
   UpsertRepairRequest,
 } from '../core/models/repair.model';
+import { DayOff, SaveDayOffRequest } from '../core/models/day-off.model';
 import { ScheduleConflict } from '../core/models/schedule-conflict.model';
 import { certificateState } from '../core/utils/certificate.util';
 import { toLocalDateIso } from '../core/utils/date.util';
 import { isOver } from '../shared/appointment-status/appointment-status';
+import { timeOff } from '../shared/days-off/days-off';
 import { daysOf, PlannedDay, PlannedTime, startingSlot } from '../shared/planned-time/planned-time';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
@@ -136,6 +138,7 @@ export class DemoApi {
   private readonly repairs: RepairDetail[];
   private readonly installations: ScheduledInstallation[];
   private readonly blocks: Appointment[];
+  private readonly daysOff: DayOff[];
   private readonly fgas: FGasRecord[];
   private readonly products: Product[];
   private readonly reference: Record<string, Row[]>;
@@ -159,6 +162,8 @@ export class DemoApi {
     this.repairs = data.repairs;
     this.installations = data.installations;
     this.blocks = data.blocks;
+    // A holiday of every year is on its own date, not moved to the visit.
+    this.daysOff = data.daysOff.map((d, i) => (d.everyYear ? clone(raw.daysOff[i]) : d));
     this.fgas = data.fgasRecords;
     this.products = data.products;
     this.reference = data.reference as Record<string, Row[]>;
@@ -373,7 +378,7 @@ export class DemoApi {
         this.withRow(x.scheduleEntries, +m[2], (entry) => {
           const body = r.body as SaveRepairScheduleEntryRequest;
           const changed = entry.installerId !== (body.installerId ?? null) || !sameTime(entry, visitTime(body));
-          const clash = changed ? this.visitClash(body) : null;
+          const clash = changed ? this.visitClash(body, entry) : null;
           if (changed && isOver(entry)) return problem(400, OVER);
           if (clash) return clash;
           return ok(Object.assign(entry, this.visitOf(body, entry)));
@@ -439,6 +444,23 @@ export class DemoApi {
       this.withRow(this.blocks, +m[1], (block) => this.saveBlock(block, r.body as SaveTimeBlockRequest)),
     );
     this.on('DELETE', '/appointments/blocks/{id}', (m) => this.remove(this.blocks, +m[1], 'TimeBlock'));
+    this.on('GET', '/days-off', (_, r) =>
+      this.page(this.daysOff, r.params, {
+        sorts: { firstDay: (d) => d.firstDay, lastDay: (d) => d.lastDay },
+        defaultSort: 'firstDay',
+        search: (d, t) => [d.name, d.installerName].some((v) => lower(v).includes(t)),
+        filters: {
+          installerId: (d, v) => String(d.installerId) === v,
+          from: (d, v) => d.everyYear || day(d.lastDay) >= day(v),
+        },
+      }),
+    );
+    this.on('GET', '/days-off/calendar', (_, r) => ok(this.offBetween(day(r.params.get('from')), day(r.params.get('to')))));
+    this.on('POST', '/days-off', (_, r) => this.saveDayOff(null, r.body as SaveDayOffRequest));
+    this.on('PUT', '/days-off/{id}', (m, r) =>
+      this.withRow(this.daysOff, +m[1], (entry) => this.saveDayOff(entry, r.body as SaveDayOffRequest)),
+    );
+    this.on('DELETE', '/days-off/{id}', (m) => this.remove(this.daysOff, +m[1], 'DayOff'));
 
     // Documents and uploads need the server.
     for (const path of [
@@ -1579,7 +1601,7 @@ export class DemoApi {
       const plan = { ...body, installerId: body.installerIds[0] ?? null, notes: visit.notes };
       const changed = plan.installerId !== visit.installerId || !sameTime(visit, visitTime(plan));
       if (changed && isOver(visit)) return problem(400, OVER);
-      const clash = changed ? this.visitClash(plan) : null;
+      const clash = changed ? this.visitClash(plan, visit) : null;
       if (clash) return clash;
       Object.assign(visit, this.visitOf(plan, visit));
       return moved();
@@ -1619,7 +1641,7 @@ export class DemoApi {
     if (rowVersion && rowVersion !== job.rowVersion) return problem(409, 'Someone else changed this appointment meanwhile.');
     if (status === 'NotDone' && !reason?.trim()) return problem(400, 'Say why it was not done.');
     if (before.status === 'NotDone' && status !== 'NotDone' && !acceptConflicts) {
-      const clash = this.clash(before.installers.map((x) => x.id), before, before.type === 'Repair', id);
+      const clash = this.clash(before.installers.map((x) => x.id), before, { visit: before.type === 'Repair', moved: false, exceptId: id });
       if (clash) return clash;
     }
     Object.assign(job, {
@@ -1680,8 +1702,10 @@ export class DemoApi {
   }
 
   /** The 409 for a visit whose installer is out at that time; null when free or accepted. */
-  private visitClash(body: SaveRepairScheduleEntryRequest): DemoResponse | null {
-    return body.acceptConflicts || !body.installerId ? null : this.clash([body.installerId], visitTime(body), true);
+  private visitClash(body: SaveRepairScheduleEntryRequest, before?: RepairScheduleEntry): DemoResponse | null {
+    if (body.acceptConflicts) return null;
+    const moved = !before || !sameTime(before, visitTime(body));
+    return this.clash(body.installerId ? [body.installerId] : [], visitTime(body), { visit: true, moved, exceptId: before?.id });
   }
 
   /** The 409 for an installation, or reserved time, whose crew is booked; an edit that moves nothing asks only about whom it adds. */
@@ -1692,12 +1716,20 @@ export class DemoApi {
     if (body.acceptConflicts) return null;
     const moved = !before || !sameTime(before, body);
     const asked = moved ? body.installerIds : body.installerIds.filter((id) => !before.installers.some((x) => x.id === id));
-    return this.clash(asked, body, false, before?.id);
+    return this.clash(asked, body, { visit: false, moved, exceptId: before?.id });
   }
 
-  /** As `ScheduleConflicts` in the API: on some day the time bands overlap; two visits in one half-day do not clash. */
-  private clash(installerIds: number[], when: PlannedTime, visit: boolean, exceptId?: number): DemoResponse | null {
-    const days = new Map(daysOf(when).map((d) => [d.day, d]));
+  /**
+   * As `ScheduleConflicts` in the API: on some day the time bands overlap; two visits in one half-day do not clash. A
+   * closed day is in the way of what is `moved` to it, and leave of whoever takes it. Without `off`, only bookings are.
+   */
+  private clash(
+    installerIds: number[],
+    when: PlannedTime,
+    { visit, moved, exceptId, off = true }: { visit: boolean; moved: boolean; exceptId?: number; off?: boolean },
+  ): DemoResponse | null {
+    const planned = daysOf(when);
+    const days = new Map(planned.map((d) => [d.day, d]));
     const over = this.closedRepairStatuses();
     const closed = new Set(this.repairs.filter((r) => over.includes(r.status)).map((r) => r.id));
     const conflicts: ScheduleConflict[] = this.appointments()
@@ -1707,9 +1739,59 @@ export class DemoApi {
         installerId: x.id, installerName: x.name, kind: a.type, date: a.date, slot: a.slot, halfDays: a.halfDays,
         reference: a.type === 'Block' ? a.notes : a.reference, clientName: a.clientName, otherStoreName: null,
       })));
+    if (off) {
+      conflicts.unshift(...this.offBetween(planned[0].day, planned.at(-1)!.day)
+        .filter((d) => (d.installerId === null ? moved : installerIds.includes(d.installerId)))
+        .filter((d) => daysOf(timeOff(d)).some((x) => overlap(x, days.get(x.day), false)))
+        .map((d): ScheduleConflict => ({
+          installerId: d.installerId, installerName: d.installerName, kind: d.installerId === null ? 'Holiday' : 'Leave',
+          date: d.firstDay, slot: d.slot ?? 'FullDay', halfDays: timeOff(d).halfDays ?? null,
+          reference: d.name, clientName: null, otherStoreName: null,
+        })));
+    }
     if (conflicts.length === 0) return null;
-    const { status, body } = problem(409, 'Already booked at that time.');
+    const { status, body } = problem(409, 'Not free at that time.');
     return { status, body: { ...(body as object), conflicts } };
+  }
+
+  /** What is off from one day to another, a holiday of every year on its date in each: `DaysOff` in the API. */
+  private offBetween(from: string, to: string): DayOff[] {
+    const years = Array.from({ length: +to.slice(0, 4) - +from.slice(0, 4) + 2 }, (_, i) => +from.slice(0, 4) - 1 + i);
+    return this.daysOff
+      .flatMap((d) =>
+        d.everyYear
+          ? years.filter((year) => year >= +d.firstDay.slice(0, 4)).map((year): DayOff => ({
+              ...d,
+              firstDay: year + d.firstDay.slice(4),
+              lastDay: year + +d.lastDay.slice(0, 4) - +d.firstDay.slice(0, 4) + d.lastDay.slice(4),
+            }))
+          : [d],
+      )
+      .filter((d) => day(d.firstDay) <= to && day(d.lastDay) >= from);
+  }
+
+  private saveDayOff(entry: DayOff | null, body: SaveDayOffRequest): DemoResponse {
+    const leave = body.installerId != null;
+    if (!leave && !body.name?.trim()) return problem(400, 'Name the holiday, or say why the company is closed.');
+    const saved: DayOff = {
+      id: entry?.id ?? this.id(),
+      installerId: body.installerId ?? null,
+      installerName: this.installerName(body.installerId),
+      name: leave ? null : body.name!.trim(),
+      firstDay: body.firstDay,
+      lastDay: body.lastDay ?? body.firstDay,
+      slot: body.slot ?? null,
+      everyYear: body.everyYear ?? false,
+    };
+    if (day(saved.lastDay) < day(saved.firstDay)) return problem(400, 'The last day off is before the first.');
+    if (leave && !body.acceptConflicts) {
+      const clash = this.clash([body.installerId!], timeOff(saved), { visit: false, moved: false, off: false });
+      if (clash) return clash;
+    }
+    if (entry) Object.assign(entry, saved);
+    else this.daysOff.push(saved);
+    this.log('DayOff', saved.id, entry ? 'Updated' : 'Created', { firstDay: { new: saved.firstDay }, lastDay: { new: saved.lastDay } });
+    return ok(saved);
   }
 
   private addTemplate(body: Partial<PdfTemplate>): PdfTemplate {

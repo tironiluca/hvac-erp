@@ -45,7 +45,7 @@ public class InstallationsController(IInstallationService installations, IInstal
 
     /// <summary>
     /// Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar
-    /// viewers. 409 with <c>conflicts</c> when someone of the crew is already booked at that time; the same
+    /// viewers. 409 with <c>conflicts</c> when someone of the crew is not free at that time, or it is a day off; the same
     /// request with <c>acceptConflicts</c> books them anyway.
     /// </summary>
     [HttpPost]
@@ -72,7 +72,7 @@ public class InstallationsController(IInstallationService installations, IInstal
     /// <summary>
     /// Replaced by <c>PATCH /api/appointments/{id}/schedule</c>; kept for one release, for calendars opened before it.
     /// Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,
-    /// with <c>conflicts</c>, when someone of the crew is already booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// with <c>conflicts</c>, when someone of the crew is not free at that time, or it is a day off (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [Obsolete("Use PATCH /api/appointments/{id}/schedule.")]
     [HttpPatch("{id:int}/schedule")]

@@ -39,6 +39,9 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
         /// <summary>A tenant's master data: members read, Sales / Admin write, Admin deletes.</summary>
         MasterData,
 
+        /// <summary>What planners keep for the whole tenant: members read, Sales / Admin write and delete.</summary>
+        Planning,
+
         /// <summary>A store's records: readable and writable only by those who work in the store.</summary>
         StoreRecord,
 
@@ -201,6 +204,9 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     break;
                 case TenantPolicyShape.MasterData:
                     Append(sql, table, select: Member, write: TenantSalesOrAdmin, delete: TenantAdmin);
+                    break;
+                case TenantPolicyShape.Planning:
+                    Append(sql, table, select: Member, write: TenantSalesOrAdmin, delete: TenantSalesOrAdmin);
                     break;
                 case TenantPolicyShape.StoreRecord:
                     Append(sql, table, select: InStore, write: $"{TenantSalesOrAdmin} AND {InStore}", delete: $"{TenantSalesOrAdmin} AND {InStore}");

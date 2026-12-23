@@ -353,8 +353,13 @@
   }
 }
 
+.cal__mcell-head {
+  display: flex;
+  justify-content: space-between;
+}
+
 .cal__mcell-dom {
-  align-self: flex-end;
+  margin-left: auto;
   min-width: 20px;
   padding: 0 4px;
   border-radius: 6px;

@@ -13,6 +13,14 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Days off**: the company's holidays and closures and its installers' leave are entered from the calendar, which
+  shows them on their days. Planning on one asks first, like a double booking, and so does giving leave to someone
+  already booked (first part of [#88](https://github.com/tironiluca/hvac-erp/issues/88),
+  [features.md](docs/features.md#days-off)). **API**: `/api/days-off`, and `/api/days-off/calendar` for a window;
+  `conflicts` has the new kinds `Leave` and `Holiday`, and `installerId` and `installerName` are null for a holiday.
+  **Deployment**: apply the migration `DaysOff` **before** the new version starts; planning anything reads its
+  table. It only adds a table, so the running version keeps working. After a rollback, days off are not shown and
+  in nobody's way, but are kept. Enter the public holidays once, as closed days of every year.
 - **How far a job is, and today on the dashboard**: an installation or a repair visit is planned, on the way, in
   progress, done or not done, set from the dashboard, the calendar, or its own page. *Not done* asks why, frees the
   crew and puts the job back in *To schedule*. The dashboard starts with today's jobs, and the installations list

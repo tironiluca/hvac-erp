@@ -43,8 +43,8 @@ export interface paths {
         put?: never;
         /**
          * Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
-         *     a repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already
-         *     booked at that time (`acceptConflicts` goes ahead).
+         *     a repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is not
+         *     free at that time, or it is a day off (`acceptConflicts` goes ahead).
          */
         post: {
             parameters: {
@@ -160,8 +160,8 @@ export interface paths {
          * Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation
          *     needs a time band and cannot go into the past; a repair visit may do without a time band and has at most one
          *     installer; reserved time needs both a time band and someone.
-         *     409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that
-         *     time (`acceptConflicts` goes ahead).
+         *     409 when someone else changed it first, or, with `conflicts`, when someone is not free at that
+         *     time, or it is a day off (`acceptConflicts` goes ahead).
          */
         patch: {
             parameters: {
@@ -278,8 +278,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is already
-         *     booked at that time (`acceptConflicts` goes ahead).
+         * Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is not
+         *     free at that time, or it is a day off (`acceptConflicts` goes ahead).
          */
         post: {
             parameters: {
@@ -336,7 +336,7 @@ export interface paths {
         get?: never;
         /**
          * Changes what reserved time is for, when or whose. 409 when someone else changed it first (`rowVersion`), or,
-         *     with `conflicts`, when someone is already booked at that time (`acceptConflicts` goes ahead).
+         *     with `conflicts`, when someone is not free at that time, or it is a day off (`acceptConflicts` goes ahead).
          */
         put: {
             parameters: {
@@ -1804,6 +1804,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/days-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The entries as they were made, paged, by first day unless sorted otherwise. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only those that are not over before this day; a holiday of every year never is. */
+                    from?: string;
+                    /** @description Only the leave of this installer. */
+                    installerId?: number;
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayOffDtoPagedResult"];
+                        "application/json": components["schemas"]["DayOffDtoPagedResult"];
+                        "text/json": components["schemas"]["DayOffDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Enters a closure of the company, with its name, or an installer's leave, without a reason. 409 with
+         *     `conflicts` when the installer is booked on those days (`acceptConflicts` goes ahead).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveDayOffRequest"];
+                    "text/json": components["schemas"]["SaveDayOffRequest"];
+                    "application/*+json": components["schemas"]["SaveDayOffRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayOffDto"];
+                        "application/json": components["schemas"]["DayOffDto"];
+                        "text/json": components["schemas"]["DayOffDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/days-off/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is off from from to to inclusive, by day; a holiday of every year is
+         *     there on its date in the years shown. Both are required; 400 when the window is reversed or longer than 93 days.
+         */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayOffDto"][];
+                        "application/json": components["schemas"]["DayOffDto"][];
+                        "text/json": components["schemas"]["DayOffDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/days-off/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes days off. The same 400s and 409 as entering them. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveDayOffRequest"];
+                    "text/json": components["schemas"]["SaveDayOffRequest"];
+                    "application/*+json": components["schemas"]["SaveDayOffRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayOffDto"];
+                        "application/json": components["schemas"]["DayOffDto"];
+                        "text/json": components["schemas"]["DayOffDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes days off: they can be planned on again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/erp-connection": {
         parameters: {
             query?: never;
@@ -2347,7 +2561,7 @@ export interface paths {
         put?: never;
         /**
          * Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar
-         *     viewers. 409 with `conflicts` when someone of the crew is already booked at that time; the same
+         *     viewers. 409 with `conflicts` when someone of the crew is not free at that time, or it is a day off; the same
          *     request with `acceptConflicts` books them anyway.
          */
         post: {
@@ -2561,7 +2775,7 @@ export interface paths {
         /**
          * Replaced by `PATCH /api/appointments/{id}/schedule`; kept for one release, for calendars opened before it.
          *     Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,
-         *     with `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).
+         *     with `conflicts`, when someone of the crew is not free at that time, or it is a day off (`acceptConflicts` goes ahead).
          * @deprecated
          */
         patch: {
@@ -7476,6 +7690,54 @@ export interface components {
             /** @description The first of them and of the reserved time (up to 12): what is still to do first, by time of day, then what is over. */
             items: components["schemas"]["AppointmentDto"][];
         };
+        /** @description Days on which nobody should be booked: a holiday or closure of the company, or an installer's leave. */
+        DayOffDto: {
+            /** Format: int32 */
+            id: number;
+            /**
+             * Format: int32
+             * @description Whose leave it is; null when the whole company is closed.
+             */
+            installerId: number | null;
+            /** @description Their name. */
+            installerName: string | null;
+            /** @description The holiday, or why the company is closed; null for leave. */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @description The first day off. On the calendar, that of the year shown.
+             */
+            firstDay: string;
+            /**
+             * Format: date-time
+             * @description The last day off; the same as `FirstDay` for a single day.
+             */
+            lastDay: string;
+            /** @description `Morning` or `Afternoon` when only half of a single day is off; null for whole days. */
+            slot: string | null;
+            /** @description A holiday on the same date each year, from its first day on. */
+            everyYear: boolean;
+        };
+        /** @description One page of a list, with the number of rows matching the request across every page. */
+        DayOffDtoPagedResult: {
+            /** @description The rows of this page, in the requested order. */
+            items: components["schemas"]["DayOffDto"][];
+            /**
+             * Format: int32
+             * @description Rows matching the search and filters, across every page.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description The page returned (1-based).
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description The page size used.
+             */
+            size: number;
+        };
         /** @description One rung of a price list's cascading discount ladder (HvacErp.Domain.Entities.PriceListDiscountTier). */
         DiscountTierDto: {
             /** Format: int32 */
@@ -9186,7 +9448,7 @@ export interface components {
             installerIds: number[];
             /** @description The `RowVersion` the caller last saw; a mismatch is a 409. */
             rowVersion?: string | null;
-            /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
+            /** @description Goes ahead although someone is not free at that time, or it is a day off (409 otherwise). */
             acceptConflicts?: boolean;
         };
         /**
@@ -9200,7 +9462,7 @@ export interface components {
             slot: string;
             installerIds: number[];
             rowVersion?: string | null;
-            /** @description Goes ahead although someone of the crew is already booked at that time (409 otherwise). */
+            /** @description Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise). */
             acceptConflicts?: boolean;
         };
         /** @description Failed exports to put back in the queue, by quote. */
@@ -9215,6 +9477,32 @@ export interface components {
              * @description Exports the worker will send again from the first attempt.
              */
             requeued: number;
+        };
+        /** @description Enters or changes days off. */
+        SaveDayOffRequest: {
+            /**
+             * Format: int32
+             * @description Whose leave it is; null when the whole company is closed.
+             */
+            installerId?: number | null;
+            /** @description The holiday, or why the company is closed: required for a closure, refused for leave. */
+            name?: string | null;
+            /**
+             * Format: date-time
+             * @description The first day off.
+             */
+            firstDay: string;
+            /**
+             * Format: date-time
+             * @description The last day off, at most a year after the first; omitted for a single day.
+             */
+            lastDay?: string | null;
+            /** @description `Morning` or `Afternoon` when only half of a single day is off. */
+            slot?: string | null;
+            /** @description For a closure: on the same date each year. */
+            everyYear?: boolean;
+            /** @description For leave: saves it although they are booked on those days (409 otherwise). */
+            acceptConflicts?: boolean;
         };
         /** @description A follow-up to add or change. */
         SaveFollowUpRequest: {
@@ -9260,15 +9548,18 @@ export interface components {
             halfDays?: number | null;
             /** @description For a change: the `RowVersion` the caller last saw; a mismatch is a 409. */
             rowVersion?: string | null;
-            /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
+            /** @description Goes ahead although someone is not free at that time, or it is a day off (409 otherwise). */
             acceptConflicts?: boolean;
         };
-        /** @description Something an installer is already booked for at the time asked. */
+        /** @description What is in the way at the time asked: something an installer is booked for, their leave, or a day the company is closed. */
         ScheduleConflictDto: {
-            /** Format: int32 */
-            installerId: number;
-            installerName: string;
-            /** @description `Installation`, `Repair` (a repair visit) or `Block` (time reserved without a job). */
+            /**
+             * Format: int32
+             * @description Who is not free; null for a `Holiday`, which is everyone's.
+             */
+            installerId: number | null;
+            installerName: string | null;
+            /** @description `Installation`, `Repair` (a repair visit), `Block` (time reserved without a job), `Leave` or `Holiday`. */
             kind: string;
             /**
              * Format: date-time
@@ -9277,9 +9568,9 @@ export interface components {
             date: string;
             /** @description The time band it starts in; null for a repair visit some time that day. */
             slot: string | null;
-            /** @description The quote number (`12/1`), the repair (`#45`) or what the time is reserved for; null when it belongs to a store the caller is not working in. */
+            /** @description The quote number (`12/1`), the repair (`#45`) what the time is reserved for or the name of the holiday; null for leave, and when it belongs to a store the caller is not working in. */
             reference: string | null;
-            /** @description Whose job it is; null like Reference, and for reserved time. */
+            /** @description Whose job it is; null like Reference, and for what is no job. */
             clientName: string | null;
             /** @description The store it belongs to when that is not one the caller is working in. */
             otherStoreName: string | null;
@@ -9297,7 +9588,7 @@ export interface components {
             status: number | null;
             detail: string | null;
             instance: string | null;
-            /** @description What the installers are already booked for. */
+            /** @description What is in the way: bookings, leave and closed days. */
             conflicts: components["schemas"]["ScheduleConflictDto"][];
         } & {
             [key: string]: unknown;
@@ -9318,7 +9609,7 @@ export interface components {
             /** @description Everyone who goes; at most one for a repair visit. */
             installerIds: number[];
             notes?: string | null;
-            /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
+            /** @description Goes ahead although someone is not free at that time, or it is a day off (409 otherwise). */
             acceptConflicts?: boolean;
             /**
              * Format: int32
@@ -10108,7 +10399,7 @@ export interface components {
             notes?: string | null;
             installerIds: number[];
             floorPlanSketch?: unknown;
-            /** @description Goes ahead although someone of the crew is already booked at that time (409 otherwise). */
+            /** @description Goes ahead although someone of the crew is not free at that time, or it is a day off (409 otherwise). */
             acceptConflicts?: boolean;
             /**
              * Format: int32

@@ -111,7 +111,7 @@ public class AppointmentService(
             {
                 await context.EnsureFreeAsync(
                     appointment.Installers.Select(i => i.InstallerId).ToList(), PlannedTime.Of(appointment),
-                    visit: appointment is RepairScheduleEntry, appointment.Id, cancellationToken);
+                    visit: appointment is RepairScheduleEntry, appointment.Id, newTime: false, cancellationToken);
             }
 
             appointment.Reach(request.Status, reason, now);
