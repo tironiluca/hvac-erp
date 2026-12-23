@@ -72,6 +72,16 @@ public static class FGasMovements
     public const string None = "None";
 }
 
+/// <summary>
+/// The kinds of <see cref="Entities.Appointment"/>, each with a class of its own. Not a lookup: a kind is
+/// what the row must have (a check constraint), not a label an administrator edits.
+/// </summary>
+public static class AppointmentTypeCodes
+{
+    public const string Installation = "Installation";
+    public const string Repair = "Repair";
+}
+
 /// <summary>Codes of the <see cref="Entities.DaySlot"/> lookup.</summary>
 public static class DaySlotCodes
 {

@@ -41,7 +41,7 @@ public class InstallationListTests
         };
         foreach (var installer in crew)
         {
-            installation.Installers.Add(new InstallationInstaller { InstallerId = installer.Id });
+            installation.Installers.Add(new AppointmentInstaller { InstallerId = installer.Id });
         }
         _db.ScheduledInstallations.Add(installation);
         _db.SaveChanges();

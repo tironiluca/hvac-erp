@@ -65,6 +65,102 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.Appointment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("concurrency_token");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Slot")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("slot");
+
+                    b.Property<int>("StoreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("store_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_appointments");
+
+                    b.HasIndex("Slot")
+                        .HasDatabaseName("ix_appointments_slot");
+
+                    b.HasIndex("TenantId", "StoreId")
+                        .HasDatabaseName("ix_appointments_tenant_id_store_id");
+
+                    b.HasIndex("TenantId", "Date", "Id")
+                        .HasDatabaseName("ix_appointments_tenant_id_date_id");
+
+                    b.ToTable("appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                        });
+
+                    b.HasDiscriminator<string>("Type").HasValue("Appointment");
+
+                    b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.AppointmentInstaller", b =>
+                {
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<int>("InstallerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("installer_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("AppointmentId", "InstallerId")
+                        .HasName("pk_appointment_installers");
+
+                    b.HasIndex("InstallerId")
+                        .HasDatabaseName("ix_appointment_installers_installer_id");
+
+                    b.ToTable("appointment_installers", (string)null);
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.AuditEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -901,29 +997,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_incentive_schemes_kind", "kind IN ('QuoteAmount', 'InvoiceDiscount')");
                         });
-                });
-
-            modelBuilder.Entity("HvacErp.Domain.Entities.InstallationInstaller", b =>
-                {
-                    b.Property<int>("ScheduledInstallationId")
-                        .HasColumnType("integer")
-                        .HasColumnName("scheduled_installation_id");
-
-                    b.Property<int>("InstallerId")
-                        .HasColumnType("integer")
-                        .HasColumnName("installer_id");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer")
-                        .HasColumnName("tenant_id");
-
-                    b.HasKey("ScheduledInstallationId", "InstallerId")
-                        .HasName("pk_installation_installers");
-
-                    b.HasIndex("InstallerId")
-                        .HasDatabaseName("ix_installation_installers_installer_id");
-
-                    b.ToTable("installation_installers", (string)null);
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Installer", b =>
@@ -2269,48 +2342,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("repairs", (string)null);
                 });
 
-            modelBuilder.Entity("HvacErp.Domain.Entities.RepairScheduleEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("date");
-
-                    b.Property<int?>("InstallerId")
-                        .HasColumnType("integer")
-                        .HasColumnName("installer_id");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("notes");
-
-                    b.Property<int>("RepairId")
-                        .HasColumnType("integer")
-                        .HasColumnName("repair_id");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer")
-                        .HasColumnName("tenant_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_repair_schedule_entries");
-
-                    b.HasIndex("InstallerId")
-                        .HasDatabaseName("ix_repair_schedule_entries_installer_id");
-
-                    b.HasIndex("RepairId")
-                        .HasDatabaseName("ix_repair_schedule_entries_repair_id");
-
-                    b.ToTable("repair_schedule_entries", (string)null);
-                });
-
             modelBuilder.Entity("HvacErp.Domain.Entities.RepairServiceItem", b =>
                 {
                     b.Property<int>("Id")
@@ -2452,82 +2483,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_repair_status_events_repair_id_occurred_at");
 
                     b.ToTable("repair_status_events", (string)null);
-                });
-
-            modelBuilder.Entity("HvacErp.Domain.Entities.ScheduledInstallation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("ConcurrencyToken")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid")
-                        .HasColumnName("concurrency_token");
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("date");
-
-                    b.Property<string>("FloorPlanSketchJson")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("floor_plan_sketch_json");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("notes");
-
-                    b.Property<int>("QuoteId")
-                        .HasColumnType("integer")
-                        .HasColumnName("quote_id");
-
-                    b.Property<string>("ReportPdfPath")
-                        .HasColumnType("text")
-                        .HasColumnName("report_pdf_path");
-
-                    b.Property<string>("Slot")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("slot");
-
-                    b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<string>("UpdatedBy")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("updated_by");
-
-                    b.HasKey("Id")
-                        .HasName("pk_scheduled_installations");
-
-                    b.HasIndex("QuoteId")
-                        .HasDatabaseName("ix_scheduled_installations_quote_id");
-
-                    b.HasIndex("Slot")
-                        .HasDatabaseName("ix_scheduled_installations_slot");
-
-                    b.HasIndex("TenantId", "StoreId")
-                        .HasDatabaseName("ix_scheduled_installations_tenant_id_store_id");
-
-                    b.HasIndex("TenantId", "Date", "Id")
-                        .HasDatabaseName("ix_scheduled_installations_tenant_id_date_id");
-
-                    b.ToTable("scheduled_installations", (string)null);
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.ServiceItem", b =>
@@ -3024,6 +2979,82 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("mock_erp_orders", (string)null);
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.RepairScheduleEntry", b =>
+                {
+                    b.HasBaseType("HvacErp.Domain.Entities.Appointment");
+
+                    b.Property<int>("RepairId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_id");
+
+                    b.HasIndex("RepairId")
+                        .HasDatabaseName("ix_appointments_repair_id");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                        });
+
+                    b.HasDiscriminator().HasValue("Repair");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ScheduledInstallation", b =>
+                {
+                    b.HasBaseType("HvacErp.Domain.Entities.Appointment");
+
+                    b.Property<string>("FloorPlanSketchJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("floor_plan_sketch_json");
+
+                    b.Property<int>("QuoteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("quote_id");
+
+                    b.Property<string>("ReportPdfPath")
+                        .HasColumnType("text")
+                        .HasColumnName("report_pdf_path");
+
+                    b.HasIndex("QuoteId")
+                        .HasDatabaseName("ix_appointments_quote_id");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                        });
+
+                    b.HasDiscriminator().HasValue("Installation");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.Appointment", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.DaySlot", null)
+                        .WithMany()
+                        .HasForeignKey("Slot")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_appointments_day_slots_slot");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.AppointmentInstaller", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Appointment", "Appointment")
+                        .WithMany("Installers")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointment_installers_appointments_appointment_id");
+
+                    b.HasOne("HvacErp.Domain.Entities.Installer", "Installer")
+                        .WithMany()
+                        .HasForeignKey("InstallerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointment_installers_installers_installer_id");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Installer");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.AuditEntry", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.Tenant", null)
@@ -3145,27 +3176,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_f_gas_record_voids_f_gas_records_f_gas_record_id");
 
                     b.Navigation("FGasRecord");
-                });
-
-            modelBuilder.Entity("HvacErp.Domain.Entities.InstallationInstaller", b =>
-                {
-                    b.HasOne("HvacErp.Domain.Entities.Installer", "Installer")
-                        .WithMany()
-                        .HasForeignKey("InstallerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_installation_installers_installers_installer_id");
-
-                    b.HasOne("HvacErp.Domain.Entities.ScheduledInstallation", "ScheduledInstallation")
-                        .WithMany("Installers")
-                        .HasForeignKey("ScheduledInstallationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_installation_installers_scheduled_installations_scheduled_i");
-
-                    b.Navigation("Installer");
-
-                    b.Navigation("ScheduledInstallation");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Installer", b =>
@@ -3426,26 +3436,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Quote");
                 });
 
-            modelBuilder.Entity("HvacErp.Domain.Entities.RepairScheduleEntry", b =>
-                {
-                    b.HasOne("HvacErp.Domain.Entities.Installer", "Installer")
-                        .WithMany()
-                        .HasForeignKey("InstallerId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_repair_schedule_entries_installers_installer_id");
-
-                    b.HasOne("HvacErp.Domain.Entities.Repair", "Repair")
-                        .WithMany("ScheduleEntries")
-                        .HasForeignKey("RepairId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_repair_schedule_entries_repairs_repair_id");
-
-                    b.Navigation("Installer");
-
-                    b.Navigation("Repair");
-                });
-
             modelBuilder.Entity("HvacErp.Domain.Entities.RepairServiceItem", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.Repair", "Repair")
@@ -3484,25 +3474,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_repair_status_events_repair_statuses_status");
 
                     b.Navigation("Repair");
-                });
-
-            modelBuilder.Entity("HvacErp.Domain.Entities.ScheduledInstallation", b =>
-                {
-                    b.HasOne("HvacErp.Domain.Entities.Quote", "Quote")
-                        .WithMany("ScheduledInstallations")
-                        .HasForeignKey("QuoteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_scheduled_installations_quotes_quote_id");
-
-                    b.HasOne("HvacErp.Domain.Entities.DaySlot", null)
-                        .WithMany()
-                        .HasForeignKey("Slot")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_scheduled_installations_day_slots_slot");
-
-                    b.Navigation("Quote");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.ServiceItem", b =>
@@ -3598,9 +3569,38 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.RepairScheduleEntry", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Repair", "Repair")
+                        .WithMany("ScheduleEntries")
+                        .HasForeignKey("RepairId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_repairs_repair_id");
+
+                    b.Navigation("Repair");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ScheduledInstallation", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Quote", "Quote")
+                        .WithMany("ScheduledInstallations")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_quotes_quote_id");
+
+                    b.Navigation("Quote");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.AppUser", b =>
                 {
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.Appointment", b =>
+                {
+                    b.Navigation("Installers");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Client", b =>
@@ -3668,11 +3668,6 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("ServiceItems");
 
                     b.Navigation("StatusEvents");
-                });
-
-            modelBuilder.Entity("HvacErp.Domain.Entities.ScheduledInstallation", b =>
-                {
-                    b.Navigation("Installers");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Tenant", b =>

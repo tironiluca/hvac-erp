@@ -112,9 +112,9 @@ public class ReferenceListTests
         _db.Quotes.Add(quote);
         _db.Repairs.Add(repair);
         await _db.SaveChangesAsync();
-        _db.RepairScheduleEntries.Add(new RepairScheduleEntry { RepairId = repair.Id, InstallerId = onVisit.Id, Date = DateTime.UtcNow });
+        _db.RepairScheduleEntries.Add(new RepairScheduleEntry { RepairId = repair.Id, Installers = [new AppointmentInstaller { InstallerId = onVisit.Id }], Date = DateTime.UtcNow });
         var installation = new ScheduledInstallation { QuoteId = quote.Id, Date = DateTime.UtcNow, Slot = DaySlotCodes.Morning };
-        installation.Installers.Add(new InstallationInstaller { InstallerId = onInstallation.Id });
+        installation.Installers.Add(new AppointmentInstaller { InstallerId = onInstallation.Id });
         _db.ScheduledInstallations.Add(installation);
         _db.TenantMemberships.Add(new TenantMembership { UserId = Guid.NewGuid(), Role = UserRole.Sales, InstallerId = onMember.Id });
         await _db.SaveChangesAsync();

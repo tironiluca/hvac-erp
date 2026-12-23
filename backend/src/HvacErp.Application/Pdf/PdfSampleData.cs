@@ -165,7 +165,7 @@ public static class PdfSampleData
                 new RepairScheduleEntry
                 {
                     Date = new DateTime(2026, 7, 9, 0, 0, 0, DateTimeKind.Utc),
-                    Installer = new Installer { Name = "Chris Walker" },
+                    Installers = [new AppointmentInstaller { Installer = new Installer { Name = "Chris Walker" } }],
                     Notes = "First visit: diagnosis",
                 },
             ],
@@ -192,8 +192,8 @@ public static class PdfSampleData
             FloorPlanSketchJson = SampleFloorPlanSketch,
             Installers =
             [
-                new InstallationInstaller { Installer = new Installer { Name = "Chris Walker" } },
-                new InstallationInstaller { Installer = new Installer { Name = "Jordan Lee" } },
+                new AppointmentInstaller { Installer = new Installer { Name = "Chris Walker" } },
+                new AppointmentInstaller { Installer = new Installer { Name = "Jordan Lee" } },
             ],
         };
     }

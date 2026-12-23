@@ -140,7 +140,7 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
 
         return installations
             .OrderBy(s => s.Date)
-            .ThenBy(s => slotOrder.GetValueOrDefault(s.Slot))
+            .ThenBy(s => slotOrder.GetValueOrDefault(s.Slot!))
             .Select(s => new DashboardInstallationDto(
                 s.Id,
                 s.QuoteId,
@@ -148,7 +148,7 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
                 s.Quote.Client.FullName,
                 s.Quote.InstallationCity ?? s.Quote.Client.City,
                 s.Date,
-                s.Slot,
+                s.Slot!,
                 s.Installers.Select(i => i.Installer.Name).OrderBy(n => n).ToList()))
             .ToList();
     }

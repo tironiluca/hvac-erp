@@ -96,7 +96,7 @@ public class ListsPostgresTests
                 };
                 foreach (var installer in crew)
                 {
-                    installation.Installers.Add(new InstallationInstaller { Installer = installer });
+                    installation.Installers.Add(new AppointmentInstaller { Installer = installer });
                 }
                 db.Add(installation);
             }

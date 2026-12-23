@@ -59,7 +59,7 @@ pull request).
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | ❌ | §14 |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table and the double-booking warning done; the calendar on it, status, leave and holidays open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
@@ -935,19 +935,18 @@ Nothing records a payment.
 
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
-**Today** — the calendar shows installations only. Repair visits are `repair_schedule_entries`: one
-installer, a date, no slot, and invisible on the calendar. Booking someone twice is a warning the
-planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be changed and
-removed. A quote can have exactly one
-installation, so a two-day job cannot be planned. An installation has no state — nothing says it
+**Today** — installations and repair visits are one table, `appointments`, but the calendar shows
+installations only. A repair visit has one installer, a date and no slot. Booking someone twice is a
+warning the planner confirms, enforced by the API (`ScheduleConflicts`), and repair visits can be
+changed and removed. A quote can have exactly one installation, so a two-day job cannot be planned. An installation has no state — nothing says it
 happened.
 
 **Design**
 - **`appointments`** replaces the two shapes: type (`Installation` / `Repair` / `Revision` /
   `Survey` / `Block`), parent (quote or repair), start day + slot, **duration in half-days**, crew
   or individual installers, status (`Planned` → `EnRoute` → `InProgress` → `Done` / `NotDone` with
-  a reason), notes, concurrency token. Migration moves `scheduled_installations` and
-  `repair_schedule_entries` across with a working `Down`; a Postgres test covers it.
+  a reason), notes, concurrency token. *In place with the first two types; the other types, duration
+  and status come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
   ducted outlets, extras) through coefficients held as data.
 - **Conflicts**: overlapping bookings of an installer, leave (§10), and public holidays (a
@@ -966,7 +965,12 @@ happened.
   [#85](https://github.com/tironiluca/hvac-erp/issues/85)) *Done: a double booking is refused with what is in the way
   until the planner accepts it, on the calendar, the installation form and repair visits; bookings in the
   company's other stores count; two planners at once cannot both slip through. No migration.*
-- [ ] `appointments` + migration, installations and repair visits on it, the conflict rules carried over. ([#85](https://github.com/tironiluca/hvac-erp/issues/85))
+- [x] `appointments` + migration, installations and repair visits on it, the conflict rules carried over.
+  ([#85](https://github.com/tironiluca/hvac-erp/issues/85)) *Done: installations keep their ids, visits get new
+  ones; the replaced tables are views for one release, so the previous one works during the deploy and
+  after a rollback.*
+- [ ] Drop those views (`scheduled_installations`, `installation_installers`, `repair_schedule_entries`) and
+  `write_repair_schedule_entry()`, one release after the `Appointments` migration.
 - [ ] Calendar on the new model: types, multi-slot blocks, unscheduled list, filters. ([#86](https://github.com/tironiluca/hvac-erp/issues/86))
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))

@@ -151,8 +151,9 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<FGasRecord> FGasRecords => Set<FGasRecord>();
     public DbSet<FGasRecordVoid> FGasRecordVoids => Set<FGasRecordVoid>();
 
+    public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ScheduledInstallation> ScheduledInstallations => Set<ScheduledInstallation>();
-    public DbSet<InstallationInstaller> InstallationInstallers => Set<InstallationInstaller>();
+    public DbSet<AppointmentInstaller> AppointmentInstallers => Set<AppointmentInstaller>();
 
     public DbSet<PortalBranding> PortalBrandings => Set<PortalBranding>();
     public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
@@ -166,7 +167,8 @@ public class AppDbContext : DbContext, IAppDbContext
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes().Select(e => e.ClrType).ToList())
+        // A filter belongs to the root of a hierarchy; the classes derived from it follow.
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(e => e.BaseType is null).Select(e => e.ClrType).ToList())
         {
             var filter = typeof(IStoreOwned).IsAssignableFrom(entityType) ? nameof(ApplyStoreFilter)
                 : typeof(ITenantOwned).IsAssignableFrom(entityType) ? nameof(ApplyTenantFilter)

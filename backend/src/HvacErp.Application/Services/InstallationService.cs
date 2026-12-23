@@ -30,7 +30,7 @@ public class InstallationService(
             QuoteMappingExtensions.DisplayNumber(s.Quote.Number, s.Quote.Version, s.Quote.Revision),
             s.Quote.Client.FullName,
             s.Quote.InstallationCity ?? s.Quote.Client.City,
-            s.Date, s.Slot, s.ReportPdfPath != null,
+            s.Date, s.Slot!, s.ReportPdfPath != null,
             s.Installers.OrderBy(i => i.Installer.Name).Select(i => new InstallerSummaryDto(i.InstallerId, i.Installer.Name)).ToList());
 
     public async Task<PagedResult<InstallationListItemDto>> ListAsync(InstallationListQuery request, CancellationToken cancellationToken = default)
@@ -209,7 +209,7 @@ public class InstallationService(
     {
         await using var plan = await BeginPlanningAsync(cancellationToken);
         var previous = installation.Installers.Select(i => i.InstallerId).ToList();
-        context.InstallationInstallers.RemoveRange(installation.Installers);
+        context.AppointmentInstallers.RemoveRange(installation.Installers);
         installation.Installers.Clear();
         await ApplyScheduleAsync(installation, date, slot, installerIds, acceptConflicts, cancellationToken, previous);
         await SaveGuardingConcurrencyAsync(cancellationToken);
@@ -239,12 +239,10 @@ public class InstallationService(
 
         foreach (var installerId in installerIds.Distinct())
         {
-            installation.Installers.Add(new InstallationInstaller { InstallerId = installerId });
+            installation.Installers.Add(new AppointmentInstaller { InstallerId = installerId });
         }
 
-        installation.ConcurrencyToken = Guid.NewGuid();
-        installation.UpdatedAt = DateTime.UtcNow;
-        installation.UpdatedBy = currentUser.Name;
+        installation.Touch(currentUser.Name);
     }
 
     private async Task SaveGuardingConcurrencyAsync(CancellationToken cancellationToken)
@@ -281,7 +279,7 @@ public class InstallationService(
         s.Quote.Client.FullName,
         s.Quote.InstallationCity ?? s.Quote.Client.City,
         s.Date,
-        s.Slot,
+        s.Slot!,
         s.Notes,
         s.ReportPdfPath is not null,
         s.ConcurrencyToken.ToString(),
