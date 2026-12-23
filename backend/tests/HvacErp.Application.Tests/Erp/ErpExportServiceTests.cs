@@ -262,6 +262,13 @@ public class ErpExportServiceTests
         // Nobody could act on them while the module is switched off: no alert tile.
         Assert.Equal(0, (await new DashboardService(_db, _clock, Switches("Erp")).GetAsync(null)).ErpExportsFailed);
 
+        // Waiting for more than a day: a filter and a count of its own, on top of the pending ones.
+        Assert.Equal((0, 0), ((await admin.GetListAsync("Stalled")).Items.Count, all.Stalled));
+        await _db.ErpOrderExports.Where(e => e.QuoteId == waiting).ForEachAsync(e => e.CreatedAt = _clock.GetUtcNow().UtcDateTime.AddHours(-25));
+        await _db.SaveChangesAsync();
+        var stalled = await admin.GetListAsync("Stalled");
+        Assert.Equal((waiting, 1, 1), (Assert.Single(stalled.Items).QuoteId, stalled.Stalled, stalled.Pending));
+
         // Only the failed one goes back in the queue, from the first attempt and due at once.
         Assert.Equal(1, (await admin.RetryAsync([sent, failed, waiting, 987654])).Requeued);
         var requeued = await _db.ErpOrderExports.AsNoTracking().SingleAsync(e => e.QuoteId == failed);

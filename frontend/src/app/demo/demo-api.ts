@@ -17,10 +17,10 @@ import {
   ClientMergeSide,
   MergeClientsRequest,
 } from '../core/models/client.model';
-import { ActivityItem, Dashboard } from '../core/models/dashboard.model';
+import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
 import type { Statistics, StatisticsMonth } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
-import { ErpConnection } from '../core/models/erp-export.model';
+import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
 import { PagedResult } from '../core/models/paging.model';
 import {
@@ -227,6 +227,7 @@ export class DemoApi {
   private register(): void {
     this.on('GET', '/me', () => ok(this.me()));
     this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'), r.params.get('today'))));
+    this.on('GET', '/dashboard/attention', (_, r) => ok(this.attention(day(r.params.get('today')))));
     this.on('GET', '/statistics', (_, r) => this.statistics(r.params));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
@@ -274,7 +275,8 @@ export class DemoApi {
     this.on('GET', '/quotes', (_, r) => {
       const by = r.params.get('followUpBy');
       const mine = r.params.get('followUpMine') === 'true';
-      const quotes = by ? this.quotes.filter((q) => q.followUps.some((f) => isDue(f, day(by), mine))) : this.quotes;
+      const quotes = this.needingAttention(r.params, this.quotes)
+        .filter((q) => !by || q.followUps.some((f) => isDue(f, day(by), mine)));
       return this.page(quotes.map((q) => this.quoteListItem(q)), r.params, {
         sorts: {
           createdAt: (q) => q.createdAt,
@@ -368,7 +370,7 @@ export class DemoApi {
 
     // Repairs
     this.on('GET', '/repairs', (_, r) =>
-      this.page(this.repairs.map((x) => this.repairListItem(x)), r.params, {
+      this.page(this.needingAttention(r.params, this.repairs).map((x) => this.repairListItem(x)), r.params, {
         sorts: {
           insertedAt: (x) => x.insertedAt,
           type: (x) => x.type,
@@ -443,7 +445,7 @@ export class DemoApi {
 
     // Installations
     this.on('GET', '/installations', (_, r) =>
-      this.page(this.installations.map((i) => this.installationListItem(i)), r.params, {
+      this.page(this.needingAttention(r.params, this.installations).map((i) => this.installationListItem(i)), r.params, {
         sorts: { date: (i) => i.date, client: (i) => i.clientName, store: (i) => i.storeName },
         defaultSort: 'date:desc',
         search: (i, t) => lower(i.quoteNumber).includes(t) || lower(i.clientName).includes(t),
@@ -1805,6 +1807,45 @@ export class DemoApi {
     if (slot === null) return problem(400, 'Choose the time of day of the installation.');
     const saved = this.saveInstallation(null, { ...body, quoteId: body.jobId, slot, notes: body.notes ?? undefined });
     return saved.status === 200 ? planned((saved.body as ScheduledInstallation).id) : saved;
+  }
+
+  /** How much needs someone to step in on `today`, by kind; the rules are `Attention` in the API. */
+  private attention(today: string): Attention[] {
+    const exports = this.get<ErpExportList>('/erp-exports');
+    const count = (rows: QuoteDetail[] | RepairDetail[] | ScheduledInstallation[], kind: AttentionKind): Attention =>
+      ({ kind, count: this.needingAttention(new URLSearchParams({ attention: kind, today }), rows as { id: number }[]).length });
+    return [
+      count(this.quotes, 'IdleQuotes'),
+      count(this.quotes, 'OverdueFollowUps'),
+      count(this.installations, 'LateInstallations'),
+      count(this.repairs, 'LateVisits'),
+      { kind: 'FailedExports', count: exports?.failed ?? 0 },
+      { kind: 'StalledExports', count: exports?.stalled ?? 0 },
+    ];
+  }
+
+  /** The rows of the kind a list request asks for with `attention`; all of them without it. */
+  private needingAttention<T extends { id: number }>(params: URLSearchParams, rows: T[]): T[] {
+    const kind = params.get('attention');
+    if (!kind) return rows;
+    const today = day(params.get('today')) || day(new Date().toISOString());
+    const late = (a: PlannedTime & { status: string }) =>
+      daysOf(a).at(-1)!.day < today && day(a.date) >= addDays(today, -60) && a.status !== 'Done' && a.status !== 'NotDone';
+    const quiet = addDays(today, -30);
+    const replaces = (o: QuoteDetail, q: QuoteDetail) =>
+      o.number === q.number && this.sameStore(o, q) &&
+      (o.currentStatus === 'Confirmed' || (o.version === q.version && o.revision > q.revision));
+    const tests: Record<string, (row: never) => boolean> = {
+      IdleQuotes: (q: QuoteDetail) =>
+        q.currentStatus !== 'Confirmed' && day(q.createdAt) >= addDays(today, -180) && day(q.createdAt) < quiet &&
+        q.statusEvents.every((e) => day(e.occurredAt) < quiet) &&
+        q.followUps.every((f) => f.doneAt && day(f.doneAt) < quiet) &&
+        !this.quotes.some((o) => replaces(o, q)),
+      OverdueFollowUps: (q: QuoteDetail) => q.followUps.some((f) => !f.doneAt && day(f.dueDate) < today),
+      LateInstallations: (i: ScheduledInstallation) => late(i),
+      LateVisits: (r: RepairDetail) => !this.closedRepairStatuses().includes(r.status) && r.scheduleEntries.some(late),
+    };
+    return rows.filter((row) => tests[kind]?.(row as never));
   }
 
   private closedRepairStatuses(): string[] {

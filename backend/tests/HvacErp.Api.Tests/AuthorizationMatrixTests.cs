@@ -117,6 +117,17 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Theory]
+    [InlineData("Sales", HttpStatusCode.OK)]
+    [InlineData("Warehouse", HttpStatusCode.Forbidden)]
+    [InlineData("Admin", HttpStatusCode.OK)]
+    public async Task What_needs_attention_is_for_those_who_can_act(string role, HttpStatusCode expected)
+    {
+        var response = await factory.ClientAs(role).GetAsync("/api/dashboard/attention");
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("Sales", HttpStatusCode.Forbidden)]
     [InlineData("Warehouse", HttpStatusCode.Forbidden)]
     [InlineData("Admin", HttpStatusCode.OK)]

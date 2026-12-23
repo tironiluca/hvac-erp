@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -30,13 +30,14 @@ const list = (items: ErpExportListItem[]): ErpExportList => ({
   sent: 1,
   items,
   truncated: false,
+  stalled: 1,
 });
 
 describe('ErpExportsComponent', () => {
   let exports: { getList: ReturnType<typeof vi.fn>; retry: ReturnType<typeof vi.fn> };
   let snackbar: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
-  function setup() {
+  function setup(show?: string) {
     exports = {
       getList: vi.fn(() =>
         of(list([item(1, 'Failed'), item(2, 'Sent'), item(3, 'Failed'), item(4, 'Pending')])),
@@ -56,6 +57,7 @@ describe('ErpExportsComponent', () => {
         { provide: ErpExportsService, useValue: exports },
         { provide: SnackbarService, useValue: snackbar },
         { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(show ? { show } : {}) } } },
       ],
     });
     // The logic under test is selection, filtering and the requests sent, not the template.
@@ -70,6 +72,15 @@ describe('ErpExportsComponent', () => {
       when(item: ErpExportListItem): { key: string; date: string | null };
     };
   }
+
+  it('opens on the orders the dashboard asks for, unless it knows no such state', () => {
+    const component = setup('Stalled');
+    expect(exports.getList).toHaveBeenCalledWith('Stalled');
+    expect(component.count('Stalled')).toBe(1);
+    TestBed.resetTestingModule();
+    setup('Lost');
+    expect(exports.getList).toHaveBeenCalledWith('Failed');
+  });
 
   it('opens on the failed orders, with a count per state', () => {
     const component = setup();

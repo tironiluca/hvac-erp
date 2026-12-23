@@ -80,6 +80,11 @@ public class QuoteService(
             query = query.Where(q => q.FollowUps.Any(f => f.DoneAt == null && f.DueDate <= day && (!mine || f.OwnerId == me)));
         }
 
+        if (!string.IsNullOrEmpty(request.Attention))
+        {
+            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow), context);
+        }
+
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);
     }
 

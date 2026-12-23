@@ -2166,6 +2166,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much needs someone to step in, by kind, in the caller's stores: quotes without news for 30 days and nobody due
+         *     to call, quotes with an overdue follow-up, installations and repairs with a visit whose day has passed without a
+         *     result, and for an Admin orders that did not reach the ERP or have waited more than a day. Each count is what its
+         *     list holds with `attention=` the same kind (`status=Failed` or `Stalled` for the orders).
+         *     today is the caller's calendar day (a date-only value; defaults to today in UTC).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    today?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AttentionDto"][];
+                        "application/json": components["schemas"]["AttentionDto"][];
+                        "text/json": components["schemas"]["AttentionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/days-off": {
         parameters: {
             query?: never;
@@ -2519,8 +2565,8 @@ export interface paths {
         };
         /**
          * The exports of the stores in the request, in one state (`Failed`, `Pending`,
-         *     `Sent`) or all, most recently queued first, with the count per state. 400 for an unknown
-         *     state.
+         *     `Sent`, or `Stalled`: pending for more than a day) or all, most recently queued first,
+         *     with the count per state. 400 for an unknown state.
          */
         get: {
             parameters: {
@@ -2892,6 +2938,10 @@ export interface paths {
                      *     outside the caller's stores matches nothing.
                      */
                     storeId?: number;
+                    /** @description Only those that need someone to step in, by the kind `LateInstallations` of `GET /api/dashboard/attention`. */
+                    attention?: string;
+                    /** @description With HvacErp.Application.Dtos.InstallationListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out. */
+                    today?: string;
                     /** @description 1-based page number; a page past the last one is empty, not an error. */
                     page?: number;
                     /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
@@ -5335,6 +5385,10 @@ export interface paths {
                     followUpBy?: string;
                     /** @description With HvacErp.Application.Dtos.QuoteListQuery.FollowUpBy: true counts only the caller's own follow-ups. */
                     followUpMine?: boolean;
+                    /** @description Only those that need someone to step in, by the kind (`IdleQuotes` or `OverdueFollowUps`) of `GET /api/dashboard/attention`. */
+                    attention?: string;
+                    /** @description With HvacErp.Application.Dtos.QuoteListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out. */
+                    today?: string;
                     /** @description 1-based page number; a page past the last one is empty, not an error. */
                     page?: number;
                     /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
@@ -6735,6 +6789,10 @@ export interface paths {
                      *     outside the caller's stores matches nothing.
                      */
                     storeId?: number;
+                    /** @description Only those that need someone to step in, by the kind `LateVisits` of `GET /api/dashboard/attention`. */
+                    attention?: string;
+                    /** @description With HvacErp.Application.Dtos.RepairListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out. */
+                    today?: string;
                     /** @description 1-based page number; a page past the last one is empty, not an error. */
                     page?: number;
                     /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
@@ -7870,6 +7928,16 @@ export interface components {
              */
             statusAt: string | null;
         };
+        /** @description One kind of thing that needs someone to step in. */
+        AttentionDto: {
+            /** @description `IdleQuotes`, `OverdueFollowUps`, `LateInstallations`, `LateVisits`, `FailedExports` or `StalledExports`. */
+            kind: string;
+            /**
+             * Format: int32
+             * @description How many quotes, installations, repairs or orders there are: what the list filtered by the same kind holds.
+             */
+            count: number;
+        };
         /** @description One entry of the audit log. */
         AuditEntryDto: {
             /**
@@ -8768,6 +8836,11 @@ export interface components {
             items: components["schemas"]["ErpExportListItemDto"][];
             /** @description True when more exports match than the list carries. */
             truncated: boolean;
+            /**
+             * Format: int32
+             * @description Those of Pending that have waited for more than a day.
+             */
+            stalled: number;
         };
         /** @description One export in the admin list. */
         ErpExportListItemDto: {

@@ -40,14 +40,6 @@
         <span class="dashboard__kpi-value">{{ d.urgentOpenRepairs }}</span>
         <span class="dashboard__kpi-label">{{ 'dashboard.urgentRepairs' | transloco }}</span>
       </a>
-      <!-- Only when something needs an Admin: orders the ERP never received. -->
-      @if (isAdmin() && d.erpExportsFailed > 0) {
-        <a class="dashboard__kpi dashboard__kpi--alert" routerLink="/settings/company/erp-exports">
-          <mat-icon>sync_problem</mat-icon>
-          <span class="dashboard__kpi-value">{{ d.erpExportsFailed }}</span>
-          <span class="dashboard__kpi-label">{{ 'dashboard.erpExportsFailed' | transloco }}</span>
-        </a>
-      }
     </section>
 
     <div class="dashboard__panels">
@@ -100,6 +92,12 @@
           }
         }
       </section>
+
+      @if (followsUp()) {
+        <section class="hvac-card dashboard__panel">
+          <hvac-attention-panel />
+        </section>
+      }
 
       @if (followsUp() && d.followUps.items.length > 0) {
         <section class="hvac-card dashboard__panel">

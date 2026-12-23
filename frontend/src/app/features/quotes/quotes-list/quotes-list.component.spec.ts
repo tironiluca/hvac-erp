@@ -113,6 +113,15 @@ describe('QuotesListComponent', () => {
       TestBed.resetTestingModule();
       setup({ followUp: 'all' });
       expect(list).toHaveBeenCalledWith({ ...shared, followUpMine: false });
+
+      // What the dashboard says needs attention counts from today too, and can be left.
+      TestBed.resetTestingModule();
+      const { el } = setup({ attention: 'IdleQuotes' });
+      expect(list).toHaveBeenCalledWith({ page: 1, size: 25, sort: 'createdAt:desc', attention: 'IdleQuotes', today: '2026-12-22' });
+      const chip = el.querySelector('hvac-attention-filter mat-chip')!;
+      expect(chip.textContent).toContain('attention.kinds.IdleQuotes');
+      chip.querySelector('button')!.click();
+      expect(navigatedTo()).toMatchObject({ attention: null });
     } finally {
       vi.useRealTimers();
     }

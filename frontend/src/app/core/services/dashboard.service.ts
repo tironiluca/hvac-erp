@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Dashboard } from '../models/dashboard.model';
+import { Attention, Dashboard } from '../models/dashboard.model';
 import { toLocalDateIso, toLocalDateTimeIso } from '../utils/date.util';
 
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,12 @@ export class DashboardService {
       .set('weekStart', toLocalDateTimeIso(weekStart))
       .set('today', toLocalDateIso(today));
     return this.http.get<Dashboard>(`${environment.apiUrl}/dashboard`, { params });
+  }
+
+  /** How much needs someone to step in on `today`, by kind; for Sales and Admin. */
+  attention(today = new Date()): Observable<Attention[]> {
+    const params = new HttpParams().set('today', toLocalDateIso(today));
+    return this.http.get<Attention[]>(`${environment.apiUrl}/dashboard/attention`, { params });
   }
 }
 

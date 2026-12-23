@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of, throwError } from 'rxjs';
+import { toLocalDateIso } from '../../../core/utils/date.util';
 import { vi } from 'vitest';
 import { RepairListItem } from '../../../core/models/repair.model';
 import { UserRole } from '../../../core/models/branding.model';
@@ -173,5 +174,12 @@ describe('RepairsListComponent', () => {
     const bar = el.querySelector('.data-table__bulk')!.textContent!;
     expect(bar).not.toContain('repairs.changeStatus');
     expect(bar).toContain('table.exportSelected');
+  });
+
+  it('narrows to what the dashboard says needs attention, as of today', () => {
+    const { el } = setup({ attention: 'LateVisits' });
+
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ attention: 'LateVisits', today: toLocalDateIso(new Date()) }));
+    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain('attention.kinds.LateVisits');
   });
 });

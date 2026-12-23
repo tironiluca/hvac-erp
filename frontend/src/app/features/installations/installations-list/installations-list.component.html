@@ -24,6 +24,12 @@
     [selection]="selection"
     (rowClick)="openDetail($event)"
   >
+    <hvac-attention-filter
+      hvacTableFilters
+      [kind]="query.state().filters.attention"
+      (cleared)="query.setFilter('attention', null)"
+    />
+
     <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ 'installations.from' | transloco }}</mat-label>
       <input

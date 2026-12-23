@@ -16,7 +16,7 @@ Once an order is in the ERP, the job reads back where it stands through the same
 
 ## In the app
 
-On the quote page, a confirmed quote shows its ERP status and order number, with *Send to ERP* / *Retry* (`GET/POST /api/quotes/{id}/erp-export`); once sent, it also shows the order's state in the ERP, the invoice number and when they last changed, with *Check ERP status* (`POST /api/quotes/{id}/erp-export/status`, Sales/Admin). Admins review every order under **Settings → Company → ERP exports** (`GET /api/erp-exports`): failed, queued and sent, with the ERP's error, and put failed ones back in the queue in bulk (`POST /api/erp-exports/retry`). While any order failed, the dashboard shows Admins an alert tile; the API also logs each failure as an error (export and quote ids only), which Sentry raises when `Sentry:Dsn` is set.
+On the quote page, a confirmed quote shows its ERP status and order number, with *Send to ERP* / *Retry* (`GET/POST /api/quotes/{id}/erp-export`); once sent, it also shows the order's state in the ERP, the invoice number and when they last changed, with *Check ERP status* (`POST /api/quotes/{id}/erp-export/status`, Sales/Admin). Admins review every order under **Settings → Company → ERP exports** (`GET /api/erp-exports`): failed, queued and sent, with the ERP's error, and put failed ones back in the queue in bulk (`POST /api/erp-exports/retry`). The dashboard counts for Admins the orders that failed and those queued for more than a day ([Needs attention](features.md#needs-attention)); the API also logs each failure as an error (export and quote ids only), which Sentry raises when `Sentry:Dsn` is set.
 
 ## Mock ERP
 

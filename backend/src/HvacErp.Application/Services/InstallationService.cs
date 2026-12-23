@@ -79,6 +79,11 @@ public class InstallationService(
             query = query.Where(s => s.StoreId == storeId);
         }
 
+        if (!string.IsNullOrEmpty(request.Attention))
+        {
+            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow));
+        }
+
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);
     }
 

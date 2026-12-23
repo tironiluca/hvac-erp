@@ -5,7 +5,7 @@ import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 import { UnitMatrix, UnitMatrixListItem } from '../core/models/catalogue.model';
 import { Product } from '../core/models/lookup.model';
-import type { Dashboard } from '../core/models/dashboard.model';
+import type { Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
 import { AuditEntry } from '../core/models/audit.model';
 import { Client, ClientDuplicate, ClientMergePreview, ClientOverview } from '../core/models/client.model';
 import { DayOff } from '../core/models/day-off.model';
@@ -201,6 +201,21 @@ describe('DemoApi screens', () => {
     const name = data.clients[0].fullName;
     const result = get<{ clients: { items: { fullName: string }[] } }>(api(), `/search?q=${encodeURIComponent(name)}`);
     expect(result.clients.items.map((c) => c.fullName)).toContain(name);
+  });
+});
+
+describe('DemoApi attention', () => {
+  it('counts what its lists hold', () => {
+    const demo = api();
+    const today = new Date(data.recordedAt).toISOString().slice(0, 10);
+    const lists: Partial<Record<AttentionKind, string>> = {
+      IdleQuotes: '/quotes', OverdueFollowUps: '/quotes', LateInstallations: '/installations', LateVisits: '/repairs',
+    };
+    const found = get<Attention[]>(demo, `/dashboard/attention?today=${today}`);
+    expect(found.filter((a) => a.count > 0).map((a) => a.kind)).toEqual(['IdleQuotes', 'OverdueFollowUps', 'LateInstallations']);
+    for (const [kind, path] of Object.entries(lists)) {
+      expect(get<PagedResult<unknown>>(demo, `${path}?attention=${kind}&today=${today}`).total).toBe(found.find((a) => a.kind === kind)!.count);
+    }
   });
 });
 

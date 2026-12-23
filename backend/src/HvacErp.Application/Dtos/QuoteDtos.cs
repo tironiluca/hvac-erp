@@ -31,6 +31,12 @@ public class QuoteListQuery : PageRequest
 
     /// <summary>With <see cref="FollowUpBy"/>: true counts only the caller's own follow-ups.</summary>
     public bool? FollowUpMine { get; set; }
+
+    /// <summary>Only those that need someone to step in, by the kind (<c>IdleQuotes</c> or <c>OverdueFollowUps</c>) of <c>GET /api/dashboard/attention</c>.</summary>
+    public string? Attention { get; set; }
+
+    /// <summary>With <see cref="Attention"/>: the caller's calendar day (a date-only value); today in UTC when left out.</summary>
+    public DateTime? Today { get; set; }
 }
 
 /// <summary>A quote row in the list view, with the store it belongs to.</summary>

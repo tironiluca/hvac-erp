@@ -3113,6 +3113,55 @@
         }
       }
     },
+    "/api/dashboard/attention": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "How much needs someone to step in, by kind, in the caller's stores: quotes without news for 30 days and nobody due\nto call, quotes with an overdue follow-up, installations and repairs with a visit whose day has passed without a\nresult, and for an Admin orders that did not reach the ERP or have waited more than a day. Each count is what its\nlist holds with `attention=` the same kind (`status=Failed` or `Stalled` for the orders).\ntoday is the caller's calendar day (a date-only value; defaults to today in UTC).",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttentionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttentionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttentionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/days-off": {
       "get": {
         "tags": [
@@ -3593,7 +3642,7 @@
         "tags": [
           "ErpExports"
         ],
-        "summary": "The exports of the stores in the request, in one state (`Failed`, `Pending`,\n`Sent`) or all, most recently queued first, with the count per state. 400 for an unknown\nstate.",
+        "summary": "The exports of the stores in the request, in one state (`Failed`, `Pending`,\n`Sent`, or `Stalled`: pending for more than a day) or all, most recently queued first,\nwith the count per state. 400 for an unknown state.",
         "parameters": [
           {
             "name": "status",
@@ -4203,6 +4252,23 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "description": "Only those that need someone to step in, by the kind `LateInstallations` of `GET /api/dashboard/attention`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "With HvacErp.Application.Dtos.InstallationListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -7403,6 +7469,23 @@
             }
           },
           {
+            "name": "attention",
+            "in": "query",
+            "description": "Only those that need someone to step in, by the kind (`IdleQuotes` or `OverdueFollowUps`) of `GET /api/dashboard/attention`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "With HvacErp.Application.Dtos.QuoteListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "1-based page number; a page past the last one is empty, not an error.",
@@ -9304,6 +9387,23 @@
             }
           },
           {
+            "name": "attention",
+            "in": "query",
+            "description": "Only those that need someone to step in, by the kind `LateVisits` of `GET /api/dashboard/attention`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "With HvacErp.Application.Dtos.RepairListQuery.Attention: the caller's calendar day (a date-only value); today in UTC when left out.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "1-based page number; a page past the last one is empty, not an error.",
@@ -10995,6 +11095,26 @@
         },
         "additionalProperties": false,
         "description": "Work planned on a day, as the calendar shows it whatever its type."
+      },
+      "AttentionDto": {
+        "required": [
+          "kind",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`IdleQuotes`, `OverdueFollowUps`, `LateInstallations`, `LateVisits`, `FailedExports` or `StalledExports`."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many quotes, installations, repairs or orders there are: what the list filtered by the same kind holds.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One kind of thing that needs someone to step in."
       },
       "AuditEntryDto": {
         "required": [
@@ -13066,7 +13186,8 @@
           "pending",
           "sent",
           "items",
-          "truncated"
+          "truncated",
+          "stalled"
         ],
         "type": "object",
         "properties": {
@@ -13099,6 +13220,11 @@
           "truncated": {
             "type": "boolean",
             "description": "True when more exports match than the list carries."
+          },
+          "stalled": {
+            "type": "integer",
+            "description": "Those of Pending that have waited for more than a day.",
+            "format": "int32"
           }
         },
         "additionalProperties": false,

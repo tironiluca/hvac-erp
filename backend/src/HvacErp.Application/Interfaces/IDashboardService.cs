@@ -12,4 +12,11 @@ public interface IDashboardService
     /// follow-ups that are due; null means today in UTC.
     /// </summary>
     Task<DashboardDto> GetAsync(DateTime? weekStart, DateTime? today = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// How much needs someone to step in, by kind (<see cref="Common.Attention"/>), in the caller's stores, on their calendar
+    /// day <paramref name="today"/> (null: today in UTC). Only kinds the caller can act on, those with none included: Sales
+    /// and Admin, and for the orders to the ERP only an Admin while the module is on.
+    /// </summary>
+    Task<List<AttentionDto>> GetAttentionAsync(DateTime? today = null, CancellationToken cancellationToken = default);
 }

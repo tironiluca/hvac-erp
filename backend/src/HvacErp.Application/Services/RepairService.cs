@@ -69,6 +69,11 @@ public class RepairService(
             query = query.Where(r => r.StoreId == storeId);
         }
 
+        if (!string.IsNullOrEmpty(request.Attention))
+        {
+            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow), context);
+        }
+
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);
     }
 

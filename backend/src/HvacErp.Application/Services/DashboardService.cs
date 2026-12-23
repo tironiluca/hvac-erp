@@ -40,6 +40,28 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
             await GetTodayAsync(QuoteFollowUpService.Day(today ?? now), cancellationToken));
     }
 
+    /// <inheritdoc />
+    public async Task<List<AttentionDto>> GetAttentionAsync(DateTime? today = null, CancellationToken cancellationToken = default)
+    {
+        currentUser?.EnsureInRole("review what needs attention", UserRole.Sales, UserRole.Admin);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var day = QuoteFollowUpService.Day(today ?? now);
+        List<AttentionDto> found =
+        [
+            new(Attention.IdleQuotes, await context.Quotes.NeedingAttention(Attention.IdleQuotes, day, context).CountAsync(cancellationToken)),
+            new(Attention.OverdueFollowUps, await context.Quotes.NeedingAttention(Attention.OverdueFollowUps, day, context).CountAsync(cancellationToken)),
+            new(Attention.LateInstallations, await context.ScheduledInstallations.NeedingAttention(Attention.LateInstallations, day).CountAsync(cancellationToken)),
+            new(Attention.LateVisits, await context.Repairs.NeedingAttention(Attention.LateVisits, day, context).CountAsync(cancellationToken)),
+        ];
+        if (currentUser?.Role == UserRole.Admin && (modules ?? AllModulesOn.Instance).IsEnabled(AppModules.Erp))
+        {
+            found.Add(new(Attention.FailedExports, await context.ErpOrderExports.CountAsync(e => e.Status == ErpExportStatuses.Failed, cancellationToken)));
+            found.Add(new(Attention.StalledExports, await context.ErpOrderExports.Stalled(now).CountAsync(cancellationToken)));
+        }
+
+        return found;
+    }
+
     private async Task<DashboardTodayDto> GetTodayAsync(DateTime today, CancellationToken cancellationToken)
     {
         var slotOrder = await context.DaySlots.AsNoTracking().ToDictionaryAsync(s => s.Code, s => s.SortOrder, cancellationToken);

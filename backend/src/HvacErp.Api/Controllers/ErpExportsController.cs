@@ -20,8 +20,8 @@ public class ErpExportsController(IErpExportService exports) : ControllerBase
 {
     /// <summary>
     /// The exports of the stores in the request, in one state (<c>Failed</c>, <c>Pending</c>,
-    /// <c>Sent</c>) or all, most recently queued first, with the count per state. 400 for an unknown
-    /// state.
+    /// <c>Sent</c>, or <c>Stalled</c>: pending for more than a day) or all, most recently queued first,
+    /// with the count per state. 400 for an unknown state.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ErpExportListDto>> GetList([FromQuery] string? status, CancellationToken cancellationToken) =>

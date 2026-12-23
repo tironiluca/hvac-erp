@@ -88,4 +88,9 @@ public static class PlannedTimeQueries
         // In hours, which a daylight-saving change in the database's time zone does not stretch.
         appointments.Where(a => a.Date >= from || (a.HalfDays != null
             && a.Date.AddHours((a.HalfDays.Value - 1 + (a.Slot == DaySlotCodes.Afternoon ? 1 : 0)) / 2 * 24) >= from));
+
+    /// <summary>The appointments whose last day is before <paramref name="day"/>: all but those of <see cref="TakingDaysFrom{T}"/>.</summary>
+    public static IQueryable<T> OverBefore<T>(this IQueryable<T> appointments, DateTime day) where T : Appointment =>
+        appointments.Where(a => a.Date < day && (a.HalfDays == null
+            || a.Date.AddHours((a.HalfDays.Value - 1 + (a.Slot == DaySlotCodes.Afternoon ? 1 : 0)) / 2 * 24) < day));
 }

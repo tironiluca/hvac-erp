@@ -49,6 +49,7 @@ const job = (id: number, values: Partial<Appointment> = {}): Appointment => ({
 
 describe('DashboardComponent', () => {
   const get = vi.fn();
+  const attention = vi.fn();
   const setFollowUpDone = vi.fn();
 
   function create(role: string) {
@@ -67,7 +68,7 @@ describe('DashboardComponent', () => {
           provide: CurrentUserService,
           useValue: { role: signal(role), isAdmin: signal(false), isPlatformAdmin: signal(false), hasAccess: signal(true), moduleOn: () => true },
         },
-        { provide: DashboardService, useValue: { get } },
+        { provide: DashboardService, useValue: { get, attention } },
         { provide: QuotesService, useValue: { setFollowUpDone } },
         { provide: SnackbarService, useValue: { success: vi.fn(), error: vi.fn() } },
       ],
@@ -77,7 +78,25 @@ describe('DashboardComponent', () => {
     return fixture;
   }
 
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    attention.mockReturnValue(of([]));
+  });
+
+  it('counts what needs attention for those who can act, and again when something changed', async () => {
+    get.mockReturnValue(of(dashboard([followUp(1)])));
+    expect((create('Warehouse').nativeElement as HTMLElement).querySelector('hvac-attention-panel')).toBeNull();
+    TestBed.resetTestingModule();
+    const fixture = create('Sales');
+    await fixture.whenStable();
+    expect(attention).toHaveBeenCalledOnce();
+
+    setFollowUpDone.mockReturnValue(of({}));
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.dashboard__row button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(attention).toHaveBeenCalledTimes(2);
+  });
 
   it('lists the follow-ups due, the late ones marked, with a call and a done button', () => {
     get.mockReturnValue(of(dashboard([followUp(1, { dueDate: '2020-01-01T00:00:00Z' }), followUp(2, { clientPhone: null })], 1)));

@@ -1094,18 +1094,20 @@ public static class DemoDataSeeder
     ];
 
     /// <summary>
-    /// What is past is done, now and then not; today's work is under way. In turn rather than at random, for the
-    /// same reason as <see cref="BuildReservedTime"/>.
+    /// What is past is done, now and then not, and lately a few were never closed; today's work is under way. In turn
+    /// rather than at random, for the same reason as <see cref="BuildReservedTime"/>.
     /// </summary>
     private static void TellHowItWent(List<Appointment> appointments)
     {
         var today = DateTime.UtcNow.Date;
-        var (past, now) = (0, 0);
+        var (past, lately, now) = (0, 0, 0);
         foreach (var appointment in appointments.OrderBy(a => a.Date).ThenBy(a => a.Slot is DaySlotCodes.Afternoon or null))
         {
             var last = PlannedTime.Of(appointment).LastDay;
             var (status, at) = last < today
-                ? (++past % 14 == 0 ? AppointmentStatusCodes.NotDone : AppointmentStatusCodes.Done, last.AddHours(16))
+                ? ++past % 14 == 0 ? (AppointmentStatusCodes.NotDone, last.AddHours(16))
+                : last >= today.AddDays(-10) && ++lately % 12 == 0 ? (AppointmentStatusCodes.InProgress, last.AddHours(8))
+                : (AppointmentStatusCodes.Done, last.AddHours(16))
                 : appointment.Date.Date > today
                     ? (AppointmentStatusCodes.Planned, today)
                     : ((now++ % 5) switch

@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Needs attention** on the dashboard, for Sales and Admins: quotes nobody has touched for 30 days, overdue follow-ups,
+  installations and visits past their day without a result, and orders that did not reach the ERP, each count with its
+  list ([#170](https://github.com/tironiluca/hvac-erp/issues/170), [features.md](docs/features.md#needs-attention)).
+  Nothing to do for a deployment.
 - **Possible duplicates**: an Admin sees which clients may be the same, compares two side by side, and says that they are
   not, or merges them with all their quotes and repairs ([#169](https://github.com/tironiluca/hvac-erp/issues/169),
   [features.md](docs/features.md#possible-duplicates)). **Deployment**: apply the migration `ClientMerges` before the new

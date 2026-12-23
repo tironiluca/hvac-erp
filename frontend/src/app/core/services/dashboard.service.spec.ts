@@ -28,6 +28,9 @@ describe('DashboardService', () => {
     const req = http.expectOne((r) => r.url === `${environment.apiUrl}/dashboard`);
     expect(req.request.params.get('weekStart')).toBe('2026-11-02T00:00:00');
     expect(req.request.params.get('today')).toBe('2026-11-05');
+
+    TestBed.inject(DashboardService).attention(new Date(2026, 10, 5, 0, 30)).subscribe();
+    http.expectOne(`${environment.apiUrl}/dashboard/attention?today=2026-11-05`);
     http.verify();
   });
 });

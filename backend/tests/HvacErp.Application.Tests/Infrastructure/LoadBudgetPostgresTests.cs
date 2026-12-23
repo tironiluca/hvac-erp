@@ -63,6 +63,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
             var installations = new InstallationService(db, user, new RecordingCalendarNotifier());
             var calendar = TestDb.CalendarOf(db);
             var lookups = new LookupService(db);
+            var dashboard = new DashboardService(db, TimeProvider.System, currentUser: new FakeCurrentUser(role: UserRole.Admin));
             var search = new SearchService(db);
 
             var checks = new (string Name, Func<Task<int>> Run)[]
@@ -76,6 +77,8 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("quotes, by status", async () => (await quotes.ListAsync(new QuoteListQuery { Status = "Confirmed" })).Items.Count),
                 ("quotes, by client name", async () => (await quotes.ListAsync(new QuoteListQuery { Sort = "client" })).Items.Count),
                 ("quotes, search", async () => (await quotes.ListAsync(new QuoteListQuery { Search = "bianchi" })).Items.Count),
+                ("dashboard, attention", async () => (await dashboard.GetAttentionAsync()).Sum(a => a.Count) + 1),
+                ("quotes, idle", async () => (await quotes.ListAsync(new QuoteListQuery { Attention = Attention.IdleQuotes })).Total + 1),
                 ("repairs, first page", async () => (await repairs.ListAsync(new RepairListQuery())).Items.Count),
                 ("repairs, search", async () => (await repairs.ListAsync(new RepairListQuery { Search = "perdita" })).Items.Count),
                 ("installations, first page", async () => (await installations.ListAsync(new InstallationListQuery())).Items.Count),
