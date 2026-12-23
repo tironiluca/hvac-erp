@@ -242,6 +242,9 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Fonts come with the app**: Roboto and the icons are served by the app itself instead of Google Fonts, so a visitor's
+  browser no longer contacts Google, and the build needs no network for them. Nothing to do for a deployment; a content
+  security policy may drop `fonts.googleapis.com` and `fonts.gstatic.com`.
 - **Installations and repair visits are one table**, `appointments`, the base for showing everything on one
   calendar. Nothing changes on screen
   ([#85](https://github.com/tironiluca/hvac-erp/issues/85), [ROADMAP §14](docs/ROADMAP.md#14-one-field-calendar--installations-repairs-surveys)).
