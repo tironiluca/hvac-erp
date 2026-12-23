@@ -65,7 +65,7 @@ pull request).
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
-| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy, generated API types and end-to-end suite done; concurrent edits, visual regression and upgrade tests open |
+| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy, generated API types, end-to-end suite, concurrent edits and upgrade tests done; visual regression tests open |
 | Operations checklist for a deployment | — | §21 |
 | Open product questions | — | §22 |
 

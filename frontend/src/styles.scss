@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use './theme-colors' as brand;
+@use './fonts';
 
 // HVAC ERP — Material 3 theme.
 // Palettes are generated (ng generate @angular/material:theme-color) from the product's
@@ -8,11 +9,11 @@
 // data (portal_brandings), applied at runtime by BrandingService.
 // Light and dark variants both defined; ThemeService toggles between them via the
 // `dark-theme` class on <html> (see core/services/theme.service.ts).
-// Roboto (index.html) with sans-serif fallbacks, so text never drops to the browser's serif
-// default while the web font loads or if Google Fonts is unreachable.
+// Roboto (_fonts.scss) with sans-serif fallbacks, so text never drops to the browser's serif
+// default while the font loads.
 $font-stack: (
-  brand-family: (Roboto, 'Helvetica Neue', Arial, sans-serif),
-  plain-family: (Roboto, 'Helvetica Neue', Arial, sans-serif),
+  brand-family: ('Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif),
+  plain-family: ('Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif),
 );
 
 $light-theme: mat.define-theme((

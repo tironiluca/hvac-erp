@@ -279,6 +279,9 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   after DNS, so a host that re-resolves to a private address is refused — no redirects, no proxy,
   a timeout and a capped response. `Erp:AllowInsecureHttp` / `Erp:AllowPrivateNetworks` exist for
   the mock ERP on localhost and are never set in deployment.
+- **No script, style or font comes from a third party.** The fonts and icons are npm packages served with it
+  (`src/_fonts.scss`), not links to Google Fonts, which would hand every visitor's address to someone
+  else and leave the icons as words where the network blocks it.
 - **Every control has a name a screen reader can read.** An icon-only button or toggle carries an
   `aria-label` (its tooltip is not a name), a spinner or progress bar says *Loading*, an image has
   `alt` (`""` when it repeats text beside it), a page has one `h1` and steps down one level at a
