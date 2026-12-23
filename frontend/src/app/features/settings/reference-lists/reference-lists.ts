@@ -96,7 +96,7 @@ export interface ReferenceField {
   /** The value of a new entry. */
   initial?: string | number | boolean | null;
   /** Shown after the value: `%`, `€` or a unit. */
-  suffix?: '%' | '€' | 'BTU/h' | 'kW' | 'l';
+  suffix?: '%' | '€' | 'BTU/h' | 'kW' | 'l' | 'h';
   /** A line under the field on what it does, as a key under `referenceLists`. */
   hint?: string;
   /** Opens a titled part of a long form, as a key under `referenceLists.parts`. */
@@ -526,6 +526,17 @@ const EXTRA_TYPES: ReferenceListConfig<ExtraType> = {
     },
     { key: 'label', type: 'text', required: true, maxLength: 150 },
     { key: 'defaultPrice', type: 'decimal', required: true, min: 0, suffix: '€', initial: 0 },
+    {
+      key: 'installationHours',
+      type: 'decimal',
+      required: true,
+      min: 0,
+      max: 100,
+      decimals: 2,
+      suffix: 'h',
+      initial: 0,
+      hint: 'installationHoursHint',
+    },
     { key: 'sortOrder', type: 'int', required: true, min: 0, initial: 0 },
     { key: 'quantityBased', type: 'bool', initial: false },
     { key: 'excludedFromVat', type: 'bool', initial: false },

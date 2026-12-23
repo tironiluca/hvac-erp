@@ -79,6 +79,7 @@ public class UnscheduledJobQuery : PageRequest
 /// <param name="City">The city of the quote's installation address, else the client's.</param>
 /// <param name="Since">Waiting since: when the quote was confirmed, or the repair was entered.</param>
 /// <param name="Description">What is wrong, for a repair.</param>
+/// <param name="EstimatedHalfDays">How long an installation takes by its quote (<c>GET /api/quotes/{id}/installation-estimate</c>); null for a repair, and without the company's installation times.</param>
 public record UnscheduledJobDto(
     string Type,
     int JobId,
@@ -88,7 +89,8 @@ public record UnscheduledJobDto(
     string? City,
     bool Urgent,
     DateTime Since,
-    string? Description);
+    string? Description,
+    int? EstimatedHalfDays);
 
 /// <summary>Plans a job: the installation of a confirmed quote, or a visit of a repair.</summary>
 /// <param name="Type"><c>Installation</c> or <c>Repair</c>.</param>

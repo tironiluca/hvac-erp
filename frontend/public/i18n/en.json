@@ -440,6 +440,10 @@
         "title": "Crews board",
         "hint": "Drag installers between crews or use the move menu."
       },
+      "installationTimes": {
+        "title": "Installation times",
+        "hint": "How long the work takes, to estimate an installation from its quote."
+      },
       "backgroundJobs": {
         "title": "Background jobs",
         "hint": "What the server does on its own, when it last did it and whether it worked."
@@ -702,6 +706,21 @@
       "create": "Create",
       "created": "Company created.",
       "updated": "Company updated."
+    },
+    "installationTimes": {
+      "subtitle": "A crew’s hours for each piece of work. A quote’s units, air outlets and extras then say how long its installation takes, and planning it starts from there.",
+      "outdoorUnitHours": "Outdoor unit",
+      "indoorUnitHours": "Indoor unit, pipes included",
+      "preparedIndoorUnitHours": "Indoor unit, pipes already in the wall",
+      "preparedHint": "Leave empty if it takes no less.",
+      "airOutletHours": "Air outlet of a ducted unit",
+      "hoursPerDay": "Working hours in a day",
+      "hoursPerDayHint": "Half of them are a morning or an afternoon.",
+      "invalid": "A number of hours up to {{max}}, with at most two decimals",
+      "extras": "What an extra adds is set on the extra itself:",
+      "example": "One outdoor unit and three indoor ones: {{hours}} hours, about {{length}}.",
+      "none": "Without the hours of a unit there is no estimate.",
+      "updated": "Installation times saved"
     }
   },
   "erpExports": {
@@ -807,6 +826,7 @@
       "TenantBranding": "Branding",
       "TenantErpConnection": "ERP connection",
       "PdfTemplate": "PDF template",
+      "InstallationTimes": "Installation times",
       "Product": "Product",
       "ProductPriceList": "Price list",
       "PriceListDiscountTier": "Discount tier",
@@ -849,6 +869,7 @@
     "priceHint": "Used if a price below is empty.",
     "hydronicHint": "Used for hydronic units only.",
     "gasHint": "The same for all units of a quote.",
+    "installationHoursHint": "A crew’s hours for one of it, added to the installation’s estimated length. 0: none.",
     "parts": {
       "prices": "Prices",
       "technical": "Technical data",
@@ -909,6 +930,7 @@
       "productTypeId": "Product type",
       "sortOrder": "Order",
       "defaultPrice": "Default price",
+      "installationHours": "Installation time",
       "quantityBased": "Priced per quantity",
       "excludedFromVat": "Excluded from VAT",
       "vat": "VAT",
@@ -1517,6 +1539,14 @@
     "anyTime": "Any time",
     "until": "Until",
     "sameDay": "The same day",
+    "length": {
+      "half": "half a day",
+      "one": "1 day",
+      "oneAndHalf": "1½ days",
+      "many": "{{days}} days",
+      "manyAndHalf": "{{days}}½ days"
+    },
+    "estimate": "By its quote: {{hours}} hours of work, about {{length}}.",
     "sameQuote": "Also planned for this quote",
     "planAnother": "Plan another day",
     "oneMore": "This will be one more installation of the quote.",
@@ -1580,6 +1610,7 @@
         },
         "urgent": "Urgent",
         "since": "since {{date}}",
+        "estimate": "About {{length}}",
         "schedule": "Schedule",
         "scheduleJob": "Schedule {{reference}}, {{client}}",
         "none": "Nothing left to schedule",
@@ -1588,9 +1619,11 @@
         "showMore": "Show more",
         "first": "The first {{count}} of {{total}}: search to find the others",
         "dialogTitle": "Schedule this job",
+        "dialogEstimate": "By its quote, about {{length}} of work.",
         "dateRequired": "Choose a day that is not in the past",
         "installer": "Installer",
         "scheduled": "{{client}} is on the calendar",
+        "scheduledFor": "{{client}} is on the calendar for {{length}}, as the quote makes it",
         "scheduleError": "Could not schedule this job"
       },
       "reserved": {

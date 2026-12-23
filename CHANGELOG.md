@@ -13,6 +13,14 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **How long an installation takes**: a company enters its crews' hours for a unit, an air outlet and each extra, and
+  every quote then has an estimate. The jobs in *To schedule* show it, and planning one starts from it, also when it is
+  dragged onto the calendar (last part of [#88](https://github.com/tironiluca/hvac-erp/issues/88),
+  [features.md](docs/features.md#how-long-an-installation-takes)). **API**: `/api/admin/installation-times`,
+  `GET /api/quotes/{id}/installation-estimate`, `estimatedHalfDays` on the jobs to schedule, and `installationHours` on
+  extra types. **Deployment**: apply the migration `InstallationDuration` **before** the new version starts; quotes and
+  the calendar read what it adds. It only adds a table and a column, so the running version keeps working. Nothing
+  changes until an Admin enters the hours under *Settings → Company → Installation times*.
 - **Days off**: the company's holidays and closures and its installers' leave are entered from the calendar, which
   shows them on their days. Planning on one asks first, like a double booking, and so does giving leave to someone
   already booked (first part of [#88](https://github.com/tironiluca/hvac-erp/issues/88),

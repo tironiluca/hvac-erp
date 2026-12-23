@@ -440,6 +440,10 @@
         "title": "Squadre",
         "hint": "Trascina gli installatori tra le squadre oppure usa il menu di spostamento."
       },
+      "installationTimes": {
+        "title": "Tempi di installazione",
+        "hint": "Quanto dura il lavoro, per stimare un’installazione dal suo preventivo."
+      },
       "backgroundJobs": {
         "title": "Attività in background",
         "hint": "Cosa fa il server da solo, quando l'ha fatto l'ultima volta e se ha funzionato."
@@ -702,6 +706,21 @@
       "create": "Crea",
       "created": "Azienda creata.",
       "updated": "Azienda aggiornata."
+    },
+    "installationTimes": {
+      "subtitle": "Le ore di una squadra per ogni lavoro. Macchine, bocchette ed extra di un preventivo dicono poi quanto dura la sua installazione, e la pianificazione parte da lì.",
+      "outdoorUnitHours": "Unità esterna",
+      "indoorUnitHours": "Unità interna, tubazioni comprese",
+      "preparedIndoorUnitHours": "Unità interna, impianto già predisposto",
+      "preparedHint": "Lascia vuoto se non richiede meno tempo.",
+      "airOutletHours": "Bocchetta di un’unità canalizzata",
+      "hoursPerDay": "Ore di lavoro in una giornata",
+      "hoursPerDayHint": "La metà sono una mattina o un pomeriggio.",
+      "invalid": "Un numero di ore fino a {{max}}, con al massimo due decimali",
+      "extras": "Quanto aggiunge un extra si imposta sull’extra stesso:",
+      "example": "Un’unità esterna e tre interne: {{hours}} ore, circa {{length}}.",
+      "none": "Senza le ore di un’unità non c’è alcuna stima.",
+      "updated": "Tempi di installazione salvati"
     }
   },
   "erpExports": {
@@ -807,6 +826,7 @@
       "TenantBranding": "Aspetto",
       "TenantErpConnection": "Collegamento ERP",
       "PdfTemplate": "Modello PDF",
+      "InstallationTimes": "Tempi di installazione",
       "Product": "Prodotto",
       "ProductPriceList": "Listino",
       "PriceListDiscountTier": "Fascia di sconto",
@@ -849,6 +869,7 @@
     "priceHint": "Usato se un prezzo sotto è vuoto.",
     "hydronicHint": "Usato solo per le unità idroniche.",
     "gasHint": "Uguale tra le unità del preventivo.",
+    "installationHoursHint": "Le ore di una squadra per ognuno, sommate alla durata stimata dell’installazione. 0: nessuna.",
     "parts": {
       "prices": "Prezzi",
       "technical": "Dati tecnici",
@@ -909,6 +930,7 @@
       "productTypeId": "Tipo prodotto",
       "sortOrder": "Ordine",
       "defaultPrice": "Prezzo predefinito",
+      "installationHours": "Tempo di installazione",
       "quantityBased": "Prezzo a quantità",
       "excludedFromVat": "Esente IVA",
       "vat": "IVA",
@@ -1517,6 +1539,14 @@
     "anyTime": "Qualsiasi ora",
     "until": "Fino a",
     "sameDay": "In giornata",
+    "length": {
+      "half": "mezza giornata",
+      "one": "1 giornata",
+      "oneAndHalf": "1 giornata e mezza",
+      "many": "{{days}} giornate",
+      "manyAndHalf": "{{days}} giornate e mezza"
+    },
+    "estimate": "Dal preventivo: {{hours}} ore di lavoro, circa {{length}}.",
     "sameQuote": "Già pianificato per questo preventivo",
     "planAnother": "Pianifica un altro giorno",
     "oneMore": "Sarà un'altra installazione dello stesso preventivo.",
@@ -1580,6 +1610,7 @@
         },
         "urgent": "Urgente",
         "since": "dal {{date}}",
+        "estimate": "Circa {{length}}",
         "schedule": "Pianifica",
         "scheduleJob": "Pianifica {{reference}}, {{client}}",
         "none": "Niente da pianificare",
@@ -1588,9 +1619,11 @@
         "showMore": "Mostra altri",
         "first": "I primi {{count}} di {{total}}: cerca per trovare gli altri",
         "dialogTitle": "Pianifica questo lavoro",
+        "dialogEstimate": "Dal preventivo, circa {{length}} di lavoro.",
         "dateRequired": "Scegli un giorno non passato",
         "installer": "Installatore",
         "scheduled": "{{client}} è sul calendario",
+        "scheduledFor": "{{client}} è sul calendario per {{length}}, come risulta dal preventivo",
         "scheduleError": "Impossibile pianificare questo lavoro"
       },
       "reserved": {

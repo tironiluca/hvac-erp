@@ -4,6 +4,7 @@ using System.Text.Json;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Domain.Entities;
+using HvacErp.Domain.Enums;
 using HvacErp.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -133,6 +134,48 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var page = await admin.GetFromJsonAsync<PagedResult<ExtraTypeDto>>("/api/admin/extra-types", JsonSerializerOptions.Web);
         Assert.Equal(["SCAFFOLD", "WIRING"], page!.Items.Select(e => e.Code));
+    }
+
+    [Fact]
+    public async Task An_admin_sets_how_long_the_work_takes_and_whoever_reads_a_quote_gets_its_estimate()
+    {
+        const int tenantId = 57, storeId = 157;
+        var admin = factory.ClientAs("Admin", tenantId, storeId.ToString());
+        var times = new InstallationTimesDto(2, 3, null, 1, 8);
+        int quoteId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            db.Stores.Add(new Store { Id = storeId, TenantId = tenantId, Name = "Main" });
+            var quote = new Quote
+            {
+                TenantId = tenantId, StoreId = storeId, Number = 1,
+                Client = new Client { TenantId = tenantId, Code = "CT1", FullName = "Mario Rossi" },
+            };
+            quote.Products.Add(new QuoteProduct
+            {
+                TenantId = tenantId, Role = ProductRole.InternalUnit, Quantity = 2,
+                Product = new Product
+                {
+                    TenantId = tenantId, Brand = "Acme", Model = "A1",
+                    PriceList = new ProductPriceList { TenantId = tenantId, Description = "Retail" },
+                },
+            });
+            db.Quotes.Add(quote);
+            await db.SaveChangesAsync();
+            quoteId = quote.Id;
+        }
+
+        var url = $"/api/quotes/{quoteId}/installation-estimate";
+        Assert.Equal(new InstallationEstimateDto(null, null), await admin.GetFromJsonAsync<InstallationEstimateDto>(url, JsonSerializerOptions.Web));
+        Assert.Equal(times, await ReadAsync<InstallationTimesDto>(await admin.PutAsJsonAsync("/api/admin/installation-times", times)));
+        Assert.Equal(times, await admin.GetFromJsonAsync<InstallationTimesDto>("/api/admin/installation-times", JsonSerializerOptions.Web));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/admin/installation-times", times with { HoursPerDay = 0 })).StatusCode);
+
+        var warehouse = factory.ClientAs("Warehouse", tenantId, storeId.ToString());
+        Assert.Equal(new InstallationEstimateDto(6, 2), await warehouse.GetFromJsonAsync<InstallationEstimateDto>(url, JsonSerializerOptions.Web));
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.ClientAs("Admin", tenantId: 58).GetAsync(url)).StatusCode);
     }
 
     [Fact]

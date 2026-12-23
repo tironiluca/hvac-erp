@@ -24,7 +24,12 @@ import {
   SetAppointmentStatusRequest,
   UnscheduledJob,
 } from '../core/models/appointment.model';
-import { InstallationListItem, ScheduledInstallation, UpsertScheduledInstallationRequest } from '../core/models/installation.model';
+import {
+  InstallationEstimate,
+  InstallationListItem,
+  ScheduledInstallation,
+  UpsertScheduledInstallationRequest,
+} from '../core/models/installation.model';
 import {
   ExtraType,
   IncentiveScheme,
@@ -41,7 +46,7 @@ import {
   StructuralLookup,
   VatOptionLookup,
 } from '../core/models/lookup.model';
-import { CompanyDetail, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
+import { CompanyDetail, InstallationTimes, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
 import { PdfTemplate } from '../core/models/pdf-template.model';
 import {
   QuoteDetail,
@@ -65,7 +70,7 @@ import { certificateState } from '../core/utils/certificate.util';
 import { toLocalDateIso } from '../core/utils/date.util';
 import { isOver } from '../shared/appointment-status/appointment-status';
 import { timeOff } from '../shared/days-off/days-off';
-import { daysOf, PlannedDay, PlannedTime, startingSlot } from '../shared/planned-time/planned-time';
+import { daysOf, MAX_HALF_DAYS, PlannedDay, PlannedTime, startingSlot } from '../shared/planned-time/planned-time';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 
@@ -261,6 +266,9 @@ export class DemoApi {
     this.on('GET', '/quotes/{id}', (m) => this.found(this.quotes.find((q) => q.id === +m[1])));
     this.on('POST', '/quotes', (_, r) => ok(this.saveQuote(null, r.body as UpsertQuoteRequest)));
     this.on('PUT', '/quotes/{id}', (m, r) => this.withRow(this.quotes, +m[1], () => ok(this.saveQuote(+m[1], r.body as UpsertQuoteRequest))));
+    this.on('GET', '/quotes/{id}/installation-estimate', (m) =>
+      this.withRow(this.quotes, +m[1], (q) => ok(this.estimateInstallation(q))),
+    );
     this.on('GET', '/quotes/{id}/series', (m) =>
       this.withRow(this.quotes, +m[1], (q) =>
         ok(this.quotes.filter((x) => x.number === q.number && this.sameStore(x, q))
@@ -578,6 +586,14 @@ export class DemoApi {
     this.on('DELETE', '/admin/members/{id}', (m) => {
       if (this.members.find((x) => x.id === +m[1])?.isYou) return problem(400, 'You cannot remove yourself.');
       return this.remove(this.members as unknown as Row[], +m[1], 'TenantMembership');
+    });
+    this.on('GET', '/admin/installation-times', () => ok(this.get('/admin/installation-times')));
+    this.on('PUT', '/admin/installation-times', (_, r) => {
+      const before = this.get<InstallationTimes>('/admin/installation-times')!;
+      const times = r.body as InstallationTimes;
+      this.responses.set('/admin/installation-times', times);
+      this.log('InstallationTimes', 1, 'Updated', diff(before, times));
+      return ok(times);
     });
     this.on('GET', '/admin/erp-connection', () => ok(this.get('/admin/erp-connection')));
     this.on('PUT', '/admin/erp-connection', (_, r) => {
@@ -1550,6 +1566,21 @@ export class DemoApi {
     ];
   }
 
+  /** How long a quote takes to install, as `InstallationEstimates` in the API. */
+  private estimateInstallation(quote: QuoteDetail): InstallationEstimate {
+    const times = this.get<InstallationTimes>('/admin/installation-times');
+    if (!times || (!times.outdoorUnitHours && !times.indoorUnitHours)) return { hours: null, halfDays: null };
+    const extras = this.get<ExtraType[]>('/lookups/extra-types') ?? [];
+    const sum = <T>(rows: T[], of: (row: T) => number) => rows.reduce((total, row) => total + of(row), 0);
+    const indoor = quote.predisposed ? (times.preparedIndoorUnitHours ?? times.indoorUnitHours) : times.indoorUnitHours;
+    const hours =
+      sum(quote.products, (p) => p.quantity * (p.role === 'ExternalUnit' ? times.outdoorUnitHours : indoor)) +
+      sum(quote.ductedUnits.flatMap((d) => d.outlets), (o) => o.ventCount * times.airOutletHours) +
+      sum(quote.extras, (e) => e.quantity * (extras.find((x) => x.id === e.extraTypeId)?.installationHours ?? 0));
+    if (hours <= 0) return { hours: null, halfDays: null };
+    return { hours, halfDays: Math.min(Math.max(Math.ceil((hours * 2) / times.hoursPerDay), 1), MAX_HALF_DAYS) };
+  }
+
   /** Confirmed quotes without an installation and open repairs without a visit, as `UnscheduledJobs` in the API. */
   private unscheduledJobs(): UnscheduledJob[] {
     const installed = new Set(this.installations.filter((i) => i.status !== 'NotDone').map((i) => i.quoteId));
@@ -1559,13 +1590,14 @@ export class DemoApi {
       ...this.quotes.filter((q) => q.currentStatus === 'Confirmed' && !installed.has(q.id)).map((q): UnscheduledJob => ({
         type: 'Installation', jobId: q.id, storeId: q.storeId, reference: displayNumber(q), clientName: q.clientName,
         city: q.installationCity ?? cityOf(q.clientId), urgent: false, description: null,
+        estimatedHalfDays: this.estimateInstallation(q).halfDays,
         since: q.statusEvents.filter((e) => e.status === 'Confirmed').map((e) => e.occurredAt).sort().at(-1) ?? q.createdAt,
       })),
       ...this.repairs
         .filter((r) => !over.includes(r.status) && r.status !== 'AwaitingPayment' && r.scheduleEntries.every((v) => v.status === 'NotDone'))
         .map((r): UnscheduledJob => ({
           type: 'Repair', jobId: r.id, storeId: r.storeId, reference: `#${r.id}`, clientName: r.clientName,
-          city: cityOf(r.clientId), urgent: r.urgent, description: r.description, since: r.insertedAt,
+          city: cityOf(r.clientId), urgent: r.urgent, description: r.description, since: r.insertedAt, estimatedHalfDays: null,
         })),
     ];
   }

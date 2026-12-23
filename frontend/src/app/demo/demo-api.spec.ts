@@ -1,4 +1,5 @@
 import { Appointment, UnscheduledJob } from '../core/models/appointment.model';
+import { InstallationEstimate } from '../core/models/installation.model';
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
@@ -464,6 +465,9 @@ describe('DemoApi edits', () => {
     const say = (status: string, over = {}) => call(demo, 'PATCH', `/appointments/${id}/status`, { status, ...over });
     const jobs = () => get<PagedResult<UnscheduledJob>>(demo, '/appointments/unscheduled?type=Installation&size=100').items;
     const [job] = jobs();
+    const estimate = () => get<InstallationEstimate>(demo, `/quotes/${job.jobId}/installation-estimate`);
+    expect(estimate().halfDays).toBe(job.estimatedHalfDays);
+    expect(estimate().hours).toBeGreaterThan(0);
     const toPlan = () => jobs().some((j) => j.jobId === job.jobId);
     const { id } = call(demo, 'POST', '/appointments', { ...plan, type: job.type, jobId: job.jobId }).body as Appointment;
     expect(say('EnRoute').body).toMatchObject({ status: 'EnRoute', statusReason: null });

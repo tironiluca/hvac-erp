@@ -754,6 +754,10 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("excluded_from_vat");
 
+                    b.Property<decimal>("InstallationHours")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("installation_hours");
+
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -1086,6 +1090,61 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_incentive_schemes_invoice_discount", "kind <> 'InvoiceDiscount' OR (threshold IS NOT NULL AND rate_below_threshold > 0 AND rate_above_threshold > 0 AND rounding_step > 0 AND percent > 0 AND percent <= 100)");
 
                             t.HasCheckConstraint("ck_incentive_schemes_kind", "kind IN ('QuoteAmount', 'InvoiceDiscount')");
+                        });
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.InstallationTimes", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("AirOutletHours")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("air_outlet_hours");
+
+                    b.Property<decimal>("HoursPerDay")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("hours_per_day");
+
+                    b.Property<decimal>("IndoorUnitHours")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("indoor_unit_hours");
+
+                    b.Property<decimal>("OutdoorUnitHours")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("outdoor_unit_hours");
+
+                    b.Property<decimal?>("PreparedIndoorUnitHours")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("prepared_indoor_unit_hours");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_installation_times");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_installation_times_tenant_id");
+
+                    b.ToTable("installation_times", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_installation_times_hours", "outdoor_unit_hours >= 0 AND indoor_unit_hours >= 0 AND prepared_indoor_unit_hours >= 0 AND air_outlet_hours >= 0 AND hours_per_day > 0 AND hours_per_day <= 24");
                         });
                 });
 
@@ -3301,6 +3360,16 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_f_gas_record_voids_f_gas_records_f_gas_record_id");
 
                     b.Navigation("FGasRecord");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.InstallationTimes", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_installation_times_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Installer", b =>

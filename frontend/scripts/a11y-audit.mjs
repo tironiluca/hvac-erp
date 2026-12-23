@@ -31,7 +31,7 @@ const ROUTES = [
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
-  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/deployment/look',
+  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
 ];
 
@@ -71,7 +71,7 @@ const api = {
   '/api/appointments': appointments,
   '/api/appointments/unscheduled': page1([
     { type: 'Repair', jobId: 9, storeId: 1, reference: '#9', clientName: 'Sample Client', city: 'Springfield', urgent: true, since: '2026-12-01T10:00:00Z', description: 'No cooling' },
-    { type: 'Installation', jobId: 5, storeId: 1, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', urgent: false, since: '2026-12-01T10:00:00Z', description: null },
+    { type: 'Installation', jobId: 5, storeId: 1, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', urgent: false, since: '2026-12-01T10:00:00Z', description: null, estimatedHalfDays: 5 },
   ]),
   '/api/days-off': page1(daysOff),
   '/api/days-off/calendar': daysOff,
@@ -83,6 +83,7 @@ const api = {
   ],
   '/api/audit-entries': page1([]),
   '/api/admin/installers': page1([]),
+  '/api/admin/installation-times': { outdoorUnitHours: 2, indoorUnitHours: 3, preparedIndoorUnitHours: null, airOutletHours: 1, hoursPerDay: 8 },
   '/api/erp-exports': { enabled: true, failed: 0, pending: 0, sent: 0, truncated: false, items: [] },
   '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1, followUps: { overdue: 1, today: 0, items: [{ id: 1, quoteId: 5, quoteNumber: '12/1', clientName: 'Sample Client', clientPhone: '555 0100', dueDate: '2026-12-10T00:00:00Z', note: 'Call again' }] }, today: { total: 3, done: 1, notDone: 1, items: appointments } },
 };

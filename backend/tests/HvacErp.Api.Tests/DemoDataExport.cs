@@ -118,6 +118,7 @@ public class DemoDataExport
             await Keep("/api/admin/stores");
             await Keep("/api/admin/members");
             await Keep("/api/admin/erp-connection");
+            await Keep("/api/admin/installation-times");
             await Keep("/api/platform/tenants");
             await Keep("/api/platform/lookups");
             foreach (var kind in responses["/api/platform/lookups"]!.AsArray())

@@ -36,6 +36,7 @@ internal static class AuditedEntities
         [typeof(TenantBranding)] = Full,
         [typeof(TenantErpConnection)] = new(Hidden: nameof(TenantErpConnection.ApiKeyProtected)),
         [typeof(PdfTemplate)] = Full,
+        [typeof(InstallationTimes)] = Full,
         // Catalogue, prices and reference data.
         [typeof(Product)] = Full,
         [typeof(ProductPriceList)] = Full,

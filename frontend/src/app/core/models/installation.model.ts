@@ -36,3 +36,6 @@ export type UpsertScheduledInstallationRequest = Narrow<
 >;
 
 export type InstallationPdfResponse = ApiSchemas['InstallationPdfResponse'];
+
+/** How long the installation of a quote takes a crew (`GET /api/quotes/{id}/installation-estimate`); null when unknown. */
+export type InstallationEstimate = ApiSchemas['InstallationEstimateDto'];

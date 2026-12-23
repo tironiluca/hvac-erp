@@ -91,6 +91,7 @@ describe('InstallationCalendarComponent', () => {
     urgent: type === 'Repair',
     since: '2026-12-01T09:00:00Z',
     description: type === 'Repair' ? 'No heating' : null,
+    estimatedHalfDays: null,
   });
 
   /** The planner's answer to a dialog: whether to book someone twice, or who goes on a visit. */
@@ -620,6 +621,21 @@ describe('InstallationCalendarComponent', () => {
       expect(rowOf('Waiting 60')).toBe('Crew 1 Airport');
       expect(titles(el)).toEqual([]);
       expect(success).toHaveBeenCalled();
+    });
+
+    it.each([
+      [1, 'Morning', { slot: 'Morning', halfDays: null }, 'jobs.scheduled'],
+      [2, 'Morning', { slot: 'FullDay', halfDays: null }, 'jobs.scheduledFor'],
+      [5, 'Morning', { slot: 'FullDay', halfDays: 5 }, 'jobs.scheduledFor'],
+      [2, 'Afternoon', { slot: 'Afternoon', halfDays: 2 }, 'jobs.scheduledFor'],
+      [1, 'FullDay', { slot: 'FullDay', halfDays: null }, 'jobs.scheduled'],
+    ])('take the half-days their quote makes them, %s from a %s on', (estimatedHalfDays, slot, plan, said) => {
+      const long = { ...quote, estimatedHalfDays };
+      const { drop, schedule, el, success } = open([long]);
+      expect(el.querySelector('.job__foot')!.textContent).toContain('jobs.estimate');
+      drop(long, '2', slot);
+      expect(schedule).toHaveBeenCalledWith(expect.objectContaining(plan));
+      expect(success).toHaveBeenCalledWith(`installations.calendar.${said}`);
     });
 
     it("are not booked on another store's crew, and without a crew take nobody", () => {

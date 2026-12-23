@@ -47,3 +47,22 @@ public class TenantErpConnectionConfiguration : IEntityTypeConfiguration<TenantE
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+/// <summary>EF Core mapping for <see cref="InstallationTimes"/>.</summary>
+public class InstallationTimesConfiguration : IEntityTypeConfiguration<InstallationTimes>
+{
+    public void Configure(EntityTypeBuilder<InstallationTimes> builder)
+    {
+        builder.ToTable(t => t.HasCheckConstraint("ck_installation_times_hours",
+            "outdoor_unit_hours >= 0 AND indoor_unit_hours >= 0 AND prepared_indoor_unit_hours >= 0 AND air_outlet_hours >= 0 " +
+            "AND hours_per_day > 0 AND hours_per_day <= 24"));
+        builder.Property(t => t.UpdatedBy).HasMaxLength(256);
+
+        // One set of times per company.
+        builder.HasIndex(t => t.TenantId).IsUnique();
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(t => t.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -59,7 +59,7 @@ pull request).
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and the compatibility matrix open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays and leave; the duration estimate, feeds, zones and route optimisation open |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays, leave and the duration estimate; feeds, zones and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
@@ -975,7 +975,7 @@ what was not done is to plan again. The dashboard has today's jobs.
   a reason), notes, concurrency token. *In place with `Installation`, `Repair` and `Block`, the duration and the
   status; the other types come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
-  ducted outlets, extras) through coefficients held as data.
+  ducted outlets, extras) through coefficients held as data. *In place; each company enters its own hours.*
 - **Conflicts**: overlapping bookings of an installer, leave, and public holidays are a warning the planner must
   confirm, enforced server-side so the SignalR drag path cannot skip it. *In place; the holidays are each company's
   own, not the deployment's, since two companies need not close on the same days.*
@@ -1025,8 +1025,10 @@ what was not done is to plan again. The dashboard has today's jobs.
   [#88](https://github.com/tironiluca/hvac-erp/issues/88)) *Done:* Days off *on the calendar holds the company's
   holidays and closures and its installers' leave, which has no reason; the calendar shows them, and planning on
   them asks first. Migration `DaysOff`.*
-- [ ] Duration estimate from the quote: units, ducted outlets and extras, through coefficients held as data.
-  ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
+- [x] Duration estimate from the quote: units, ducted outlets and extras, through coefficients held as data. (last part
+  of [#88](https://github.com/tironiluca/hvac-erp/issues/88)) *Done: a company enters its crews' hours under*
+  Installation times*, and an extra's on the extra; the jobs to schedule show the estimate and planning starts from
+  it. No hours are supplied, so there is no estimate until they are entered. Migration `InstallationDuration`.*
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))
 - [ ] **Route optimisation**: after the duration, availability and zones/geocoding steps above (#86,
   #88, #89), suggest a daily multi-stop route for a crew or installer. Respect fixed bookings, appointment

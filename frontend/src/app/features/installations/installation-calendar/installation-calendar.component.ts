@@ -42,7 +42,7 @@ import { isOver } from '../../../shared/appointment-status/appointment-status';
 import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { offByDay } from '../../../shared/days-off/days-off';
-import { daysOf, startingSlot } from '../../../shared/planned-time/planned-time';
+import { daysOf, lasting, lengthInWords, startingSlot } from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CalendarViewersComponent } from './calendar-viewers.component';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
@@ -530,7 +530,12 @@ export class InstallationCalendarComponent {
     if (isJob(item)) {
       const members = crew ? membersOfCrew(this.allInstallers(), crew.crew, item.storeId) : [];
       const people = visit && members.length > 1 ? this.chooseInstaller(item, members) : of(members);
-      people.subscribe((ids) => this.scheduleJob(item, { day: target.dayKey, slot, installerIds: ids }));
+      // From the time band it was dropped on, for as long as its quote makes it.
+      const plan = slot && !visit ? lasting(slot, item.estimatedHalfDays) : { slot, halfDays: null };
+      const longer = plan.halfDays !== null || plan.slot !== slot;
+      people.subscribe((ids) =>
+        this.scheduleJob(item, { day: target.dayKey, ...plan, installerIds: ids }, longer ? item.estimatedHalfDays : null),
+      );
       return;
     }
     // Another day or time in the same row keeps whoever is on the job; another row puts its crew on it.
@@ -584,7 +589,12 @@ export class InstallationCalendarComponent {
       .subscribe((plan) => this.scheduleJob(job, plan));
   }
 
-  private scheduleJob(job: UnscheduledJob, { day, slot, halfDays, installerIds }: JobPlan): void {
+  /** `stretchedTo`: the half-days it lasts by its quote, when that is more than the planner asked for. */
+  private scheduleJob(
+    job: UnscheduledJob,
+    { day, slot, halfDays, installerIds }: JobPlan,
+    stretchedTo: number | null = null,
+  ): void {
     this.toPlan.saving.set(job);
     this.scheduleConflicts
       .confirming((acceptConflicts) =>
@@ -606,8 +616,14 @@ export class InstallationCalendarComponent {
           this.upsert(planned);
           this.toPlan.planned(planned);
           this.toPlan.refresh();
+          const length = stretchedTo && lengthInWords(stretchedTo);
           this.snackbar.success(
-            this.transloco.translate('installations.calendar.jobs.scheduled', { client: job.clientName }),
+            length
+              ? this.transloco.translate('installations.calendar.jobs.scheduledFor', {
+                  client: job.clientName,
+                  length: this.transloco.translate(length.key, length.params),
+                })
+              : this.transloco.translate('installations.calendar.jobs.scheduled', { client: job.clientName }),
           );
         },
         error: (err: HttpErrorResponse) => {

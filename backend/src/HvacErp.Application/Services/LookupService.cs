@@ -39,7 +39,7 @@ public class LookupService(IAppDbContext context) : ILookupService
     public async Task<List<ExtraTypeDto>> GetExtraTypesAsync(CancellationToken cancellationToken = default) =>
         await context.ExtraTypes.OrderBy(e => e.SortOrder).ThenBy(e => e.Label)
             .Select(e => new ExtraTypeDto(
-                e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active))
+                e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active, e.InstallationHours))
             .ToListAsync(cancellationToken);
 
     public async Task<List<ProductPriceListDto>> GetProductPriceListsAsync(CancellationToken cancellationToken = default) =>

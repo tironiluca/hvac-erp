@@ -72,6 +72,7 @@ public interface IAppDbContext
     DbSet<PortalBranding> PortalBrandings { get; }
     DbSet<TenantBranding> TenantBrandings { get; }
     DbSet<TenantErpConnection> TenantErpConnections { get; }
+    DbSet<InstallationTimes> InstallationTimes { get; }
     DbSet<PdfTemplate> PdfTemplates { get; }
 
     /// <summary>The audit log: written by the context itself, read by the log's viewer. Never add to it by hand.</summary>

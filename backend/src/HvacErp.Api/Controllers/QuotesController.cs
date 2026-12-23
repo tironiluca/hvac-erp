@@ -19,7 +19,8 @@ public class QuotesController(
     IQuoteService quotes,
     IQuotePdfService pdf,
     IQuoteAttachmentService attachments,
-    IErpExportService erp) : ControllerBase
+    IErpExportService erp,
+    IInstallationTimesService installationTimes) : ControllerBase
 {
     /// <summary>
     /// One page of quotes: <c>page</c> (from 1), <c>size</c> (1–100, default 25), <c>sort</c>
@@ -39,6 +40,14 @@ public class QuotesController(
     [HttpGet("{id:int}")]
     public async Task<ActionResult<QuoteDetailDto>> GetById(int id, CancellationToken cancellationToken) =>
         Ok(await quotes.GetByIdAsync(id, cancellationToken));
+
+    /// <summary>
+    /// How long the quote takes a crew to install: its units, air outlets and extras, each times the company's
+    /// hours for one. Both figures are null when the company has not entered its hours or nothing is to install.
+    /// </summary>
+    [HttpGet("{id:int}/installation-estimate")]
+    public async Task<ActionResult<InstallationEstimateDto>> GetInstallationEstimate(int id, CancellationToken cancellationToken) =>
+        Ok(await installationTimes.EstimateAsync(id, cancellationToken));
 
     /// <summary>Creates a quote: assigns Number/Version/Revision and prices it server-side. 400 on incompatible units.</summary>
     [HttpPost]

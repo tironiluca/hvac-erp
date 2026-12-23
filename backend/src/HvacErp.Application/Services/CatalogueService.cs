@@ -213,7 +213,7 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
             types = types.Where(e => e.Label.ToLower().Contains(term) || e.Code.ToLower().Contains(term));
         }
         return await types.ToPageAsync(query, ExtraTypeSort,
-            e => new ExtraTypeDto(e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active),
+            e => new ExtraTypeDto(e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active, e.InstallationHours),
             cancellationToken);
     }
 
@@ -270,12 +270,13 @@ public partial class CatalogueService(IAppDbContext context) : ICatalogueService
         type.DefaultPrice = NotNegative(request.DefaultPrice, "default price");
         type.QuantityBased = request.QuantityBased;
         type.ExcludedFromVat = request.ExcludedFromVat;
+        type.InstallationHours = InstallationTimesService.Hours(request.InstallationHours, "installation hours");
         type.SortOrder = request.SortOrder;
         type.Active = request.Active;
     }
 
     private static ExtraTypeDto ToDto(ExtraType e) =>
-        new(e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active);
+        new(e.Id, e.Code, e.Label, e.Description, e.DefaultPrice, e.QuantityBased, e.ExcludedFromVat, e.SortOrder, e.Active, e.InstallationHours);
 
     // ---- incentive schemes ---------------------------------------------------------------------
 

@@ -9,7 +9,7 @@ import { LookupsService } from '../../../core/services/lookups.service';
 import { ScheduleJobDialogComponent } from './schedule-job-dialog.component';
 
 describe('ScheduleJobDialogComponent', () => {
-  function setup(type: UnscheduledJob['type'], day: Date | null) {
+  function setup(type: UnscheduledJob['type'], day: Date | null, estimatedHalfDays: number | null = null) {
     const close = vi.fn();
     TestBed.configureTestingModule({
       imports: [
@@ -17,7 +17,7 @@ describe('ScheduleJobDialogComponent', () => {
         TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
       ],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: { job: { type, jobId: 1, storeId: 1 }, day, installers: [] } },
+        { provide: MAT_DIALOG_DATA, useValue: { job: { type, jobId: 1, storeId: 1, estimatedHalfDays }, day, installers: [] } },
         { provide: MatDialogRef, useValue: { close } },
         { provide: LookupsService, useValue: { getDaySlots: () => of([]) } },
       ],
@@ -43,6 +43,15 @@ describe('ScheduleJobDialogComponent', () => {
     form.patchValue({ halfDays: 5 });
     submit();
     expect(close).toHaveBeenLastCalledWith(expect.objectContaining({ slot: 'FullDay', halfDays: 5 }));
+  });
+
+  it.each([
+    [null, 'Morning', null],
+    [1, 'Morning', null],
+    [2, 'FullDay', null],
+    [7, 'FullDay', 7],
+  ])('starts from the length its quote makes it (%s half-days)', (estimated, slot, halfDays) => {
+    expect(setup('Installation', tomorrow, estimated).form.value).toMatchObject({ slot, halfDays });
   });
 
   it('plans a repair visit for a day, with a time and one installer or neither', () => {

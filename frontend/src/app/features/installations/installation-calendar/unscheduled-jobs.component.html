@@ -39,6 +39,10 @@
           <span>
             @if (job.urgent) { <strong class="job__urgent">{{ 'installations.calendar.jobs.urgent' | transloco }}</strong> · }
             {{ 'installations.calendar.jobs.since' | transloco: { date: (job.since | date: 'd MMM y') } }}
+            @if (job.estimatedHalfDays; as halfDays) {
+              @let length = lengthInWords(halfDays);
+              <br />{{ 'installations.calendar.jobs.estimate' | transloco: { length: (length.key | transloco: length.params) } }}
+            }
           </span>
           <button
             mat-button

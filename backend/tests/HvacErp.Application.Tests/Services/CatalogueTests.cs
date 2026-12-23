@@ -233,9 +233,11 @@ public class CatalogueTests
         await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.UpdateExtraTypeAsync(wiring.Id, Extra("WIRING", "Electrical wiring")));
 
         var edited = await _sut.UpdateExtraTypeAsync(wiring.Id,
-            new UpsertExtraTypeRequest("electrical_wiring", "Wiring", "Per metre", 12.5m, QuantityBased: true, ExcludedFromVat: true, 3, Active: false));
-        Assert.Equal(("ELECTRICAL_WIRING", "Wiring", 12.5m, true, true, 3, false),
-            (edited.Code, edited.Label, edited.DefaultPrice, edited.QuantityBased, edited.ExcludedFromVat, edited.SortOrder, edited.Active));
+            new UpsertExtraTypeRequest("electrical_wiring", "Wiring", "Per metre", 12.5m, QuantityBased: true, ExcludedFromVat: true, 3, Active: false, InstallationHours: 0.5m));
+        Assert.Equal(("ELECTRICAL_WIRING", "Wiring", 12.5m, true, true, 3, false, 0.5m),
+            (edited.Code, edited.Label, edited.DefaultPrice, edited.QuantityBased, edited.ExcludedFromVat, edited.SortOrder, edited.Active, edited.InstallationHours));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.UpdateExtraTypeAsync(wiring.Id,
+            new UpsertExtraTypeRequest("ELECTRICAL_WIRING", "Wiring", null, 12.5m, true, true, 3, InstallationHours: -1)));
 
         Assert.Equal(["SCAFFOLD", "ELECTRICAL_WIRING"], (await _sut.ListExtraTypesAsync(new ReferenceListQuery())).Items.Select(e => e.Code));
         Assert.Equal(["SCAFFOLD"], (await _sut.ListExtraTypesAsync(new ReferenceListQuery { Active = true })).Items.Select(e => e.Code));

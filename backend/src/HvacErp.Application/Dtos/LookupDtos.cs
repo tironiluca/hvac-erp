@@ -23,6 +23,7 @@ public record ProductTypeDto(int Id, string Name, string? Description);
 public record ServiceItemDto(int Id, string? Code, string Name, string? Description, decimal Price, int? ProductTypeId, bool Active);
 
 /// <summary>An extra-work line type with its default price and pricing flags; <c>Active</c> false once retired.</summary>
+/// <param name="InstallationHours">A crew's hours for one of it, for the estimated length of an installation.</param>
 public record ExtraTypeDto(
     int Id,
     string Code,
@@ -32,7 +33,8 @@ public record ExtraTypeDto(
     bool QuantityBased,
     bool ExcludedFromVat,
     int SortOrder,
-    bool Active);
+    bool Active,
+    decimal InstallationHours);
 
 /// <summary>
 /// An incentive scheme with its calculation (<see cref="Domain.Entities.IncentiveScheme"/>). The quote
