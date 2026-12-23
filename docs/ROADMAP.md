@@ -52,20 +52,20 @@ pull request).
 | Incentive schemes as data | ✅ | §4 — edited in Settings (§12) |
 | Main-ERP integration + mock ERP | ✅ | §5 — real adapter open |
 | Multi-tenant and multi-store | 🟡 | §6 — model, isolation, switcher, admin screens (company, stores, members, companies, set password) as a deployment → company → store settings tree, per-tenant look and ERP connection done; store column and filter in lists done; installers and crews per store done; per-store overrides, a second tenant open |
-| Statistics | 🟡 | §7 — report preview |
-| Proper data tables (server paging, sort, filters, export), global search | 🟡 | §8 — API paging contract, `hvac-data-table`, clients, quotes, repairs and installations, toolbar search, column chooser, saved views, CSV / Excel export and bulk actions done; search over unit serials waits for §16 |
+| Statistics | 🟡 | §7 — period sales reports done; additional metrics and management cockpit open |
+| Proper data tables (server paging, sort, filters, export), global search | 🟡 | §8 — API paging contract, `hvac-data-table`, clients, quotes, repairs and installations, toolbar search, column chooser, saved views, CSV / Excel export and bulk actions done; search over unit serials waits for §16; customer deduplication open |
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
 | Offers / staff leave / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and crews board open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table and the double-booking warning done; the calendar on it, status, leave and holidays open |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits and unscheduled jobs panel done; duration, status, leave and holidays, and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
 | Notifications and document archive | ❌ | §18 |
 | Warehouse and purchasing | ❌ | §19 |
-| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy and generated API types and end-to-end suite done |
+| Platform and quality | 🟡 | §20 — telemetry, migrations on deploy, generated API types and end-to-end suite done; concurrent edits, visual regression and upgrade tests open |
 | Operations checklist for a deployment | — | §21 |
 | Open product questions | — | §22 |
 
@@ -420,6 +420,10 @@ the tenant / store context of §6. "Purchase" = confirmed quote; external ERP ac
 - [ ] Once their data exists: lost reasons and win rate by reason (§13), margin and discount depth
   (§13), cash collected vs. outstanding (§13), first-time-fix rate and time on site (§15),
   maintenance renewal rate and contract revenue (§16), stock turns (§19). ([#70](https://github.com/tironiluca/hvac-erp/issues/70))
+- [ ] **Management cockpit**: scoped, actionable exception counts linked to their filtered lists: ageing
+  quotes and overdue follow-ups, overdue appointments (§14), missing required documents (§18), and
+  failed or stalled ERP exports (§5). Configurable thresholds; add categories as their data becomes
+  available, with role and store access enforced. ([#170](https://github.com/tironiluca/hvac-erp/issues/170))
 
 ## 8. Proper data tables for every list
 
@@ -549,6 +553,10 @@ exports, tenants / stores) becomes a real data grid that scales with the data.
   entities with `Include` and maps in memory; select the DTO in SQL when the paging contract lands
   (clients done: `ToPageAsync` takes the projection). Done for every list: each list endpoint
   selects its row DTO in SQL; only the calendar window and the detail pages load entities.
+- [ ] **Customer deduplication**: suggest possible matches on normalized tax code, telephone or e-mail
+  when entering a client. An Admin can preview and explicitly merge records in the same tenant, with
+  transactional relationship and history preservation, conflict checks, audit trail and access tests.
+  Never merge automatically. ([#169](https://github.com/tironiluca/hvac-erp/issues/169))
 
 ## 9. A proper README, quick start and docs
 
@@ -987,6 +995,11 @@ happened.
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))
+- [ ] **Route optimisation**: after the duration, availability and zones/geocoding steps above (#86,
+  #88, #89), suggest a daily multi-stop route for a crew or installer. Respect fixed bookings, appointment
+  windows and leave, compare estimated travel, and preview changes for explicit dispatcher confirmation.
+  An optional routing provider is disabled by default; recheck conflicts and concurrent edits before
+  applying changes. ([#171](https://github.com/tironiluca/hvac-erp/issues/171))
 
 ## 15. Technician mobile app (PWA)
 
@@ -1351,6 +1364,19 @@ Not features; they keep the features above cheap to build and safe to run.
   hosts keep what changes in signals. HttpClient stays on XHR (`withXhr`), as before.
   `openapi-typescript` still names TypeScript 5 as its peer, hence the override in `package.json`: drop
   it once a release accepts 6. ([#44](https://github.com/tironiluca/hvac-erp/issues/44))
+- [ ] **Concurrent editing protection**: extend the appointment calendar's optimistic concurrency
+  pattern to clients, quotes and repairs, including aggregate line changes. Reject stale writes without
+  overwriting newer edits; provide an accessible conflict/reload flow that preserves unsaved input where
+  practical. ([#168](https://github.com/tironiluca/hvac-erp/issues/168))
+- [ ] **Visual regression tests**: deterministic Playwright screenshot baselines of key screens using
+  synthetic data, for desktop and phone, light and dark, and representative translations. CI publishes
+  expected / actual / diff artifacts and requires deliberate baseline updates.
+  ([#172](https://github.com/tironiluca/hvac-erp/issues/172))
+- [ ] **Release-upgrade tests**: in CI, populate an isolated database using a pinned previous release,
+  apply the candidate's actual migrator, verify preserved records, tenant isolation and critical
+  workflows, and test previous API compatibility against the upgraded schema for the pre-deploy
+  window. Keep the existing safety and migration-drift checks.
+  ([#173](https://github.com/tironiluca/hvac-erp/issues/173))
 
 ## 21. Operations checklist for a deployment
 
