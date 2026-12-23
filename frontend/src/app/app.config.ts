@@ -20,6 +20,7 @@ import { tenantInterceptor } from './core/interceptors/tenant.interceptor';
 import { RecordRouteReuseStrategy } from './core/routing/record-route-reuse';
 import { ReportingErrorHandler } from './core/services/error-reporting';
 import { BrandingService } from './core/services/branding.service';
+import { LanguageService } from './core/services/language.service';
 import { environment } from '../environments/environment';
 import { UI_LANGUAGES } from './core/i18n/languages';
 import { DEMO_INTERCEPTORS, DEMO_PROVIDERS } from './demo/demo';
@@ -44,6 +45,7 @@ export const appConfig: ApplicationConfig = {
     // Theme the app from the stored white-label branding before the first route renders
     // (login page included). Tolerant of a slow/unreachable API — falls back to the SCSS theme.
     provideAppInitializer(() => inject(BrandingService).loadForBootstrap()),
+    provideAppInitializer(() => inject(LanguageService).loadForBootstrap()),
     provideTransloco({
       config: {
         availableLangs: [...UI_LANGUAGES],

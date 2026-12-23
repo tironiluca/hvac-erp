@@ -234,6 +234,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- A list opened with a filter already in its address (a saved link, a reload) shows that filter's value again; the
+  list was filtered but the dropdown looked empty. The app now loads its language before the first screen.
 - The calendar, the dashboard's week and the statistics start the week on Monday until someone chooses
   another day; without a choice they started on Sunday.
 - A calendar card taller than half its day no longer has its lower lines cut off in the week view.

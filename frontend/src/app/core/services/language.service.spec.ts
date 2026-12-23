@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import { Subject, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { LanguageService } from './language.service';
 
 describe('LanguageService', () => {
@@ -29,6 +31,23 @@ describe('LanguageService', () => {
     expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('hvac-lang')).toBe('en');
+  });
+
+  it('holds the first screen until the translations are there, or cannot be loaded', async () => {
+    const service = setup('it');
+    const translations = new Subject<object>();
+    const load = vi.spyOn(TestBed.inject(TranslocoService), 'load').mockReturnValue(translations);
+    const ready = vi.fn();
+    const waiting = service.loadForBootstrap().then(ready);
+    await Promise.resolve();
+    expect(load).toHaveBeenCalledWith('it');
+    expect(ready).not.toHaveBeenCalled();
+    translations.next({});
+    await waiting;
+    expect(ready).toHaveBeenCalled();
+
+    load.mockReturnValue(throwError(() => new Error('offline')));
+    await expect(service.loadForBootstrap()).resolves.toBeUndefined();
   });
 
   it('ignores an unknown language', () => {
