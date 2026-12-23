@@ -177,6 +177,14 @@
       }
     }
 
+    @if (outdoorId; as id) {
+      <p class="span-2">
+        <a class="reference-dialog__link" [routerLink]="['/settings/company/unit-matrices', id]" mat-dialog-close>{{
+          'admin.unitMatrices.link' | transloco
+        }}</a>
+      </p>
+    }
+
     @if (config.priceHistory && data.entry; as entry) {
       <h3 class="span-2 reference-dialog__part">
         {{ 'referenceLists.parts.priceHistory' | transloco }}

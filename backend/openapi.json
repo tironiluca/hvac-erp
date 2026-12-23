@@ -5010,7 +5010,7 @@
         "tags": [
           "Lookups"
         ],
-        "summary": "HVAC units with their discount ladders, for the quote form's pickers: active units of\n`category` (`Outdoor` / `Indoor`) matching every word of `search` in brand,\nmodel or EAN, at most `limit` (default 50, at most 200); or exactly the units of\n`ids` (repeat the parameter), active or not. Ask for one more than you show to know there are more.",
+        "summary": "HVAC units with their discount ladders, for the quote form's pickers: active units of\n`category` (`Outdoor` / `Indoor`) matching every word of `search` in brand,\nmodel or EAN, among `within` if given (repeat the parameter), at most `limit` (default 50, at most 200); or exactly the units of\n`ids` (repeat the parameter), active or not. Ask for one more than you show to know there are more.",
         "parameters": [
           {
             "name": "category",
@@ -5032,6 +5032,18 @@
             "name": "ids",
             "in": "query",
             "description": "Exact units to load, whatever their category or state.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "within",
+            "in": "query",
+            "description": "Search among these units only, such as those an outdoor unit's matrix lists; at most HvacErp.Application.Dtos.ProductLookupQuery.MaxLimit.",
             "schema": {
               "type": "array",
               "items": {
@@ -5076,6 +5088,47 @@
                   "items": {
                     "$ref": "#/components/schemas/ProductDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lookups/products/{id}/matrix": {
+      "get": {
+        "tags": [
+          "Lookups"
+        ],
+        "summary": "The indoor units the outdoor unit id takes, how many, and in which sizes together. No indoor\nunits: it has no matrix, and a quote compares refrigerant and power instead.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
                 }
               }
             }
@@ -10008,6 +10061,142 @@
           }
         }
       }
+    },
+    "/api/admin/unit-matrices": {
+      "get": {
+        "tags": [
+          "UnitMatrices"
+        ],
+        "summary": "The outdoor units that have a matrix, by brand and model.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitMatrixListItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitMatrixListItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitMatrixListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/unit-matrices/{productId}": {
+      "put": {
+        "tags": [
+          "UnitMatrices"
+        ],
+        "summary": "Sets what the outdoor unit productId takes, replacing what was entered before. From then on a\nquote with other units can be neither saved nor confirmed; confirmed quotes stay as they are. 400 without indoor\nunits, for one that is not an indoor unit or has no size while there are combinations, for more than 200 units or\n1000 combinations, and for a unit or combination given twice.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnitMatrixRequest"
+                  }
+                ],
+                "description": "What an outdoor unit takes, replacing what was entered before."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnitMatrixRequest"
+                  }
+                ],
+                "description": "What an outdoor unit takes, replacing what was entered before."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnitMatrixRequest"
+                  }
+                ],
+                "description": "What an outdoor unit takes, replacing what was entered before."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "UnitMatrices"
+        ],
+        "summary": "Removes an outdoor unit's matrix: quotes are checked on refrigerant and power again.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13248,6 +13437,82 @@
         },
         "additionalProperties": false,
         "description": "A row from one of the Phase 8c enum-replacement lookup tables. A retired row (Active false) is\nlisted so records that already use it can show it; pickers offer it only to those records."
+      },
+      "MatrixCombinationDto": {
+        "required": [
+          "sizes"
+        ],
+        "type": "object",
+        "properties": {
+          "sizes": {
+            "type": "string",
+            "description": "The sizes joined by `+`, such as `25+25+35`."
+          },
+          "coolingKw": {
+            "type": "number",
+            "description": "Cooling capacity in kW, if known.",
+            "format": "double",
+            "nullable": true
+          },
+          "heatingKw": {
+            "type": "number",
+            "description": "Heating capacity in kW, if known.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Sizes of indoor units allowed together, and what the outdoor unit then delivers."
+      },
+      "MatrixIndoorUnitDto": {
+        "required": [
+          "productId",
+          "brand",
+          "model",
+          "active",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "string",
+            "description": "Its size as the combinations write it, such as `25`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "An indoor unit of a matrix."
+      },
+      "MatrixIndoorUnitInput": {
+        "required": [
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "An indoor unit to put in a matrix; its size is needed when the matrix has combinations."
       },
       "MemberDto": {
         "required": [
@@ -16971,6 +17236,103 @@
         "additionalProperties": false,
         "description": "A tenant, as listed for the platform administrator."
       },
+      "UnitMatrixDto": {
+        "required": [
+          "maxIndoorUnits",
+          "source",
+          "indoorUnits",
+          "combinations"
+        ],
+        "type": "object",
+        "properties": {
+          "maxIndoorUnits": {
+            "type": "integer",
+            "description": "How many it takes at once; null when the source does not say.",
+            "format": "int32",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "description": "Where this comes from: document, edition, page.",
+            "nullable": true
+          },
+          "indoorUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatrixIndoorUnitDto"
+            },
+            "description": "The units it takes, by brand and model, retired ones included."
+          },
+          "combinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatrixCombinationDto"
+            },
+            "description": "The sizes it takes together, smallest first; empty when any are, within the number of units and their power."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The indoor units an outdoor one takes. No indoor units: the outdoor unit has no matrix."
+      },
+      "UnitMatrixListItemDto": {
+        "required": [
+          "productId",
+          "brand",
+          "model",
+          "active",
+          "maxIndoorUnits",
+          "indoorUnits",
+          "combinations",
+          "source",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "maxIndoorUnits": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "indoorUnits": {
+            "type": "integer",
+            "description": "How many indoor units its matrix lists.",
+            "format": "int32"
+          },
+          "combinations": {
+            "type": "integer",
+            "description": "How many combinations of sizes it allows; 0 when any.",
+            "format": "int32"
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "An outdoor unit with a matrix, for the list."
+      },
       "UnscheduledJobDto": {
         "required": [
           "type",
@@ -17263,6 +17625,38 @@
         },
         "additionalProperties": false,
         "description": "Edits a tenant's identity, or suspends / resumes it."
+      },
+      "UpdateUnitMatrixRequest": {
+        "required": [
+          "indoorUnits",
+          "combinations"
+        ],
+        "type": "object",
+        "properties": {
+          "maxIndoorUnits": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "indoorUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatrixIndoorUnitInput"
+            }
+          },
+          "combinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatrixCombinationDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "What an outdoor unit takes, replacing what was entered before."
       },
       "UpsertClientRequest": {
         "required": [
@@ -18366,6 +18760,10 @@
     {
       "name": "TenantAdmin",
       "description": "A tenant's own administration (`/api/admin`): its identity, its stores and its members.\nAdmin of the current tenant only; everything acts on that tenant and no other."
+    },
+    {
+      "name": "UnitMatrices",
+      "description": "Which indoor units each outdoor one takes (`/api/admin/unit-matrices`), as its manufacturer publishes it. Admin of\nthe current tenant only; the quote wizard reads one through `/api/lookups/products/{id}/matrix`."
     }
   ]
 }

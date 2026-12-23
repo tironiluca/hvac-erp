@@ -103,6 +103,45 @@ public static class DemoDataSeeder
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Two outdoor units say which indoor units they take, so the demo has both kinds. Invented, like the rest.</summary>
+    private static async Task SetUnitMatricesAsync(AppDbContext context, List<Product> products, CancellationToken cancellationToken)
+    {
+        if (await context.OutdoorUnitMatrices.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        foreach (var (model, ports, most) in new[] { ("3MXM68A", 3, 10.2m), ("MXZ-2F42VF", 2, 6.0m) })
+        {
+            if (products.Find(p => p.Model == model) is not { } outdoor)
+            {
+                continue;
+            }
+
+            var indoor = products.Where(p => p.Category == ProductCategories.Indoor && p.Brand == outdoor.Brand && p.Power is > 0 and < 10).ToList();
+            var powers = indoor.Select(p => p.Power!.Value).Distinct().Order().ToList();
+            context.OutdoorUnitMatrices.Add(new OutdoorUnitMatrix
+            {
+                Product = outdoor, MaxIndoorUnits = ports, Source = "Demo data, not a manufacturer's", UpdatedAt = DateTime.UtcNow,
+                IndoorUnits = indoor.ConvertAll(p => new MatrixIndoorUnit { Product = p, Size = SizeOf(p.Power!.Value) }),
+                Combinations = Together(powers, ports).Where(c => c.Count > 1 && c.Sum() <= most).Select(c => new MatrixCombination
+                {
+                    Sizes = UnitMatrix.Join(c.Select(SizeOf)),
+                    CoolingKw = Math.Min(c.Sum(), outdoor.Power ?? c.Sum()),
+                    HeatingKw = Round2(Math.Min(c.Sum(), outdoor.Power ?? c.Sum()) * 1.2m),
+                }).ToList(),
+            });
+        }
+        await context.SaveChangesAsync(cancellationToken);
+
+        static string SizeOf(decimal power) => $"{power * 10:0}";
+    }
+
+    /// <summary>Every way to pick up to <paramref name="most"/> of <paramref name="powers"/>, the same one more than once too.</summary>
+    private static List<List<decimal>> Together(List<decimal> powers, int most) => most == 0
+        ? [[]]
+        : [[], .. powers.SelectMany((p, i) => Together(powers[i..], most - 1).Select(rest => (List<decimal>)[p, .. rest]))];
+
     private static async Task SeedCoreAsync(AppDbContext context, int scale, CancellationToken cancellationToken)
     {
         Scale = Math.Clamp(scale, 1, MaxScale);
@@ -132,6 +171,7 @@ public static class DemoDataSeeder
         var lineServiceItems = serviceItems.Where(s => s.Code == null).ToList();
         var extraTypes = await context.ExtraTypes.Where(e => e.Active).ToListAsync(cancellationToken);
         await SetInstallationTimesAsync(context, extraTypes, cancellationToken);
+        await SetUnitMatricesAsync(context, products, cancellationToken);
         Schemes = await context.IncentiveSchemes.ToDictionaryAsync(s => s.Code, cancellationToken);
 
         var clients = BuildClients(sources);

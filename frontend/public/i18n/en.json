@@ -416,6 +416,10 @@
         "title": "Products",
         "hint": "The units quotes are made of: prices, technical data, stock and photo."
       },
+      "unitMatrices": {
+        "title": "Compatible units",
+        "hint": "Which indoor units each outdoor one takes, how many and in which sizes together."
+      },
       "productTypes": {
         "title": "Product types",
         "hint": "How products and service items are classified."
@@ -721,6 +725,47 @@
       "example": "One outdoor unit and three indoor ones: {{hours}} hours, about {{length}}.",
       "none": "Without the hours of a unit there is no estimate.",
       "updated": "Installation times saved"
+    },
+    "unitMatrices": {
+      "subtitle": "What each outdoor unit takes, as its manufacturer publishes it. A quote for one of these is checked against it. One that is not here is checked on refrigerant and power only.",
+      "choose": "Outdoor unit to enter",
+      "empty": "No outdoor unit has its list yet.",
+      "outdoor": "Outdoor unit",
+      "units": "Indoor units",
+      "max": "At most",
+      "combinations": "Combinations",
+      "anyCombination": "Any",
+      "source": "Source",
+      "changed": "Changed",
+      "detailSubtitle": "The indoor units it takes. From when you save, a quote with others can be neither saved nor confirmed; confirmed quotes stay as they are.",
+      "maxLabel": "Indoor units at once, at most",
+      "maxHint": "Empty if the document does not say.",
+      "sourceHint": "Document, edition and page.",
+      "copy": "Start from another outdoor unit",
+      "copyHint": "Takes its units and combinations here; nothing is saved yet.",
+      "add": "Add an indoor unit",
+      "size": "Size",
+      "sizeHint": "The size is the one used in the combinations below, such as 25.",
+      "remove": "Remove {{name}}",
+      "noUnits": "Add the indoor units it takes.",
+      "retired": "retired",
+      "combinationsLabel": "Combinations allowed",
+      "combinationsHint": "One a line: 25+25+35, then its cooling and heating capacity in kW if known: 25+25+35 6.8 8.2. Empty: any, as long as the number of units and their power allow it.",
+      "unreadable": "Line {{line}} is not a combination such as 25+25+35 6.8 8.2.",
+      "twice": "Line {{line}} repeats a combination above it.",
+      "tooLong": "{{sizes}} is more units than it takes at once.",
+      "sizeMissing": "Give every unit its size: the combinations are made of sizes.",
+      "unusedSizes": "No unit above has the size {{sizes}}: combinations with it cannot be chosen.",
+      "number": "A whole number from 1 to {{max}}",
+      "sizeInvalid": "Up to 10 letters and digits",
+      "count": "{{count}} combinations",
+      "saved": "Compatible units saved",
+      "deleted": "The outdoor unit is checked on refrigerant and power again",
+      "delete": "Remove the list",
+      "deletePrompt": "Remove what {{name}} takes? Quotes will be checked on refrigerant and power only.",
+      "back": "All outdoor units",
+      "link": "Which indoor units it takes",
+      "crumb": "Outdoor unit"
     }
   },
   "erpExports": {
@@ -828,6 +873,8 @@
       "PdfTemplate": "PDF template",
       "InstallationTimes": "Installation times",
       "Product": "Product",
+      "OutdoorUnitMatrix": "Compatible units",
+      "MatrixIndoorUnit": "Compatible indoor unit",
       "ProductPriceList": "Price list",
       "PriceListDiscountTier": "Discount tier",
       "ServiceItem": "Service",
@@ -1262,6 +1309,7 @@
       "placeholder": "Brand, model or EAN",
       "hint": "Type to search the catalogue",
       "none": "No unit matches",
+      "nothingFits": "No other unit fits beside those chosen",
       "failed": "The catalogue could not be searched",
       "more": "First {{count}} shown: type more to narrow"
     },
@@ -1292,7 +1340,17 @@
     "installationPrice": "Installation price",
     "warnings": {
       "gasMismatch": "The selected internal units use a different refrigerant gas than the external unit.",
-      "powerExceeded": "The selected internal units' combined power exceeds the external unit's capacity."
+      "powerExceeded": "The selected internal units' combined power exceeds the external unit's capacity.",
+      "notListed": "The external unit does not take: {{units}}.",
+      "tooManyUnits": "The external unit takes at most {{max}} internal units, not {{count}}.",
+      "sizesTogether": "The external unit does not take these sizes together: {{sizes}}. The quote can be saved once they make an allowed combination."
+    },
+    "unitMatrix": {
+      "upTo": "This external unit takes up to {{max}} internal units: the search offers those that still fit.",
+      "listed": "This external unit takes only certain internal units: the search offers those that still fit.",
+      "source": "Source: {{source}}.",
+      "cooling": "{{kw}} kW cooling",
+      "heating": "{{kw}} kW heating"
     },
     "steps": {
       "client": "Client",

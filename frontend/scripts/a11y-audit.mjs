@@ -31,7 +31,7 @@ const ROUTES = [
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
-  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/deployment/look',
+  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices/1', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
 ];
 
@@ -84,6 +84,17 @@ const api = {
   '/api/audit-entries': page1([]),
   '/api/admin/installers': page1([]),
   '/api/admin/installation-times': { outdoorUnitHours: 2, indoorUnitHours: 3, preparedIndoorUnitHours: null, airOutletHours: 1, hoursPerDay: 8 },
+  '/api/admin/unit-matrices': [{ productId: 1, brand: 'Acme', model: 'OUT-3', active: true, maxIndoorUnits: 3, indoorUnits: 2, combinations: 2, source: 'Data book, p. 12', updatedAt: '2026-12-01T10:00:00Z', updatedBy: 'admin@example.com' }],
+  '/api/lookups/products': [{ id: 1, brand: 'Acme', model: 'OUT-3', category: 'Outdoor', price: 1000, active: true, discountTiers: [] }],
+  '/api/lookups/products/1/matrix': {
+    maxIndoorUnits: 3,
+    source: 'Data book, p. 12',
+    indoorUnits: [
+      { productId: 2, brand: 'Acme', model: 'IN-25', active: true, size: '25' },
+      { productId: 3, brand: 'Acme', model: 'IN-35', active: false, size: '35' },
+    ],
+    combinations: [{ sizes: '25+25', coolingKw: 5, heatingKw: 5.6 }, { sizes: '25+35', coolingKw: null, heatingKw: null }],
+  },
   '/api/erp-exports': { enabled: true, failed: 0, pending: 0, sent: 0, truncated: false, items: [] },
   '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1, followUps: { overdue: 1, today: 0, items: [{ id: 1, quoteId: 5, quoteNumber: '12/1', clientName: 'Sample Client', clientPhone: '555 0100', dueDate: '2026-12-10T00:00:00Z', note: 'Call again' }] }, today: { total: 3, done: 1, notDone: 1, items: appointments } },
 };

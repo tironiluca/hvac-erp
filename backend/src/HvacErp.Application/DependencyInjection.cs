@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ITimeBlockService, TimeBlockService>();
         services.AddScoped<IDayOffService, DayOffService>();
         services.AddScoped<IInstallationTimesService, InstallationTimesService>();
+        services.AddScoped<IUnitMatrixService, UnitMatrixService>();
         services.AddScoped<IInstallationPdfService, InstallationPdfService>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IStructuralLookupService, StructuralLookupService>();

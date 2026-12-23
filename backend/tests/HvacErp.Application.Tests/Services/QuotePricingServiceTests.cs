@@ -280,6 +280,33 @@ public class QuotePricingServiceTests
     }
 
     [Fact]
+    public async Task A_matrix_takes_the_place_of_the_checks_on_refrigerant_and_power()
+    {
+        var (outdoor, listed, other) = (External(gas: "R32", maxBtu: 4000m), Internal(gas: "", power: 2500m), Internal());
+        var matrix = new OutdoorUnitMatrix { Product = outdoor, MaxIndoorUnits = 2, IndoorUnits = { new MatrixIndoorUnit { Product = listed, Size = "25" } } };
+        _db.OutdoorUnitMatrices.Add(matrix);
+        await _db.SaveChangesAsync();
+        Quote Pair(Product indoor, int quantity) => QuoteWith(VatCodes.Exempt,
+            (outdoor, ProductRole.ExternalUnit, 1), (indoor, ProductRole.InternalUnit, quantity));
+        async Task<string> RefusedAsync(Quote quote) => (await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.PriceAsync(quote))).Message;
+
+        await _sut.PriceAsync(Pair(listed, 1)); // whatever its refrigerant says: the maker lists it
+        Assert.Contains("does not take these", await RefusedAsync(Pair(other, 1)));
+        Assert.Contains("at most 2", await RefusedAsync(Pair(listed, 3)));
+        // Without combinations the power still counts.
+        var two = QuoteWith(VatCodes.Exempt,
+            (outdoor, ProductRole.ExternalUnit, 1), (listed, ProductRole.InternalUnit, 1), (listed, ProductRole.InternalUnit, 1));
+        Assert.Contains("capacity", await RefusedAsync(two));
+
+        matrix.Combinations.Add(new MatrixCombination { Sizes = "25+25" });
+        await _db.SaveChangesAsync();
+        await _sut.PriceAsync(two);
+        Assert.Contains("of these sizes together: 25.", await RefusedAsync(Pair(listed, 1)));
+        // A copy keeps its units until someone edits it.
+        await _sut.PriceAsync(Pair(other, 5), carriedUnits: true);
+    }
+
+    [Fact]
     public async Task Ducted_outlets_are_priced_per_outlet_and_added_after_the_vat_blend()
     {
         var quote = QuoteWith(VatCodes.Standard22, (External(1000m), ProductRole.ExternalUnit, 1));

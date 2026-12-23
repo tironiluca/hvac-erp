@@ -115,6 +115,12 @@ public class LookupService(IAppDbContext context) : ILookupService
                 query = query.Where(p => p.Category == request.Category);
             }
 
+            if (request.Within is { Count: > 0 } listed)
+            {
+                var within = listed.Distinct().Take(ProductLookupQuery.MaxLimit).ToList();
+                query = query.Where(p => within.Contains(p.Id));
+            }
+
             foreach (var word in (request.Search ?? string.Empty).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Take(5))
             {
                 query = query.Where(p =>

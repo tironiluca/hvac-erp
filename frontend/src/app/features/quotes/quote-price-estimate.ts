@@ -1,5 +1,7 @@
 import { AmountMode, DiscountTier, ExtraType, IncentiveScheme, Product, ServiceItem, VatOptionLookup } from '../../core/models/lookup.model';
+import { UnitMatrix } from '../../core/models/catalogue.model';
 import { DuctSystemType } from '../../core/models/quote.model';
+import { MatrixProblem, matrixProblem } from '../../shared/unit-matrix/unit-matrix';
 
 /**
  * Client-side live price preview for the quote wizard — a pure mirror of the server's
@@ -15,7 +17,9 @@ export interface PriceEstimate {
   incentiveAmounts?: Record<number, number>;
   /** The selected invoice-discount scheme's grossed-up total and the customer's share; absent when none applies. */
   invoiceDiscount?: { schemeId: number; grossedTotal: number; customerAmount: number };
-  warning?: 'gasMismatch' | 'powerExceeded';
+  /** Why the units do not go together, as a key under `quotes.warnings`, and what it names. */
+  warning?: 'gasMismatch' | 'powerExceeded' | MatrixProblem['warning'];
+  warningDetail?: MatrixProblem['detail'];
 }
 
 export interface EstimateUnitLine {
@@ -67,6 +71,8 @@ export interface EstimateCatalog {
   extraTypes: readonly ExtraType[];
   vatOptions: readonly VatOptionLookup[];
   incentiveSchemes?: readonly IncentiveScheme[];
+  /** What the outdoor unit takes, when it has a matrix. */
+  unitMatrix?: UnitMatrix | null;
 }
 
 /** Base installation service-item code for N internal units (mirrors `InstallationCostItems.BaseSystemPriceFor`). */
@@ -298,25 +304,39 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     };
   }
 
-  return { machinesPrice, installationPrice, finalPrice, incentiveAmounts, invoiceDiscount, warning: compatibilityWarning(raw, findProduct) };
+  return { machinesPrice, installationPrice, finalPrice, incentiveAmounts, invoiceDiscount, ...compatibilityWarning(raw, findProduct, catalog.unitMatrix) };
 }
 
-/** Mirrors `QuotePricingService.ValidateCompatibility` as a soft warning instead of a 400. */
+/** Mirrors `QuotePricingService.ValidateCompatibilityAsync` as a soft warning instead of a 400. */
 function compatibilityWarning(
   raw: EstimateFormValue,
   findProduct: (id: number | null) => Product | undefined,
-): PriceEstimate['warning'] {
+  matrix: UnitMatrix | null | undefined,
+): Pick<PriceEstimate, 'warning' | 'warningDetail'> {
   const external = findProduct(raw.externalUnit.productId);
-  if (!external || isHydronic(external)) return undefined;
+  if (!external) return {};
 
-  const internals = raw.internalUnits.map((l) => findProduct(l.productId)).filter((p): p is Product => !!p);
+  const lines = raw.internalUnits.flatMap(({ productId, quantity }) => {
+    const product = findProduct(productId);
+    return product ? [{ product, quantity }] : [];
+  });
+  const problem = matrixProblem(
+    matrix,
+    raw.externalUnit.quantity,
+    lines.map(({ product, quantity }) => ({ productId: product.id, name: `${product.brand} ${product.model}`, quantity })),
+  );
+  if (problem) return { warning: problem.warning, warningDetail: problem.detail };
+  // The matrix's list of units replaces the check on refrigerant, its combinations the one on power.
+  if (matrix?.combinations.length || isHydronic(external)) return {};
+
+  const internals = lines.map((l) => l.product);
   const externalGas = external.refrigerantGas?.toLowerCase();
-  if (externalGas && internals.some((p) => p.refrigerantGas && p.refrigerantGas.toLowerCase() !== externalGas)) {
-    return 'gasMismatch';
+  if (!matrix && externalGas && internals.some((p) => p.refrigerantGas && p.refrigerantGas.toLowerCase() !== externalGas)) {
+    return { warning: 'gasMismatch' };
   }
   if (external.maxBtu != null) {
     const totalPower = internals.reduce((sum, p) => sum + (p.power ?? 0), 0);
-    if (totalPower > external.maxBtu) return 'powerExceeded';
+    if (totalPower > external.maxBtu) return { warning: 'powerExceeded' };
   }
-  return undefined;
+  return {};
 }

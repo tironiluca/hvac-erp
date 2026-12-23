@@ -94,6 +94,7 @@ export const SETTINGS_LEVELS: readonly SettingsLevel[] = [
         key: 'catalogue',
         sections: [
           { path: 'products', icon: 'ac_unit', key: 'products' },
+          { path: 'unit-matrices', icon: 'join_inner', key: 'unitMatrices' },
           { path: 'product-types', icon: 'category', key: 'productTypes' },
           { path: 'service-items', icon: 'handyman', key: 'serviceItems' },
           { path: 'extra-types', icon: 'playlist_add', key: 'extraTypes' },

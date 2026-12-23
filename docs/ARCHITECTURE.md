@@ -40,7 +40,7 @@ or a list of them. Nothing else grants access: signing in creates a profile and 
 | Ownership | Marker | Tables |
 |---|---|---|
 | A store of a tenant | `IStoreOwned` (`tenant_id` + `store_id`) | quotes, repairs, scheduled installations, F-Gas records, ERP exports |
-| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, price lists, service items, extra types, installers, operators…), days off, incentive schemes, PDF templates, its own look (`tenant_brandings`), its `installation_times`, its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
+| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, the indoor units an outdoor one takes, price lists, service items, extra types, installers, operators…), days off, incentive schemes, PDF templates, its own look (`tenant_brandings`), its `installation_times`, its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
 | Everyone | — | the structural lookups (statuses, VAT options, day slots, departments, duct types, refrigerants, F-Gas record types), the deployment's look (`portal_brandings`), `users`, `tenants` |
 
 **The request** carries `X-Tenant-Id` and `X-Store-Id` (query `tenant` / `store` for SignalR). Both
@@ -279,6 +279,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   reference only their parent.
 - **Unit selection is a join.** A quote's external / internal units are `QuoteProduct` rows with a
   `Role` discriminator, not fixed column slots.
+- **What an outdoor unit takes is checked by `UnitMatrix`** (`Application/Pricing`), from `outdoor_unit_matrices` and its
+  two line tables. Its list replaces the refrigerant check and its combinations the power check; without a matrix
+  both stay. The SPA's `shared/unit-matrix/unit-matrix.ts` mirrors it for the wizard and the demo: change them
+  together, with the same cases in both tests.
 - **Ducted outlets are child rows** (`DuctedUnitOutlet`: position, system type, vent count); pricing is
   summed per outlet.
 - **Whatever takes someone's time is an `Appointment`**: one table, `appointments`, with a class per

@@ -116,6 +116,9 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<PriceListDiscountTier> PriceListDiscountTiers => Set<PriceListDiscountTier>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
+    public DbSet<OutdoorUnitMatrix> OutdoorUnitMatrices => Set<OutdoorUnitMatrix>();
+    public DbSet<MatrixIndoorUnit> MatrixIndoorUnits => Set<MatrixIndoorUnit>();
+    public DbSet<MatrixCombination> MatrixCombinations => Set<MatrixCombination>();
     public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
     public DbSet<ExtraType> ExtraTypes => Set<ExtraType>();
     public DbSet<IncentiveScheme> IncentiveSchemes => Set<IncentiveScheme>();

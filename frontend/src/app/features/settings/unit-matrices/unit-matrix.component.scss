@@ -1,0 +1,49 @@
+a {
+  color: var(--mat-sys-primary);
+}
+
+.matrix,
+.matrix__choose {
+  max-width: 720px;
+}
+
+.matrix__choose {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.matrix,
+.matrix__part {
+  display: grid;
+  gap: 16px;
+}
+
+.matrix__note {
+  margin: 0;
+}
+
+.matrix__unit {
+  display: grid;
+  grid-template-columns: 1fr 120px auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.matrix__name {
+  overflow-wrap: anywhere;
+}
+
+.matrix__combinations {
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.matrix__delete {
+  margin-inline-end: auto;
+}

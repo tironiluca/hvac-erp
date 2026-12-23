@@ -13,6 +13,14 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Which units go together**: a company enters what each outdoor unit takes, as its manufacturer publishes it: the
+  indoor units, how many at once and the combinations of sizes, with their capacity. The quote wizard then offers only
+  what still fits, and a quote that does not fit can be neither saved nor confirmed
+  ([features.md](docs/features.md#which-units-go-together)). **API**: `/api/admin/unit-matrices`,
+  `GET /api/lookups/products/{id}/matrix`, and `within` on `GET /api/lookups/products`. **Deployment**: apply the
+  migration `UnitMatrices` **before** the new version starts; saving and confirming a quote read its tables. It only
+  adds tables, so the running version keeps working. Nothing changes until an Admin enters a list under
+  *Settings → Company → Catalogue → Compatible units*.
 - **How long an installation takes**: a company enters its crews' hours for a unit, an air outlet and each extra, and
   every quote then has an estimate. The jobs in *To schedule* show it, and planning one starts from it, also when it is
   dragged onto the calendar (last part of [#88](https://github.com/tironiluca/hvac-erp/issues/88),

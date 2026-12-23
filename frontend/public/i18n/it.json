@@ -416,6 +416,10 @@
         "title": "Prodotti",
         "hint": "Le unità di cui si compongono i preventivi: prezzi, dati tecnici, scorte e foto."
       },
+      "unitMatrices": {
+        "title": "Unità compatibili",
+        "hint": "Quali unità interne accetta ogni esterna, quante e con quali taglie insieme."
+      },
       "productTypes": {
         "title": "Tipi prodotto",
         "hint": "Come sono classificati prodotti e voci di servizio."
@@ -721,6 +725,47 @@
       "example": "Un’unità esterna e tre interne: {{hours}} ore, circa {{length}}.",
       "none": "Senza le ore di un’unità non c’è alcuna stima.",
       "updated": "Tempi di installazione salvati"
+    },
+    "unitMatrices": {
+      "subtitle": "Cosa accetta ogni unità esterna, come lo pubblica il costruttore. Un preventivo con una di queste viene controllato in base all’elenco. Per quelle che non ci sono si controllano solo refrigerante e potenza.",
+      "choose": "Unità esterna da inserire",
+      "empty": "Nessuna unità esterna ha ancora il suo elenco.",
+      "outdoor": "Unità esterna",
+      "units": "Unità interne",
+      "max": "Al massimo",
+      "combinations": "Combinazioni",
+      "anyCombination": "Qualsiasi",
+      "source": "Fonte",
+      "changed": "Modificato",
+      "detailSubtitle": "Le unità interne che accetta. Da quando salvi, un preventivo con altre unità non si può né salvare né confermare; quelli confermati restano come sono.",
+      "maxLabel": "Unità interne insieme, al massimo",
+      "maxHint": "Vuoto se il documento non lo dice.",
+      "sourceHint": "Documento, edizione e pagina.",
+      "copy": "Parti da un’altra unità esterna",
+      "copyHint": "Riporta qui le sue unità e combinazioni; non salva ancora nulla.",
+      "add": "Aggiungi un’unità interna",
+      "size": "Taglia",
+      "sizeHint": "La taglia è quella usata nelle combinazioni qui sotto, per esempio 25.",
+      "remove": "Togli {{name}}",
+      "noUnits": "Aggiungi le unità interne che accetta.",
+      "retired": "ritirata",
+      "combinationsLabel": "Combinazioni ammesse",
+      "combinationsHint": "Una per riga: 25+25+35, poi la capacità in raffreddamento e in riscaldamento in kW, se note: 25+25+35 6,8 8,2. Vuoto: qualsiasi, purché il numero di unità e la potenza lo permettano.",
+      "unreadable": "La riga {{line}} non è una combinazione come 25+25+35 6,8 8,2.",
+      "twice": "La riga {{line}} ripete una combinazione precedente.",
+      "tooLong": "{{sizes}} sono più unità di quante ne accetti insieme.",
+      "sizeMissing": "Indica la taglia di ogni unità: le combinazioni sono fatte di taglie.",
+      "unusedSizes": "Nessuna unità qui sopra ha la taglia {{sizes}}: le combinazioni che la contengono non si possono scegliere.",
+      "number": "Un numero intero da 1 a {{max}}",
+      "sizeInvalid": "Fino a 10 lettere e cifre",
+      "count": "{{count}} combinazioni",
+      "saved": "Unità compatibili salvate",
+      "deleted": "Per l’unità esterna si controllano di nuovo refrigerante e potenza",
+      "delete": "Elimina l’elenco",
+      "deletePrompt": "Eliminare ciò che accetta {{name}}? Dei preventivi si controlleranno solo refrigerante e potenza.",
+      "back": "Tutte le unità esterne",
+      "link": "Quali unità interne accetta",
+      "crumb": "Unità esterna"
     }
   },
   "erpExports": {
@@ -828,6 +873,8 @@
       "PdfTemplate": "Modello PDF",
       "InstallationTimes": "Tempi di installazione",
       "Product": "Prodotto",
+      "OutdoorUnitMatrix": "Unità compatibili",
+      "MatrixIndoorUnit": "Unità interna compatibile",
       "ProductPriceList": "Listino",
       "PriceListDiscountTier": "Fascia di sconto",
       "ServiceItem": "Servizio",
@@ -1262,6 +1309,7 @@
       "placeholder": "Marca, modello o EAN",
       "hint": "Scrivi per cercare nel catalogo",
       "none": "Nessuna unità corrisponde",
+      "nothingFits": "Nessun’altra unità ci sta insieme a quelle scelte",
       "failed": "Impossibile cercare nel catalogo",
       "more": "Prime {{count}} mostrate: scrivi di più per restringere"
     },
@@ -1292,7 +1340,17 @@
     "installationPrice": "Prezzo installazione",
     "warnings": {
       "gasMismatch": "Le unità interne selezionate usano un gas refrigerante diverso da quello dell'unità esterna.",
-      "powerExceeded": "La potenza delle unità interne selezionate supera la capacità dell'unità esterna."
+      "powerExceeded": "La potenza delle unità interne selezionate supera la capacità dell'unità esterna.",
+      "notListed": "L’unità esterna non accetta: {{units}}.",
+      "tooManyUnits": "L’unità esterna accetta al massimo {{max}} unità interne, non {{count}}.",
+      "sizesTogether": "L’unità esterna non accetta queste taglie insieme: {{sizes}}. Il preventivo si può salvare quando formano una combinazione ammessa."
+    },
+    "unitMatrix": {
+      "upTo": "Questa unità esterna accetta fino a {{max}} unità interne: la ricerca propone quelle che ci stanno ancora.",
+      "listed": "Questa unità esterna accetta solo certe unità interne: la ricerca propone quelle che ci stanno ancora.",
+      "source": "Fonte: {{source}}.",
+      "cooling": "{{kw}} kW in raffreddamento",
+      "heating": "{{kw}} kW in riscaldamento"
     },
     "steps": {
       "client": "Cliente",

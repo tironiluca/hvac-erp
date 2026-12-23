@@ -1,0 +1,55 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div>
+      <h1>{{ 'settingsTree.sections.unitMatrices.title' | transloco }}</h1>
+      <p class="hvac-page__subtitle">{{ 'admin.unitMatrices.subtitle' | transloco }}</p>
+    </div>
+  </header>
+
+  <hvac-product-picker class="matrix__choose" category="Outdoor" [label]="'admin.unitMatrices.choose' | transloco" (picked)="open($event)" />
+
+  @if (matrices.isLoading()) {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else if (!matrices.hasValue()) {
+    <p class="hvac-empty">{{ 'admin.loadError' | transloco }}</p>
+  } @else if (matrices.value().length === 0) {
+    <p class="hvac-empty">{{ 'admin.unitMatrices.empty' | transloco }}</p>
+  } @else {
+    <table mat-table [dataSource]="matrices.value()" class="hvac-table">
+      <ng-container matColumnDef="outdoor">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.outdoor' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">
+          <a [routerLink]="m.productId">{{ m.brand }} {{ m.model }}</a>
+          @if (!m.active) {
+            ({{ 'admin.unitMatrices.retired' | transloco }})
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="max">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.max' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.maxIndoorUnits ?? '–' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="units">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.units' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.indoorUnits }}</td>
+      </ng-container>
+      <ng-container matColumnDef="combinations">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.combinations' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.combinations || ('admin.unitMatrices.anyCombination' | transloco) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="source">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.source' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.source }}</td>
+      </ng-container>
+      <ng-container matColumnDef="changed">
+        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.changed' | transloco }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.updatedAt | date: 'dd/MM/yyyy' }} {{ m.updatedBy }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let m; columns: columns()"></tr>
+    </table>
+  }
+</div>

@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
-import { Product } from '../../../../core/models/lookup.model';
-import { LookupsService } from '../../../../core/services/lookups.service';
+import { Product } from '../../core/models/lookup.model';
+import { LookupsService } from '../../core/services/lookups.service';
 import { PICKER_PAGE, ProductPickerComponent, productLabel } from './product-picker.component';
-import { aProduct } from '../../../../testing/api-fixtures';
+import { aProduct } from '../../testing/api-fixtures';
 
 const unit = (id: number, model: string) => aProduct({ id, model, price: 100, maxBtu: 9000 });
 
@@ -17,12 +17,14 @@ const unit = (id: number, model: string) => aProduct({ id, model, price: 100, ma
     category="Indoor"
     label="Unit"
     [known]="known()"
+    [within]="within()"
     (picked)="picked.push($event)"
   />`,
 })
 class HostComponent {
   control = new FormControl<number | null>(null, Validators.required);
   known = signal<ReadonlyMap<number, Product>>(new Map());
+  within = signal<ReadonlySet<number> | null>(null);
   picked: Product[] = [];
 }
 
@@ -53,6 +55,24 @@ describe('ProductPickerComponent', () => {
 
   const input = () => fixture.nativeElement.querySelector('input') as HTMLInputElement;
   const picker = () => fixture.debugElement.children[0].componentInstance as ProductPickerComponent;
+
+  it('searches only among the units that fit, and not at all when none does', () => {
+    const { within } = fixture.componentInstance;
+    within.set(new Set([7, 3]));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(250);
+    expect(getProducts.mock.calls).toEqual([[{ category: 'Indoor', search: '', limit: PICKER_PAGE + 1, within: [3, 7] }]]);
+
+    within.set(new Set([3, 7]));
+    fixture.detectChanges();
+    expect(getProducts).toHaveBeenCalledTimes(1);
+
+    within.set(new Set());
+    fixture.detectChanges();
+    expect(getProducts).toHaveBeenCalledTimes(1);
+    expect(picker()['options']()).toEqual([]);
+    expect(picker()['nothingFits']()).toBe(true);
+  });
 
   it('asks the server for one page more than it shows, in its category', () => {
     vi.advanceTimersByTime(250);

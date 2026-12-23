@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Application.Interfaces;
+using HvacErp.Application.Pricing;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -27,7 +28,7 @@ public static class InstallationCostItems
 /// <summary>Default <see cref="Interfaces.IQuotePricingService"/> — the port of the legacy InsPrev.vb engine.</summary>
 public class QuotePricingService(IAppDbContext context) : IQuotePricingService
 {
-    public async Task PriceAsync(Quote quote, CancellationToken cancellationToken = default)
+    public async Task PriceAsync(Quote quote, bool carriedUnits = false, CancellationToken cancellationToken = default)
     {
         var productIds = quote.Products.Select(p => p.ProductId).Distinct().ToList();
         var products = await context.Products
@@ -35,7 +36,7 @@ public class QuotePricingService(IAppDbContext context) : IQuotePricingService
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
-        ValidateCompatibility(quote, products);
+        await ValidateCompatibilityAsync(quote, products, carriedUnits, cancellationToken);
         var schemes = await LoadIncentiveSchemesAsync(quote, cancellationToken);
 
         var unitsPrice = PriceUnits(quote, products);
@@ -173,18 +174,22 @@ public class QuotePricingService(IAppDbContext context) : IQuotePricingService
 
     /// <summary>
     /// Internal units must share the external unit's refrigerant gas (hydronic systems are exempt),
-    /// and their combined rated power must not exceed the external unit's rated capacity.
+    /// and their combined rated power must not exceed the external unit's rated capacity. An external unit with a
+    /// matrix takes what the matrix says instead: its list of units replaces the first check, its combinations the second.
     /// </summary>
-    private static void ValidateCompatibility(Quote quote, IReadOnlyDictionary<int, Product> products)
+    private async Task ValidateCompatibilityAsync(
+        Quote quote, IReadOnlyDictionary<int, Product> products, bool carriedUnits, CancellationToken cancellationToken)
     {
-        var external = quote.Products
-            .Where(p => p.Role == ProductRole.ExternalUnit)
-            .Select(p => products.GetValueOrDefault(p.ProductId))
-            .FirstOrDefault();
-
-        if (external is null)
+        var externalLine = quote.Products.FirstOrDefault(p => p.Role == ProductRole.ExternalUnit);
+        if (externalLine is null || products.GetValueOrDefault(externalLine.ProductId) is not { } external)
         {
             return;
+        }
+
+        var matrix = await context.UnitMatrixAsync(external.Id, cancellationToken);
+        if (!carriedUnits && matrix?.Refusal(externalLine, quote.Products, products) is { } refusal)
+        {
+            throw new BusinessRuleException(refusal);
         }
 
         var isHydronic = external.IsHydronic;
@@ -195,7 +200,7 @@ public class QuotePricingService(IAppDbContext context) : IQuotePricingService
             .Where(x => x.Product is not null)
             .ToList();
 
-        if (!isHydronic && !string.IsNullOrWhiteSpace(external.RefrigerantGas))
+        if (matrix is null && !isHydronic && !string.IsNullOrWhiteSpace(external.RefrigerantGas))
         {
             var mismatched = internalUnits
                 .Where(x => !string.Equals(x.Product!.RefrigerantGas, external.RefrigerantGas, StringComparison.OrdinalIgnoreCase))
@@ -208,7 +213,7 @@ public class QuotePricingService(IAppDbContext context) : IQuotePricingService
             }
         }
 
-        if (external.MaxBtu is { } maxBtu)
+        if (matrix is null or { Combinations.Count: 0 } && external.MaxBtu is { } maxBtu)
         {
             var totalPower = internalUnits.Sum(x => x.Product!.Power ?? 0m);
             if (totalPower > maxBtu)

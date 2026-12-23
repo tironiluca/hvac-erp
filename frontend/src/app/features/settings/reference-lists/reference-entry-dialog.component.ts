@@ -19,6 +19,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, map, Observable } from 'rxjs';
 import { ListEntry, ReferenceListsService } from '../../../core/services/reference-lists.service';
@@ -71,6 +72,7 @@ export type ReferenceEntryDialogResult = 'saved' | 'deleted';
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
+    RouterLink,
     TranslocoModule,
     IncentiveSchemeExampleComponent,
     ProductPhotoComponent,
@@ -160,6 +162,12 @@ export class ReferenceEntryDialogComponent {
     const options = (field.options && this.optionLists()?.get(field.options)) ?? [];
     const saved = (this.data.entry as unknown as ReferenceValues | undefined)?.[field.key];
     return options.filter((o) => o.active !== false || o.id === saved);
+  }
+
+  /** The outdoor unit being edited, whose indoor units are entered on a screen of their own; null for anything else. */
+  protected get outdoorId(): number | null {
+    const entry = this.data.entry as { id: number; category?: string | null } | undefined;
+    return this.config.kind === 'products' && entry?.category === 'Outdoor' ? entry.id : null;
   }
 
   /** Whether the entry being edited has a photo; one is added once the entry exists. */

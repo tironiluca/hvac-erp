@@ -19,6 +19,8 @@ export const AUDITED_ENTITIES = [
   'PdfTemplate',
   'InstallationTimes',
   'Product',
+  'OutdoorUnitMatrix',
+  'MatrixIndoorUnit',
   'ProductPriceList',
   'PriceListDiscountTier',
   'ServiceItem',

@@ -9,7 +9,7 @@ namespace HvacErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/lookups")]
-public class LookupsController(ILookupService lookups) : ControllerBase
+public class LookupsController(ILookupService lookups, IUnitMatrixService matrices) : ControllerBase
 {
     /// <summary>Installers and their crews, retired ones included (<c>active</c> false): offer only active ones, of the record's store or of every store (<c>storeId</c> null), for a new choice.</summary>
     [HttpGet("installers")]
@@ -94,10 +94,18 @@ public class LookupsController(ILookupService lookups) : ControllerBase
     /// <summary>
     /// HVAC units with their discount ladders, for the quote form's pickers: active units of
     /// <c>category</c> (<c>Outdoor</c> / <c>Indoor</c>) matching every word of <c>search</c> in brand,
-    /// model or EAN, at most <c>limit</c> (default 50, at most 200); or exactly the units of
+    /// model or EAN, among <c>within</c> if given (repeat the parameter), at most <c>limit</c> (default 50, at most 200); or exactly the units of
     /// <c>ids</c> (repeat the parameter), active or not. Ask for one more than you show to know there are more.
     /// </summary>
     [HttpGet("products")]
     public async Task<ActionResult<List<ProductDto>>> GetProducts([FromQuery] ProductLookupQuery query, CancellationToken cancellationToken) =>
         Ok(await lookups.GetProductsAsync(query, cancellationToken));
+
+    /// <summary>
+    /// The indoor units the outdoor unit <paramref name="id"/> takes, how many, and in which sizes together. No indoor
+    /// units: it has no matrix, and a quote compares refrigerant and power instead.
+    /// </summary>
+    [HttpGet("products/{id:int}/matrix")]
+    public async Task<ActionResult<UnitMatrixDto>> GetUnitMatrix(int id, CancellationToken cancellationToken) =>
+        Ok(await matrices.GetAsync(id, cancellationToken));
 }

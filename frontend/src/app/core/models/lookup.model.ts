@@ -52,7 +52,7 @@ export type ProductCategory = 'Outdoor' | 'Indoor';
 /** What `GET /api/lookups/products` is asked for (`ProductLookupQuery`). */
 export type ProductLookupQuery = Narrow<
   ApiQuery<'/api/lookups/products'>,
-  { category?: ProductCategory; ids?: number[] }
+  { category?: ProductCategory; ids?: number[]; within?: number[] }
 >;
 
 /** How a quote amount is set on a quote (backend `AmountModes`): fixed €, or % of the equipment list total. */

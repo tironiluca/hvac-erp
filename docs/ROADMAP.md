@@ -57,7 +57,7 @@ pull request).
 | Proper README, quick start and docs | 🟡 | §9 — CONTRIBUTING, SECURITY, CHANGELOG, link check, README front page, screenshots, badges, community files, concepts and troubleshooting done; docker quick start open |
 | Offers / staff planning / customer portal / smaller modules, in-app manual (low priority) | ❌ | §10 |
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
-| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done; price-list import and the compatibility matrix open |
+| Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done, and so is what each outdoor unit takes, entered by hand; price-list import and filling the compatibility matrix from a file or a PDF open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
 | One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays, leave and the duration estimate; feeds, zones and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
@@ -826,8 +826,8 @@ adds no new policy shape.
   and the price delta → apply in one transaction; export in the same layout.
 
 - **Compatibility matrix**: which indoor units (splits) an outdoor unit accepts, and in which
-  combinations. *Today a quote only compares the refrigerant and adds up the power
-  (`QuotePricingService.ValidateCompatibility`), so a pair the manufacturer does not allow can be sold.*
+  combinations. *In place, entered by hand; an outdoor unit without one is still checked on refrigerant and power
+  only.*
   - Manufacturers publish it per outdoor unit, in PDF data books: the indoor models it accepts, how many
     at once, and a table of the size combinations allowed, with the capacity of each.
   - So as data: per outdoor unit, the most indoor units it takes; the indoor units it accepts (outdoor
@@ -892,8 +892,14 @@ adds no new policy shape.
   Code and calculation are fixed once added; the customer's share of an invoice discount is fixed once
   a quote carries it, because saved quotes read it from the scheme.*
 - [ ] Price-list import / export; reprice policy. ([#77](https://github.com/tironiluca/hvac-erp/issues/77))
-- [ ] Compatibility matrix: the tables, its screen under Settings → Company → Catalogue, the check on quotes
-  and the wizard's choice of units.
+- [x] Compatibility matrix: the tables, its screen under Settings → Company → Catalogue, the check on quotes
+  and the wizard's choice of units. *Done: Settings → Company → Catalogue → Compatible units, on
+  `/api/admin/unit-matrices` (`AdminOnly`, migration `UnitMatrices`). Combinations can be pasted one a line, and an
+  outdoor unit can start from another's. A quote that does not fit is neither saved nor confirmed; copies of older
+  quotes are still made. No lists are supplied: each company enters those of the units it sells.*
+- [ ] The power check of an outdoor unit without a matrix compares the indoor units' `power` with its `max_btu`. Neither
+  field says its unit in the form or in the CSV import, and a line's quantity is not counted: with kW in one and BTU
+  in the other, as in the demo data, it never refuses anything. Give both a unit, then count the quantity.
 - [ ] Compatibility matrix from a CSV / Excel file, with a dry run and the document it comes from.
 - [ ] Compatibility matrix read from a manufacturer's PDF into a draft to confirm (needs the answer in §22).
 

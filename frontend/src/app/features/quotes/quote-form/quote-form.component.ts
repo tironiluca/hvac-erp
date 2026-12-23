@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { StepperOrientation } from '@angular/cdk/stepper';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,7 +8,8 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } fr
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ProductPickerComponent } from './product-picker/product-picker.component';
+import { ProductPickerComponent } from '../../../shared/product-picker/product-picker.component';
+import { UnitMatrixNoteComponent } from './unit-matrix-note.component';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
@@ -28,6 +29,7 @@ import { FloorPlanSketchComponent } from '../../../shared/floor-plan-sketch/floo
 import { QuotesService } from '../../../core/services/quotes.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
+import { UnitMatricesService } from '../../../core/services/unit-matrices.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { Client } from '../../../core/models/client.model';
 import {
@@ -57,6 +59,7 @@ import {
   VatOption,
 } from '../../../core/models/quote.model';
 import { FloorPlanSketch } from '../../../core/models/floor-plan-sketch.model';
+import { combinationMade, unitsThatFit } from '../../../shared/unit-matrix/unit-matrix';
 import { PriceEstimate, defaultQuoteAmount, estimateQuotePrice } from '../quote-price-estimate';
 import { quoteLabel, quoteStatusKey } from '../quote-display';
 import {
@@ -144,6 +147,7 @@ type ExtraGroup = FormGroup<{
     FGasRecordsSectionComponent,
     FloorPlanSketchComponent,
     ProductPickerComponent,
+    UnitMatrixNoteComponent,
     QuoteFollowUpsComponent,
     QuoteSeriesComponent,
   ],
@@ -157,6 +161,7 @@ export class QuoteFormComponent {
   private quotesService = inject(QuotesService);
   private clientsService = inject(ClientsService);
   private lookupsService = inject(LookupsService);
+  private matrices = inject(UnitMatricesService);
   private currentUser = inject(CurrentUserService);
   /** The ERP panel and the F-Gas records, unless the deployment switches those modules off. */
   protected readonly erpOn = computed(() => this.currentUser.moduleOn('Erp'));
@@ -265,8 +270,32 @@ export class QuoteFormComponent {
       extraTypes: this.extraTypes(),
       vatOptions: this.vatOptions(),
       incentiveSchemes: this.incentiveSchemes(),
+      unitMatrix: this.unitMatrix(),
     }),
   );
+
+  /** Which indoor units the outdoor one chosen takes. A confirmed quote is sold: what is entered later is not about it. */
+  private readonly matrixResource = rxResource({
+    params: () => (this.quote()?.currentStatus === 'Confirmed' ? undefined : (this.formValue().externalUnit.productId ?? undefined)),
+    stream: ({ params }) => this.matrices.get(params),
+  });
+  protected readonly unitMatrix = computed(() => {
+    const matrix = this.matrixResource.hasValue() ? this.matrixResource.value() : null;
+    return matrix?.indoorUnits.length ? matrix : null;
+  });
+  /** For each indoor unit, those that still fit beside the others; null while any may be chosen. */
+  protected readonly fitting = computed(() => {
+    const { externalUnit, internalUnits } = this.formValue();
+    return internalUnits.map((unit, i) =>
+      unitsThatFit(this.unitMatrix(), externalUnit.quantity, internalUnits.filter((_, other) => other !== i), unit.quantity),
+    );
+  });
+  /** The combination the indoor units chosen make, when its capacity is known. */
+  protected readonly combination = computed(() => {
+    const { externalUnit, internalUnits } = this.formValue();
+    const made = combinationMade(this.unitMatrix(), externalUnit.quantity, internalUnits);
+    return made && (made.coolingKw != null || made.heatingKw != null) ? made : null;
+  });
 
   /** The invoice-discount scheme selected on the form, if any (for the VAT warning). */
   protected selectedInvoiceDiscount = computed(() => {

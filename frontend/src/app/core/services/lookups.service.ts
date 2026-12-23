@@ -68,7 +68,7 @@ export class LookupsService {
 
   /**
    * Catalogue units for a picker: active units of `category` matching every word of `search` (brand,
-   * model or EAN), at most `limit` (the API defaults to 50, caps at 200); or exactly the units of
+   * model or EAN), among `within` if given, at most `limit` (the API defaults to 50, caps at 200); or exactly the units of
    * `ids`, active or not. The catalogue is never downloaded whole.
    */
   getProducts(query: ProductLookupQuery = {}): Observable<Product[]> {
@@ -77,6 +77,7 @@ export class LookupsService {
     if (query.search?.trim()) params = params.set('search', query.search.trim());
     if (query.limit) params = params.set('limit', query.limit);
     for (const id of query.ids ?? []) params = params.append('ids', id);
+    for (const id of query.within ?? []) params = params.append('within', id);
     return this.http.get<Product[]>(`${this.baseUrl}/products`, { params });
   }
 

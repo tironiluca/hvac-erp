@@ -59,6 +59,18 @@ public class ProductLookupTests
     }
 
     [Fact]
+    public async Task Within_searches_among_the_units_given_and_still_skips_retired_ones()
+    {
+        var outdoor = (await Find(new() { Search = "RXM25A" })).Single().Id;
+        int[] within = [_retired.Id, _daikin25.Id, outdoor];
+
+        Assert.Equal(["FTXM25A"], (await Find(new() { Within = within, Category = ProductCategories.Indoor })).Select(p => p.Model));
+        Assert.Equal(["FTXM25A", "RXM25A"], (await Find(new() { Within = within, Search = "daikin" })).Select(p => p.Model));
+        Assert.Empty(await Find(new() { Within = within, Search = "mitsubishi" }));
+        Assert.Equal(ProductLookupQuery.DefaultLimit, (await Find(new() { Within = [] })).Count);
+    }
+
+    [Fact]
     public async Task Ids_load_exactly_those_units_even_retired_ones()
     {
         var found = await Find(new() { Ids = [_retired.Id, _daikin25.Id, _daikin25.Id], Category = ProductCategories.Outdoor, Search = "nothing" });

@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, FormControl, NgControl, ReactiveFormsModule } from '@angular/forms';
 import {
   MatAutocompleteModule,
@@ -20,6 +20,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslocoModule } from '@jsverse/transloco';
 import {
   catchError,
+  combineLatest,
   debounceTime,
   distinctUntilChanged,
   map,
@@ -27,8 +28,8 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { Product, ProductCategory } from '../../../../core/models/lookup.model';
-import { LookupsService } from '../../../../core/services/lookups.service';
+import { Product, ProductCategory } from '../../core/models/lookup.model';
+import { LookupsService } from '../../core/services/lookups.service';
 
 /** Options shown at once; one more is asked for to know whether the search should be narrowed. */
 export const PICKER_PAGE = 20;
@@ -65,7 +66,15 @@ export class ProductPickerComponent implements ControlValueAccessor {
   readonly label = input.required<string>();
   /** Units already known to the form (the saved quote's, those picked before), by id, for the label. */
   readonly known = input<ReadonlyMap<number, Product>>(new Map());
-  /** A unit was picked from the options. */
+  /** Offer only these units, such as those the outdoor unit chosen still takes; null offers any. */
+  readonly within = input<ReadonlySet<number> | null>(null);
+  /** The same units in the same order, so that an equal set is not searched again; null for any. */
+  private readonly ids = computed(() => {
+    const within = this.within();
+    return within && [...within].sort((a, b) => a - b);
+  }, { equal: (a, b) => a?.join() === b?.join() });
+  protected readonly nothingFits = computed(() => this.ids()?.length === 0);
+  /** A unit was picked from the options; the control already has its id. */
   readonly picked = output<Product>();
 
   protected readonly text = new FormControl<string | Product>('', { nonNullable: true });
@@ -104,23 +113,28 @@ export class ProductPickerComponent implements ControlValueAccessor {
       }
     });
 
-    this.text.valueChanges
+    const term$ = this.text.valueChanges.pipe(
+      map((v) => (typeof v === 'string' ? v.trim() : null)),
+      startWith(''),
+      debounceTime(250),
+      distinctUntilChanged(),
+    );
+    combineLatest([term$, toObservable(this.ids)])
       .pipe(
-        map((v) => (typeof v === 'string' ? v.trim() : null)),
-        startWith(''),
-        debounceTime(250),
-        distinctUntilChanged(),
-        switchMap((term) => {
+        switchMap(([term, within]) => {
           // A picked option puts the product itself in the box: nothing to search.
           if (term === null) {
             return of(null);
+          }
+          if (within?.length === 0) {
+            return of([] as Product[]);
           }
           // The box showing the chosen unit's label is not a search: offer the first page.
           const search = term === this.selectedLabel() ? '' : term;
           this.loading.set(true);
           this.failed.set(false);
           return this.lookups
-            .getProducts({ category: this.category(), search, limit: PICKER_PAGE + 1 })
+            .getProducts({ category: this.category(), search, limit: PICKER_PAGE + 1, ...(within && { within }) })
             .pipe(
               catchError(() => {
                 this.failed.set(true);
@@ -142,8 +156,8 @@ export class ProductPickerComponent implements ControlValueAccessor {
   protected select(event: MatAutocompleteSelectedEvent): void {
     const product = event.option.value as Product;
     this.value.set(product.id);
-    this.picked.emit(product);
     this.onChange(product.id);
+    this.picked.emit(product);
   }
 
   /** Leaving the box with half a search in it puts the chosen unit's label back. */

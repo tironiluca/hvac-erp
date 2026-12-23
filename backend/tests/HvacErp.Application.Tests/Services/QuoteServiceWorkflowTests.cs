@@ -52,6 +52,35 @@ public class QuoteServiceWorkflowTests
     private QuoteIncentiveInput Discount => new(SchemeId(IncentiveSchemeDefaults.InvoiceDiscount50));
 
     [Fact]
+    public async Task A_matrix_entered_later_stops_the_confirmation_but_not_the_revision_that_puts_it_right()
+    {
+        var indoor = TestDb.AddProduct(_db, _external.PriceList, 300m);
+        var other = TestDb.AddProduct(_db, _external.PriceList, 300m);
+        await _db.SaveChangesAsync();
+        var request = Request() with
+        {
+            Products = [new(_external.Id, ProductRole.ExternalUnit, 1), new(indoor.Id, ProductRole.InternalUnit, 1)],
+        };
+        var quote = await _sut.CreateAsync(request);
+        _db.OutdoorUnitMatrices.Add(new OutdoorUnitMatrix { Product = _external, IndoorUnits = { new MatrixIndoorUnit { Product = other } } });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ConfirmAsync(quote.Id));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.CreateAsync(request));
+        var revision = await _sut.CreateRevisionAsync(quote.Id);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.UpdateAsync(revision.Id, request));
+        _db.ChangeTracker.Clear();
+
+        await _sut.UpdateAsync(revision.Id, request with
+        {
+            Products = [new(_external.Id, ProductRole.ExternalUnit, 1), new(other.Id, ProductRole.InternalUnit, 1)],
+        });
+        await _sut.ConfirmAsync(revision.Id);
+        Assert.Equal(QuoteStatusCodes.Confirmed, (await _sut.GetByIdAsync(revision.Id)).CurrentStatus);
+        Assert.NotEqual(QuoteStatusCodes.Confirmed, (await _sut.GetByIdAsync(quote.Id)).CurrentStatus);
+    }
+
+    [Fact]
     public async Task Create_numbers_prices_and_normalises_the_quote()
     {
         var created = await _sut.CreateAsync(Request());

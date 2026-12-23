@@ -1257,6 +1257,89 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.MatrixCombination", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("CoolingKw")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("cooling_kw");
+
+                    b.Property<decimal?>("HeatingKw")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("heating_kw");
+
+                    b.Property<int>("MatrixId")
+                        .HasColumnType("integer")
+                        .HasColumnName("matrix_id");
+
+                    b.Property<string>("Sizes")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("sizes");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_matrix_combinations");
+
+                    b.HasIndex("MatrixId", "Sizes")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matrix_combinations_matrix_id_sizes");
+
+                    b.ToTable("matrix_combinations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_matrix_combinations_kw", "cooling_kw >= 0 AND heating_kw >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.MatrixIndoorUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MatrixId")
+                        .HasColumnType("integer")
+                        .HasColumnName("matrix_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("size");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_matrix_indoor_units");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_matrix_indoor_units_product_id");
+
+                    b.HasIndex("MatrixId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matrix_indoor_units_matrix_id_product_id");
+
+                    b.ToTable("matrix_indoor_units", (string)null);
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.Operator", b =>
                 {
                     b.Property<int>("Id")
@@ -1302,6 +1385,54 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_operators_tenant_id_name_id");
 
                     b.ToTable("operators", (string)null);
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.OutdoorUnitMatrix", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("MaxIndoorUnits")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_indoor_units");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("source");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_outdoor_unit_matrices");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_outdoor_unit_matrices_product_id");
+
+                    b.ToTable("outdoor_unit_matrices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_outdoor_unit_matrices_max", "max_indoor_units > 0");
+                        });
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.PdfTemplate", b =>
@@ -3383,6 +3514,51 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.MatrixCombination", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.OutdoorUnitMatrix", "Matrix")
+                        .WithMany("Combinations")
+                        .HasForeignKey("MatrixId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_matrix_combinations_outdoor_unit_matrices_matrix_id");
+
+                    b.Navigation("Matrix");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.MatrixIndoorUnit", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.OutdoorUnitMatrix", "Matrix")
+                        .WithMany("IndoorUnits")
+                        .HasForeignKey("MatrixId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_matrix_indoor_units_outdoor_unit_matrices_matrix_id");
+
+                    b.HasOne("HvacErp.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_matrix_indoor_units_products_product_id");
+
+                    b.Navigation("Matrix");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.OutdoorUnitMatrix", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_outdoor_unit_matrices_products_product_id");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.PriceListDiscountTier", b =>
                 {
                     b.HasOne("HvacErp.Domain.Entities.ProductPriceList", "PriceList")
@@ -3812,6 +3988,13 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HvacErp.Domain.Entities.FGasRecord", b =>
                 {
                     b.Navigation("Void");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.OutdoorUnitMatrix", b =>
+                {
+                    b.Navigation("Combinations");
+
+                    b.Navigation("IndoorUnits");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.Product", b =>
