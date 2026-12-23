@@ -2,9 +2,16 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Appointment, RescheduleAppointmentRequest } from '../models/appointment.model';
+import {
+  Appointment,
+  RescheduleAppointmentRequest,
+  ScheduleJobRequest,
+  UnscheduledJob,
+  UnscheduledJobQuery,
+} from '../models/appointment.model';
+import { PagedResult, pageParams } from '../models/paging.model';
 
-/** The calendar: installations and repair visits together. Each is booked, edited and cancelled on its own job. */
+/** The calendar: installations and repair visits together, and the jobs still to plan. */
 @Injectable({ providedIn: 'root' })
 export class AppointmentsService {
   private http = inject(HttpClient);
@@ -17,6 +24,16 @@ export class AppointmentsService {
   calendar(from: string, to: string): Observable<Appointment[]> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.get<Appointment[]>(this.baseUrl, { params });
+  }
+
+  /** The jobs to plan: confirmed quotes without an installation, open repairs without a visit. */
+  unscheduled(query: UnscheduledJobQuery = {}): Observable<PagedResult<UnscheduledJob>> {
+    return this.http.get<PagedResult<UnscheduledJob>>(`${this.baseUrl}/unscheduled`, { params: pageParams(query) });
+  }
+
+  /** Plans one of them. 409 with `conflicts` when someone is already booked. */
+  schedule(request: ScheduleJobRequest): Observable<Appointment> {
+    return this.http.post<Appointment>(this.baseUrl, request);
   }
 
   /** Moves one. 409 if another user changed it first, or with `conflicts` when someone is already booked. */

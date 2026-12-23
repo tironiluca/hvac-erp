@@ -33,11 +33,15 @@ import {
   Appointment,
   AppointmentType,
   RescheduleAppointmentRequest,
+  UnscheduledJob,
 } from '../../../core/models/appointment.model';
 import { DaySlot, InstallerSummary } from '../../../core/models/installation.model';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
+import { JobPlan, ScheduleJobData, ScheduleJobDialogComponent } from './schedule-job-dialog.component';
+import { UnscheduledJobsComponent } from './unscheduled-jobs.component';
+import { UnscheduledJobsStore } from './unscheduled-jobs.store';
 import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
 
 type ViewMode = 'week' | 'month';
@@ -85,6 +89,13 @@ interface WeekLane {
   cells: WeekCell[];
 }
 
+/** What is dragged onto the calendar: an appointment to move, or a job to plan. */
+type Draggable = Appointment | UnscheduledJob;
+const isJob = (item: Draggable): item is UnscheduledJob => !('id' in item);
+
+/** Whether the jobs to plan were open last time. */
+const PLANNING_KEY = 'hvac-calendar-planning';
+
 interface MonthCell {
   day: Date;
   dayKey: string;
@@ -110,7 +121,9 @@ interface MonthCell {
     MatProgressSpinnerModule,
     MatTooltipModule,
     TranslocoModule,
+    UnscheduledJobsComponent,
   ],
+  providers: [UnscheduledJobsStore],
   templateUrl: './installation-calendar.component.html',
   styleUrl: './installation-calendar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,6 +141,7 @@ export class InstallationCalendarComponent {
   private router = inject(Router);
   private currentUser = inject(CurrentUserService);
   private destroyRef = inject(DestroyRef);
+  protected readonly toPlan = inject(UnscheduledJobsStore);
 
   protected loading = signal(true);
   protected connected = this.realtime.connected;
@@ -148,6 +162,12 @@ export class InstallationCalendarComponent {
   protected crewFilter = new FormControl<LaneId | null>(null);
 
   private readonly filterTick = signal(0);
+
+  // ---- jobs to plan ----------------------------------------------------------
+  /** Planning follows the API's SalesOrAdmin policy; the others see the calendar without the jobs to plan. */
+  protected readonly canPlan = computed(() => ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''));
+  private readonly planningOpen = signal(localStorage.getItem(PLANNING_KEY) === '1');
+  protected readonly planning = computed(() => this.canPlan() && this.planningOpen());
 
   // ---- other people on the page (SignalR presence) --------------------------
   protected readonly viewers = computed(() => {
@@ -304,17 +324,33 @@ export class InstallationCalendarComponent {
       .subscribe(() => this.filterTick.update((n) => n + 1));
 
     this.realtime.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((updated) => {
+      this.toPlan.planned(updated);
+      this.refreshToPlan();
       if (this.pending().has(updated.id)) return;
       this.upsert(updated);
     });
     this.realtime.deleted$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((id) => {
       this.appointments.update((list) => list.filter((i) => i.id !== id));
+      this.refreshToPlan(); // its job may have nothing booked any more
+    });
+    this.typeFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => {
+      if (this.canPlan()) this.toPlan.ofType(type);
     });
 
     void this.realtime.connect();
     this.destroyRef.onDestroy(() => void this.realtime.disconnect());
 
     this.reload();
+    if (this.canPlan()) this.toPlan.load();
+  }
+
+  protected togglePlanning(): void {
+    this.planningOpen.update((open) => !open);
+    localStorage.setItem(PLANNING_KEY, this.planningOpen() ? '1' : '0');
+  }
+
+  private refreshToPlan(): void {
+    if (this.canPlan()) this.toPlan.refresh();
   }
 
   // ---- navigation -------------------------------------------------------
@@ -414,13 +450,16 @@ export class InstallationCalendarComponent {
 
   // ---- drag & drop -------------------------------------------------
   /** The band of the repair visits takes no installation: that needs a time of day. */
-  protected canEnter = (drag: CdkDrag<Appointment>, drop: CdkDropList<SlotDrop>): boolean =>
+  protected canEnter = (drag: CdkDrag<Draggable>, drop: CdkDropList<SlotDrop>): boolean =>
     drop.data.slot !== null || drag.data.type === 'Repair';
 
-  /** Week grid: a drop retargets day + time band + crew; a repair visit, on any band, only day + installer. */
+  /**
+   * Week grid: a drop retargets day + time band + crew; a repair visit, on any band, only day + installer.
+   * A job to plan is booked there.
+   */
   protected onWeekDrop(event: CdkDragDrop<SlotDrop>): void {
     if (event.previousContainer === event.container) return;
-    const item = event.item.data as Appointment;
+    const item = event.item.data as Draggable;
     const target = event.container.data;
     const visit = item.type === 'Repair';
     const slot = visit ? null : target.slot;
@@ -428,6 +467,12 @@ export class InstallationCalendarComponent {
     const crew = this.crews().find((c) => c.id === target.laneId);
     if (crew && laneOfCrew(this.crews(), crew.crew, item.storeId) !== crew) {
       this.snackbar.error(this.transloco.translate('installations.calendar.crewOfAnotherStore'));
+      return;
+    }
+    if (isJob(item)) {
+      const members = crew ? membersOfCrew(this.allInstallers(), crew.crew, item.storeId) : [];
+      const people = visit && members.length > 1 ? this.chooseInstaller(item, members) : of(members);
+      people.subscribe((ids) => this.scheduleJob(item, { day: target.dayKey, slot, installerIds: ids }));
       return;
     }
     // Another day or time in the same row keeps whoever is on the job; another row puts its crew on it.
@@ -444,7 +489,7 @@ export class InstallationCalendarComponent {
   }
 
   /** One installer goes on a repair visit: asks which of a crew. Emits nothing when the planner leaves it. */
-  private chooseInstaller(visit: Appointment, crew: number[]): Observable<number[]> {
+  private chooseInstaller(visit: Draggable, crew: number[]): Observable<number[]> {
     return this.dialog
       .open(VisitInstallerDialogComponent, {
         data: { visit, installers: this.summariesFor(crew, []) },
@@ -454,14 +499,64 @@ export class InstallationCalendarComponent {
       .pipe(filter((ids): ids is number[] => Array.isArray(ids)));
   }
 
-  /** Month grid: a drop moves the day only; time band and crew are kept. */
+  /** Month grid: a drop moves the day only; time band and crew are kept. A job to plan asks for them. */
   protected onMonthDrop(event: CdkDragDrop<MonthCell>): void {
     if (event.previousContainer === event.container) return;
-    const item = event.item.data as Appointment;
-    const dayKey = event.container.data.dayKey;
+    const item = event.item.data as Draggable;
+    const { day, dayKey } = event.container.data;
+    if (isJob(item)) return this.askSchedule(item, day);
     if (item.date.slice(0, 10) === dayKey) return;
 
     this.reschedule(item, dayKey, item.slot, item.installers.map((i) => i.id));
+  }
+
+  /** Plans a job without dragging it to a crew: asks when and who. */
+  protected askSchedule(job: UnscheduledJob, day: Date | null = null): void {
+    this.dialog
+      .open<ScheduleJobDialogComponent, ScheduleJobData, JobPlan>(ScheduleJobDialogComponent, {
+        data: { job, day, installers: this.allInstallers() },
+        width: '420px',
+      })
+      .afterClosed()
+      .pipe(filter((plan): plan is JobPlan => !!plan))
+      .subscribe((plan) => this.scheduleJob(job, plan));
+  }
+
+  private scheduleJob(job: UnscheduledJob, { day, slot, installerIds }: JobPlan): void {
+    this.toPlan.saving.set(job);
+    this.scheduleConflicts
+      .confirming((acceptConflicts) =>
+        this.appointmentsService.schedule({
+          type: job.type,
+          jobId: job.jobId,
+          date: `${day}T00:00:00`,
+          slot,
+          installerIds,
+          notes: null,
+          acceptConflicts,
+        }),
+      )
+      .subscribe({
+        next: (planned) => {
+          this.toPlan.saving.set(null);
+          if (!planned) return; // the planner left the crew's other booking alone
+          this.upsert(planned);
+          this.toPlan.planned(planned);
+          this.toPlan.refresh();
+          this.snackbar.success(
+            this.transloco.translate('installations.calendar.jobs.scheduled', { client: job.clientName }),
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toPlan.saving.set(null);
+          this.toPlan.refresh(); // someone else may have planned it
+          this.snackbar.error(
+            err.status === 400 && err.error?.detail
+              ? err.error.detail
+              : this.transloco.translate('installations.calendar.jobs.scheduleError'),
+          );
+        },
+      });
   }
 
   private reschedule(item: Appointment, dayKey: string, slot: DaySlot | null, installerIds: number[]): void {

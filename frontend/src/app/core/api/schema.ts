@@ -41,6 +41,101 @@ export interface paths {
             };
         };
         put?: never;
+        /**
+         * Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
+         *     a repair (a day only, at most one installer). 409 with `conflicts` when someone is already booked at that
+         *     time (`acceptConflicts` goes ahead).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ScheduleJobRequest"];
+                    "text/json": components["schemas"]["ScheduleJobRequest"];
+                    "application/*+json": components["schemas"]["ScheduleJobRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AppointmentDto"];
+                        "application/json": components["schemas"]["AppointmentDto"];
+                        "text/json": components["schemas"]["AppointmentDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/unscheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a
+         *     visit. Urgent ones first, then those waiting longest.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only quotes to install (`Installation`) or only repairs (`Repair`). */
+                    type?: string;
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnscheduledJobDtoPagedResult"];
+                        "application/json": components["schemas"]["UnscheduledJobDtoPagedResult"];
+                        "text/json": components["schemas"]["UnscheduledJobDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8893,6 +8988,25 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description Plans a job: the installation of a confirmed quote, or a visit of a repair. */
+        ScheduleJobRequest: {
+            /** @description `Installation` or `Repair`. */
+            type: string;
+            /**
+             * Format: int32
+             * @description The quote or the repair.
+             */
+            jobId: number;
+            /** Format: date-time */
+            date: string;
+            /** @description Required for an installation; null for a repair visit. */
+            slot?: string | null;
+            /** @description Everyone who goes; at most one for a repair visit. */
+            installerIds: number[];
+            notes?: string | null;
+            /** @description Goes ahead although someone is already booked at that time (409 otherwise). */
+            acceptConflicts?: boolean;
+        };
         /** @description A scheduled installation as shown on the calendar; `RowVersion` is the optimistic-concurrency token. */
         ScheduledInstallationDto: {
             /** Format: int32 */
@@ -9145,6 +9259,54 @@ export interface components {
              * @description How many members it has.
              */
             members: number;
+        };
+        /** @description A job to plan: a quote to install or a repair to visit. */
+        UnscheduledJobDto: {
+            /** @description The type of appointment it needs: `Installation` or `Repair`. */
+            type: string;
+            /**
+             * Format: int32
+             * @description The quote or the repair.
+             */
+            jobId: number;
+            /**
+             * Format: int32
+             * @description The store of the job, whose installers can go.
+             */
+            storeId: number;
+            /** @description The job as people name it: the quote number (`12/1`) or the repair (`#45`). */
+            reference: string;
+            clientName: string;
+            /** @description The city of the quote's installation address, else the client's. */
+            city: string | null;
+            urgent: boolean;
+            /**
+             * Format: date-time
+             * @description Waiting since: when the quote was confirmed, or the repair was entered.
+             */
+            since: string;
+            /** @description What is wrong, for a repair. */
+            description: string | null;
+        };
+        /** @description One page of a list, with the number of rows matching the request across every page. */
+        UnscheduledJobDtoPagedResult: {
+            /** @description The rows of this page, in the requested order. */
+            items: components["schemas"]["UnscheduledJobDto"][];
+            /**
+             * Format: int32
+             * @description Rows matching the search and filters, across every page.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description The page returned (1-based).
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description The page size used.
+             */
+            size: number;
         };
         /**
          * @description Edits the current tenant's identity. Suspending a company is the platform administrator's

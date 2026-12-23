@@ -228,6 +228,12 @@ const api = {
   '/api/quotes': page(quotes),
   '/api/repairs': page(repairs),
   '/api/installations': page(calendar),
+  '/api/appointments/unscheduled': page(
+    quotes.slice(3, 6).map((q) => ({
+      type: 'Installation', jobId: q.id, storeId: 1, reference: `${q.number}/1`, clientName: q.clientName, city: city(q.clientId),
+      urgent: false, since: q.createdAt, description: null,
+    })),
+  ),
   '/api/appointments': appointments,
   '/api/lookups/installers': installers,
   '/api/lookups/day-slots': lookup(['Morning', 'Afternoon', 'FullDay']),
