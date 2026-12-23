@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 
 const STORAGE_KEY = 'hvac-lang';
 
@@ -20,6 +21,18 @@ export class LanguageService {
 
   constructor() {
     this.apply(this.langSignal());
+  }
+
+  /**
+   * Loads the translations before the first screen is drawn, so no label is empty at first. A `mat-select` would
+   * even keep an empty one: it does not notice the text of its chosen option arriving later.
+   */
+  async loadForBootstrap(): Promise<void> {
+    try {
+      await firstValueFrom(this.transloco.load(this.lang()));
+    } catch {
+      // The app still starts.
+    }
   }
 
   /** Switches and persists the UI language; ignores unknown or unchanged codes. */

@@ -121,6 +121,11 @@ test('confirm the quote', async () => {
   await expect(page.getByRole('button', { name: 'Confirm quote' })).toBeDisabled();
 });
 
+test('a list opened with a filter in its address shows the filter', async () => {
+  await page.goto('/quotes?status=Confirmed');
+  await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Confirmed');
+});
+
 /**
  * Books an installer by `action`. A database kept from an earlier run has them booked already: the
  * server refuses, and the planner goes ahead anyway.
