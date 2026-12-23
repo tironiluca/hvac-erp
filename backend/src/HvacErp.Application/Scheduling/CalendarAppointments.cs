@@ -55,13 +55,16 @@ public static class CalendarAppointments
             })
             .ToListAsync(cancellationToken);
 
-        return rows.ConvertAll(a => a.Quote is { } q
-            ? new AppointmentDto(
-                a.Id, AppointmentTypeCodes.Installation, a.StoreId, q.Id, QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision),
-                q.Client, q.City, a.Date, a.Slot, a.Notes, a.ConcurrencyToken.ToString(), a.Installers, a.HalfDays)
-            : new AppointmentDto(
-                a.Id, AppointmentTypeCodes.Repair, a.StoreId, a.Repair!.Id, $"#{a.Repair.Id}",
-                a.Repair.Client, a.Repair.City, a.Date, a.Slot, a.Notes, a.ConcurrencyToken.ToString(), a.Installers, a.HalfDays));
+        return rows.ConvertAll(a =>
+        {
+            (string Type, int? JobId, string? Reference, string? Client, string? City) job =
+                a.Quote is { } q ? (AppointmentTypeCodes.Installation, q.Id, QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision), q.Client, q.City)
+                : a.Repair is { } r ? (AppointmentTypeCodes.Repair, r.Id, $"#{r.Id}", r.Client, r.City)
+                : (AppointmentTypeCodes.Block, null, null, null, null);
+            return new AppointmentDto(
+                a.Id, job.Type, a.StoreId, job.JobId, job.Reference, job.Client, job.City,
+                a.Date, a.Slot, a.Notes, a.ConcurrencyToken.ToString(), a.Installers, a.HalfDays);
+        });
     }
 
     /// <summary>One appointment as the calendar shows it, for the caller and for everyone watching.</summary>

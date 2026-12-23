@@ -111,15 +111,16 @@ public class InstallationService(
         var installation = new ScheduledInstallation { QuoteId = request.QuoteId, StoreId = quote.StoreId };
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
-        await using (var plan = await BeginPlanningAsync(cancellationToken))
+        await using (var plan = await context.BeginPlanningAsync(cancellationToken))
         {
             if (!request.Another && await context.ScheduledInstallations.AnyAsync(s => s.QuoteId == request.QuoteId, cancellationToken))
             {
                 throw new BusinessRuleException("This quote already has a scheduled installation — change that one, or plan another one for the same quote.");
             }
 
-            await ApplyScheduleAsync(
-                installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
+            await context.PlanCrewAsync(
+                installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds,
+                request.AcceptConflicts, currentUser.Name, cancellationToken);
             context.ScheduledInstallations.Add(installation);
             await context.SaveChangesAsync(cancellationToken);
             await plan.CommitAsync(cancellationToken);
@@ -139,8 +140,9 @@ public class InstallationService(
 
         installation.Notes = request.Notes;
         installation.FloorPlanSketchJson = FloorPlanSketchValidator.Validate(request.FloorPlanSketch);
-        await SaveScheduleAsync(
-            installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
+        await context.SaveCrewPlanAsync(
+            installation, PlannedTime.Of(request.Date, request.Slot, request.HalfDays), request.InstallerIds,
+            request.AcceptConflicts, currentUser.Name, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -152,19 +154,12 @@ public class InstallationService(
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(ScheduledInstallation), id);
 
-        // The caller moved a card it last saw as `RowVersion`; if the stored token has moved on,
-        // someone else got there first — bail out so the UI can revert and refresh.
-        if (!string.IsNullOrEmpty(request.RowVersion)
-            && Guid.TryParse(request.RowVersion, out var seen)
-            && seen != installation.ConcurrencyToken)
-        {
-            throw new ConflictException("This installation was changed by someone else — your calendar has been refreshed.");
-        }
-
+        installation.EnsureUnchangedSince(request.RowVersion);
         ValidateNotInThePast(request.Date);
 
-        await SaveScheduleAsync(
-            installation, PlannedTime.Of(request.Date, request.Slot, installation.HalfDays), request.InstallerIds, request.AcceptConflicts, cancellationToken);
+        await context.SaveCrewPlanAsync(
+            installation, PlannedTime.Of(request.Date, request.Slot, installation.HalfDays), request.InstallerIds,
+            request.AcceptConflicts, currentUser.Name, cancellationToken);
 
         return await ReloadNotifyAsync(id, cancellationToken);
     }
@@ -189,69 +184,6 @@ public class InstallationService(
         if (date.Date < DateTime.UtcNow.Date)
         {
             throw new BusinessRuleException("Cannot schedule an installation in the past.");
-        }
-    }
-
-    /// <summary>From here to the commit nobody else books anyone in this company, so who was free stays free.</summary>
-    private Task<IExclusiveTransaction> BeginPlanningAsync(CancellationToken cancellationToken) =>
-        context.BeginExclusiveAsync(ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken);
-
-    /// <summary>
-    /// Replaces the time and installers of a scheduled installation and saves it. Installers it already
-    /// had may stay although retired, or moved to another store, since; newly added ones must be offered here.
-    /// </summary>
-    private async Task SaveScheduleAsync(
-        ScheduledInstallation installation, PlannedTime when, List<int> installerIds, bool acceptConflicts, CancellationToken cancellationToken)
-    {
-        await using var plan = await BeginPlanningAsync(cancellationToken);
-        var previous = installation.Installers.Select(i => i.InstallerId).ToList();
-        context.AppointmentInstallers.RemoveRange(installation.Installers);
-        installation.Installers.Clear();
-        await ApplyScheduleAsync(installation, when, installerIds, acceptConflicts, cancellationToken, previous);
-        await SaveGuardingConcurrencyAsync(cancellationToken);
-        await plan.CommitAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Puts time and installers on the installation. Someone already booked at that time is refused
-    /// unless <paramref name="acceptConflicts"/>; an edit that leaves the time alone asks only about whom it adds.
-    /// </summary>
-    private async Task ApplyScheduleAsync(
-        ScheduledInstallation installation, PlannedTime when, List<int> installerIds, bool acceptConflicts,
-        CancellationToken cancellationToken, IReadOnlyCollection<int>? previous = null)
-    {
-        var moved = previous is null || installation.Date.Date != when.Date.Date
-            || installation.Slot != when.Slot || installation.HalfDays != when.HalfDays;
-        // A retired slot the installation already has may stay on it.
-        await context.DaySlots.EnsureOfferedCodeAsync(when.Slot!, installation.Slot, "day slot", cancellationToken);
-        installation.Date = when.Date;
-        installation.Slot = when.Slot;
-        installation.HalfDays = when.HalfDays;
-
-        await context.EnsureOfferedInstallersAsync(installerIds, previous ?? [], installation.StoreId, cancellationToken);
-        if (!acceptConflicts)
-        {
-            await context.EnsureFreeAsync(
-                moved ? installerIds : installerIds.Except(previous!).ToList(), when, visit: false, installation.Id, cancellationToken);
-        }
-
-        foreach (var installerId in installerIds.Distinct())
-        {
-            installation.Installers.Add(new AppointmentInstaller { InstallerId = installerId });
-        }
-
-        installation.Touch(currentUser.Name);
-    }
-
-    private async Task SaveGuardingConcurrencyAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ConflictException("This installation was changed by someone else — your calendar has been refreshed.");
         }
     }
 

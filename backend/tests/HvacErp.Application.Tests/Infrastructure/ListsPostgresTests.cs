@@ -196,7 +196,7 @@ public class ListsPostgresTests
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
 
             // The calendar reads both types, and moves a visit of the other store, in SQL.
-            var calendar = new AppointmentService(both, installations, repairs);
+            var calendar = TestDb.CalendarOf(both);
             var branchDay = (await calendar.GetCalendarAsync(Start, Start)).Where(a => a.StoreId == BranchId).OrderBy(a => a.Type).ToList();
             Assert.Equal(["1/1", $"#{both.Repairs.Single(r => r.StoreId == BranchId).Id}"], branchDay.Select(a => a.Reference));
             Assert.Equal(["Installation", "Repair"], branchDay.Select(a => a.Type));
@@ -204,15 +204,13 @@ public class ListsPostgresTests
                 branchDay[1].Id, new RescheduleAppointmentRequest(Start.AddDays(1), null, [], branchDay[1].RowVersion));
             Assert.Equal((branchDay[1].Id, Start.AddDays(1)), (moved.Id, moved.Date));
             Assert.DoesNotContain(
-                await new AppointmentService(
-                    db, new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()), new RepairService(db, new FakeCurrentUser()))
-                    .GetCalendarAsync(Start, Start.AddDays(1)),
+                await TestDb.CalendarOf(db).GetCalendarAsync(Start, Start.AddDays(1)),
                 a => a.StoreId != Store.DefaultId);
 
             // The jobs to plan come from two tables, in one order, from the caller's stores only.
             Assert.Equal(Rows / 2, (await calendar.ListUnscheduledAsync(new UnscheduledJobQuery())).Total);
             await installations.DeleteAsync(branchDay[0].Id);
-            await repairs.DeleteScheduleEntryAsync(moved.JobId, moved.Id);
+            await repairs.DeleteScheduleEntryAsync(moved.JobId!.Value, moved.Id);
             var toPlan = await calendar.ListUnscheduledAsync(new UnscheduledJobQuery { Size = 100 });
             Assert.Equal(Rows / 2 + 2, toPlan.Total);
             Assert.Equal(toPlan.Items.OrderBy(j => j.Since).Select(j => j.Since), toPlan.Items.Select(j => j.Since));

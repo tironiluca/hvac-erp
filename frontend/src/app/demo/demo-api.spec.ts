@@ -394,6 +394,31 @@ describe('DemoApi edits', () => {
     expect(call(demo, 'DELETE', `${url}/${id}`).status).toBe(404);
   });
 
+  it('reserves time without a job, which then stands in the way of one', () => {
+    const demo = api();
+    const who = 988;
+    const course = { notes: ' Course ', date: '2027-06-15T00:00:00', slot: 'FullDay', halfDays: 4, installerIds: [who] };
+    expect(call(demo, 'POST', '/appointments/blocks', { ...course, notes: ' ' }).status).toBe(400);
+    expect(call(demo, 'POST', '/appointments/blocks', { ...course, installerIds: [] }).status).toBe(400);
+    const block = call(demo, 'POST', '/appointments/blocks', course).body as Appointment;
+    expect(block).toMatchObject({ type: 'Block', notes: 'Course', jobId: null, halfDays: 4 });
+    const on = (date: string) => get<Appointment[]>(demo, `/appointments?from=${date}&to=${date}`).some((a) => a.id === block.id);
+    expect(['2027-06-14', '2027-06-15', '2027-06-16', '2027-06-17'].map(on)).toEqual([false, true, true, false]);
+
+    const job = { date: '2027-06-16T00:00:00', slot: 'Morning', installerIds: [who] };
+    expect(call(demo, 'PATCH', `/appointments/${data.installations[0].id}/schedule`, job).body).toMatchObject({
+      conflicts: [{ kind: 'Block', reference: 'Course', clientName: null }],
+    });
+
+    const moved = call(demo, 'PATCH', `/appointments/${block.id}/schedule`, { ...job, rowVersion: block.rowVersion }).body as Appointment;
+    expect(moved).toMatchObject({ slot: 'FullDay', halfDays: 4, notes: 'Course' });
+    const url = `/appointments/blocks/${block.id}`;
+    expect(call(demo, 'PUT', url, { ...course, rowVersion: 'old' }).status).toBe(409);
+    expect(call(demo, 'PUT', url, { ...course, halfDays: null, rowVersion: moved.rowVersion }).body).toMatchObject({ halfDays: null });
+    expect(call(demo, 'DELETE', url).status).toBe(204);
+    expect(call(demo, 'DELETE', url).status).toBe(404);
+  });
+
   it('lists the F-Gas register and adds it up by gas', () => {
     const demo = api();
     const url = '/fgas-records/register';

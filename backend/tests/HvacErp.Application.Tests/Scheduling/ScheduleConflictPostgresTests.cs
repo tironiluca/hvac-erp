@@ -82,19 +82,47 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
         var quote = new Quote { Client = client, Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
         db.AddRange(installer, quote);
         await db.SaveChangesAsync();
+        // The check constraint of today knows no more types than the model; the later release's would.
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE appointments DROP CONSTRAINT ck_appointments_type");
         await db.Database.ExecuteSqlAsync($"""
-            WITH block AS (
+            WITH later AS (
                 INSERT INTO appointments (tenant_id, store_id, type, date, slot, notes, concurrency_token)
-                VALUES ({quote.TenantId}, {quote.StoreId}, 'Block', {day}, 'Morning', 'Van service', gen_random_uuid()) RETURNING id)
-            INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id) SELECT {quote.TenantId}, id, {installer.Id} FROM block
+                VALUES ({quote.TenantId}, {quote.StoreId}, 'Later', {day}, 'Morning', 'Something new', gen_random_uuid()) RETURNING id)
+            INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id) SELECT {quote.TenantId}, id, {installer.Id} FROM later
             """);
         var installations = new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier());
 
         var booked = await installations.CreateAsync(
             new UpsertScheduledInstallationRequest(quote.Id, day, DaySlotCodes.Morning, null, [installer.Id]));
 
-        var calendar = new AppointmentService(db, installations, new RepairService(db, new FakeCurrentUser()));
+        var calendar = TestDb.CalendarOf(db);
         Assert.Equal([booked.Id], (await calendar.GetCalendarAsync(day, day)).Select(a => a.Id));
+    }
+
+    [Fact]
+    public async Task Reserved_time_is_read_moved_and_in_the_way_in_the_database()
+    {
+        if (Server is null) return;
+
+        await using var db = Open();
+        var day = DateTime.UtcNow.Date.AddDays(7);
+        var installer = new Installer { Name = "Luigi" };
+        var quote = new Quote { Client = new Client { Code = "C1", FullName = "Client" }, Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
+        db.AddRange(installer, quote);
+        await db.SaveChangesAsync();
+        var blocks = new TimeBlockService(db, new FakeCurrentUser(), new RecordingCalendarNotifier());
+
+        var block = await blocks.CreateAsync(new SaveTimeBlockRequest("Van service", day, DaySlotCodes.FullDay, [installer.Id], HalfDays: 3));
+        db.ChangeTracker.Clear();
+        var moved = await TestDb.CalendarOf(db).RescheduleAsync(
+            block.Id, new RescheduleAppointmentRequest(day.AddDays(1), DaySlotCodes.FullDay, [installer.Id], block.RowVersion));
+
+        Assert.Equal(("Block", "Van service", day.AddDays(1), 3), (moved.Type, moved.Notes, moved.Date, moved.HalfDays));
+        Assert.Equal([block.Id], (await TestDb.CalendarOf(db).GetCalendarAsync(day.AddDays(2), day.AddDays(2))).Select(a => a.Id));
+        var refused = await Assert.ThrowsAsync<ScheduleConflictException>(() =>
+            new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()).CreateAsync(
+                new UpsertScheduledInstallationRequest(quote.Id, day.AddDays(2), DaySlotCodes.Morning, null, [installer.Id])));
+        Assert.Equal(("Block", "Van service", null), (refused.Conflicts[0].Kind, refused.Conflicts[0].Reference, refused.Conflicts[0].ClientName));
     }
 
     [Fact]

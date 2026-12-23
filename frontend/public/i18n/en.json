@@ -51,6 +51,7 @@
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
     "save": "Save",
     "delete": "Delete",
     "next": "Next",
@@ -816,6 +817,7 @@
       "Repair": "Repair",
       "ScheduledInstallation": "Installation",
       "RepairScheduleEntry": "Repair visit",
+      "TimeBlock": "Reserved time",
       "FGasRecord": "F-gas record"
     }
   },
@@ -1546,7 +1548,8 @@
       "allTypes": "All types",
       "types": {
         "Installation": "Installations",
-        "Repair": "Repair visits"
+        "Repair": "Repair visits",
+        "Block": "Reserved time"
       },
       "filterInstaller": "Installers",
       "filterCrew": "Crew",
@@ -1583,6 +1586,19 @@
         "installer": "Installer",
         "scheduled": "{{client}} is on the calendar",
         "scheduleError": "Could not schedule this job"
+      },
+      "reserved": {
+        "title": "Reserved time",
+        "new": "Reserve time",
+        "purpose": "What for",
+        "purposeRequired": "Say what the time is for",
+        "dateRequired": "Choose a day",
+        "crewRequired": "Choose whose time it takes",
+        "remove": "Remove",
+        "removePrompt": "Remove this reserved time from the calendar?",
+        "saveError": "Could not reserve the time",
+        "removeError": "Could not remove the reserved time",
+        "chooseStore": "Choose one store in the toolbar first: the time is reserved there."
       }
     }
   },
@@ -1592,9 +1608,11 @@
     "accept": "Book anyway",
     "Installation": "Installation {{reference}}",
     "Repair": "Repair visit {{reference}}",
+    "Block": "Reserved time: {{reference}}",
     "otherStore": {
       "Installation": "Installation of the store {{store}}",
-      "Repair": "Repair visit of the store {{store}}"
+      "Repair": "Repair visit of the store {{store}}",
+      "Block": "Time reserved in the store {{store}}"
     }
   },
   "fgas": {

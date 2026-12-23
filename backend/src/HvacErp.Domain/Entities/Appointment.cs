@@ -3,14 +3,14 @@ using HvacErp.Domain.Enums;
 namespace HvacErp.Domain.Entities;
 
 /// <summary>
-/// Work planned on a day for a job: who goes where, when. One table for every kind, so whether an
+/// Work planned on a day: who goes where, when. One table for every kind, so whether an
 /// installer is free is one question; what a kind adds is on its own class.
 /// </summary>
 public abstract class Appointment : IStoreOwned
 {
     public int TenantId { get; set; }
 
-    /// <summary>The store of the quote or repair it is for.</summary>
+    /// <summary>The store of the quote or repair it is for; for a <see cref="TimeBlock"/>, the one it was made in.</summary>
     public int StoreId { get; set; }
 
     public int Id { get; set; }
@@ -71,6 +71,18 @@ public class RepairScheduleEntry : Appointment
 {
     public int RepairId { get; set; }
     public Repair Repair { get; set; } = null!;
+}
+
+/// <summary>
+/// Time reserved without a job, such as a van service or a course: who is taken, when, and in
+/// <see cref="Appointment.Notes"/> what for. Always has a <see cref="Appointment.Slot"/> and someone it is for.
+/// </summary>
+public class TimeBlock : Appointment
+{
+    /// <summary>The longest text of what it is for, which the calendar shows as its title.</summary>
+    public const int NotesMaxLength = 200;
+
+    public TimeBlock() => Slot = DaySlotCodes.Morning;
 }
 
 /// <summary>Crew assignment join — an installer working a given appointment.</summary>

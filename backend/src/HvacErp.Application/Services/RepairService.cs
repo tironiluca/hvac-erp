@@ -193,11 +193,7 @@ public class RepairService(
             .FirstOrDefaultAsync(v => v.Id == visitId, cancellationToken)
             ?? throw new NotFoundException(nameof(RepairScheduleEntry), visitId);
 
-        if (Guid.TryParse(request.RowVersion, out var seen) && seen != visit.ConcurrencyToken)
-        {
-            throw new ConflictException("This appointment was changed by someone else — your calendar has been refreshed.");
-        }
-
+        visit.EnsureUnchangedSince(request.RowVersion);
         await SaveScheduleEntryAsync(
             visit.Repair, visit,
             new SaveRepairScheduleEntryRequest(
@@ -229,8 +225,7 @@ public class RepairService(
             await context.DaySlots.EnsureOfferedCodeAsync(request.Slot, entry.Slot, "day slot", cancellationToken);
         }
 
-        await using (var plan = await context.BeginExclusiveAsync(
-            ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken))
+        await using (var plan = await context.BeginPlanningAsync(cancellationToken))
         {
             var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date || entry.Slot != request.Slot;
             if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)

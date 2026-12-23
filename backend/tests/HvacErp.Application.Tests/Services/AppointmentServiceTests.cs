@@ -35,7 +35,7 @@ public class AppointmentServiceTests
         var user = new FakeCurrentUser("planner@example.com");
         _installations = new InstallationService(_db, user, _notifier);
         _repairs = new RepairService(_db, user, notifier: _notifier);
-        _sut = new AppointmentService(_db, _installations, _repairs);
+        _sut = TestDb.CalendarOf(_db, _notifier);
     }
 
     private async Task<int> VisitAsync(int? installerId = null, DateTime? date = null) =>

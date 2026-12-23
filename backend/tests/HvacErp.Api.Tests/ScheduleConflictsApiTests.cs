@@ -209,4 +209,54 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await sales.PostAsJsonAsync("/api/appointments", visit with { acceptConflicts = true })).StatusCode);
         Assert.Empty(await ToPlan());
     }
+
+    /// <summary>Reserved time over HTTP: what it needs, its life, and the warning it gives whoever plans over it.</summary>
+    [Fact]
+    public async Task Time_is_reserved_changed_moved_and_given_back()
+    {
+        int installer, repair;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            var client = new Client { TenantId = TenantId, Code = "K4", FullName = "Later Srl" };
+            var carla = new Installer { TenantId = TenantId, Name = "Carla" };
+            var toVisit = new Repair { TenantId = TenantId, StoreId = StoreId, Client = client, Description = "Rattles" };
+            db.AddRange(carla, toVisit);
+            db.SaveChanges();
+            (installer, repair) = (carla.Id, toVisit.Id);
+        }
+
+        const string blocks = "/api/appointments/blocks";
+        var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
+        var day = $"{DateTime.UtcNow.Date.AddDays(40):yyyy-MM-dd}T00:00:00";
+        var next = $"{DateTime.UtcNow.Date.AddDays(41):yyyy-MM-dd}T00:00:00";
+        var people = new[] { installer };
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await sales.PostAsJsonAsync(blocks, new { date = day, slot = DaySlotCodes.FullDay, installerIds = people })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await sales.PostAsJsonAsync(blocks, new { notes = "Course", date = day, slot = DaySlotCodes.FullDay })).StatusCode);
+
+        var created = await sales.PostAsJsonAsync(blocks, new { notes = "Course", date = day, slot = DaySlotCodes.FullDay, installerIds = people });
+        Assert.True(created.StatusCode == HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+        var block = (await created.Content.ReadFromJsonAsync<AppointmentDto>())!;
+        Assert.Equal(("Block", "Course", null, StoreId), (block.Type, block.Notes, block.JobId, block.StoreId));
+
+        var refused = await sales.PostAsJsonAsync("/api/appointments", new { type = "Repair", jobId = repair, date = day, installerIds = people });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var conflict = Assert.Single((await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conflicts").EnumerateArray());
+        Assert.Equal(("Block", "Course"), (conflict.GetProperty("kind").GetString(), conflict.GetProperty("reference").GetString()));
+
+        var moved = await sales.PatchAsJsonAsync(
+            $"/api/appointments/{block.Id}/schedule", new { date = next, slot = DaySlotCodes.FullDay, installerIds = people, rowVersion = block.RowVersion });
+        Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+        var after = (await moved.Content.ReadFromJsonAsync<AppointmentDto>())!;
+        object Change(string rowVersion) =>
+            new { notes = "Van service", date = next, slot = DaySlotCodes.FullDay, installerIds = people, halfDays = 3, rowVersion };
+        Assert.Equal(HttpStatusCode.Conflict, (await sales.PutAsJsonAsync($"{blocks}/{block.Id}", Change(block.RowVersion))).StatusCode);
+        var changed = await sales.PutAsJsonAsync($"{blocks}/{block.Id}", Change(after.RowVersion));
+        Assert.Equal(("Van service", 3), ((await changed.Content.ReadFromJsonAsync<AppointmentDto>()) is { } c ? (c.Notes, c.HalfDays) : default));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await sales.DeleteAsync($"{blocks}/{block.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await sales.DeleteAsync($"{blocks}/{block.Id}")).StatusCode);
+    }
 }

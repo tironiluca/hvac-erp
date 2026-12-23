@@ -65,6 +65,7 @@ public interface IAppDbContext
     /// <summary>Every kind of appointment; the kinds have sets of their own.</summary>
     DbSet<Appointment> Appointments { get; }
     DbSet<ScheduledInstallation> ScheduledInstallations { get; }
+    DbSet<TimeBlock> TimeBlocks { get; }
     DbSet<AppointmentInstaller> AppointmentInstallers { get; }
 
     DbSet<PortalBranding> PortalBrandings { get; }

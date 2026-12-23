@@ -944,17 +944,17 @@ Nothing records a payment.
 Goal: one place answers "who is where, when" and refuses a plan that cannot work.
 
 **Today** — installations and repair visits are one table, `appointments`, and one calendar, which
-filters and moves both and books the jobs still to plan from a list beside it. An installation can take
-several days, and a quote can have several; a repair visit has one installer, a date and an optional time
-band. Booking someone twice is a warning the planner confirms, enforced by the API (`ScheduleConflicts`),
+filters and moves both and books the jobs still to plan from a list beside it; time can also be reserved
+without a job. An installation can take several days, and a quote can have several; a repair visit has one
+installer, a date and an optional time band. Booking someone twice is a warning the planner confirms, enforced by the API (`ScheduleConflicts`),
 and repair visits can be changed and removed. An installation has no state — nothing says it happened.
 
 **Design**
 - **`appointments`** replaces the two shapes: type (`Installation` / `Repair` / `Revision` /
   `Survey` / `Block`), parent (quote or repair), start day + slot, **duration in half-days**, crew
   or individual installers, status (`Planned` → `EnRoute` → `InProgress` → `Done` / `NotDone` with
-  a reason), notes, concurrency token. *In place with the first two types and the duration; the other types
-  and status come with the steps that use them.*
+  a reason), notes, concurrency token. *In place with `Installation`, `Repair` and `Block`, and the duration; the
+  other types and status come with the steps that use them.*
 - **Several appointments per job**; the first estimate of duration comes from the quote (units,
   ducted outlets, extras) through coefficients held as data.
 - **Conflicts**: overlapping bookings of an installer, leave (§10), and public holidays (a
@@ -994,9 +994,10 @@ and repair visits can be changed and removed. An installation has no state — n
   part of [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done: a job lasts up to 14 days and shows on each
   of them; the double-booking warning checks every day; planning a second installation for a quote is a
   choice, not an accident. Migration `AppointmentLength`.*
-- [ ] `Block`: time reserved without a job. ([#86](https://github.com/tironiluca/hvac-erp/issues/86)) *The database
-  accepts the type and the release that has `AppointmentLength` ignores rows of it, so it can follow without
-  a migration and be rolled back.*
+- [x] `Block`: time reserved without a job. (last part of
+  [#86](https://github.com/tironiluca/hvac-erp/issues/86)) *Done:* Reserve time *on the calendar says what for, when
+  and whose; it counts for double bookings like an installation. No migration: the database has accepted the
+  type, and the previous release ignored it, since `AppointmentLength`.*
 - [ ] Appointment status and completion; dashboard "today" tile. ([#87](https://github.com/tironiluca/hvac-erp/issues/87))
 - [ ] Holidays and leave in the conflict check; duration estimate. ([#88](https://github.com/tironiluca/hvac-erp/issues/88))
 - [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))

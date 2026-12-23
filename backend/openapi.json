@@ -67,7 +67,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a day only, at most one installer). 409 with `conflicts` when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already\nbooked at that time (`acceptConflicts` goes ahead).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -225,7 +225,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation\nneeds a time band and cannot go into the past; a repair visit has a day only, and at most one installer.\n409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "summary": "Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation\nneeds a time band and cannot go into the past; a repair visit may do without a time band and has at most one\ninstaller; reserved time needs both a time band and someone.\n409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -311,6 +311,207 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/appointments/blocks": {
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Reserves someone's time without a job, in the store selected. 409 with `conflicts` when someone is already\nbooked at that time (`acceptConflicts` goes ahead).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/blocks/{id}": {
+      "put": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Changes what reserved time is for, when or whose. 409 when someone else changed it first (`rowVersion`), or,\nwith `conflicts`, when someone is already booked at that time (`acceptConflicts` goes ahead).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTimeBlockRequest"
+                  }
+                ],
+                "description": "Reserves someone's time without a job, or changes what is reserved."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Gives reserved time back.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -9343,24 +9544,28 @@
           },
           "type": {
             "type": "string",
-            "description": "`Installation`, or `Repair` for a visit of a repair."
+            "description": "`Installation`, `Repair` for a visit of a repair, or `Block` for time reserved without a job."
           },
           "storeId": {
             "type": "integer",
-            "description": "The store of the job.",
+            "description": "The store of the job, or the one the time was reserved in.",
             "format": "int32"
           },
           "jobId": {
             "type": "integer",
-            "description": "The quote being installed, or the repair being visited.",
-            "format": "int32"
+            "description": "The quote being installed, or the repair being visited; null for reserved time.",
+            "format": "int32",
+            "nullable": true
           },
           "reference": {
             "type": "string",
-            "description": "The job as people name it: the quote number (`12/1`) or the repair (`#45`)."
+            "description": "The job as people name it: the quote number (`12/1`) or the repair (`#45`); null for reserved time.",
+            "nullable": true
           },
           "clientName": {
-            "type": "string"
+            "type": "string",
+            "description": "Whose job it is; null for reserved time.",
+            "nullable": true
           },
           "city": {
             "type": "string",
@@ -9379,6 +9584,7 @@
           },
           "notes": {
             "type": "string",
+            "description": "The planner's notes; for reserved time, what it is for.",
             "nullable": true
           },
           "rowVersion": {
@@ -14792,7 +14998,7 @@
           },
           "slot": {
             "type": "string",
-            "description": "The time band it starts in: required for an installation, optional for a repair visit.",
+            "description": "The time band it starts in: optional for a repair visit, required for the others.",
             "nullable": true
           },
           "installerIds": {
@@ -14801,7 +15007,7 @@
               "type": "integer",
               "format": "int32"
             },
-            "description": "Everyone who goes; at most one for a repair visit."
+            "description": "Everyone who goes; at most one for a repair visit, at least one for reserved time."
           },
           "rowVersion": {
             "type": "string",
@@ -14941,6 +15147,54 @@
         "additionalProperties": false,
         "description": "An appointment of a repair, as booked or changed."
       },
+      "SaveTimeBlockRequest": {
+        "required": [
+          "notes",
+          "date",
+          "slot",
+          "installerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "description": "What it is for, such as a van service or a course; the calendar shows it as the title."
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "The time band it starts in."
+          },
+          "installerIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Whose time it takes; at least one."
+          },
+          "halfDays": {
+            "type": "integer",
+            "description": "How long it lasts, in half-days, when that is more than its time band.",
+            "format": "int32",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "For a change: the `RowVersion` the caller last saw; a mismatch is a 409.",
+            "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reserves someone's time without a job, or changes what is reserved."
+      },
       "ScheduleConflictDto": {
         "required": [
           "installerId",
@@ -14964,7 +15218,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "`Installation` or `Repair` (a repair visit)."
+            "description": "`Installation`, `Repair` (a repair visit) or `Block` (time reserved without a job)."
           },
           "date": {
             "type": "string",
@@ -14978,12 +15232,12 @@
           },
           "reference": {
             "type": "string",
-            "description": "The quote number (`12/1`) or the repair (`#45`); null when it belongs to a store the caller is not working in.",
+            "description": "The quote number (`12/1`), the repair (`#45`) or what the time is reserved for; null when it belongs to a store the caller is not working in.",
             "nullable": true
           },
           "clientName": {
             "type": "string",
-            "description": "Whose job it is; null like Reference.",
+            "description": "Whose job it is; null like Reference, and for reserved time.",
             "nullable": true
           },
           "otherStoreName": {
@@ -17048,7 +17302,7 @@
   "tags": [
     {
       "name": "Appointments",
-      "description": "The shared real-time calendar (`/api/appointments`): installations and repair visits together, and the jobs\nstill to plan. Here they are read, planned and moved; they are edited and cancelled on their own job."
+      "description": "The shared real-time calendar (`/api/appointments`): installations, repair visits and reserved time together,\nand the jobs still to plan. Here they are read, planned and moved; an installation or a visit is edited and\ncancelled on its own job, reserved time under `blocks`."
     },
     {
       "name": "AuditEntries",

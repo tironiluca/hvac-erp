@@ -80,6 +80,9 @@ public static class AppointmentTypeCodes
 {
     public const string Installation = "Installation";
     public const string Repair = "Repair";
+
+    /// <summary>Time reserved without a job.</summary>
+    public const string Block = "Block";
 }
 
 /// <summary>Codes of the <see cref="Entities.DaySlot"/> lookup.</summary>

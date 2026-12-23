@@ -3,22 +3,24 @@ using HvacErp.Application.Common;
 namespace HvacErp.Application.Dtos;
 
 /// <summary>Work planned on a day, as the calendar shows it whatever its type.</summary>
-/// <param name="Type"><c>Installation</c>, or <c>Repair</c> for a visit of a repair.</param>
-/// <param name="StoreId">The store of the job.</param>
-/// <param name="JobId">The quote being installed, or the repair being visited.</param>
-/// <param name="Reference">The job as people name it: the quote number (<c>12/1</c>) or the repair (<c>#45</c>).</param>
+/// <param name="Type"><c>Installation</c>, <c>Repair</c> for a visit of a repair, or <c>Block</c> for time reserved without a job.</param>
+/// <param name="StoreId">The store of the job, or the one the time was reserved in.</param>
+/// <param name="JobId">The quote being installed, or the repair being visited; null for reserved time.</param>
+/// <param name="Reference">The job as people name it: the quote number (<c>12/1</c>) or the repair (<c>#45</c>); null for reserved time.</param>
+/// <param name="ClientName">Whose job it is; null for reserved time.</param>
 /// <param name="City">The city of the quote's installation address, else the client's.</param>
 /// <param name="Date">The day it starts.</param>
 /// <param name="Slot">The time band it starts in; null for a repair visit some time that day.</param>
+/// <param name="Notes">The planner's notes; for reserved time, what it is for.</param>
 /// <param name="RowVersion">Sent back when it is moved; a mismatch is a 409.</param>
 /// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band; null when it does not.</param>
 public record AppointmentDto(
     int Id,
     string Type,
     int StoreId,
-    int JobId,
-    string Reference,
-    string ClientName,
+    int? JobId,
+    string? Reference,
+    string? ClientName,
     string? City,
     DateTime Date,
     string? Slot,
@@ -28,8 +30,8 @@ public record AppointmentDto(
     int? HalfDays = null);
 
 /// <summary>Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length.</summary>
-/// <param name="Slot">The time band it starts in: required for an installation, optional for a repair visit.</param>
-/// <param name="InstallerIds">Everyone who goes; at most one for a repair visit.</param>
+/// <param name="Slot">The time band it starts in: optional for a repair visit, required for the others.</param>
+/// <param name="InstallerIds">Everyone who goes; at most one for a repair visit, at least one for reserved time.</param>
 /// <param name="RowVersion">The <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
 /// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
 public record RescheduleAppointmentRequest(
@@ -86,3 +88,19 @@ public record ScheduleJobRequest(
     string? Notes = null,
     bool AcceptConflicts = false,
     int? HalfDays = null);
+
+/// <summary>Reserves someone's time without a job, or changes what is reserved.</summary>
+/// <param name="Notes">What it is for, such as a van service or a course; the calendar shows it as the title.</param>
+/// <param name="Slot">The time band it starts in.</param>
+/// <param name="InstallerIds">Whose time it takes; at least one.</param>
+/// <param name="HalfDays">How long it lasts, in half-days, when that is more than its time band.</param>
+/// <param name="RowVersion">For a change: the <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
+/// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
+public record SaveTimeBlockRequest(
+    string Notes,
+    DateTime Date,
+    string Slot,
+    List<int> InstallerIds,
+    int? HalfDays = null,
+    string? RowVersion = null,
+    bool AcceptConflicts = false);

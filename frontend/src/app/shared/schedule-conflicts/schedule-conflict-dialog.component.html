@@ -15,7 +15,7 @@
           @if (c.otherStoreName) {
             {{ 'scheduleConflicts.otherStore.' + c.kind | transloco: { store: c.otherStoreName } }}
           } @else {
-            {{ 'scheduleConflicts.' + c.kind | transloco: { reference: c.reference } }}, {{ c.clientName }}
+            {{ 'scheduleConflicts.' + c.kind | transloco: { reference: c.reference } }}{{ c.clientName ? ', ' + c.clientName : '' }}
           }
         </span>
       </li>

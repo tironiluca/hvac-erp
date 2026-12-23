@@ -282,9 +282,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
 - **Ducted outlets are child rows** (`DuctedUnitOutlet`: position, system type, vent count); pricing is
   summed per outlet.
 - **Whatever takes someone's time is an `Appointment`**: one table, `appointments`, with a class per
-  `type` (`ScheduledInstallation`, `RepairScheduleEntry`), so "is this person free?" is one question.
-  What a type must have is a check constraint (`ck_appointments_type`); a new type extends it. It lives
-  in the store of its quote or repair. It can take several days (`half_days`): ask `PlannedTime` which
+  `type` (`ScheduledInstallation`, `RepairScheduleEntry`, and `TimeBlock` for time reserved without a
+  job), so "is this person free?" is one question. What a type must have is a check constraint
+  (`ck_appointments_type`); a new type extends it. It lives in the store of its quote or repair, a block
+  in the one it was made in. `CrewPlan` puts time and people on one, asking about double bookings. It can take several days (`half_days`): ask `PlannedTime` which
   ones, and find rows by day with its `TakingDays`, never by comparing `date` alone.
 - **Crew assignment is many-to-many** (`AppointmentInstaller`); crews come from `Installer.Crew`.
 - **An installer's store limits where they are offered, not who sees them.** `Installer.StoreId` is

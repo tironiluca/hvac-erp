@@ -49,50 +49,6 @@
   }
 }
 
-// ---- presence -------------------------------------------------------------
-.cal__viewers {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 4px 10px 4px 8px;
-  border-radius: 999px;
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
-  font: var(--mat-sys-label-medium);
-
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-  }
-}
-
-.cal__avatars {
-  display: inline-flex;
-  padding-left: 6px;
-}
-
-.cal__avatar {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-left: -6px;
-  border-radius: 50%;
-  border: 2px solid var(--mat-sys-surface);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-
-  &--more {
-    background: var(--mat-sys-surface-variant);
-    color: var(--mat-sys-on-surface-variant);
-  }
-}
-
 // ---- toolbar ------------------------------------------------------------
 .cal__toolbar {
   display: flex;
@@ -293,9 +249,22 @@
   }
 }
 
+// What opens it, from the keyboard too: a button that looks like the text it is.
+.cal__card-title,
+.cal__chip-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
+}
+
 .cal__card-title {
   font: var(--mat-sys-title-small);
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .cal__card-meta {
@@ -449,6 +418,7 @@
 }
 
 .cal__chip-title {
+  outline-offset: -2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,6 +439,18 @@
   .cal__card-meta,
   .cal__card-crew:not(.cal__card-crew--none),
   .cal__chip-reference {
+    color: inherit;
+  }
+}
+
+// ---- reserved time: no job ---------------------------------------------
+.cal__card--block,
+.cal__chip--block {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  .cal__card-meta,
+  .cal__card-crew {
     color: inherit;
   }
 }

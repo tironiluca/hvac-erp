@@ -9,13 +9,14 @@ using HvacErp.Application.Interfaces;
 namespace HvacErp.Api.Controllers;
 
 /// <summary>
-/// The shared real-time calendar (<c>/api/appointments</c>): installations and repair visits together, and the jobs
-/// still to plan. Here they are read, planned and moved; they are edited and cancelled on their own job.
+/// The shared real-time calendar (<c>/api/appointments</c>): installations, repair visits and reserved time together,
+/// and the jobs still to plan. Here they are read, planned and moved; an installation or a visit is edited and
+/// cancelled on its own job, reserved time under <c>blocks</c>.
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/appointments")]
-public class AppointmentsController(IAppointmentService appointments) : ControllerBase
+public class AppointmentsController(IAppointmentService appointments, ITimeBlockService blocks) : ControllerBase
 {
     /// <summary>
     /// The appointments from <paramref name="from"/> to <paramref name="to"/> inclusive, by day, with everything the
@@ -36,8 +37,8 @@ public class AppointmentsController(IAppointmentService appointments) : Controll
 
     /// <summary>
     /// Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
-    /// a repair (a day only, at most one installer). 409 with <c>conflicts</c> when someone is already booked at that
-    /// time (<c>acceptConflicts</c> goes ahead).
+    /// a repair (a time band or only a day, at most one installer). 409 with <c>conflicts</c> when someone is already
+    /// booked at that time (<c>acceptConflicts</c> goes ahead).
     /// </summary>
     [HttpPost]
     [Authorize(Policy = Policies.SalesOrAdmin)]
@@ -48,7 +49,8 @@ public class AppointmentsController(IAppointmentService appointments) : Controll
 
     /// <summary>
     /// Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation
-    /// needs a time band and cannot go into the past; a repair visit has a day only, and at most one installer.
+    /// needs a time band and cannot go into the past; a repair visit may do without a time band and has at most one
+    /// installer; reserved time needs both a time band and someone.
     /// 409 when someone else changed it first, or, with <c>conflicts</c>, when someone is already booked at that
     /// time (<c>acceptConflicts</c> goes ahead).
     /// </summary>
@@ -58,4 +60,35 @@ public class AppointmentsController(IAppointmentService appointments) : Controll
     [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AppointmentDto>> Reschedule(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken) =>
         Ok(await appointments.RescheduleAsync(id, request, cancellationToken));
+
+    /// <summary>
+    /// Reserves someone's time without a job, in the store selected. 409 with <c>conflicts</c> when someone is already
+    /// booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// </summary>
+    [HttpPost("blocks")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<AppointmentDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AppointmentDto>> CreateBlock(SaveTimeBlockRequest request, CancellationToken cancellationToken) =>
+        Ok(await blocks.CreateAsync(request, cancellationToken));
+
+    /// <summary>
+    /// Changes what reserved time is for, when or whose. 409 when someone else changed it first (<c>rowVersion</c>), or,
+    /// with <c>conflicts</c>, when someone is already booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// </summary>
+    [HttpPut("blocks/{id:int}")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<AppointmentDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AppointmentDto>> UpdateBlock(int id, SaveTimeBlockRequest request, CancellationToken cancellationToken) =>
+        Ok(await blocks.UpdateAsync(id, request, cancellationToken));
+
+    /// <summary>Gives reserved time back.</summary>
+    [HttpDelete("blocks/{id:int}")]
+    [Authorize(Policy = Policies.SalesOrAdmin)]
+    public async Task<IActionResult> DeleteBlock(int id, CancellationToken cancellationToken)
+    {
+        await blocks.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }

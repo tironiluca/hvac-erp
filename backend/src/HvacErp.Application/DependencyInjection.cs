@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IRepairPdfService, RepairPdfService>();
         services.AddScoped<IInstallationService, InstallationService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<ITimeBlockService, TimeBlockService>();
         services.AddScoped<IInstallationPdfService, InstallationPdfService>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IStructuralLookupService, StructuralLookupService>();

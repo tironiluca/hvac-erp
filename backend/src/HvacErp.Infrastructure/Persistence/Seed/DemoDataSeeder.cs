@@ -20,7 +20,8 @@ namespace HvacErp.Infrastructure.Persistence.Seed;
 /// whole run is skipped if any such client already exists. To re-generate, delete the demo rows
 /// first (they cascade): <c>DELETE FROM clients WHERE code LIKE 'DEMO%'</c> removes quotes,
 /// repairs with their visits, and F-Gas records with them — except the installations in
-/// <c>appointments</c> (quote FK is <c>RESTRICT</c>), so drop those first.
+/// <c>appointments</c> (quote FK is <c>RESTRICT</c>), so drop those first, and the reserved time
+/// there, which belongs to no client.
 ///
 /// The RNG is fixed-seeded, so a given code version produces the same shape every time.
 /// </summary>
@@ -163,6 +164,11 @@ public static class DemoDataSeeder
         context.ScheduledInstallations.AddRange(installations);
         await context.SaveChangesAsync(cancellationToken);
         Console.WriteLine($"DemoDataSeeder: {installations.Count} scheduled installations.");
+
+        var reserved = BuildReservedTime([.. installations, .. repairs.SelectMany(r => r.ScheduleEntries)], installers);
+        context.TimeBlocks.AddRange(reserved);
+        await context.SaveChangesAsync(cancellationToken);
+        Console.WriteLine($"DemoDataSeeder: {reserved.Count} blocks of reserved time.");
 
         var technicians = await CertifyAsync(context, installers, cancellationToken);
         var fgas = BuildFGasRecords(quotes.Concat(versioned).ToList(), repairs, technicians);
@@ -909,6 +915,48 @@ public static class DemoDataSeeder
                     list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.Afternoon, crew));
                 }
             }
+        }
+        return list;
+    }
+
+    private static readonly (string Notes, string Slot, int? HalfDays)[] Reserved =
+    [
+        ("Tagliando furgone", DaySlotCodes.Morning, null),
+        ("Corso aggiornamento F-Gas", DaySlotCodes.FullDay, 4),
+        ("Inventario magazzino", DaySlotCodes.Afternoon, null),
+        ("Visita medica", DaySlotCodes.Morning, null),
+        ("Riunione tecnica con il fornitore", DaySlotCodes.FullDay, null),
+    ];
+
+    /// <summary>
+    /// Every third day around "today", time reserved without a job for someone who has nothing else then.
+    /// Chosen in turn rather than at random, which would change every other row of the dataset.
+    /// </summary>
+    private static List<TimeBlock> BuildReservedTime(List<Appointment> booked, List<Installer> installers)
+    {
+        var busy = booked
+            .SelectMany(a => PlannedTime.Of(a).Days().SelectMany(d => a.Installers.Select(i => (d.Day, i.InstallerId))))
+            .ToHashSet();
+        var list = new List<TimeBlock>();
+        var today = DateTime.UtcNow.Date;
+        for (var offset = -CalendarFillRadiusDays; offset <= CalendarFillRadiusDays; offset += 3)
+        {
+            var date = DateTime.SpecifyKind(today.AddDays(offset), DateTimeKind.Utc);
+            var (notes, slot, halfDays) = Reserved[list.Count % Reserved.Length];
+            var days = new PlannedTime(date, slot, halfDays).Days().Select(d => d.Day).ToList();
+            var free = installers.Where(i => i.Crew is not null && days.TrueForAll(d => !busy.Contains((d, i.Id)))).ToList();
+            if (free.Count == 0 || days.Exists(d => d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday))
+            {
+                continue;
+            }
+
+            var person = free[list.Count % free.Count];
+            busy.UnionWith(days.Select(d => (d, person.Id)));
+            list.Add(new TimeBlock
+            {
+                Date = date, Slot = slot, HalfDays = halfDays, Notes = notes,
+                Installers = [new AppointmentInstaller { InstallerId = person.Id }],
+            });
         }
         return list;
     }

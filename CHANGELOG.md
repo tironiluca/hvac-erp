@@ -13,6 +13,14 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Time reserved without a job**: *Reserve time* on the calendar keeps an installer free for a van service, a
+  course or a stocktake, for up to 14 days. It is moved like a job and counts for double bookings
+  (last part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),
+  [features.md](docs/features.md#reserved-time)). The calendar's cards now open from the keyboard too.
+  **API**: `POST`, `PUT` and `DELETE /api/appointments/blocks`; the calendar and `conflicts` have a third type,
+  `Block`, whose `jobId`, `reference` and `clientName` are null (in `conflicts`, `reference` is what the time is
+  for). **Deployment**: no migration, but the database needs `AppointmentLength` (below). After a rollback to the
+  release that brought it, reserved time is not shown and no longer in anyone's way, but is kept.
 - **Jobs that take several days, and several per quote**: an installation can go on until noon or the evening
   of a later day (up to 14 days). The calendar shows it on each day it takes, a move keeps its length, and
   the double-booking warning checks every day. *Plan another day* adds an installation to a quote that has

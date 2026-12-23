@@ -5,7 +5,7 @@ namespace HvacErp.Application.Services;
 
 /// <summary>
 /// Checks shared by the Admin's list editors (<see cref="ReferenceListService"/>,
-/// <see cref="CatalogueService"/>): text trimmed and bounded, e-mail addresses, amounts and
+/// <see cref="CatalogueService"/>) and time blocks: text trimmed and bounded, e-mail addresses, amounts and
 /// percentages in range, and the refusal to delete an entry a record still names.
 /// </summary>
 internal static class AdminInput
