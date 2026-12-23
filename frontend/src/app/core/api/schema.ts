@@ -43,8 +43,8 @@ export interface paths {
         put?: never;
         /**
          * Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of
-         *     a repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already booked at that
-         *     time (`acceptConflicts` goes ahead).
+         *     a repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already
+         *     booked at that time (`acceptConflicts` goes ahead).
          */
         post: {
             parameters: {

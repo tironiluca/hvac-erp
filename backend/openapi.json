@@ -67,7 +67,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a time band or only a day, at most one installer). 409 with `conflicts` when someone is already\nbooked at that time (`acceptConflicts` goes ahead).",
         "requestBody": {
           "content": {
             "application/json": {
