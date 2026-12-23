@@ -86,9 +86,9 @@ as described in [SECURITY.md](SECURITY.md).
 ## Technology
 
 .NET 10 (ASP.NET Core, EF Core on Npgsql, SignalR, QuestPDF), Angular 22 with Angular Material 3 and
-Transloco, Supabase (Postgres with row-level security, Auth, Storage). CI runs 750+ backend tests
-with live Postgres and Redis, a migration safety check, Vitest, translation and accessibility
-checks, CodeQL, dependency advisories and a secret scan.
+Transloco, Supabase (Postgres with row-level security, Auth, Storage). CI runs about 1,200 backend tests
+with live Postgres and Redis, an upgrade from the previous release, a migration safety check, Vitest,
+translation and accessibility checks, CodeQL, dependency advisories and a secret scan.
 
 ## License
 

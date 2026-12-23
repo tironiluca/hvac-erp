@@ -1006,7 +1006,8 @@ what was not done is to plan again. The dashboard has today's jobs.
   ones; the replaced tables are views for one release, so the previous one works during the deploy and
   after a rollback.*
 - [ ] Drop those views (`scheduled_installations`, `installation_installers`, `repair_schedule_entries`) and
-  `write_repair_schedule_entry()`, one release after the `Appointments` migration; with them what the
+  `write_repair_schedule_entry()`, once a dated release has the `Appointments` migration (*v2026.12.20*, the newest,
+  still uses the old tables, and CI's *Release upgrade* holds us to it); with them what the
   calendar of that release still used: `GET /api/installations/calendar`,
   `PATCH /api/installations/{id}/schedule`, the hub's `/hubs/installations` address and its
   `InstallationChanged` / `InstallationDeleted` messages.
@@ -1422,10 +1423,11 @@ Not features; they keep the features above cheap to build and safe to run.
   synthetic data, for desktop and phone, light and dark, and representative translations. CI publishes
   expected / actual / diff artifacts and requires deliberate baseline updates.
   ([#172](https://github.com/tironiluca/hvac-erp/issues/172))
-- [ ] **Release-upgrade tests**: in CI, populate an isolated database using a pinned previous release,
-  apply the candidate's actual migrator, verify preserved records, tenant isolation and critical
-  workflows, and test previous API compatibility against the upgraded schema for the pre-deploy
-  window. Keep the existing safety and migration-drift checks.
+- [x] **Release-upgrade tests**: CI's *Release upgrade* job fills a database with the newest dated
+  release, upgrades it with the candidate's `migrate` command, compares every row, and has both
+  releases work on the result side by side, for two companies that must not see each other. A pull
+  request with a migration is also tested from what `main` deploys. The migration-safety and drift
+  checks stay ([development.md](development.md#release-upgrade-test)).
   ([#173](https://github.com/tironiluca/hvac-erp/issues/173))
 
 ## 21. Operations checklist for a deployment
