@@ -1,7 +1,7 @@
 import { AuditAction, AuditChange, AuditEntry } from '../core/models/audit.model';
 import { BackgroundJob } from '../core/models/background-job.model';
 import { CompanyBranding, CurrentUser, PortalBranding } from '../core/models/branding.model';
-import { ProductPrice } from '../core/models/catalogue.model';
+import { ProductPrice, UnitMatrix, UnitMatrixListItem, UpdateUnitMatrixRequest } from '../core/models/catalogue.model';
 import {
   Client,
   ClientAppointment,
@@ -72,6 +72,7 @@ import { isOver } from '../shared/appointment-status/appointment-status';
 import { timeOff } from '../shared/days-off/days-off';
 import { daysOf, MAX_HALF_DAYS, PlannedDay, PlannedTime, startingSlot } from '../shared/planned-time/planned-time';
 import { estimateQuotePrice } from '../features/quotes/quote-price-estimate';
+import { matrixProblem } from '../shared/unit-matrix/unit-matrix';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
 
 /** One call to the API, as the demo sees it: the path after `/api`, the query and the JSON body. */
@@ -264,8 +265,14 @@ export class DemoApi {
     });
     this.on('GET', '/quotes/{id}/erp-export', () => ok(null));
     this.on('GET', '/quotes/{id}', (m) => this.found(this.quotes.find((q) => q.id === +m[1])));
-    this.on('POST', '/quotes', (_, r) => ok(this.saveQuote(null, r.body as UpsertQuoteRequest)));
-    this.on('PUT', '/quotes/{id}', (m, r) => this.withRow(this.quotes, +m[1], () => ok(this.saveQuote(+m[1], r.body as UpsertQuoteRequest))));
+    this.on('POST', '/quotes', (_, r) => {
+      const body = r.body as UpsertQuoteRequest;
+      return this.unitsRefused(body.products ?? []) ?? ok(this.saveQuote(null, body));
+    });
+    this.on('PUT', '/quotes/{id}', (m, r) => {
+      const body = r.body as UpsertQuoteRequest;
+      return this.withRow(this.quotes, +m[1], () => this.unitsRefused(body.products ?? []) ?? ok(this.saveQuote(+m[1], body)));
+    });
     this.on('GET', '/quotes/{id}/installation-estimate', (m) =>
       this.withRow(this.quotes, +m[1], (q) => ok(this.estimateInstallation(q))),
     );
@@ -528,6 +535,7 @@ export class DemoApi {
 
     // Lookups: recorded, except the catalogue picker, which searches.
     this.on('GET', '/lookups/products', (_, r) => ok(this.productLookup(r.params)));
+    this.on('GET', '/lookups/products/{id}/matrix', (m) => this.withRow(this.products, +m[1], () => ok(this.unitMatrix(+m[1]))));
     this.on('GET', '/lookups/{kind}', (m) => this.found(this.get(`/lookups/${m[1]}`)));
 
     // Branding
@@ -586,6 +594,15 @@ export class DemoApi {
     this.on('DELETE', '/admin/members/{id}', (m) => {
       if (this.members.find((x) => x.id === +m[1])?.isYou) return problem(400, 'You cannot remove yourself.');
       return this.remove(this.members as unknown as Row[], +m[1], 'TenantMembership');
+    });
+    this.on('GET', '/admin/unit-matrices', () => ok(this.unitMatrices()));
+    this.on('PUT', '/admin/unit-matrices/{id}', (m, r) =>
+      this.withRow(this.products, +m[1], (outdoor) => ok(this.saveUnitMatrix(outdoor, r.body as UpdateUnitMatrixRequest))));
+    this.on('DELETE', '/admin/unit-matrices/{id}', (m) => {
+      this.responses.set('/admin/unit-matrices', this.unitMatrices().filter((x) => x.productId !== +m[1]));
+      this.responses.delete(`/lookups/products/${+m[1]}/matrix`);
+      this.log('OutdoorUnitMatrix', +m[1], 'Deleted');
+      return noContent();
     });
     this.on('GET', '/admin/installation-times', () => ok(this.get('/admin/installation-times')));
     this.on('PUT', '/admin/installation-times', (_, r) => {
@@ -1215,14 +1232,64 @@ export class DemoApi {
   private productLookup(params: URLSearchParams): Product[] {
     const ids = params.getAll('ids').map(Number);
     if (ids.length) return this.products.filter((p) => ids.includes(p.id));
+    const within = params.getAll('within').map(Number);
     const category = params.get('category');
     const words = lower(params.get('search')).split(/\s+/).filter(Boolean);
     const limit = Math.min(Math.max(Number(params.get('limit') ?? 50) || 50, 1), 200);
     return this.products
-      .filter((p) => p.active && (!category || p.category === category))
+      .filter((p) => p.active && (!category || p.category === category) && (!within.length || within.includes(p.id)))
       .filter((p) => words.every((w) => [p.brand, p.model, p.ean].some((v) => lower(v).includes(w))))
       .sort((a, b) => a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model))
       .slice(0, limit);
+  }
+
+  private unitMatrices(): UnitMatrixListItem[] {
+    return this.get<UnitMatrixListItem[]>('/admin/unit-matrices') ?? [];
+  }
+
+  private unitMatrix(outdoorId: number): UnitMatrix {
+    return this.get<UnitMatrix>(`/lookups/products/${outdoorId}/matrix`) ?? { maxIndoorUnits: null, source: null, indoorUnits: [], combinations: [] };
+  }
+
+  private saveUnitMatrix(outdoor: Product, body: UpdateUnitMatrixRequest): UnitMatrix {
+    const named = (p: Product) => ({ productId: p.id, brand: p.brand, model: p.model, active: p.active });
+    const matrix: UnitMatrix = {
+      maxIndoorUnits: body.maxIndoorUnits ?? null,
+      source: body.source ?? null,
+      combinations: body.combinations,
+      indoorUnits: body.indoorUnits.flatMap(({ productId, size }) => {
+        const unit = this.products.find((p) => p.id === productId);
+        return unit ? [{ ...named(unit), size: size ?? null }] : [];
+      }),
+    };
+    const listed: UnitMatrixListItem = {
+      ...named(outdoor), maxIndoorUnits: body.maxIndoorUnits ?? null, source: body.source ?? null, indoorUnits: matrix.indoorUnits.length,
+      combinations: matrix.combinations.length, updatedAt: this.now().toISOString(), updatedBy: DEMO_NAME,
+    };
+    const others = this.unitMatrices().filter((x) => x.productId !== outdoor.id);
+    this.log('OutdoorUnitMatrix', outdoor.id, others.length === this.unitMatrices().length ? 'Created' : 'Updated');
+    this.responses.set('/admin/unit-matrices', [...others, listed].sort((a, b) => `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`)));
+    this.responses.set(`/lookups/products/${outdoor.id}/matrix`, matrix);
+    return matrix;
+  }
+
+  /** The API's 400 for units the outdoor one's matrix does not allow; null when it does. */
+  private unitsRefused(lines: readonly { productId?: number | null; role: string; quantity: number }[]): DemoResponse | null {
+    const outdoor = lines.find((l) => l.role === 'ExternalUnit');
+    const name = (id?: number | null) => this.products.filter((p) => p.id === id).map((p) => `${p.brand} ${p.model}`).join();
+    const refused = outdoor?.productId && matrixProblem(
+      this.unitMatrix(outdoor.productId),
+      outdoor.quantity,
+      lines.filter((l) => l.role === 'InternalUnit').map((l) => ({ productId: l.productId!, name: name(l.productId), quantity: l.quantity })),
+    );
+    if (!refused) return null;
+    const { units, max, count, sizes } = refused.detail;
+    const what = {
+      notListed: `does not take these indoor units: ${units}`,
+      tooManyUnits: `takes at most ${max} indoor unit(s) each, not ${count} on ${outdoor.quantity}`,
+      sizesTogether: `does not take indoor units of these sizes together: ${sizes}`,
+    }[refused.warning];
+    return problem(400, `${name(outdoor.productId)} ${what}.`);
   }
 
   private currentBranding(): PortalBranding {
@@ -1460,6 +1527,8 @@ export class DemoApi {
 
   private moveQuote(id: number, status: QuoteStatus, notes?: string): DemoResponse {
     return this.withRow(this.quotes, id, (q) => {
+      const refused = status === 'Confirmed' && this.unitsRefused(q.products);
+      if (refused) return refused;
       const now = this.now().toISOString();
       if (status === 'SurveyDone') Object.assign(q, { surveyDone: true, surveyDate: now });
       if (status === 'Recalled') Object.assign(q, { recalled: true, recalledDate: now, recallNotes: notes });

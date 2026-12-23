@@ -256,6 +256,9 @@ public class MultiTenancyPostgresTests
                 INSERT INTO products (tenant_id, price_list_id, brand, model, price, extra_price, stock, is_hydronic, wifi, active)
                 SELECT tenant_id, id, 'Acme', 'A1', 100, 0, 0, false, false, true FROM product_price_lists WHERE id IN (901, 902);
                 INSERT INTO product_prices (tenant_id, product_id, valid_from, price, extra_price) SELECT tenant_id, id, now(), price, extra_price FROM products;
+                INSERT INTO outdoor_unit_matrices (tenant_id, product_id, updated_at) SELECT tenant_id, id, now() FROM products;
+                INSERT INTO matrix_indoor_units (tenant_id, matrix_id, product_id) SELECT tenant_id, id, product_id FROM outdoor_unit_matrices;
+                INSERT INTO matrix_combinations (tenant_id, matrix_id, sizes) SELECT tenant_id, id, '25+35' FROM outdoor_unit_matrices;
                 """);
 
             // Tenants: each side sees its own company and nothing of the other.
@@ -327,6 +330,15 @@ public class MultiTenancyPostgresTests
             Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM installation_times"));
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE installation_times SET hours_per_day = 7"));
             Assert.Equal(1, await ExecuteAs(db, alfaAdmin, "UPDATE installation_times SET hours_per_day = 7"));
+            // Which units go together: the same, and never with another company's.
+            foreach (var table in new[] { "outdoor_unit_matrices", "matrix_indoor_units", "matrix_combinations" })
+            {
+                Assert.Equal(1L, await As<long>(db, alfaStock, $"SELECT count(*) FROM {table}"));
+                Assert.Equal(0L, await As<long>(db, stranger, $"SELECT count(*) FROM {table}"));
+                Assert.Equal(0, await ExecuteAs(db, alfaClerk, $"DELETE FROM {table}"));
+            }
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+                "UPDATE matrix_indoor_units SET product_id = (SELECT id FROM products WHERE tenant_id = 2) WHERE tenant_id = 1"));
             // Nor send an installer to work in another company's store.
             await db.Database.ExecuteSqlRawAsync("INSERT INTO installers (tenant_id, name, active, store_id) VALUES (1, 'Aldo', true, 2)");
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE installers SET store_id = 3 WHERE name = 'Aldo'"));
@@ -335,6 +347,7 @@ public class MultiTenancyPostgresTests
             Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, rewritten.SqlState);
             Assert.Equal(1, await db.Database.ExecuteSqlRawAsync("DELETE FROM products WHERE tenant_id = 2")); // takes its history with it
             Assert.Equal(1L, await Scalar<long>(db, "SELECT count(*) FROM product_prices"));
+            Assert.Equal(1L, await Scalar<long>(db, "SELECT count(*) FROM matrix_combinations"));
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "DELETE FROM clients")); // master data: Admin only
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "UPDATE clients SET full_name = 'Alfa client (edited)'"));
             await AssertDeniedAs(db, alfaAdmin, "INSERT INTO vat_options (code, label, sort_order, active, blend_shape, machines_multiplier, installation_multiplier) VALUES ('X', 'X', 9, true, 'None', 1, 1)");

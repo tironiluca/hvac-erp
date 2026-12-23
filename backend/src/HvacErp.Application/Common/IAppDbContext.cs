@@ -28,6 +28,9 @@ public interface IAppDbContext
     DbSet<PriceListDiscountTier> PriceListDiscountTiers { get; }
     DbSet<Product> Products { get; }
     DbSet<ProductPrice> ProductPrices { get; }
+    DbSet<OutdoorUnitMatrix> OutdoorUnitMatrices { get; }
+    DbSet<MatrixIndoorUnit> MatrixIndoorUnits { get; }
+    DbSet<MatrixCombination> MatrixCombinations { get; }
     DbSet<ServiceItem> ServiceItems { get; }
     DbSet<ExtraType> ExtraTypes { get; }
     DbSet<IncentiveScheme> IncentiveSchemes { get; }

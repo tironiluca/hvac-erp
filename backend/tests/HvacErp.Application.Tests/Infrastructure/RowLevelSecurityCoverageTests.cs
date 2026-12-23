@@ -16,7 +16,7 @@ public class RowLevelSecurityCoverageTests
         [.. IncentiveSchemes.SecuredTables, .. ErpIntegration.SecuredTables, .. MultiTenancy.SecuredTables, .. TenantSettings.SecuredTables, .. AuditTrail.SecuredTables,
             .. QuoteFollowUps.SecuredTables, .. ProductPriceHistory.SecuredTables, .. FGasVoids.SecuredTables, .. FGasRefrigerants.PlatformTables,
             .. BackgroundJobs.ServerOnlyTables, .. Appointments.SecuredTables, .. DaysOff.SecuredTables,
-            .. InstallationDuration.SecuredTables];
+            .. InstallationDuration.SecuredTables, .. UnitMatrices.SecuredTables];
 
     [Fact]
     public void Every_model_table_is_covered_by_a_row_level_security_migration()

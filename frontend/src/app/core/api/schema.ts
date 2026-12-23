@@ -3588,7 +3588,7 @@ export interface paths {
         /**
          * HVAC units with their discount ladders, for the quote form's pickers: active units of
          *     `category` (`Outdoor` / `Indoor`) matching every word of `search` in brand,
-         *     model or EAN, at most `limit` (default 50, at most 200); or exactly the units of
+         *     model or EAN, among `within` if given (repeat the parameter), at most `limit` (default 50, at most 200); or exactly the units of
          *     `ids` (repeat the parameter), active or not. Ask for one more than you show to know there are more.
          */
         get: {
@@ -3600,6 +3600,8 @@ export interface paths {
                     search?: string;
                     /** @description Exact units to load, whatever their category or state. */
                     ids?: number[];
+                    /** @description Search among these units only, such as those an outdoor unit's matrix lists; at most HvacErp.Application.Dtos.ProductLookupQuery.MaxLimit. */
+                    within?: number[];
                     /** @description How many units at most; clamped to 1–HvacErp.Application.Dtos.ProductLookupQuery.MaxLimit. */
                     limit?: number;
                 };
@@ -3618,6 +3620,49 @@ export interface paths {
                         "text/plain": components["schemas"]["ProductDto"][];
                         "application/json": components["schemas"]["ProductDto"][];
                         "text/json": components["schemas"]["ProductDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookups/products/{id}/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The indoor units the outdoor unit id takes, how many, and in which sizes together. No indoor
+         *     units: it has no matrix, and a quote compares refrigerant and power instead.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnitMatrixDto"];
+                        "application/json": components["schemas"]["UnitMatrixDto"];
+                        "text/json": components["schemas"]["UnitMatrixDto"];
                     };
                 };
             };
@@ -7167,6 +7212,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/unit-matrices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The outdoor units that have a matrix, by brand and model. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnitMatrixListItemDto"][];
+                        "application/json": components["schemas"]["UnitMatrixListItemDto"][];
+                        "text/json": components["schemas"]["UnitMatrixListItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/unit-matrices/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sets what the outdoor unit productId takes, replacing what was entered before. From then on a
+         *     quote with other units can be neither saved nor confirmed; confirmed quotes stay as they are. 400 without indoor
+         *     units, for one that is not an indoor unit or has no size while there are combinations, for more than 200 units or
+         *     1000 combinations, and for a unit or combination given twice.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateUnitMatrixRequest"];
+                    "text/json": components["schemas"]["UpdateUnitMatrixRequest"];
+                    "application/*+json": components["schemas"]["UpdateUnitMatrixRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnitMatrixDto"];
+                        "application/json": components["schemas"]["UnitMatrixDto"];
+                        "text/json": components["schemas"]["UnitMatrixDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes an outdoor unit's matrix: quotes are checked on refrigerant and power again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    productId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8602,6 +8756,37 @@ export interface components {
             sortOrder: number;
             /** @description False once a platform administrator retires the row: offered only to records that have it. */
             active: boolean;
+        };
+        /** @description Sizes of indoor units allowed together, and what the outdoor unit then delivers. */
+        MatrixCombinationDto: {
+            /** @description The sizes joined by `+`, such as `25+25+35`. */
+            sizes: string;
+            /**
+             * Format: double
+             * @description Cooling capacity in kW, if known.
+             */
+            coolingKw?: number | null;
+            /**
+             * Format: double
+             * @description Heating capacity in kW, if known.
+             */
+            heatingKw?: number | null;
+        };
+        /** @description An indoor unit of a matrix. */
+        MatrixIndoorUnitDto: {
+            /** Format: int32 */
+            productId: number;
+            brand: string;
+            model: string;
+            active: boolean;
+            /** @description Its size as the combinations write it, such as `25`. */
+            size: string | null;
+        };
+        /** @description An indoor unit to put in a matrix; its size is needed when the matrix has combinations. */
+        MatrixIndoorUnitInput: {
+            /** Format: int32 */
+            productId: number;
+            size?: string | null;
         };
         /** @description A member of the current tenant: the person, their role there and the stores they may work in. */
         MemberDto: {
@@ -10056,6 +10241,44 @@ export interface components {
              */
             members: number;
         };
+        /** @description The indoor units an outdoor one takes. No indoor units: the outdoor unit has no matrix. */
+        UnitMatrixDto: {
+            /**
+             * Format: int32
+             * @description How many it takes at once; null when the source does not say.
+             */
+            maxIndoorUnits: number | null;
+            /** @description Where this comes from: document, edition, page. */
+            source: string | null;
+            /** @description The units it takes, by brand and model, retired ones included. */
+            indoorUnits: components["schemas"]["MatrixIndoorUnitDto"][];
+            /** @description The sizes it takes together, smallest first; empty when any are, within the number of units and their power. */
+            combinations: components["schemas"]["MatrixCombinationDto"][];
+        };
+        /** @description An outdoor unit with a matrix, for the list. */
+        UnitMatrixListItemDto: {
+            /** Format: int32 */
+            productId: number;
+            brand: string;
+            model: string;
+            active: boolean;
+            /** Format: int32 */
+            maxIndoorUnits: number | null;
+            /**
+             * Format: int32
+             * @description How many indoor units its matrix lists.
+             */
+            indoorUnits: number;
+            /**
+             * Format: int32
+             * @description How many combinations of sizes it allows; 0 when any.
+             */
+            combinations: number;
+            source: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: string | null;
+        };
         /** @description A job to plan: a quote to install or a repair to visit. */
         UnscheduledJobDto: {
             /** @description The type of appointment it needs: `Installation` or `Repair`. */
@@ -10184,6 +10407,14 @@ export interface components {
             legalName?: string | null;
             vatNumber?: string | null;
             isActive: boolean;
+        };
+        /** @description What an outdoor unit takes, replacing what was entered before. */
+        UpdateUnitMatrixRequest: {
+            /** Format: int32 */
+            maxIndoorUnits?: number | null;
+            source?: string | null;
+            indoorUnits: components["schemas"]["MatrixIndoorUnitInput"][];
+            combinations: components["schemas"]["MatrixCombinationDto"][];
         };
         /** @description Create / update payload for a client. */
         UpsertClientRequest: {

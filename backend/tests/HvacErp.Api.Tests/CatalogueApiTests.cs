@@ -179,6 +179,42 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task An_admin_enters_which_units_go_together_and_the_wizard_reads_it()
+    {
+        var admin = factory.ClientAs("Admin", tenantId: 59);
+        int outdoor, indoor;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            var list = new ProductPriceList { TenantId = 59, Description = "Retail" };
+            var products = new[] { ProductCategories.Outdoor, ProductCategories.Indoor }
+                .Select(c => new Product { TenantId = 59, Brand = "Acme", Model = c, Category = c, PriceList = list }).ToArray();
+            db.Products.AddRange(products);
+            await db.SaveChangesAsync();
+            (outdoor, indoor) = (products[0].Id, products[1].Id);
+        }
+
+        var (url, lookup) = ($"/api/admin/unit-matrices/{outdoor}", $"/api/lookups/products/{outdoor}/matrix");
+        var request = new UpdateUnitMatrixRequest(2, "Data book", [new(indoor, "25")], [new("25+25", 5, 6)]);
+        var saved = await ReadAsync<UnitMatrixDto>(await admin.PutAsJsonAsync(url, request));
+        Assert.Equal(new MatrixIndoorUnitDto(indoor, "Acme", "Indoor", true, "25"), Assert.Single(saved.IndoorUnits));
+        Assert.Equal(outdoor, Assert.Single((await admin.GetFromJsonAsync<List<UnitMatrixListItemDto>>("/api/admin/unit-matrices", JsonSerializerOptions.Web))!).ProductId);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, request with { IndoorUnits = [] })).StatusCode);
+
+        var sales = factory.ClientAs("Sales", tenantId: 59);
+        Assert.Equal(new MatrixCombinationDto("25+25", 5, 6), Assert.Single((await sales.GetFromJsonAsync<UnitMatrixDto>(lookup, JsonSerializerOptions.Web))!.Combinations));
+        // Another company neither reads nor changes it.
+        var stranger = factory.ClientAs("Admin", tenantId: 60);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(lookup)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PutAsJsonAsync(url, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync(url)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(url)).StatusCode);
+        Assert.Empty((await sales.GetFromJsonAsync<UnitMatrixDto>(lookup, JsonSerializerOptions.Web))!.IndoorUnits);
+    }
+
+    [Fact]
     public async Task An_admin_keeps_incentive_schemes_and_the_lookup_flags_the_retired_ones()
     {
         var admin = factory.ClientAs("Admin", tenantId: 55);

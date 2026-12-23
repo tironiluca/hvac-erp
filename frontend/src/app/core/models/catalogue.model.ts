@@ -21,3 +21,15 @@ export type IncentiveSchemeAdmin = Narrow<
   ApiSchemas['IncentiveSchemeAdminDto'],
   { kind: IncentiveKind }
 >;
+
+/** Which indoor units an outdoor one takes (`UnitMatrixDto`); without indoor units it has no matrix. */
+export type UnitMatrix = ApiSchemas['UnitMatrixDto'];
+
+/** Sizes of indoor units allowed together, and the capacity they give (`MatrixCombinationDto`). */
+export type MatrixCombination = ApiSchemas['MatrixCombinationDto'];
+
+/** An outdoor unit with a matrix, for the list (`UnitMatrixListItemDto`). */
+export type UnitMatrixListItem = ApiSchemas['UnitMatrixListItemDto'];
+
+/** What the Admin saves for an outdoor unit (`UpdateUnitMatrixRequest`). */
+export type UpdateUnitMatrixRequest = ApiSchemas['UpdateUnitMatrixRequest'];

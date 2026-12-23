@@ -1,0 +1,118 @@
+<div class="hvac-page">
+  @if (loading()) {
+    <div class="hvac-loading">
+      <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+    </div>
+  } @else if (!stored() || !outdoor()) {
+    <p class="hvac-empty">{{ 'admin.loadError' | transloco }}</p>
+  } @else {
+    <header class="hvac-page__header">
+      <div>
+        <h1>{{ name() }}</h1>
+        <p class="hvac-page__subtitle">{{ 'admin.unitMatrices.detailSubtitle' | transloco }}</p>
+      </div>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <mat-card class="hvac-card matrix">
+        @if (others().length > 0) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.unitMatrices.copy' | transloco }}</mat-label>
+            <mat-select (selectionChange)="startFrom($event.value)">
+              @for (o of others(); track o.productId) {
+                <mat-option [value]="o.productId">{{ o.brand }} {{ o.model }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ 'admin.unitMatrices.copyHint' | transloco }}</mat-hint>
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.unitMatrices.maxLabel' | transloco }}</mat-label>
+          <input matInput type="number" inputmode="numeric" min="1" [max]="maxAtOnce" formControlName="maxIndoorUnits" />
+          <mat-hint>{{ 'admin.unitMatrices.maxHint' | transloco }}</mat-hint>
+          <mat-error>{{ 'admin.unitMatrices.number' | transloco: { max: maxAtOnce } }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.unitMatrices.source' | transloco }}</mat-label>
+          <input matInput type="text" maxlength="300" autocomplete="off" formControlName="source" />
+          <mat-hint>{{ 'admin.unitMatrices.sourceHint' | transloco }}</mat-hint>
+        </mat-form-field>
+
+        <section class="matrix__part" formArrayName="units">
+          <h2 class="hvac-card__title">{{ 'admin.unitMatrices.units' | transloco }}</h2>
+          <p class="matrix__note">{{ 'admin.unitMatrices.sizeHint' | transloco }}</p>
+          @for (unit of form.controls.units.controls; track unit; let i = $index) {
+            <div class="matrix__unit" [formGroupName]="i">
+              <span class="matrix__name">
+                {{ unit.value.name }}
+                @if (!unit.value.active) {
+                  ({{ 'admin.unitMatrices.retired' | transloco }})
+                }
+              </span>
+              <mat-form-field appearance="outline" class="matrix__size" subscriptSizing="dynamic">
+                <mat-label>{{ 'admin.unitMatrices.size' | transloco }}</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  autocomplete="off"
+                  formControlName="size"
+                  [attr.aria-label]="('admin.unitMatrices.size' | transloco) + ' ' + unit.value.name"
+                />
+                <mat-error>{{ 'admin.unitMatrices.sizeInvalid' | transloco }}</mat-error>
+              </mat-form-field>
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'admin.unitMatrices.remove' | transloco: { name: unit.value.name }"
+                (click)="remove(i)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          }
+          <hvac-product-picker category="Indoor" [formControl]="toAdd" [label]="'admin.unitMatrices.add' | transloco" (picked)="add($event)" />
+        </section>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.unitMatrices.combinationsLabel' | transloco }}</mat-label>
+          <textarea matInput rows="10" spellcheck="false" class="matrix__combinations" formControlName="combinations"></textarea>
+          <mat-hint>{{ 'admin.unitMatrices.combinationsHint' | transloco }}</mat-hint>
+          @if (form.controls.combinations.errors; as wrong) {
+            <mat-error>{{
+              'admin.unitMatrices.' + (wrong['twice'] ? 'twice' : 'unreadable') | transloco: wrong['twice'] ?? wrong['unreadable']
+            }}</mat-error>
+          }
+        </mat-form-field>
+
+        <p class="matrix__note" aria-live="polite">
+          @if (note(); as note) {
+            {{ 'admin.unitMatrices.' + note.key | transloco: note.params }}
+          } @else if (count()) {
+            {{ 'admin.unitMatrices.count' | transloco: { count: count() } }}
+          }
+        </p>
+
+        <div class="matrix__actions">
+          @if (stored()!.indoorUnits.length > 0) {
+            <button mat-button type="button" color="warn" class="matrix__delete" (click)="delete()" [disabled]="saving()">
+              {{ 'admin.unitMatrices.delete' | transloco }}
+            </button>
+          }
+          <button mat-stroked-button type="button" (click)="revert()" [disabled]="saving() || form.pristine">
+            {{ 'settings.reset' | transloco }}
+          </button>
+          <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving() || !!note()?.blocks">
+            @if (saving()) {
+              <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
+            } @else {
+              {{ 'common.save' | transloco }}
+            }
+          </button>
+        </div>
+      </mat-card>
+    </form>
+    <p><a class="matrix__link" routerLink="/settings/company/unit-matrices">{{ 'admin.unitMatrices.back' | transloco }}</a></p>
+  }
+</div>

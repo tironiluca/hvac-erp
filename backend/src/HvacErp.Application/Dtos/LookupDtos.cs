@@ -125,6 +125,9 @@ public record ProductLookupQuery
     /// <summary>Exact units to load, whatever their category or state.</summary>
     public IReadOnlyList<int>? Ids { get; init; }
 
+    /// <summary>Search among these units only, such as those an outdoor unit's matrix lists; at most <see cref="MaxLimit"/>.</summary>
+    public IReadOnlyList<int>? Within { get; init; }
+
     /// <summary>How many units at most; clamped to 1–<see cref="MaxLimit"/>.</summary>
     public int? Limit { get; init; }
 }

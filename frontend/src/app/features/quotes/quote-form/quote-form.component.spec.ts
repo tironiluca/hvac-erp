@@ -8,6 +8,8 @@ import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { UnitMatricesService } from '../../../core/services/unit-matrices.service';
+import { UnitMatrix } from '../../../core/models/catalogue.model';
 import { IncentiveScheme, Product, VatOptionLookup } from '../../../core/models/lookup.model';
 import { QuoteDetail } from '../../../core/models/quote.model';
 import { QuoteFormComponent } from './quote-form.component';
@@ -17,6 +19,7 @@ import { anIncentiveScheme, aProduct, aVatOption } from '../../../testing/api-fi
 
 const external = aProduct({ id: 1, model: 'EXT', price: 1000 });
 const internal: Product = { ...external, id: 2, model: 'INT', price: 300, power: 2500 };
+const noMatrix: UnitMatrix = { maxIndoorUnits: null, source: null, indoorUnits: [], combinations: [] };
 const vatOptions: VatOptionLookup[] = [
   aVatOption({ code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2 }),
   aVatOption({ code: 'Exempt', label: 'Esente', sortOrder: 2, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1 }),
@@ -65,12 +68,16 @@ describe('QuoteFormComponent', () => {
     recall: ReturnType<typeof vi.fn>;
   };
 
+  let getMatrix: ReturnType<typeof vi.fn>;
+
   function setup(
     params: Record<string, string> = {},
     loaded: QuoteDetail = detail(),
     modules?: AppModule[],
     query: Record<string, string> = {},
+    matrix: UnitMatrix = noMatrix,
   ) {
+    getMatrix = vi.fn(() => of(matrix));
     quotes = {
       getById: vi.fn(() => of(loaded)),
       getSeries: vi.fn(() => of([loaded])),
@@ -93,6 +100,7 @@ describe('QuoteFormComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(query) } } },
         { provide: QuotesService, useValue: quotes },
+        { provide: UnitMatricesService, useValue: { get: getMatrix } },
         ...(modules ? [{ provide: CurrentUserService, useValue: { moduleOn: (m: AppModule) => modules.includes(m) } }] : []),
         { provide: ClientsService, useValue: { getById: () => of(client), search: () => of([]) } },
         { provide: SnackbarService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
@@ -146,6 +154,52 @@ describe('QuoteFormComponent', () => {
     const warranty = rows.find((r) => r.textContent?.includes('Warranty'))!;
     expect(warranty.querySelector('mat-select')).not.toBeNull();
     expect((warranty.querySelector('input[type=number]') as HTMLInputElement).value).toBe('100');
+  });
+
+  describe('what the external unit takes', () => {
+    const takesTwo: UnitMatrix = {
+      maxIndoorUnits: 2,
+      source: 'Data book, p. 12',
+      indoorUnits: [{ productId: 2, brand: internal.brand, model: 'INT', active: true, size: '25' }],
+      combinations: [{ sizes: '25+25', coolingKw: 5, heatingKw: null }],
+    };
+    const withIndoor = (quantity: number, overrides: Partial<QuoteDetail> = {}) =>
+      detail({
+        products: [
+          ...detail().products,
+          { id: 2, productId: 2, brand: internal.brand, model: 'INT', role: 'InternalUnit', quantity, price: 300, discountedPrice: 300 },
+        ],
+        ...overrides,
+      });
+    const settle = async (component: QuoteFormComponent) => {
+      TestBed.tick();
+      await Promise.resolve();
+      TestBed.tick();
+      return component;
+    };
+
+    it('is read for the unit chosen, and says what goes with it', async () => {
+      const component = await settle(setup({ id: '5' }, withIndoor(1), undefined, {}, takesTwo));
+      expect(getMatrix).toHaveBeenCalledExactlyOnceWith(1);
+      expect(component['estimate']().warning).toBe('sizesTogether');
+      expect([...component['fitting']()[0]!]).toEqual([2]);
+      expect(component['combination']()).toBeNull();
+
+      component['form'].controls.internalUnits.at(0).controls.quantity.setValue(2);
+      expect(component['estimate']().warning).toBeUndefined();
+      expect(component['combination']()).toEqual(takesTwo.combinations[0]);
+      expect(getMatrix).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the choice open without a matrix, and is not asked for a confirmed quote', async () => {
+      const component = await settle(setup({ id: '5' }, withIndoor(1)));
+      expect(component['unitMatrix']()).toBeNull();
+      expect(component['fitting']()).toEqual([null]);
+
+      TestBed.resetTestingModule();
+      await settle(setup({ id: '5' }, withIndoor(1, { currentStatus: 'Confirmed', confirmed: true }), undefined, {}, takesTwo));
+      expect(getMatrix).not.toHaveBeenCalled();
+    });
   });
 
   describe('copies', () => {

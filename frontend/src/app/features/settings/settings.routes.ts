@@ -130,6 +130,29 @@ export const SETTINGS_ROUTES: Routes = [
               ),
           },
           {
+            // Which indoor units each outdoor one takes.
+            path: 'unit-matrices',
+            data: { crumb: 'settingsTree.sections.unitMatrices.title' },
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () =>
+                  import('./unit-matrices/unit-matrices.component').then(
+                    (m) => m.UnitMatricesComponent,
+                  ),
+              },
+              {
+                path: ':productId',
+                data: { crumb: 'admin.unitMatrices.crumb', crumbDetail: true },
+                loadComponent: () =>
+                  import('./unit-matrices/unit-matrix.component').then(
+                    (m) => m.UnitMatrixComponent,
+                  ),
+              },
+            ],
+          },
+          {
             path: 'erp-connection',
             canActivate: [moduleGuard('Erp')],
             data: { crumb: 'settingsTree.sections.erpConnection.title' },

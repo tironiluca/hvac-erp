@@ -119,6 +119,11 @@ public class DemoDataExport
             await Keep("/api/admin/members");
             await Keep("/api/admin/erp-connection");
             await Keep("/api/admin/installation-times");
+            await Keep("/api/admin/unit-matrices");
+            foreach (var matrix in responses["/api/admin/unit-matrices"]!.AsArray())
+            {
+                await Keep($"/api/lookups/products/{matrix!["productId"]}/matrix");
+            }
             await Keep("/api/platform/tenants");
             await Keep("/api/platform/lookups");
             foreach (var kind in responses["/api/platform/lookups"]!.AsArray())

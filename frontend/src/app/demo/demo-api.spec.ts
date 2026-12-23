@@ -3,6 +3,8 @@ import { InstallationEstimate } from '../core/models/installation.model';
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
+import { UnitMatrix, UnitMatrixListItem } from '../core/models/catalogue.model';
+import { Product } from '../core/models/lookup.model';
 import type { Dashboard } from '../core/models/dashboard.model';
 import { ClientOverview } from '../core/models/client.model';
 import { DayOff } from '../core/models/day-off.model';
@@ -556,6 +558,35 @@ describe('DemoApi edits', () => {
     const repair = data.repairs.find((r) => !data.fgasRecords.some((f) => f.repairId === r.id))!;
     expect(call(api(), 'DELETE', `/repairs/${repair.id}`).status).toBe(204);
     expect(call(api(), 'GET', `/repairs/${repair.id}`).status).toBe(200);
+  });
+
+  it("keeps to the outdoor unit's matrix, and changes it", () => {
+    const demo = api();
+    const [listed] = get<UnitMatrixListItem[]>(demo, '/admin/unit-matrices');
+    const url = `/lookups/products/${listed.productId}/matrix`;
+    const { indoorUnits, combinations } = get<UnitMatrix>(demo, url);
+    expect([indoorUnits.length, combinations.length]).toEqual([listed.indoorUnits, listed.combinations]);
+    const [first] = indoorUnits;
+    const stranger = get<Product[]>(demo, '/lookups/products?category=Indoor&limit=200').find((p) => !indoorUnits.some((u) => u.productId === p.id))!;
+    expect(get<Product[]>(demo, `/lookups/products?category=Indoor&within=${first.productId}&within=${listed.productId}`).map((p) => p.id)).toEqual([first.productId]);
+
+    const draft = get<QuoteDetail>(demo, `/quotes/${data.quotes.find((q) => q.currentStatus === 'Draft')!.id}`);
+    const save = (productId: number) =>
+      call(demo, 'PUT', `/quotes/${draft.id}`, {
+        ...upsertOf(draft),
+        products: [{ productId: listed.productId, role: 'ExternalUnit', quantity: 1 }, { productId, role: 'InternalUnit', quantity: 1 }],
+      });
+    expect(save(stranger.id)).toMatchObject({ status: 400, body: { detail: expect.stringContaining('does not take these indoor units') } });
+
+    const put = { maxIndoorUnits: 1, source: 'Mine', indoorUnits: [{ productId: stranger.id, size: '25' }], combinations: [] };
+    expect(call(demo, 'PUT', `/admin/unit-matrices/${listed.productId}`, put).status).toBe(200);
+    expect(save(stranger.id).status).toBe(200);
+    expect(save(first.productId).status).toBe(400);
+    expect(get<UnitMatrixListItem[]>(demo, '/admin/unit-matrices').find((m) => m.productId === listed.productId)).toMatchObject({ source: 'Mine', indoorUnits: 1 });
+
+    expect(call(demo, 'DELETE', `/admin/unit-matrices/${listed.productId}`).status).toBe(204);
+    expect(get<UnitMatrix>(demo, url).indoorUnits).toEqual([]);
+    expect(save(first.productId).status).toBe(200);
   });
 
   it('says what needs the real API', () => {

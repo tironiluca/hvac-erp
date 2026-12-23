@@ -39,6 +39,9 @@ internal static class AuditedEntities
         [typeof(InstallationTimes)] = Full,
         // Catalogue, prices and reference data.
         [typeof(Product)] = Full,
+        // Not the matrix's combinations: a unit can have hundreds, and one file replaces them all.
+        [typeof(OutdoorUnitMatrix)] = Full,
+        [typeof(MatrixIndoorUnit)] = Full,
         [typeof(ProductPriceList)] = Full,
         [typeof(PriceListDiscountTier)] = Full,
         [typeof(ServiceItem)] = Full,

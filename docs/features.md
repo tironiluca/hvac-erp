@@ -6,7 +6,7 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 - [Statistics and reports](#statistics-and-reports)
 - [Installable app](#installable-app)
 - [Client page](#client-page)
-- [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
+- [Quotes](#quotes): [which units go together](#which-units-go-together), [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Calendar](#calendar): [longer jobs](#longer-jobs-and-return-visits), [how far a job is](#how-far-a-job-is), [reserved time](#reserved-time), [double bookings](#double-bookings)
 - [Lists](#lists): [paging and filters](#paging-sorting-and-filters), [columns](#columns), [saved views](#saved-views), [exports](#table-exports), [bulk actions](#bulk-actions), [phones](#lists-on-phones)
 - [Global search](#global-search)
@@ -74,6 +74,21 @@ A panel shows five records and *Show all* the rest, up to the newest 50 of each 
 ## Quotes
 
 A quote is priced by the server's pricing engine (`QuotePricingService`) from catalogue units, a price list with its discount ladder, ducted systems, extras, VAT and incentive schemes; the wizard's live preview (`quote-price-estimate.ts`) mirrors it, and a quote prints as a PDF.
+
+### Which units go together
+
+Manufacturers publish which indoor units each outdoor one takes: the models, how many at once, and which sizes together. A company's Admin enters that under **Settings → Company → Catalogue → Compatible units** (`GET /api/admin/unit-matrices`, `PUT` / `DELETE /{productId}`, `AdminOnly`), one outdoor unit at a time:
+
+- the **indoor units** it takes, from the catalogue, up to 200, each with its **size** as the manufacturer's table writes it (`25`, `35`);
+- how many it takes **at most** (1–20), if the document says so;
+- the **combinations** of sizes allowed, up to 1,000, typed or pasted one a line, with their cooling and heating capacity in kW when known: `25+25+35 6.8 8.2`. The order of the sizes does not matter;
+- the **source**: document, edition and page.
+
+The form can start from what another outdoor unit takes, and the form of an outdoor unit under *Products* links to it. Changes are in the [audit log](#audit-log), except the single combinations.
+
+**On a quote**, an outdoor unit with such a list takes nothing else. The wizard says how many units it takes and from which source, its search offers only the indoor units that still fit beside those chosen, and it shows the capacity of the combination they make. It warns about units that do not go together, and the API refuses to save or to confirm such a quote (400). With several outdoor units on the line, the indoor ones must split into a combination for each; above four, only the list and the number are checked. Without combinations, any of the listed units go together as far as their number and their power allow.
+
+An outdoor unit **without a list** is checked as before: the same refrigerant, unless it is hydronic, and enough power. So the lists can be entered brand by brand. A list entered later does not touch confirmed quotes, and a [revision, version or duplicate](#versions-revisions-and-duplicates) is still made; it has to fit when it is next saved or confirmed. `GET /api/lookups/products/{id}/matrix` gives the list to every role that quotes.
 
 ### Versions, revisions and duplicates
 
@@ -324,7 +339,7 @@ Generated PDFs (quotes, repair and installation work orders) and the photos or P
 
 ### Audit log
 
-Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, installation times, ERP connection), catalogue (products, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, repair visit, installation, block of reserved time or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
+Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, installation times, ERP connection), catalogue (products, the indoor units an outdoor one takes, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, repair visit, installation, block of reserved time or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
 
 ### Client data export
 

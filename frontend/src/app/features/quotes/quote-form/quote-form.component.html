@@ -130,8 +130,11 @@
           @if (estimate().warning) {
             <div class="warning-banner">
               <mat-icon>warning</mat-icon>
-              {{ 'quotes.warnings.' + estimate().warning | transloco }}
+              {{ 'quotes.warnings.' + estimate().warning | transloco: estimate().warningDetail }}
             </div>
+          }
+          @if (unitMatrix(); as matrix) {
+            <hvac-unit-matrix-note [matrix]="matrix" [combination]="combination()" />
           }
 
           <div formArrayName="internalUnits" class="repeatable-list">
@@ -141,6 +144,7 @@
                   class="grow"
                   formControlName="productId"
                   category="Indoor"
+                  [within]="fitting()[i] ?? null"
                   [label]="'quotes.internalUnit' | transloco"
                   [known]="knownProducts()"
                   (picked)="rememberProduct($event)"

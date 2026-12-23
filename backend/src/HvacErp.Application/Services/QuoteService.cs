@@ -4,6 +4,7 @@ using HvacErp.Application.Dtos;
 using HvacErp.Application.Erp;
 using HvacErp.Application.Interfaces;
 using HvacErp.Application.Modules;
+using HvacErp.Application.Pricing;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 
@@ -96,7 +97,7 @@ public class QuoteService(
         // The store is decided first: without one there is nothing to price or number against.
         var quote = new Quote { ClientId = request.ClientId, StoreId = context.Tenant.RequireStoreId() };
         await ApplyRequestAsync(quote, request, cancellationToken);
-        await pricing.PriceAsync(quote, cancellationToken);
+        await pricing.PriceAsync(quote, cancellationToken: cancellationToken);
 
         return await AddNumberedAsync(quote, () => numbering.AssignNumberingAsync(quote, cancellationToken), cancellationToken);
     }
@@ -185,7 +186,7 @@ public class QuoteService(
         quote.Incentives.Clear();
 
         await ApplyRequestAsync(quote, request, cancellationToken, previousIncentives, previous);
-        await pricing.PriceAsync(quote, cancellationToken);
+        await pricing.PriceAsync(quote, cancellationToken: cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
 
@@ -215,6 +216,7 @@ public class QuoteService(
     {
         currentUser.EnsureInRole("confirm a quote", UserRole.Sales, UserRole.Admin);
         var quote = await GetTrackedAsync(id, cancellationToken);
+        await EnsureUnitsAllowedAsync(id, cancellationToken);
         AppendStatusEvent(quote, QuoteStatusCodes.Confirmed, notes: null);
         if (erp is not null && (modules ?? AllModulesOn.Instance).IsEnabled(AppModules.Erp))
         {
@@ -222,6 +224,23 @@ public class QuoteService(
             await erp.EnqueueAsync(id, quote.StatusEvents.Last().OccurredAt, cancellationToken);
         }
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Refuses units the outdoor one's matrix does not allow. Saving the quote checks it too, but the matrix may be newer
+    /// than the last save, and what is confirmed is sold.
+    /// </summary>
+    private async Task EnsureUnitsAllowedAsync(int id, CancellationToken cancellationToken)
+    {
+        var lines = await context.QuoteProducts.AsNoTracking().Include(l => l.Product)
+            .Where(l => l.QuoteId == id).OrderBy(l => l.Id)
+            .ToListAsync(cancellationToken);
+        if (lines.Find(l => l.Role == ProductRole.ExternalUnit) is { } outdoor
+            && await context.UnitMatrixAsync(outdoor.ProductId, cancellationToken) is { } matrix
+            && matrix.Refusal(outdoor, lines, lines.DistinctBy(l => l.ProductId).ToDictionary(l => l.ProductId, l => l.Product)) is { } refusal)
+        {
+            throw new BusinessRuleException($"{refusal} Edit the quote before confirming it.");
+        }
     }
 
     /// <summary>
@@ -364,7 +383,7 @@ public class QuoteService(
             // The customer accepted the source's amounts, not these.
             incentive.Confirmed = false;
         }
-        await pricing.PriceAsync(copy, cancellationToken);
+        await pricing.PriceAsync(copy, carriedUnits: true, cancellationToken);
         return copy;
     }
 

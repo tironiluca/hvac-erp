@@ -166,6 +166,31 @@ describe('estimateQuotePrice', () => {
     ).toBe('powerExceeded');
   });
 
+  it("goes by the external unit's matrix instead, when it has one", () => {
+    const otherGas = product(4, 300, { refrigerantGas: 'R410A', power: 99999 });
+    const products = [external, internal, otherGas];
+    const matrix = (combinations: string[]) => ({
+      maxIndoorUnits: 2,
+      source: null,
+      indoorUnits: [{ productId: 4, brand: otherGas.brand, model: 'M4', active: true, size: '35' }],
+      combinations: combinations.map((sizes) => ({ sizes, coolingKw: null, heatingKw: null })),
+    });
+    const warning = (productId: number, quantity: number, combinations: string[]) => {
+      const { warning, warningDetail } = estimateQuotePrice(
+        form({ internalUnits: [{ productId, quantity }] }),
+        catalog({ products, unitMatrix: matrix(combinations) }),
+      );
+      return [warning, warningDetail];
+    };
+
+    // Listed: its refrigerant is not looked at, and its power only when no combinations are given.
+    expect(warning(4, 1, ['35', '35+35'])).toEqual([undefined, undefined]);
+    expect(warning(4, 1, [])).toEqual(['powerExceeded', undefined]);
+    expect(warning(4, 2, ['35'])).toEqual(['sizesTogether', { sizes: '35+35' }]);
+    expect(warning(4, 3, ['35'])).toEqual(['tooManyUnits', { max: 2, count: 3 }]);
+    expect(warning(internal.id, 1, ['35'])).toEqual(['notListed', { units: `${internal.brand} M2` }]);
+  });
+
   it('never warns for hydronic external units', () => {
     const hydronic = product(6, 5000, { brand: 'Acme Hydronic', isHydronic: true, hydronicPrice: 4000, refrigerantGas: 'Water', maxBtu: 1 });
     const result = estimateQuotePrice(form({ externalUnit: { productId: 6, quantity: 1 } }), catalog({ products: [hydronic, internal] }));
