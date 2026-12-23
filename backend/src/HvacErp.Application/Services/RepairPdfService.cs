@@ -19,7 +19,7 @@ public class RepairPdfService(
             .Include(r => r.Client)
             .Include(r => r.Quote)
             .Include(r => r.ServiceItems).ThenInclude(s => s.ServiceItem)
-            .Include(r => r.ScheduleEntries).ThenInclude(s => s.Installer)
+            .Include(r => r.ScheduleEntries).ThenInclude(s => s.Installers).ThenInclude(i => i.Installer)
             .FirstOrDefaultAsync(r => r.Id == repairId, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), repairId);
 

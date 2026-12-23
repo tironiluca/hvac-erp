@@ -1,0 +1,80 @@
+using HvacErp.Domain.Enums;
+
+namespace HvacErp.Domain.Entities;
+
+/// <summary>
+/// Work planned on a day for a job: who goes where, when. One table for every kind, so whether an
+/// installer is free is one question; what a kind adds is on its own class.
+/// </summary>
+public abstract class Appointment : IStoreOwned
+{
+    public int TenantId { get; set; }
+
+    /// <summary>The store of the quote or repair it is for.</summary>
+    public int StoreId { get; set; }
+
+    public int Id { get; set; }
+
+    /// <summary>The calendar day, stored as midnight UTC.</summary>
+    public DateTime Date { get; set; }
+
+    /// <summary><see cref="Entities.DaySlot"/> lookup code (<see cref="DaySlotCodes"/>); null when only the day is known.</summary>
+    public string? Slot { get; set; }
+
+    public string? Notes { get; set; }
+
+    /// <summary>
+    /// Optimistic-concurrency token, regenerated on every write. The shared calendar echoes the
+    /// value it last saw when rescheduling; a mismatch (someone else moved the appointment first)
+    /// surfaces as a 409 so the client can refresh rather than silently clobber the other edit.
+    /// </summary>
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
+
+    /// <summary>When the appointment was last moved/edited, and by whom (Supabase email / user id).</summary>
+    public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+
+    public ICollection<AppointmentInstaller> Installers { get; set; } = new List<AppointmentInstaller>();
+
+    /// <summary>Marks a write: a new <see cref="ConcurrencyToken"/>, and who made it when.</summary>
+    public void Touch(string? by)
+    {
+        ConcurrencyToken = Guid.NewGuid();
+        UpdatedAt = DateTime.UtcNow;
+        UpdatedBy = by;
+    }
+}
+
+/// <summary>A confirmed quote scheduled for on-site installation. Always has a <see cref="Appointment.Slot"/>.</summary>
+public class ScheduledInstallation : Appointment
+{
+    public ScheduledInstallation() => Slot = DaySlotCodes.Morning;
+
+    public int QuoteId { get; set; }
+    public Quote Quote { get; set; } = null!;
+
+    /// <summary>Storage path of the last generated work-order PDF (a private document), or null when none was generated.</summary>
+    public string? ReportPdfPath { get; set; }
+
+    /// <summary>Free-hand floor-plan sketch as vector JSON (see <see cref="Quote.FloorPlanSketchJson"/>); <c>jsonb</c>. Null when never drawn.</summary>
+    public string? FloorPlanSketchJson { get; set; }
+}
+
+/// <summary>A visit planned for a repair, by day only, with at most one installer.</summary>
+public class RepairScheduleEntry : Appointment
+{
+    public int RepairId { get; set; }
+    public Repair Repair { get; set; } = null!;
+}
+
+/// <summary>Crew assignment join — an installer working a given appointment.</summary>
+public class AppointmentInstaller : ITenantOwned
+{
+    public int TenantId { get; set; }
+
+    public int AppointmentId { get; set; }
+    public Appointment Appointment { get; set; } = null!;
+
+    public int InstallerId { get; set; }
+    public Installer Installer { get; set; } = null!;
+}

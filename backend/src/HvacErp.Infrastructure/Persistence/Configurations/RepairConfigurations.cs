@@ -47,20 +47,6 @@ public class RepairServiceItemConfiguration : IEntityTypeConfiguration<RepairSer
     }
 }
 
-/// <summary>EF Core mapping for <see cref="RepairScheduleEntry"/>.</summary>
-public class RepairScheduleEntryConfiguration : IEntityTypeConfiguration<RepairScheduleEntry>
-{
-    public void Configure(EntityTypeBuilder<RepairScheduleEntry> builder)
-    {
-        builder.Property(s => s.Notes).HasMaxLength(1000);
-
-        builder.HasOne(s => s.Installer)
-            .WithMany()
-            .HasForeignKey(s => s.InstallerId)
-            .OnDelete(DeleteBehavior.SetNull);
-    }
-}
-
 /// <summary>EF Core mapping for <see cref="FGasRecord"/>.</summary>
 public class FGasRecordConfiguration : IEntityTypeConfiguration<FGasRecord>
 {

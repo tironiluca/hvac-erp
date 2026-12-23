@@ -62,8 +62,10 @@ public interface IAppDbContext
     DbSet<FGasRecord> FGasRecords { get; }
     DbSet<FGasRecordVoid> FGasRecordVoids { get; }
 
+    /// <summary>Every kind of appointment; the kinds have sets of their own.</summary>
+    DbSet<Appointment> Appointments { get; }
     DbSet<ScheduledInstallation> ScheduledInstallations { get; }
-    DbSet<InstallationInstaller> InstallationInstallers { get; }
+    DbSet<AppointmentInstaller> AppointmentInstallers { get; }
 
     DbSet<PortalBranding> PortalBrandings { get; }
     DbSet<TenantBranding> TenantBrandings { get; }

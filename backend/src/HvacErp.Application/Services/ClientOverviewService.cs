@@ -56,7 +56,11 @@ public class ClientOverviewService(
         var visits = await NewestAsync(
             context.Repairs.Where(r => r.ClientId == clientId).SelectMany(r => r.ScheduleEntries)
                 .OrderByDescending(v => v.Date).ThenByDescending(v => v.Id)
-                .Select(v => new { v.RepairId, v.Date, v.Notes, Installer = v.Installer == null ? null : v.Installer.Name }),
+                .Select(v => new
+                {
+                    v.RepairId, v.Date, v.Slot, v.Notes,
+                    Installers = v.Installers.OrderBy(x => x.Installer.Name).Select(x => x.Installer.Name).ToList(),
+                }),
             cancellationToken);
 
         return Merge(
@@ -66,7 +70,7 @@ public class ClientOverviewService(
                 i.Date, i.Slot, i.Installers, i.Notes)), installations.Total),
             (visits.Items.Select(v => new ClientAppointmentDto(
                 ClientAppointmentKind.RepairVisit, v.RepairId, RepairReference(v.RepairId),
-                v.Date, null, v.Installer is null ? [] : [v.Installer], v.Notes)), visits.Total));
+                v.Date, v.Slot, v.Installers, v.Notes)), visits.Total));
     }
 
     private async Task<ClientRecordsDto<ClientFGasRecordDto>> GetFGasRecordsAsync(int clientId, CancellationToken cancellationToken)

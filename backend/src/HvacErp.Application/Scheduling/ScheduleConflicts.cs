@@ -45,10 +45,10 @@ public static class ScheduleConflicts
     /// on the day of <paramref name="date"/> in a time band overlapping <paramref name="slot"/> (null: a repair visit).
     /// Call it inside <see cref="ExclusiveScope.FieldSchedule"/>, or two planners may each miss the other's booking.
     /// </summary>
-    /// <param name="exceptInstallationId">The installation being planned, which does not clash with itself.</param>
+    /// <param name="exceptAppointmentId">The appointment being planned, which does not clash with itself.</param>
     public static async Task EnsureFreeAsync(
         this IAppDbContext context, IReadOnlyCollection<int> installerIds, DateTime date, string? slot,
-        int? exceptInstallationId, CancellationToken cancellationToken)
+        int exceptAppointmentId, CancellationToken cancellationToken)
     {
         if (installerIds.Count == 0)
         {
@@ -58,40 +58,33 @@ public static class ScheduleConflicts
         var from = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
         var to = from.AddDays(1);
         var tenantId = context.Tenant.RequireTenantId();
-        // Null: every time band.
-        string[]? slots = slot switch
-        {
-            DaySlotCodes.FullDay => null,
-            null => [DaySlotCodes.FullDay],
-            _ => [slot, DaySlotCodes.FullDay],
-        };
+        var wholeDay = slot == DaySlotCodes.FullDay;
+        string[] slots = slot is null ? [DaySlotCodes.FullDay] : [slot, DaySlotCodes.FullDay];
+        // The visits of a repair that is over no longer take anyone's time.
+        var over = context.RepairStatuses.Where(s => s.IsTerminal).Select(s => s.Code);
 
         // Without the filters, because someone who works for several stores can be booked in one the caller does
-        // not see; the company is asked for by hand instead, and Hide leaves out what belongs to that store.
-        var busy = await context.InstallationInstallers.IgnoreQueryFilters().AsNoTracking()
-            .Where(i => i.TenantId == tenantId && installerIds.Contains(i.InstallerId)
-                && i.ScheduledInstallationId != exceptInstallationId
-                && i.ScheduledInstallation.Date >= from && i.ScheduledInstallation.Date < to)
-            .Where(i => slots == null || slots.Contains(i.ScheduledInstallation.Slot))
-            .Select(i => new Booking(
-                i.InstallerId, i.Installer.Name, "Installation", i.ScheduledInstallation.Date, i.ScheduledInstallation.Slot,
-                QuoteMappingExtensions.DisplayNumber(
-                    i.ScheduledInstallation.Quote.Number, i.ScheduledInstallation.Quote.Version, i.ScheduledInstallation.Quote.Revision),
-                i.ScheduledInstallation.Quote.Client.FullName, i.ScheduledInstallation.StoreId))
+        // not see; the company is asked for by hand instead, and what belongs to that store is left out below.
+        var busy = await context.AppointmentInstallers.IgnoreQueryFilters().AsNoTracking()
+            .Where(i => i.TenantId == tenantId && installerIds.Contains(i.InstallerId) && i.AppointmentId != exceptAppointmentId
+                && i.Appointment.Date >= from && i.Appointment.Date < to)
+            .Where(i => wholeDay || slots.Contains(i.Appointment.Slot))
+            .Where(i => !(i.Appointment is RepairScheduleEntry) || !over.Contains(((RepairScheduleEntry)i.Appointment).Repair.Status))
+            .Select(i => new
+            {
+                i.InstallerId, InstallerName = i.Installer.Name, i.Appointment.Date, i.Appointment.Slot, i.Appointment.StoreId,
+                Quote = i.Appointment is ScheduledInstallation
+                    ? new
+                    {
+                        ((ScheduledInstallation)i.Appointment).Quote.Number, ((ScheduledInstallation)i.Appointment).Quote.Version,
+                        ((ScheduledInstallation)i.Appointment).Quote.Revision, Client = ((ScheduledInstallation)i.Appointment).Quote.Client.FullName,
+                    }
+                    : null,
+                Repair = i.Appointment is RepairScheduleEntry
+                    ? new { Id = ((RepairScheduleEntry)i.Appointment).RepairId, Client = ((RepairScheduleEntry)i.Appointment).Repair.Client.FullName }
+                    : null,
+            })
             .ToListAsync(cancellationToken);
-
-        if (slot == DaySlotCodes.FullDay)
-        {
-            // The visits of a repair that is over no longer take anyone's time. No filters: as above.
-            var over = context.RepairStatuses.Where(s => s.IsTerminal).Select(s => s.Code);
-            busy.AddRange(await context.RepairScheduleEntries.IgnoreQueryFilters().AsNoTracking()
-                .Where(v => v.TenantId == tenantId && v.InstallerId != null && installerIds.Contains(v.InstallerId.Value)
-                    && v.Date >= from && v.Date < to && !over.Contains(v.Repair.Status))
-                .Select(v => new Booking(
-                    v.InstallerId!.Value, v.Installer!.Name, "Repair", v.Date, null, "#" + v.RepairId, v.Repair.Client.FullName, v.Repair.StoreId))
-                .ToListAsync(cancellationToken));
-        }
-
         if (busy.Count == 0)
         {
             return;
@@ -99,13 +92,15 @@ public static class ScheduleConflicts
 
         var stores = await context.Stores.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         throw new ScheduleConflictException(busy
-            .OrderBy(b => b.InstallerName).ThenBy(b => b.Kind).ThenBy(b => b.Reference)
-            .Select(b => context.Tenant.CanAccessStore(b.StoreId)
-                ? new ScheduleConflictDto(b.InstallerId, b.InstallerName, b.Kind, b.Date, b.Slot, b.Reference, b.ClientName, null)
-                : new ScheduleConflictDto(b.InstallerId, b.InstallerName, b.Kind, b.Date, b.Slot, null, null, stores.GetValueOrDefault(b.StoreId)))
+            .Select(b =>
+            {
+                var here = context.Tenant.CanAccessStore(b.StoreId);
+                var reference = b.Quote is { } q ? QuoteMappingExtensions.DisplayNumber(q.Number, q.Version, q.Revision) : $"#{b.Repair!.Id}";
+                return new ScheduleConflictDto(
+                    b.InstallerId, b.InstallerName, b.Quote is null ? AppointmentTypeCodes.Repair : AppointmentTypeCodes.Installation, b.Date, b.Slot,
+                    here ? reference : null, here ? b.Quote?.Client ?? b.Repair!.Client : null, here ? null : stores.GetValueOrDefault(b.StoreId));
+            })
+            .OrderBy(c => c.InstallerName).ThenBy(c => c.Kind).ThenBy(c => c.Reference)
             .ToList());
     }
-
-    private sealed record Booking(
-        int InstallerId, string InstallerName, string Kind, DateTime Date, string? Slot, string Reference, string ClientName, int StoreId);
 }

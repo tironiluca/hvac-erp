@@ -166,7 +166,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         var repair = await context.Repairs.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
 
-        var entry = new RepairScheduleEntry { RepairId = repair.Id };
+        var entry = new RepairScheduleEntry { RepairId = repair.Id, StoreId = repair.StoreId };
         context.RepairScheduleEntries.Add(entry);
         return await SaveScheduleEntryAsync(repair, entry, request, cancellationToken);
     }
@@ -184,11 +184,11 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Through the repair, so the caller's stores apply (a visit is filtered by company only).</summary>
+    /// <summary>Through the repair, so a visit is reached only as one of its own.</summary>
     private async Task<(Repair Repair, RepairScheduleEntry Entry)> LoadScheduleEntryAsync(int id, int entryId, CancellationToken cancellationToken)
     {
         var repair = await context.Repairs
-            .Include(r => r.ScheduleEntries.Where(e => e.Id == entryId))
+            .Include(r => r.ScheduleEntries.Where(e => e.Id == entryId)).ThenInclude(e => e.Installers)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
         return (repair, repair.ScheduleEntries.SingleOrDefault() ?? throw new NotFoundException(nameof(RepairScheduleEntry), entryId));
@@ -201,21 +201,37 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
     private async Task<RepairScheduleEntryDto> SaveScheduleEntryAsync(
         Repair repair, RepairScheduleEntry entry, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken)
     {
-        await context.EnsureOfferedInstallerAsync(request.InstallerId, entry.InstallerId, repair.StoreId, cancellationToken);
+        var previous = entry.Installers.SingleOrDefault();
+        await context.EnsureOfferedInstallerAsync(request.InstallerId, previous?.InstallerId, repair.StoreId, cancellationToken);
 
         await using (var plan = await context.BeginExclusiveAsync(
             ExclusiveScope.FieldSchedule, context.Tenant.RequireTenantId(), cancellationToken))
         {
-            var changed = entry.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date;
+            var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date;
             if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)
             {
-                await context.EnsureFreeAsync([installerId], request.Date, slot: null, exceptInstallationId: null, cancellationToken);
+                await context.EnsureFreeAsync([installerId], request.Date, slot: null, entry.Id, cancellationToken);
             }
 
-            entry.InstallerId = request.InstallerId;
+            if (previous?.InstallerId != request.InstallerId)
+            {
+                entry.Installers.Clear();
+                if (request.InstallerId is { } assigned)
+                {
+                    entry.Installers.Add(new AppointmentInstaller { InstallerId = assigned });
+                }
+            }
             entry.Date = request.Date;
             entry.Notes = request.Notes;
-            await context.SaveChangesAsync(cancellationToken);
+            entry.Touch(currentUser.Name);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new ConflictException("This appointment was changed by someone else — reload the repair and try again.");
+            }
             await plan.CommitAsync(cancellationToken);
         }
 
@@ -223,7 +239,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
             ? await context.Installers.Where(i => i.Id == request.InstallerId).Select(i => i.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
 
-        return new RepairScheduleEntryDto(entry.Id, entry.InstallerId, installerName, entry.Date, entry.Notes);
+        return new RepairScheduleEntryDto(entry.Id, request.InstallerId, installerName, entry.Date, entry.Notes);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -251,7 +267,7 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         await context.Repairs
             .Include(r => r.Client)
             .Include(r => r.ServiceItems).ThenInclude(s => s.ServiceItem)
-            .Include(r => r.ScheduleEntries).ThenInclude(s => s.Installer)
+            .Include(r => r.ScheduleEntries).ThenInclude(s => s.Installers).ThenInclude(i => i.Installer)
             .Include(r => r.StatusEvents)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Repair), id);
@@ -296,9 +312,16 @@ public class RepairService(IAppDbContext context, ICurrentUser currentUser, IFil
         r.Urgent, r.Predisposed, r.AllInclusive, r.UnitCount, r.SplitCount, r.Rounding,
         r.InsertedAt, r.InstallationDate, r.PdfPath is not null, ComputeTotal(r),
         r.ServiceItems.Select(s => new RepairServiceItemDto(s.Id, s.ServiceItemId, s.ServiceItem.Name, s.Quantity, s.UnitPrice)).ToList(),
-        r.ScheduleEntries.OrderBy(s => s.Date).ThenBy(s => s.Id).Select(s => new RepairScheduleEntryDto(s.Id, s.InstallerId, s.Installer?.Name, s.Date, s.Notes)).ToList(),
+        r.ScheduleEntries.OrderBy(s => s.Date).ThenBy(s => s.Id).Select(ToDto).ToList(),
         r.StatusEvents.OrderBy(e => e.OccurredAt)
             .Select(e => new RepairStatusEventDto(e.Id, e.Status, e.OccurredAt, e.Notes, e.ChangedBy)).ToList(),
         FloorPlanSketchJson.Parse(r.FloorPlanSketchJson),
         r.StoreId);
+
+    /// <summary>A visit has at most one installer (see <see cref="RepairScheduleEntry"/>).</summary>
+    private static RepairScheduleEntryDto ToDto(RepairScheduleEntry visit)
+    {
+        var assigned = visit.Installers.SingleOrDefault();
+        return new RepairScheduleEntryDto(visit.Id, assigned?.InstallerId, assigned?.Installer.Name, visit.Date, visit.Notes);
+    }
 }

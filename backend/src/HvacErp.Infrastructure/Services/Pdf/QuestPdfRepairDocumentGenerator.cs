@@ -191,7 +191,7 @@ public class QuestPdfRepairDocumentGenerator : IRepairDocumentGenerator
                         table.Cell().Element(BodyCell).Text(c.Key switch
                         {
                             "date" => $"{entry.Date:dd/MM/yyyy}",
-                            "installer" => entry.Installer?.Name ?? "-",
+                            "installer" => entry.Installers.Count == 0 ? "-" : string.Join(", ", entry.Installers.Select(i => i.Installer.Name)),
                             "notes" => entry.Notes ?? "-",
                             _ => string.Empty,
                         });

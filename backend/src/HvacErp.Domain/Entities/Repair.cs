@@ -65,20 +65,3 @@ public class RepairServiceItem : ITenantOwned
     public decimal Quantity { get; set; } = 1;
     public decimal UnitPrice { get; set; }
 }
-
-/// <summary>A scheduled visit/appointment for a repair, optionally assigned to an installer.</summary>
-public class RepairScheduleEntry : ITenantOwned
-{
-    public int TenantId { get; set; }
-
-    public int Id { get; set; }
-
-    public int RepairId { get; set; }
-    public Repair Repair { get; set; } = null!;
-
-    public int? InstallerId { get; set; }
-    public Installer? Installer { get; set; }
-
-    public DateTime Date { get; set; }
-    public string? Notes { get; set; }
-}

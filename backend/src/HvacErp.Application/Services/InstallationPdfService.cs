@@ -24,7 +24,7 @@ public class InstallationPdfService(
         var slotLabel = await context.DaySlots
             .Where(s => s.Code == installation.Slot)
             .Select(s => s.Label)
-            .FirstOrDefaultAsync(cancellationToken) ?? installation.Slot;
+            .FirstOrDefaultAsync(cancellationToken) ?? installation.Slot!;
 
         var renderContext = await PdfRenderContextFactory.CreateAsync(
             PdfDocumentType.Installation, context, templates, storage, cancellationToken);

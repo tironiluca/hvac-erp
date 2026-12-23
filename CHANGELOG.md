@@ -149,6 +149,14 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Installations and repair visits are one table**, `appointments`, the base for showing everything on one
+  calendar. Nothing changes on screen
+  ([#85](https://github.com/tironiluca/hvac-erp/issues/85), [ROADMAP §14](docs/ROADMAP.md#14-one-field-calendar--installations-repairs-surveys)).
+  **Deployment**: apply the migration `Appointments` **before** the new version starts; without it the
+  calendar, the dashboard and the repairs do not open. The version before goes on working on the migrated
+  database, also after a rollback: views stand in for the old tables. Anything of your own that reads
+  `scheduled_installations`, `installation_installers` or `repair_schedule_entries` should move to
+  `appointments` and `appointment_installers`: the views go in the next release.
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).
