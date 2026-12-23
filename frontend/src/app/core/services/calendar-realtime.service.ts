@@ -4,25 +4,25 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import { TenantSelectionService } from './tenant-selection.service';
-import { CalendarPresenceUser, ScheduledInstallation } from '../models/installation.model';
+import { Appointment } from '../models/appointment.model';
+import { CalendarPresenceUser } from '../models/installation.model';
 
 /**
- * SignalR client for the shared real-time installation calendar. The server pushes every
- * `ScheduledInstallation` change (create / reschedule / delete) to the users of the same store, so one
- * person moving an appointment updates everyone else's grid without a refresh. Mirrors the
- * `IInstallationCalendarClient` hub contract on the API side.
+ * SignalR client for the shared real-time calendar. The server pushes every appointment that is booked,
+ * moved or cancelled to the users of the same store, so one person moving it updates everyone else's
+ * grid without a refresh. Mirrors the `ICalendarClient` hub contract on the API side.
  *
  * The connection is optional — if the hub is unreachable the calendar still works fully over
  * REST, it just won't live-sync.
  */
 @Injectable({ providedIn: 'root' })
-export class InstallationRealtimeService {
+export class CalendarRealtimeService {
   private auth = inject(AuthService);
   private selection = inject(TenantSelectionService);
 
   private connection?: HubConnection;
 
-  private readonly changedSubject = new Subject<ScheduledInstallation>();
+  private readonly changedSubject = new Subject<Appointment>();
   private readonly deletedSubject = new Subject<number>();
 
   /** An appointment was created or moved (by anyone — includes the echo of this client's own edits). */
@@ -52,15 +52,15 @@ export class InstallationRealtimeService {
     if (tenantId !== null) query.set('tenant', String(tenantId));
     if (storeId !== null) query.set('store', String(storeId));
     const suffix = query.size ? `?${query}` : '';
-    const hubUrl = `${environment.apiUrl.replace(/\/api\/?$/, '')}/hubs/installations${suffix}`;
+    const hubUrl = `${environment.apiUrl.replace(/\/api\/?$/, '')}/hubs/calendar${suffix}`;
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => this.auth.currentSession()?.access_token ?? '' })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)
       .build();
 
-    connection.on('InstallationChanged', (i: ScheduledInstallation) => this.changedSubject.next(i));
-    connection.on('InstallationDeleted', (id: number) => this.deletedSubject.next(id));
+    connection.on('AppointmentChanged', (a: Appointment) => this.changedSubject.next(a));
+    connection.on('AppointmentDeleted', (id: number) => this.deletedSubject.next(id));
     connection.on('PresenceChanged', (viewers: CalendarPresenceUser[]) =>
       this.presenceSignal.set(viewers ?? []),
     );

@@ -1,7 +1,7 @@
 # HVAC ERP — Documentation
 
 HVAC ERP is an open-source management portal for HVAC installers: clients, priced quotes, repairs
-and revisions, a real-time installation calendar, F-Gas records and generated PDFs, for several
+and revisions, a real-time calendar, F-Gas records and generated PDFs, for several
 companies on one installation. This folder holds the topic docs behind the root
 [README](../README.md) quick start.
 

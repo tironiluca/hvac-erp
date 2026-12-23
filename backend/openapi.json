@@ -5,6 +5,160 @@
     "version": "1.0"
   },
   "paths": {
+    "/api/appointments": {
+      "get": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "The appointments from from to to inclusive, by day, with everything the\ncalendar shows. Both are required; 400 when the window is reversed or longer than 93 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/schedule": {
+      "patch": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Moves an appointment to another day, time band or people, as a drag on the calendar does. An installation\nneeds a time band and cannot go into the past; a repair visit has a day only, and at most one installer.\n409 when someone else changed it first, or, with `conflicts`, when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleAppointmentRequest"
+                  }
+                ],
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleAppointmentRequest"
+                  }
+                ],
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleAppointmentRequest"
+                  }
+                ],
+                "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/audit-entries": {
       "get": {
         "tags": [
@@ -2935,7 +3089,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "The calendar's installations from from to to inclusive, by date,\nwith everything the calendar shows and edits. Both are required; 400 when the window is reversed or\nlonger than 93 days.",
+        "summary": "Replaced by `GET /api/appointments`, which also has the repair visits; kept for one release, for\ncalendars opened before it. The installations from from to to\ninclusive, by date. Both are required; 400 when the window is reversed or longer than 93 days.",
         "parameters": [
           {
             "name": "from",
@@ -2986,7 +3140,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/installations/{id}": {
@@ -3150,7 +3305,7 @@
         "tags": [
           "Installations"
         ],
-        "summary": "Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,\nwith `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).",
+        "summary": "Replaced by `PATCH /api/appointments/{id}/schedule`; kept for one release, for calendars opened before it.\nDrag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,\nwith `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).",
         "parameters": [
           {
             "name": "id",
@@ -3237,7 +3392,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/installations/{id}/pdf-url": {
@@ -8998,6 +9154,80 @@
         "additionalProperties": false,
         "description": "Adds someone to the current tenant by e-mail. A person who has no account yet is invited: they\nreceive a link to choose a password."
       },
+      "AppointmentDto": {
+        "required": [
+          "id",
+          "type",
+          "storeId",
+          "jobId",
+          "reference",
+          "clientName",
+          "city",
+          "date",
+          "slot",
+          "notes",
+          "rowVersion",
+          "installers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "type": "string",
+            "description": "`Installation`, or `Repair` for a visit of a repair."
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The store of the job.",
+            "format": "int32"
+          },
+          "jobId": {
+            "type": "integer",
+            "description": "The quote being installed, or the repair being visited.",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The job as people name it: the quote number (`12/1`) or the repair (`#45`)."
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "description": "The city of the quote's installation address, else the client's.",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "The time band; null for a repair visit, which has only a day.",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "Sent back when it is moved; a mismatch is a 409."
+          },
+          "installers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallerSummaryDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Work planned on a day, as the calendar shows it whatever its type."
+      },
       "AuditEntryDto": {
         "required": [
           "id",
@@ -14349,6 +14579,43 @@
         "type": "string",
         "description": "A corrective repair or a periodic revision."
       },
+      "RescheduleAppointmentRequest": {
+        "required": [
+          "date",
+          "installerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "Required for an installation; null for a repair visit.",
+            "nullable": true
+          },
+          "installerIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Everyone who goes; at most one for a repair visit."
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "The `RowVersion` the caller last saw; a mismatch is a 409.",
+            "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for."
+      },
       "RescheduleInstallationRequest": {
         "required": [
           "date",
@@ -16404,6 +16671,10 @@
   },
   "tags": [
     {
+      "name": "Appointments",
+      "description": "The shared real-time calendar (`/api/appointments`): installations and repair visits together. They are\nbooked, edited and cancelled on their own job; here they are read and moved."
+    },
+    {
       "name": "AuditEntries",
       "description": "The current company's audit log (`/api/audit-entries`), for its Admin: who changed which\nrecord — access, settings, the catalogue and prices, clients — when and how, and which business\nrecords were deleted. Read-only: entries are written with the changes themselves."
     },
@@ -16445,7 +16716,7 @@
     },
     {
       "name": "Installations",
-      "description": "Scheduled installations for confirmed quotes (`/api/installations`), backing the shared real-time calendar."
+      "description": "Scheduled installations for confirmed quotes (`/api/installations`), shown on the calendar with the repair visits (`/api/appointments`)."
     },
     {
       "name": "Lookups",

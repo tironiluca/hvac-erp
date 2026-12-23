@@ -130,7 +130,7 @@ async function booking(action: () => Promise<void>): Promise<void> {
     page.waitForResponse(
       (r) =>
         ['POST', 'PATCH'].includes(r.request().method()) &&
-        /\/installations(\/\d+\/schedule)?$/.test(r.url()),
+        /\/(installations|appointments\/\d+\/schedule)$/.test(r.url()),
     );
   let answered = answer();
   await action();
