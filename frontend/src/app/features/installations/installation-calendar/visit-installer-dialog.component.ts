@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { TranslocoModule } from '@jsverse/transloco';
-import { Appointment } from '../../../core/models/appointment.model';
+import { UnscheduledJob } from '../../../core/models/appointment.model';
 import { InstallerSummary } from '../../../core/models/installation.model';
 
 /** Asks who of a crew goes on a repair visit, which takes one installer; closes with their id in a list. */
@@ -33,5 +33,8 @@ import { InstallerSummary } from '../../../core/models/installation.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisitInstallerDialogComponent {
-  protected readonly data = inject<{ visit: Appointment; installers: InstallerSummary[] }>(MAT_DIALOG_DATA);
+  protected readonly data = inject<{
+    visit: Pick<UnscheduledJob, 'clientName' | 'reference'>;
+    installers: InstallerSummary[];
+  }>(MAT_DIALOG_DATA);
 }

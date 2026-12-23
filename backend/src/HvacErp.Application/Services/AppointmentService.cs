@@ -4,6 +4,7 @@ using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
 using HvacErp.Application.Scheduling;
 using HvacErp.Domain.Entities;
+using HvacErp.Domain.Enums;
 
 namespace HvacErp.Application.Services;
 
@@ -18,6 +19,50 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
         return context.Appointments.Where(a => a.Date >= start && a.Date < end).ToCalendarAsync(cancellationToken);
     }
 
+    public async Task<PagedResult<UnscheduledJobDto>> ListUnscheduledAsync(UnscheduledJobQuery request, CancellationToken cancellationToken = default)
+    {
+        var jobs = UnscheduledJobs.Of(context, request.Type);
+        if (request.SearchTerm is { } search)
+        {
+            var term = search.ToLower();
+            var number = int.TryParse(search.TrimStart('#'), out var parsed) ? parsed : (int?)null;
+            jobs = jobs.Where(j =>
+                j.Number == number || j.ClientName.ToLower().Contains(term) || j.ClientCode.ToLower().Contains(term) ||
+                (j.City != null && j.City.ToLower().Contains(term)));
+        }
+
+        var page = await jobs.ToPageAsync(request, UnscheduledJobs.Sort, j => j, cancellationToken);
+        return new PagedResult<UnscheduledJobDto>(
+            page.Items.Select(j => new UnscheduledJobDto(
+                j.Type, j.JobId, j.StoreId,
+                j.Type == AppointmentTypeCodes.Repair ? $"#{j.JobId}" : QuoteMappingExtensions.DisplayNumber(j.Number, j.Version!.Value, j.Revision!.Value),
+                j.ClientName, j.City, j.Urgent, j.Since, j.Description)).ToList(),
+            page.Total, page.Page, page.Size);
+    }
+
+    public async Task<AppointmentDto> ScheduleAsync(ScheduleJobRequest request, CancellationToken cancellationToken = default)
+    {
+        var id = request.Type switch
+        {
+            AppointmentTypeCodes.Installation => (await installations.CreateAsync(
+                new UpsertScheduledInstallationRequest(
+                    request.JobId, request.Date, RequiredSlot(request.Slot), request.Notes, request.InstallerIds,
+                    AcceptConflicts: request.AcceptConflicts),
+                cancellationToken)).Id,
+            AppointmentTypeCodes.Repair => (await repairs.AddScheduleEntryAsync(
+                request.JobId,
+                new SaveRepairScheduleEntryRequest(
+                    VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, request.Notes, request.AcceptConflicts),
+                cancellationToken)).Id,
+            _ => throw UnscheduledJobs.Unknown(request.Type),
+        };
+
+        return await context.GetCalendarAppointmentAsync(id, cancellationToken);
+    }
+
+    private static string RequiredSlot(string? slot) =>
+        slot ?? throw new BusinessRuleException("Choose the time of day of the installation.");
+
     public async Task<AppointmentDto> RescheduleAsync(int id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default)
     {
         if (await context.RepairScheduleEntries.AnyAsync(v => v.Id == id, cancellationToken))
@@ -29,8 +74,7 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
             await installations.RescheduleAsync(
                 id,
                 new RescheduleInstallationRequest(
-                    request.Date, request.Slot ?? throw new BusinessRuleException("Choose the time of day of the installation."),
-                    request.InstallerIds, request.RowVersion, request.AcceptConflicts),
+                    request.Date, RequiredSlot(request.Slot), request.InstallerIds, request.RowVersion, request.AcceptConflicts),
                 cancellationToken);
         }
         else

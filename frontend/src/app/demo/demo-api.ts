@@ -16,7 +16,12 @@ import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
 import { PagedResult } from '../core/models/paging.model';
-import { Appointment, RescheduleAppointmentRequest } from '../core/models/appointment.model';
+import {
+  Appointment,
+  RescheduleAppointmentRequest,
+  ScheduleJobRequest,
+  UnscheduledJob,
+} from '../core/models/appointment.model';
 import { DaySlot, InstallationListItem, ScheduledInstallation } from '../core/models/installation.model';
 import {
   ExtraType,
@@ -387,6 +392,20 @@ export class DemoApi {
       const to = day(r.params.get('to'));
       return ok(this.appointments().filter((a) => day(a.date) >= from && day(a.date) <= to));
     });
+    this.on('GET', '/appointments/unscheduled', (_, r) =>
+      this.page(this.unscheduledJobs(), r.params, {
+        sorts: {
+          priority: (j) => `${j.urgent ? 0 : 1}${j.since}`,
+          since: (j) => j.since,
+          client: (j) => j.clientName,
+          city: (j) => j.city,
+        },
+        defaultSort: 'priority',
+        search: (j, term) => [j.clientName, j.city, j.reference].some((x) => lower(x).includes(term)),
+        filters: { type: (j, value) => j.type === value },
+      }),
+    );
+    this.on('POST', '/appointments', (_, r) => this.scheduleJob(r.body as ScheduleJobRequest));
     this.on('PATCH', '/appointments/{id}/schedule', (m, r) => this.moveAppointment(+m[1], r.body as RescheduleAppointmentRequest));
 
     // Documents and uploads need the server.
@@ -1465,6 +1484,50 @@ export class DemoApi {
     ];
   }
 
+  /** Confirmed quotes without an installation and open repairs without a visit, as `UnscheduledJobs` in the API. */
+  private unscheduledJobs(): UnscheduledJob[] {
+    const installed = new Set(this.installations.map((i) => i.quoteId));
+    const over = this.closedRepairStatuses();
+    const cityOf = (clientId: number) => this.clients.find((c) => c.id === clientId)?.city ?? null;
+    return [
+      ...this.quotes.filter((q) => q.currentStatus === 'Confirmed' && !installed.has(q.id)).map((q): UnscheduledJob => ({
+        type: 'Installation', jobId: q.id, storeId: q.storeId, reference: displayNumber(q), clientName: q.clientName,
+        city: q.installationCity ?? cityOf(q.clientId), urgent: false, description: null,
+        since: q.statusEvents.filter((e) => e.status === 'Confirmed').map((e) => e.occurredAt).sort().at(-1) ?? q.createdAt,
+      })),
+      ...this.repairs
+        .filter((r) => !over.includes(r.status) && r.status !== 'AwaitingPayment' && r.scheduleEntries.length === 0)
+        .map((r): UnscheduledJob => ({
+          type: 'Repair', jobId: r.id, storeId: r.storeId, reference: `#${r.id}`, clientName: r.clientName,
+          city: cityOf(r.clientId), urgent: r.urgent, description: r.description, since: r.insertedAt,
+        })),
+    ];
+  }
+
+  private scheduleJob(body: ScheduleJobRequest): DemoResponse {
+    const { slot } = body;
+    const planned = (id: number) => ok(this.appointments().find((a) => a.id === id));
+    if (body.type === 'Repair') {
+      if (slot !== null || body.installerIds.length > 1) return problem(400, 'A repair visit has a day and one installer.');
+      return this.withRow(this.repairs, body.jobId, (repair) => {
+        const visit = { ...body, installerId: body.installerIds[0] ?? null };
+        const clash = this.visitClash(visit);
+        if (clash) return clash;
+        const entry = { id: this.id(), ...this.visitOf(visit) };
+        repair.scheduleEntries.push(entry);
+        return planned(entry.id);
+      });
+    }
+    if (slot === null) return problem(400, 'Choose the time of day of the installation.');
+    if (this.installations.some((i) => i.quoteId === body.jobId)) return problem(400, 'This quote already has an installation.');
+    const saved = this.saveInstallation(null, { ...body, quoteId: body.jobId, slot, notes: body.notes ?? undefined });
+    return saved.status === 200 ? planned((saved.body as ScheduledInstallation).id) : saved;
+  }
+
+  private closedRepairStatuses(): string[] {
+    return this.get<RepairStatusLookup[]>('/lookups/repair-statuses')?.filter((s) => s.isTerminal).map((s) => s.code) ?? [];
+  }
+
   private moveAppointment(id: number, body: RescheduleAppointmentRequest): DemoResponse {
     const moved = () => ok(this.appointments().find((a) => a.id === id));
     const visit = this.repairs.flatMap((r) => r.scheduleEntries).find((v) => v.id === id);
@@ -1533,7 +1596,7 @@ export class DemoApi {
         reference: i.quoteNumber, clientName: i.clientName, otherStoreName: null,
       })));
     if (slot === 'FullDay') {
-      const over = this.get<RepairStatusLookup[]>('/lookups/repair-statuses')?.filter((s) => s.isTerminal).map((s) => s.code) ?? [];
+      const over = this.closedRepairStatuses();
       conflicts.push(...this.repairs.filter((r) => !over.includes(r.status)).flatMap((r) => r.scheduleEntries
         .filter((v) => v.installerId !== null && installerIds.includes(v.installerId) && day(v.date) === day(date))
         .map((v) => ({

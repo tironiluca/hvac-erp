@@ -1,0 +1,105 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, debounceTime, merge, of, switchMap } from 'rxjs';
+import { Appointment, AppointmentType, UnscheduledJob } from '../../../core/models/appointment.model';
+import { MAX_PAGE_SIZE } from '../../../core/models/paging.model';
+import { AppointmentsService } from '../../../core/services/appointments.service';
+
+/** The orders the list offers, as the API names them. */
+export const JOB_SORTS = ['priority', 'since:desc', 'city'] as const;
+export type JobSort = (typeof JOB_SORTS)[number];
+
+const STEP = 25;
+/** Several changes in a row, a repair deleted with its visits or a busy planner elsewhere, load the list once. */
+const SETTLE_MS = 400;
+
+/**
+ * The jobs still to plan, beside the calendar (provided by it). The list grows from its top instead of
+ * turning pages: planning a job shifts the rows after it, and a second page would skip one.
+ */
+@Injectable()
+export class UnscheduledJobsStore {
+  private appointments = inject(AppointmentsService);
+
+  readonly jobs = signal<UnscheduledJob[]>([]);
+  readonly total = signal(0);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
+  /** The job being planned: a request for it is on its way. */
+  readonly saving = signal<UnscheduledJob | null>(null);
+
+  readonly search = signal('');
+  readonly sort = signal<JobSort>('priority');
+  private type: AppointmentType | null = null;
+  private size = STEP;
+
+  private readonly now$ = new Subject<void>();
+  private readonly soon$ = new Subject<void>();
+
+  constructor() {
+    merge(this.now$, this.soon$.pipe(debounceTime(SETTLE_MS)))
+      .pipe(
+        switchMap(() => {
+          this.loading.set(true);
+          return this.appointments
+            .unscheduled({ type: this.type, search: this.search(), sort: this.sort(), size: this.size })
+            .pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((page) => {
+        this.loading.set(false);
+        this.failed.set(page === null);
+        if (!page) return;
+        this.jobs.set(page.items);
+        this.total.set(page.total);
+      });
+  }
+
+  /** Whether more of the list can be shown; past the largest page, searching finds the others. */
+  get canGrow(): boolean {
+    return this.jobs().length < this.total() && this.size < MAX_PAGE_SIZE;
+  }
+
+  load(): void {
+    this.now$.next();
+  }
+
+  /** Loads the list again shortly: something was planned or cancelled, here or by someone else. */
+  refresh(): void {
+    this.soon$.next();
+  }
+
+  showMore(): void {
+    this.size = Math.min(this.size + STEP, MAX_PAGE_SIZE);
+    this.load();
+  }
+
+  find(search: string): void {
+    this.search.set(search);
+    this.fromTheTop();
+  }
+
+  order(sort: JobSort): void {
+    this.sort.set(sort);
+    this.fromTheTop();
+  }
+
+  ofType(type: AppointmentType | null): void {
+    this.type = type;
+    this.fromTheTop();
+  }
+
+  /** Takes the job of an appointment off the list, if it is there. */
+  planned(appointment: Pick<Appointment, 'type' | 'jobId'>): void {
+    const left = this.jobs().filter((j) => j.type !== appointment.type || j.jobId !== appointment.jobId);
+    if (left.length === this.jobs().length) return;
+    this.jobs.set(left);
+    this.total.update((n) => n - 1);
+  }
+
+  private fromTheTop(): void {
+    this.size = STEP;
+    this.load();
+  }
+}

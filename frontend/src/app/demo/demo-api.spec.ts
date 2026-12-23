@@ -1,4 +1,4 @@
-import { Appointment } from '../core/models/appointment.model';
+import { Appointment, UnscheduledJob } from '../core/models/appointment.model';
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
@@ -327,6 +327,24 @@ describe('DemoApi edits', () => {
     expect(call(demo, 'PATCH', url, { ...moved, slot: 'Morning' }).status).toBe(400);
     expect(call(demo, 'PATCH', url, moved).body).toMatchObject({ id: visit.id, date: moved.date, installers: [] });
     expect(on(moved.date)).toMatchObject({ notes: visit.notes });
+  });
+
+  it('lists the jobs to plan, and plans them', () => {
+    const demo = api();
+    const list = (query = '') => get<PagedResult<UnscheduledJob>>(demo, `/appointments/unscheduled?size=100${query}`);
+    const { items, total } = list();
+    expect(items.map((j) => j.urgent)).toEqual(items.map((j) => j.urgent).sort((a, b) => +b - +a));
+    const quote = items.find((j) => j.type === 'Installation')!;
+    const repair = items.find((j) => j.type === 'Repair')!;
+    expect(list(`&type=Repair&search=${encodeURIComponent(repair.reference)}`).items.map((j) => j.jobId)).toContain(repair.jobId);
+
+    const plan = (job: UnscheduledJob, slot: string | null) =>
+      call(demo, 'POST', '/appointments', { type: job.type, jobId: job.jobId, date: '2027-06-03T00:00:00', slot, installerIds: [] });
+    expect([plan(quote, null).status, plan(repair, 'Morning').status]).toEqual([400, 400]);
+    expect(plan(quote, 'Morning').body).toMatchObject({ type: 'Installation', jobId: quote.jobId, slot: 'Morning' });
+    expect(plan(repair, null).body).toMatchObject({ type: 'Repair', jobId: repair.jobId, slot: null });
+    expect(plan(quote, 'Morning').status).toBe(400); // one installation per quote
+    expect(list().total).toBe(total - 2);
   });
 
   it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {

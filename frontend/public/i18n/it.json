@@ -1551,7 +1551,31 @@
       "moveError": "Impossibile spostare l'appuntamento",
       "more": "+{{count}} altri",
       "crewOfAnotherStore": "Questa riga non è una squadra del negozio dell'appuntamento.",
-      "whoGoes": "Chi va a questa visita?"
+      "whoGoes": "Chi va a questa visita?",
+      "jobs": {
+        "title": "Da pianificare",
+        "search": "Cliente, città o numero",
+        "sort": "Ordine",
+        "sorts": {
+          "priority": "Urgenti, poi in attesa da più tempo",
+          "since": "Prima i più recenti",
+          "city": "Per città"
+        },
+        "urgent": "Urgente",
+        "since": "dal {{date}}",
+        "schedule": "Pianifica",
+        "scheduleJob": "Pianifica {{reference}}, {{client}}",
+        "none": "Niente da pianificare",
+        "noMatch": "Nessun lavoro corrisponde",
+        "loadError": "Impossibile caricare i lavori da pianificare",
+        "showMore": "Mostra altri",
+        "first": "I primi {{count}} di {{total}}: cerca per trovare gli altri",
+        "dialogTitle": "Pianifica questo lavoro",
+        "dateRequired": "Scegli un giorno non passato",
+        "installer": "Installatore",
+        "scheduled": "{{client}} è sul calendario",
+        "scheduleError": "Impossibile pianificare questo lavoro"
+      }
     }
   },
   "scheduleConflicts": {

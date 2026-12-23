@@ -1,4 +1,4 @@
-import type { ApiSchemas, Narrow } from '../api/api-types';
+import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
 import { DaySlot } from './installation.model';
 
 /** What an appointment is for: the installation of a quote, or a visit of a repair. */
@@ -17,4 +17,18 @@ export type Appointment = Narrow<
 export type RescheduleAppointmentRequest = Narrow<
   ApiSchemas['RescheduleAppointmentRequest'],
   { slot: DaySlot | null }
+>;
+
+/** Work nobody has planned yet: a confirmed quote to install, or an open repair to visit; `jobId` is either's. */
+export type UnscheduledJob = Narrow<ApiSchemas['UnscheduledJobDto'], { type: AppointmentType }>;
+
+/** What `GET /api/appointments/unscheduled` lists. */
+export type UnscheduledJobQuery = Omit<ApiQuery<'/api/appointments/unscheduled'>, 'type'> & {
+  type?: AppointmentType | null;
+};
+
+/** `POST /api/appointments`: plans a job. `slot` is for an installation; a repair visit has only a day. */
+export type ScheduleJobRequest = Narrow<
+  ApiSchemas['ScheduleJobRequest'],
+  { type: AppointmentType; slot: DaySlot | null }
 >;

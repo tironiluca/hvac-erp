@@ -62,6 +62,162 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Plans a job: the installation of a confirmed quote (a time band, not in the past, one per quote) or a visit of\na repair (a day only, at most one installer). 409 with `conflicts` when someone is already booked at that\ntime (`acceptConflicts` goes ahead).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ScheduleJobRequest"
+                  }
+                ],
+                "description": "Plans a job: the installation of a confirmed quote, or a visit of a repair."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ScheduleJobRequest"
+                  }
+                ],
+                "description": "Plans a job: the installation of a confirmed quote, or a visit of a repair."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ScheduleJobRequest"
+                  }
+                ],
+                "description": "Plans a job: the installation of a confirmed quote, or a visit of a repair."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/unscheduled": {
+      "get": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a\nvisit. Urgent ones first, then those waiting longest.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only quotes to install (`Installation`) or only repairs (`Repair`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnscheduledJobDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnscheduledJobDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnscheduledJobDtoPagedResult"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/appointments/{id}/schedule": {
@@ -14831,6 +14987,53 @@
         "additionalProperties": { },
         "description": "The body of the 409 for a booking that would put someone in two places; other 409s have no `conflicts`."
       },
+      "ScheduleJobRequest": {
+        "required": [
+          "type",
+          "jobId",
+          "date",
+          "installerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "`Installation` or `Repair`."
+          },
+          "jobId": {
+            "type": "integer",
+            "description": "The quote or the repair.",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slot": {
+            "type": "string",
+            "description": "Required for an installation; null for a repair visit.",
+            "nullable": true
+          },
+          "installerIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Everyone who goes; at most one for a repair visit."
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Goes ahead although someone is already booked at that time (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Plans a job: the installation of a confirmed quote, or a visit of a repair."
+      },
       "ScheduledInstallationDto": {
         "required": [
           "id",
@@ -15500,6 +15703,98 @@
         },
         "additionalProperties": false,
         "description": "A tenant, as listed for the platform administrator."
+      },
+      "UnscheduledJobDto": {
+        "required": [
+          "type",
+          "jobId",
+          "storeId",
+          "reference",
+          "clientName",
+          "city",
+          "urgent",
+          "since",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The type of appointment it needs: `Installation` or `Repair`."
+          },
+          "jobId": {
+            "type": "integer",
+            "description": "The quote or the repair.",
+            "format": "int32"
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The store of the job, whose installers can go.",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The job as people name it: the quote number (`12/1`) or the repair (`#45`)."
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "description": "The city of the quote's installation address, else the client's.",
+            "nullable": true
+          },
+          "urgent": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "string",
+            "description": "Waiting since: when the quote was confirmed, or the repair was entered.",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "description": "What is wrong, for a repair.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A job to plan: a quote to install or a repair to visit."
+      },
+      "UnscheduledJobDtoPagedResult": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnscheduledJobDto"
+            },
+            "description": "The rows of this page, in the requested order."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the search and filters, across every page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page returned (1-based).",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "description": "The page size used.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, with the number of rows matching the request across every page."
       },
       "UpdateCompanyRequest": {
         "required": [
@@ -16672,7 +16967,7 @@
   "tags": [
     {
       "name": "Appointments",
-      "description": "The shared real-time calendar (`/api/appointments`): installations and repair visits together. They are\nbooked, edited and cancelled on their own job; here they are read and moved."
+      "description": "The shared real-time calendar (`/api/appointments`): installations and repair visits together, and the jobs\nstill to plan. Here they are read, planned and moved; they are edited and cancelled on their own job."
     },
     {
       "name": "AuditEntries",

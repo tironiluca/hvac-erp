@@ -1,0 +1,136 @@
+.jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: inherit;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.jobs__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.jobs__total {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-label-large);
+}
+
+.jobs__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.jobs__note {
+  margin: 8px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.job {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px 2px 10px;
+  border-left: 3px solid var(--mat-sys-primary);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  // As on the calendar: a repair visit has another colour, and a spanner.
+  &--repair {
+    border-left-color: var(--mat-sys-tertiary);
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  &--saving {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  &.cdk-drag-preview {
+    box-shadow: var(--mat-sys-level3);
+  }
+
+  // Where it would land: low, so the days of the calendar do not grow under the pointer.
+  &.cdk-drag-placeholder {
+    opacity: 0.35;
+
+    .job__description,
+    .job__foot {
+      display: none;
+    }
+  }
+}
+
+.job__client {
+  align-self: flex-start;
+  color: inherit;
+  font: var(--mat-sys-title-small);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.job__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font: var(--mat-sys-label-small);
+}
+
+.job__kind {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.job__description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: var(--mat-sys-body-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.job__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font: var(--mat-sys-label-small);
+}
+
+.job__urgent {
+  text-transform: uppercase;
+}
+
+.job__schedule {
+  --mat-button-text-label-text-color: currentColor;
+  flex: none;
+}
