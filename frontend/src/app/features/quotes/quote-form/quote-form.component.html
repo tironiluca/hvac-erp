@@ -36,7 +36,7 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()">
-      <mat-stepper [orientation]="stepperOrientation()" [linear]="false">
+      <mat-stepper [orientation]="stepperOrientation()" labelPosition="bottom" [linear]="false">
         <mat-step [label]="'quotes.steps.client' | transloco">
           <div class="form-grid">
             <mat-form-field appearance="outline" class="span-2">

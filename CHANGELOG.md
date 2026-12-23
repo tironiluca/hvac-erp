@@ -287,6 +287,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- On a phone, a long status in a list no longer squeezes the client's column until dates and words break in the middle;
+  the Statistics page has the margins of every other page; the quote wizard shows the names of its steps in full.
 - `node scripts/a11y-audit.mjs --dark` checked the light theme: it set the browser's colour scheme, and the app keeps
   its own setting. It now sets that one; the screens have no violations in it, wide or on a phone.
 - A list opened with a filter already in its address (a saved link, a reload) shows that filter's value again; the

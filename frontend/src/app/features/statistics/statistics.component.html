@@ -1,8 +1,8 @@
-<div class="report">
-  <header class="report__header">
+<div class="hvac-page report">
+  <header class="hvac-page__header">
     <div>
       <h1>{{ 'statistics.title' | transloco }}</h1>
-      <p>{{ 'statistics.scope' | transloco }}</p>
+      <p class="hvac-page__subtitle">{{ 'statistics.scope' | transloco }}</p>
     </div>
     <button mat-flat-button type="button" (click)="download()" [disabled]="!report()">
       {{ 'statistics.export' | transloco }}

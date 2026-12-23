@@ -43,8 +43,8 @@ const SCREENS: Screen[] = [
       await expect(page.getByRole('dialog')).toBeVisible();
     },
   },
-  { name: 'quotes', route: '/quotes', looks: [desktop, dark] },
-  { name: 'quote-wizard', route: '/quotes/new', looks: [desktop, phone] },
+  { name: 'quotes', route: '/quotes', looks: [desktop, dark, phoneItalian] },
+  { name: 'quote-wizard', route: '/quotes/new', looks: [desktop, italian, phone] },
   {
     name: 'quote-summary',
     route: '/quotes/22',
@@ -64,7 +64,7 @@ const SCREENS: Screen[] = [
   { name: 'repairs', route: '/repairs', looks: [desktop, phoneItalian] },
   { name: 'repair-form', route: '/repairs/new', looks: [desktop, phoneDark] },
   { name: 'calendar-week', route: '/installations', looks: [desktop, dark, italian, phone] },
-  { name: 'statistics', route: '/statistics', looks: [desktop, dark] },
+  { name: 'statistics', route: '/statistics', looks: [desktop, dark, phone] },
   { name: 'fgas', route: '/fgas', looks: [desktop] },
   { name: 'settings', route: '/settings', looks: [desktop, phone] },
 ];
