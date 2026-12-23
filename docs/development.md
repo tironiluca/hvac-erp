@@ -165,14 +165,14 @@ frontend/                        Angular 22 app (see frontend/README.md)
 .github/workflows/codeql.yml     CodeQL static analysis of the C#, the TypeScript and the workflows (also weekly)
 .github/workflows/labeler.yml    path labels on pull requests (rules in .github/labeler.yml)
 .github/workflows/welcome.yml    a welcome comment on someone's first issue or pull request
-.github/workflows/pr-intake.yml  records which pull request fired, for labeler.yml and welcome.yml (no permissions)
+.github/workflows/pr-intake.yml  signals labeler.yml and welcome.yml (no permissions or artifacts; those jobs resolve the PR through the GitHub API)
 .github/workflows/pages.yml      the project site on GitHub Pages: docs/site/, the roadmap dashboard, the API reference, the demo
 .github/workflows/scorecard.yml  OpenSSF Scorecard (the README badge; also weekly)
 .github/pull_request_template.md the layout of every pull request (see CLAUDE.md, Pull requests)
 .github/scripts/check-links.mjs  CI: every relative link and #anchor in the Markdown files resolves
 docs/dashboard/                  roadmap dashboard, generated from docs/ROADMAP.md (build.mjs)
 .github/ISSUE_TEMPLATE/          the bug report and feature request forms
-.github/dependabot.yml           weekly, grouped dependency updates (NuGet, npm, GitHub Actions)
+.github/dependabot.yml           weekly, grouped dependency updates (NuGet, npm, GitHub Actions, Docker base images)
 docs/site/                       the project site's landing page (published by pages.yml)
 docs/*.md                        the documentation (index: docs/README.md)
 render.yaml                      Render Blueprint for the API (the README's Deploy to Render button)

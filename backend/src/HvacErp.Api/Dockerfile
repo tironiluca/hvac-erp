@@ -1,4 +1,5 @@
 # Build context is expected to be `backend/` (all 4 projects, for the .csproj project references).
+# The base images are pinned by digest; Dependabot proposes the new one when .NET is patched.
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 

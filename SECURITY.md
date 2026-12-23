@@ -4,8 +4,8 @@
 
 Please **do not open a public issue** for a security problem.
 
-Report it privately through [GitHub private vulnerability reporting](https://github.com/tironiluca/hvac-erp/security/advisories/new):
-on this repository's **Security** tab, choose **Report a vulnerability**. Only the maintainers see the report and the discussion that follows. If that button is
+Report it privately through GitHub: [open a private report](https://github.com/tironiluca/hvac-erp/security/advisories/new),
+or choose **Report a vulnerability** on this repository's **Security** tab. Only the maintainers see the report and the discussion that follows. If that button is
 not offered, open an issue titled "Security contact" with **no details**, and a maintainer will give you
 a private channel.
 
@@ -17,7 +17,7 @@ Please include:
 
 What happens next: the report is acknowledged, confirmed or declined with the reasoning, and fixed on
 `main`, which deploys itself. You are credited in the fix's [changelog](CHANGELOG.md) entry unless you
-prefer not to be. Please coordinate disclosure with the maintainer and allow a reasonable time to develop and deploy a fix before disclosure.
+prefer not to be. Please give us a reasonable time to fix before you disclose anything publicly.
 
 Test only against a setup you run yourself, never against someone else's deployment.
 
