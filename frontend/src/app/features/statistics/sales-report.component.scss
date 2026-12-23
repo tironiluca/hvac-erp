@@ -1,0 +1,23 @@
+.sales { display: grid; gap: 16px; }
+.sales__header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+h2, h3, p { margin: 0; }
+h2 { font: var(--mat-sys-title-large); }
+h3 { font: var(--mat-sys-title-medium); }
+p { color: var(--mat-sys-on-surface-variant); }
+.sales__filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
+label { display: grid; gap: 4px; min-width: 0; }
+input, select { font: inherit; color: var(--mat-sys-on-surface); background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-outline); border-radius: 6px; min-width: 0; width: 100%; padding: 9px; box-sizing: border-box; }
+.sales__tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.sales__tile { display: grid; gap: 8px; padding: 14px; background: var(--mat-sys-surface-container); border-radius: 10px; }
+.sales__tile strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }
+.sales__legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.sales__legend span { display: flex; align-items: center; gap: 6px; }
+.sales__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sales__months { display: grid; gap: 10px; }
+.sales__month { display: grid; grid-template-columns: 66px minmax(0, 1fr) 64px; align-items: center; gap: 10px; }
+.sales__month > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.sales__bars { display: grid; gap: 3px; }
+.sales__track { height: 8px; background: var(--mat-sys-surface-container-highest); border-radius: 6px; overflow: hidden; }
+.sales__track > div { height: 100%; border-radius: 6px; }
+.sales__issued { background: var(--mat-sys-primary); }
+.sales__confirmed { background: var(--mat-sys-tertiary); }

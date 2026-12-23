@@ -13,6 +13,23 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Period sales reports**: scoped SQL aggregate API, count and value conversion by created quote
+  cohort, first-confirmation purchases, monthly trends, agent/store/department/source filters and CSV.
+  Quote versions/revisions count separately; amounts are stored quote totals, not payments.
+  **Deployment**: no migration or configuration changes.
+- **Statistics report preview**: current scoped quote and repair counts, weekly scheduled installation
+  chart, and aggregate-only CSV. Confirmed quotes count as purchases; conversion and sales value
+  reporting follow. **Deployment**: no migration or configuration changes.
+- **Installable online-first app**: a web manifest, application icons and a network-only service
+  worker that displays a generic offline notice. No private records are cached and field access
+  remains disabled until assignment-only authorization is implemented. **Deployment**: HTTPS as before.
+- **A warning before someone is booked twice**: planning an installer who already has work at that time
+  names the job in the way and asks before going ahead, whether by drag on the calendar, in the
+  installation form or for a repair visit. The API enforces it (409 with `conflicts`, accepted with
+  `acceptConflicts`), and work in the company's other stores counts. Repair visits can now be changed and
+  removed ([#85](https://github.com/tironiluca/hvac-erp/issues/85),
+  [features.md](docs/features.md#double-bookings)). **Deployment**: nothing to apply. A browser tab opened
+  before the update must be reloaded to see the question; until then a double booking there is refused.
 - **One runner for background jobs**: sending orders to the main ERP is now a job of a common runner,
   ready for the reminders and digests to come. Each job runs on one API instance at a time, is tried
   again by itself when it fails, and shows its last run, outcome and error to platform administrators

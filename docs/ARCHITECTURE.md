@@ -4,6 +4,14 @@ The [documentation](README.md) describes what each part does; this file holds th
 follows and the **design decisions** behind the data model. Progress and plans are in
 [ROADMAP.md](ROADMAP.md).
 
+## Installable app boundary
+
+The web app manifest and network-only service worker do not change the authorization model.
+The worker answers failed same-origin SPA navigations with a generic offline notice; it neither
+handles API requests nor writes to Cache Storage. Installer accounts are not enabled until
+assignment-scoped authorization and database policies cover their reads and writes. Offline job
+storage and queued mutations will need explicit identity, tenant and session boundaries.
+
 ## Layers
 
 | Project | Responsibility | Depends on |
@@ -227,6 +235,11 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   holds across API instances until the commit — with a new `ExclusiveScope` value per series, and
   keep slow work (pricing, remote calls) outside it. See `QuoteService.CreateAsync` and
   `QuoteNumberingPostgresTests`.
+- **Whatever books an installer asks `ScheduleConflicts` first**, inside
+  `BeginExclusiveAsync(ExclusiveScope.FieldSchedule, tenantId)`: who is free is read-then-insert too. A
+  clash is a `ScheduleConflictException` (409 with `conflicts`), a warning the request can accept
+  (`acceptConflicts`), never a rule of the SPA alone. The SPA sends such a request through
+  `ScheduleConflictsService.confirming`, which asks and sends it again.
 - **A stored file is a path, never a URL.** Generated PDFs and attachments are private documents:
   the row keeps the object's path (`…Path` columns), and a browser reaches the file only through
   `IFileStorageService.CreateSignedUrlAsync` — a link that expires after `DocumentLinks.Lifetime`,

@@ -1939,7 +1939,11 @@ export interface paths {
             };
         };
         put?: never;
-        /** Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar viewers. */
+        /**
+         * Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar
+         *     viewers. 409 with `conflicts` when someone of the crew is already booked at that time; the same
+         *     request with `acceptConflicts` books them anyway.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1955,8 +1959,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1964,6 +1968,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ScheduledInstallationDto"];
                         "application/json": components["schemas"]["ScheduledInstallationDto"];
                         "text/json": components["schemas"]["ScheduledInstallationDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
                     };
                 };
             };
@@ -2051,7 +2066,10 @@ export interface paths {
                 };
             };
         };
-        /** Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation. */
+        /**
+         * Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation. 409 with
+         *     `conflicts` as when scheduling one, if it moves or someone joins the crew.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -2078,6 +2096,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ScheduledInstallationDto"];
                         "application/json": components["schemas"]["ScheduledInstallationDto"];
                         "text/json": components["schemas"]["ScheduledInstallationDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
                     };
                 };
             };
@@ -2122,7 +2151,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first. */
+        /**
+         * Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,
+         *     with `conflicts`, when someone of the crew is already booked at that time (`acceptConflicts` goes ahead).
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -2149,6 +2181,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ScheduledInstallationDto"];
                         "application/json": components["schemas"]["ScheduledInstallationDto"];
                         "text/json": components["schemas"]["ScheduledInstallationDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
                     };
                 };
             };
@@ -5769,7 +5812,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Books an appointment for the repair, optionally assigned to an installer. */
+        /**
+         * Books an appointment for the repair, optionally assigned to an installer. 409 with `conflicts` when
+         *     they are on a full-day installation that day; the same request with `acceptConflicts` books it anyway.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5781,9 +5827,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["AddRepairScheduleEntryRequest"];
-                    "text/json": components["schemas"]["AddRepairScheduleEntryRequest"];
-                    "application/*+json": components["schemas"]["AddRepairScheduleEntryRequest"];
+                    "application/json": components["schemas"]["SaveRepairScheduleEntryRequest"];
+                    "text/json": components["schemas"]["SaveRepairScheduleEntryRequest"];
+                    "application/*+json": components["schemas"]["SaveRepairScheduleEntryRequest"];
                 };
             };
             responses: {
@@ -5798,9 +5844,102 @@ export interface paths {
                         "text/json": components["schemas"]["RepairScheduleEntryDto"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repairs/{id}/schedule/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes the day, installer and notes of one of the repair's appointments. 404 when it is not this repair's;
+         *     409 with `conflicts` as when booking one, if the day or the installer changes.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRepairScheduleEntryRequest"];
+                    "text/json": components["schemas"]["SaveRepairScheduleEntryRequest"];
+                    "application/*+json": components["schemas"]["SaveRepairScheduleEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RepairScheduleEntryDto"];
+                        "application/json": components["schemas"]["RepairScheduleEntryDto"];
+                        "text/json": components["schemas"]["RepairScheduleEntryDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes one of the repair's appointments. 404 when it is not this repair's. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5920,6 +6059,51 @@ export interface paths {
                         "text/plain": components["schemas"]["GlobalSearchDto"];
                         "application/json": components["schemas"]["GlobalSearchDto"];
                         "text/json": components["schemas"]["GlobalSearchDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days. */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    storeId?: number;
+                    operatorId?: number;
+                    department?: string;
+                    sourceId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StatisticsDto"];
+                        "application/json": components["schemas"]["StatisticsDto"];
+                        "text/json": components["schemas"]["StatisticsDto"];
                     };
                 };
             };
@@ -6287,14 +6471,6 @@ export interface components {
             storeIds?: number[] | null;
             /** Format: int32 */
             installerId?: number | null;
-        };
-        /** @description Books an appointment on a repair. */
-        AddRepairScheduleEntryRequest: {
-            /** Format: int32 */
-            installerId?: number | null;
-            /** Format: date-time */
-            date: string;
-            notes?: string | null;
         };
         /** @description One entry of the audit log. */
         AuditEntryDto: {
@@ -8493,6 +8669,8 @@ export interface components {
             slot: string;
             installerIds: number[];
             rowVersion?: string | null;
+            /** @description Goes ahead although someone of the crew is already booked at that time (409 otherwise). */
+            acceptConflicts?: boolean;
         };
         /** @description Failed exports to put back in the queue, by quote. */
         RetryErpExportsRequest: {
@@ -8521,6 +8699,47 @@ export interface components {
              * @description Who does it. Omitted: the caller for a new one, whoever it was for a change.
              */
             ownerId?: string | null;
+        };
+        /** @description An appointment of a repair, as booked or changed. */
+        SaveRepairScheduleEntryRequest: {
+            /** Format: int32 */
+            installerId?: number | null;
+            /** Format: date-time */
+            date: string;
+            notes?: string | null;
+            /** @description Goes ahead although the installer is on a full-day installation that day (409 otherwise). */
+            acceptConflicts?: boolean;
+        };
+        /** @description Something an installer is already booked for at the time asked. */
+        ScheduleConflictDto: {
+            /** Format: int32 */
+            installerId: number;
+            installerName: string;
+            /** @description `Installation` or `Repair` (a repair visit). */
+            kind: string;
+            /** Format: date-time */
+            date: string;
+            /** @description The installation's time band; null for a repair visit, which has only a day. */
+            slot: string | null;
+            /** @description The quote number (`12/1`) or the repair (`#45`); null when it belongs to a store the caller is not working in. */
+            reference: string | null;
+            /** @description Whose job it is; null like Reference. */
+            clientName: string | null;
+            /** @description The store it belongs to when that is not one the caller is working in. */
+            otherStoreName: string | null;
+        };
+        /** @description The body of the 409 for a booking that would put someone in two places; other 409s have no `conflicts`. */
+        ScheduleConflictProblem: {
+            type: string | null;
+            title: string | null;
+            /** Format: int32 */
+            status: number | null;
+            detail: string | null;
+            instance: string | null;
+            /** @description What the installers are already booked for. */
+            conflicts: components["schemas"]["ScheduleConflictDto"][];
+        } & {
+            [key: string]: unknown;
         };
         /** @description A scheduled installation as shown on the calendar; `RowVersion` is the optimistic-concurrency token. */
         ScheduledInstallationDto: {
@@ -8642,6 +8861,41 @@ export interface components {
         SetInstallerCrewRequest: {
             /** Format: int32 */
             crew?: number | null;
+        };
+        /** @description Period sales metrics for the caller's stores. */
+        StatisticsDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            issuedCount: number;
+            /** Format: double */
+            issuedValue: number;
+            /** Format: int32 */
+            cohortConfirmedCount: number;
+            /** Format: double */
+            cohortConfirmedValue: number;
+            /** Format: int32 */
+            purchaseCount: number;
+            /** Format: double */
+            purchaseValue: number;
+            months: components["schemas"]["StatisticsMonthDto"][];
+        };
+        /** @description Quotes created in a UTC calendar month within the selected period, with their confirmations by the period end. */
+        StatisticsMonthDto: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            /** Format: int32 */
+            issuedCount: number;
+            /** Format: double */
+            issuedValue: number;
+            /** Format: int32 */
+            confirmedCount: number;
+            /** Format: double */
+            confirmedValue: number;
         };
         /** @description A lookup status code with how many records currently sit in it. */
         StatusCountDto: {
@@ -9195,6 +9449,8 @@ export interface components {
             notes?: string | null;
             installerIds: number[];
             floorPlanSketch?: unknown;
+            /** @description Goes ahead although someone of the crew is already booked at that time (409 otherwise). */
+            acceptConflicts?: boolean;
         };
         /** @description Adds or edits a service item (labour or consumable line). */
         UpsertServiceItemRequest: {

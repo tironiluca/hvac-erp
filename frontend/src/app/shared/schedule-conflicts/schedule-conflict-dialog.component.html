@@ -1,0 +1,33 @@
+<h2 mat-dialog-title>{{ 'scheduleConflicts.title' | transloco }}</h2>
+
+<mat-dialog-content>
+  <p>{{ 'scheduleConflicts.intro' | transloco }}</p>
+  <ul class="conflicts">
+    @for (c of conflicts; track $index) {
+      <li>
+        <strong>{{ c.installerName }}</strong>
+        <span>
+          {{ c.date.slice(0, 10) | date: 'dd/MM/yyyy' }}
+          @if (c.slot) {
+            · {{ 'installations.slots.' + c.slot | transloco }}
+          }
+          ·
+          @if (c.otherStoreName) {
+            {{ 'scheduleConflicts.otherStore.' + c.kind | transloco: { store: c.otherStoreName } }}
+          } @else {
+            {{ 'scheduleConflicts.' + c.kind | transloco: { reference: c.reference } }}, {{ c.clientName }}
+          }
+        </span>
+      </li>
+    }
+  </ul>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="false" cdkFocusInitial>
+    {{ 'common.cancel' | transloco }}
+  </button>
+  <button mat-flat-button type="button" [mat-dialog-close]="true">
+    {{ 'scheduleConflicts.accept' | transloco }}
+  </button>
+</mat-dialog-actions>

@@ -42,24 +42,40 @@ public class InstallationsController(IInstallationService installations, IInstal
     public async Task<ActionResult<ScheduledInstallationDto>> GetById(int id, CancellationToken cancellationToken) =>
         Ok(await installations.GetByIdAsync(id, cancellationToken));
 
-    /// <summary>Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar viewers.</summary>
+    /// <summary>
+    /// Schedules the installation of a confirmed quote (one per quote, not in the past) and broadcasts it to calendar
+    /// viewers. 409 with <c>conflicts</c> when someone of the crew is already booked at that time; the same
+    /// request with <c>acceptConflicts</c> books them anyway.
+    /// </summary>
     [HttpPost]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<ScheduledInstallationDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ScheduledInstallationDto>> Create(UpsertScheduledInstallationRequest request, CancellationToken cancellationToken)
     {
         var created = await installations.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation.</summary>
+    /// <summary>
+    /// Edits date, time band, crew, notes and floor-plan sketch of a scheduled installation. 409 with
+    /// <c>conflicts</c> as when scheduling one, if it moves or someone joins the crew.
+    /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<ScheduledInstallationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ScheduledInstallationDto>> Update(int id, UpsertScheduledInstallationRequest request, CancellationToken cancellationToken) =>
         Ok(await installations.UpdateAsync(id, request, cancellationToken));
 
-    /// <summary>Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first.</summary>
+    /// <summary>
+    /// Drag-and-drop reschedule from the shared calendar (date / slot / crew). 409 if another user moved it first, or,
+    /// with <c>conflicts</c>, when someone of the crew is already booked at that time (<c>acceptConflicts</c> goes ahead).
+    /// </summary>
     [HttpPatch("{id:int}/schedule")]
     [Authorize(Policy = Policies.SalesOrAdmin)]
+    [ProducesResponseType<ScheduledInstallationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ScheduleConflictProblem>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ScheduledInstallationDto>> Reschedule(int id, RescheduleInstallationRequest request, CancellationToken cancellationToken) =>
         Ok(await installations.RescheduleAsync(id, request, cancellationToken));
 

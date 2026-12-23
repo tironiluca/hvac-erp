@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AddRepairScheduleEntryRequest,
   BulkStatusChangeResult,
   ChangeRepairStatusesRequest,
   ChangeRepairStatusRequest,
@@ -12,6 +11,7 @@ import {
   RepairListQuery,
   RepairPdfResponse,
   RepairScheduleEntry,
+  SaveRepairScheduleEntryRequest,
   UpsertRepairRequest,
 } from '../models/repair.model';
 import { PagedResult, pageParams } from '../models/paging.model';
@@ -52,12 +52,26 @@ export class RepairsService {
     return this.http.post<BulkStatusChangeResult>(`${this.baseUrl}/status`, request);
   }
 
-  /** Books an appointment, optionally assigned to an installer. */
+  /** Books an appointment, optionally assigned to an installer. 409 with `conflicts` when they are taken that whole day. */
   addScheduleEntry(
     id: number,
-    request: AddRepairScheduleEntryRequest,
+    request: SaveRepairScheduleEntryRequest,
   ): Observable<RepairScheduleEntry> {
     return this.http.post<RepairScheduleEntry>(`${this.baseUrl}/${id}/schedule`, request);
+  }
+
+  /** Changes the day, installer and notes of an appointment, under the same rule. */
+  updateScheduleEntry(
+    id: number,
+    entryId: number,
+    request: SaveRepairScheduleEntryRequest,
+  ): Observable<RepairScheduleEntry> {
+    return this.http.put<RepairScheduleEntry>(`${this.baseUrl}/${id}/schedule/${entryId}`, request);
+  }
+
+  /** Removes an appointment. */
+  deleteScheduleEntry(id: number, entryId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/schedule/${entryId}`);
   }
 
   /** Deletes the repair with its lines, appointments, history and F-Gas records. */

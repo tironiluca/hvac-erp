@@ -4,6 +4,7 @@ import { DemoData, shiftDates, weeksSince } from './demo-data';
 import { ClientOverview } from '../core/models/client.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
+import type { Statistics } from '../core/models/statistics.model';
 import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
@@ -62,6 +63,26 @@ describe('demo dates', () => {
     const before = get<unknown[]>(api(), '/installations/calendar?from=2026-12-21&to=2026-12-27').length;
     const shifted = get<unknown[]>(api(later), '/installations/calendar?from=2027-03-22&to=2027-03-28').length;
     expect(shifted).toBe(before);
+  });
+});
+
+describe('DemoApi statistics', () => {
+  it('counts seeded created quotes and distinct first-confirmation purchases in the requested period', () => {
+    const from = data.recordedAt.slice(0, 7) + '-01';
+    const to = data.recordedAt.slice(0, 10);
+    const start = Date.parse(from);
+    const end = Date.parse(to) + 86_400_000;
+    const created = data.quotes.filter(q => Date.parse(q.createdAt) >= start && Date.parse(q.createdAt) < end);
+    const count = data.quotes.filter(q => {
+      const first = Math.min(...q.statusEvents.filter(e => e.status === 'Confirmed').map(e => Date.parse(e.occurredAt)));
+      return first >= start && first < end;
+    }).length;
+    const report = get<Statistics>(api(), `/statistics?from=${from}&to=${to}`);
+    expect(report.issuedCount).toBe(created.length);
+    expect(report.purchaseCount).toBe(count);
+    expect(report.months.reduce((sum, month) => sum + month.issuedCount, 0)).toBe(created.length);
+    expect(get<Statistics>(api(), `/statistics?from=${from}&to=${to}&storeId=987654`).issuedCount).toBe(0);
+    expect(call(api(), 'GET', '/statistics?from=2026-01-01').status).toBe(400);
   });
 });
 
@@ -290,6 +311,31 @@ describe('DemoApi edits', () => {
     expect(moved.status).toBe(200);
     const again = call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-01-06', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
     expect(again.status).toBe(409);
+  });
+
+  it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {
+    const demo = api();
+    const [first, second] = data.installations;
+    const repair = data.repairs[0];
+    const who = 987;
+    const plan = (i: typeof first, slot: string, acceptConflicts = false) =>
+      call(demo, 'PATCH', `/installations/${i.id}/schedule`, { date: '2027-06-01T00:00:00', slot, installerIds: [who], acceptConflicts });
+    expect(plan(first, 'Morning').status).toBe(200);
+    expect(plan(second, 'Afternoon').status).toBe(200);
+    const refused = plan(second, 'FullDay');
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ conflicts: [{ installerId: who, kind: 'Installation', slot: 'Morning', reference: first.quoteNumber }] });
+
+    const url = `/repairs/${repair.id}/schedule`;
+    const visit = { installerId: who, date: '2027-06-01T00:00:00' };
+    const added = call(demo, 'POST', url, visit); // fits around two half days
+    expect(added.status).toBe(200);
+    const { id } = added.body as { id: number };
+    expect(plan(second, 'FullDay', true).status).toBe(200);
+    expect(call(demo, 'POST', url, visit).status).toBe(409);
+    expect(call(demo, 'PUT', `${url}/${id}`, { ...visit, notes: 'AM' }).body).toMatchObject({ id, notes: 'AM' });
+    expect(call(demo, 'DELETE', `${url}/${id}`).status).toBe(204);
+    expect(call(demo, 'DELETE', `${url}/${id}`).status).toBe(404);
   });
 
   it('lists the F-Gas register and adds it up by gas', () => {

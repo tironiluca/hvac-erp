@@ -190,7 +190,7 @@ public class RepairServiceTests
         _db.SaveChanges();
         var created = await _sut.CreateAsync(Request());
 
-        var entry = await _sut.AddScheduleEntryAsync(created.Id, new AddRepairScheduleEntryRequest(installer.Id, DateTime.UtcNow.AddDays(1), "AM"));
+        var entry = await _sut.AddScheduleEntryAsync(created.Id, new SaveRepairScheduleEntryRequest(installer.Id, DateTime.UtcNow.AddDays(1), "AM"));
 
         Assert.Equal("Luigi", entry.InstallerName);
     }

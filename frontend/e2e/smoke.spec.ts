@@ -121,6 +121,26 @@ test('confirm the quote', async () => {
   await expect(page.getByRole('button', { name: 'Confirm quote' })).toBeDisabled();
 });
 
+/**
+ * Books an installer by `action`. A database kept from an earlier run has them booked already: the
+ * server refuses, and the planner goes ahead anyway.
+ */
+async function booking(action: () => Promise<void>): Promise<void> {
+  const answer = () =>
+    page.waitForResponse(
+      (r) =>
+        ['POST', 'PATCH'].includes(r.request().method()) &&
+        /\/installations(\/\d+\/schedule)?$/.test(r.url()),
+    );
+  let answered = answer();
+  await action();
+  if ((await answered).status() === 409) {
+    answered = answer();
+    await page.getByRole('button', { name: 'Book anyway' }).click();
+  }
+  expect((await answered).ok()).toBe(true);
+}
+
 test('schedule the installation and move it by drag', async () => {
   await page.goto('/installations/new');
   await page.getByLabel('Client', { exact: true }).fill(clientName);
@@ -132,7 +152,7 @@ test('schedule the installation and move it by drag', async () => {
   await page.getByLabel('Crew', { exact: true }).click();
   await page.getByRole('option', { name: 'Marco Colombo' }).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Create installation' }).click();
+  await booking(() => page.getByRole('button', { name: 'Create installation' }).click());
   await expect(page).toHaveURL(/\/installations\/\d+$/);
   installationUrl = page.url();
 
@@ -152,18 +172,54 @@ test('schedule the installation and move it by drag', async () => {
   await card.scrollIntoViewIfNeeded();
   const start = (await card.boundingBox())!;
   const target = (await cells.nth(to).locator('.cal__band').first().boundingBox())!;
-  const moved = page.waitForResponse(
-    (r) => r.request().method() === 'PATCH' && r.url().endsWith('/schedule'),
-  );
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
-  await page.mouse.up();
-
-  expect((await moved).status()).toBe(200);
+  await booking(async () => {
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+    await page.mouse.up();
+  });
   await page.reload();
   await expect(card).toBeVisible();
   expect(await cellOf()).toBe(to);
+});
+
+test('statistics shows scoped aggregates and exports only counts', async () => {
+  await page.goto('/statistics');
+  await expect(page.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sales performance' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly created-quote cohort' })).toBeVisible();
+  const salesDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export sales CSV' }).click();
+  expect((await salesDownload).suggestedFilename()).toMatch(/^sales-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^statistics-\d{4}-\d{2}-\d{2}\.csv$/);
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await expect(page.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  const manifest = await page.request.get('/manifest.webmanifest');
+  expect(manifest.ok()).toBe(true);
+  expect(await manifest.json()).toMatchObject({ display: 'standalone', start_url: './' });
+});
+
+test('the installed app shows an offline notice without storing data', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: SPA_URL });
+  try {
+    const pwa = await context.newPage();
+    await pwa.goto('/');
+    // The local HTTP test build does not auto-register the production worker.
+    await pwa.evaluate(async () => {
+      await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+    });
+    await expect.poll(() => pwa.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await pwa.goto('/statistics');
+    await expect(pwa.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+    expect(await pwa.evaluate(() => caches.keys())).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });
 
 test('make the work order on a phone', async ({ browser }) => {
@@ -171,6 +227,10 @@ test('make the work order on a phone', async ({ browser }) => {
   const context = await browser.newContext({ ...phone, baseURL: SPA_URL, locale: 'en-GB' });
   const mobile = await context.newPage();
   await signIn(mobile);
+  await mobile.goto('/statistics');
+  await expect(mobile.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();
+  await expect(mobile.getByRole('heading', { name: 'Installations by day' })).toBeVisible();
+  expect(await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await mobile.goto(installationUrl);
 
   await expect(mobile.getByText(clientName)).toBeVisible();

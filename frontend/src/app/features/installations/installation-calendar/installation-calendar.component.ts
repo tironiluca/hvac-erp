@@ -23,6 +23,7 @@ import { InstallationRealtimeService } from '../../../core/services/installation
 import { CalendarPrefsService } from '../../../core/services/calendar-prefs.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { Installer } from '../../../core/models/lookup.model';
@@ -112,6 +113,7 @@ export class InstallationCalendarComponent {
   private prefs = inject(CalendarPrefsService);
   private lookups = inject(LookupsService);
   private snackbar = inject(SnackbarService);
+  private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -450,10 +452,12 @@ export class InstallationCalendarComponent {
       rowVersion: installation.rowVersion,
     };
 
-    this.installationsService.reschedule(installation.id, request).subscribe({
+    this.scheduleConflicts.confirming((acceptConflicts) =>
+      this.installationsService.reschedule(installation.id, { ...request, acceptConflicts }),
+    ).subscribe({
       next: (saved) => {
         this.markPending(installation.id, false);
-        this.upsert(saved);
+        this.upsert(saved ?? installation); // null: the planner left the crew's other booking alone
       },
       error: (err: HttpErrorResponse) => {
         this.markPending(installation.id, false);

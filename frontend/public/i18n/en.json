@@ -2,6 +2,53 @@
   "app": {
     "title": "HVAC ERP"
   },
+  "statistics": {
+    "salesTitle": "Sales performance",
+    "salesBasis": "UTC calendar dates. Created quote records (including versions and revisions) form the cohort; confirmations by the end date count toward conversion. Purchases are first confirmations in the period, even for older quotes. Values are current stored quote totals, not payments.",
+    "exportSales": "Export sales CSV",
+    "fromDate": "From (UTC)",
+    "toDate": "To (UTC)",
+    "operator": "Agent",
+    "department": "Department",
+    "clientSource": "Client source",
+    "apply": "Apply filters",
+    "invalidRange": "Choose an ordered date range of at most 366 days.",
+    "filterLoadError": "Could not load filter options. You can still report across all agents, departments and sources.",
+    "issuedRecords": "Created quote records",
+    "issuedValue": "Created quote value",
+    "cohortConfirmed": "Confirmed within cohort",
+    "cohortConfirmedValue": "Confirmed cohort value",
+    "countConversion": "Count conversion",
+    "countConversionPercent": "Count conversion (%)",
+    "valueConversion": "Value conversion",
+    "valueConversionPercent": "Value conversion (%)",
+    "purchases": "First confirmations / purchases",
+    "purchaseValue": "Confirmed purchase value",
+    "monthlyCohort": "Monthly created-quote cohort",
+    "value": "Value",
+    "title": "Statistics & reports",
+    "scope": "Counts reflect the current company and store selection. The week selector applies only to installations.",
+    "export": "Export CSV",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "loadError": "Could not load statistics.",
+    "retry": "Try again",
+    "openQuotes": "Open quotes",
+    "confirmedQuotes": "Confirmed quotes",
+    "openRepairs": "Open repairs",
+    "urgentRepairs": "Urgent open repairs",
+    "urgentCount": "{{ count }} urgent",
+    "installations": "Scheduled installations",
+    "snapshot": "Current snapshot",
+    "last30Days": "Last 30 days",
+    "selectedWeek": "Selected week",
+    "installationsByDay": "Installations by day",
+    "quotePipeline": "Quote pipeline",
+    "repairStatuses": "Open repairs by status",
+    "metric": "Metric",
+    "period": "Period",
+    "count": "Count"
+  },
   "common": {
     "cancel": "Cancel",
     "save": "Save",
@@ -114,6 +161,7 @@
     }
   },
   "nav": {
+    "statistics": "Statistics",
     "dashboard": "Dashboard",
     "clients": "Clients",
     "quotes": "Quotes",
@@ -727,7 +775,7 @@
     }
   },
   "auditLog": {
-    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports are recorded too.",
+    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, repair visit, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports are recorded too.",
     "search": "Search by person or record key",
     "empty": "No changes recorded.",
     "at": "When",
@@ -767,6 +815,7 @@
       "Quote": "Quote",
       "Repair": "Repair",
       "ScheduledInstallation": "Installation",
+      "RepairScheduleEntry": "Repair visit",
       "FGasRecord": "F-gas record"
     }
   },
@@ -1416,7 +1465,7 @@
     "scheduleDate": "Date",
     "scheduleNotes": "Notes",
     "addSchedule": "Add appointment",
-    "scheduleError": "Could not add the appointment",
+    "scheduleError": "Could not save the appointment",
     "created": "Repair created",
     "updated": "Repair updated",
     "saveError": "Could not save the repair",
@@ -1425,7 +1474,12 @@
     "changeStatus": "Change status",
     "bulkStatusChanged": "Moved to {{ status }}: {{ changed }}. Already there: {{ unchanged }}.",
     "bulkStatusError": "Could not change the status; no repair was changed. Refresh the list and try again.",
-    "deleteError": "Could not delete the repair"
+    "deleteError": "Could not delete the repair",
+    "editSchedule": "Change appointment",
+    "saveSchedule": "Save appointment",
+    "deleteSchedule": "Remove appointment",
+    "deleteSchedulePrompt": "Remove this appointment?",
+    "deleteScheduleError": "Could not remove the appointment"
   },
   "installations": {
     "title": "Installations",
@@ -1491,6 +1545,17 @@
       "moveError": "Could not move the appointment",
       "more": "+{{count}} more",
       "crewOfAnotherStore": "That row is not a crew of this appointment's store."
+    }
+  },
+  "scheduleConflicts": {
+    "title": "Already booked",
+    "intro": "Someone you are planning already has work at that time:",
+    "accept": "Book anyway",
+    "Installation": "Installation {{reference}}",
+    "Repair": "Repair visit {{reference}}",
+    "otherStore": {
+      "Installation": "Installation of the store {{store}}",
+      "Repair": "Repair visit of the store {{store}}"
     }
   },
   "fgas": {

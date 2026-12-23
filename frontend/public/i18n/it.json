@@ -2,6 +2,53 @@
   "app": {
     "title": "HVAC ERP"
   },
+  "statistics": {
+    "salesTitle": "Andamento vendite",
+    "salesBasis": "Date del calendario UTC. I preventivi creati (incluse versioni e revisioni) formano la coorte; le conferme entro la data finale contano per la conversione. Gli acquisti sono le prime conferme nel periodo, anche di preventivi precedenti. Gli importi sono i totali correnti dei preventivi, non i pagamenti.",
+    "exportSales": "Esporta vendite CSV",
+    "fromDate": "Dal (UTC)",
+    "toDate": "Al (UTC)",
+    "operator": "Agente",
+    "department": "Reparto",
+    "clientSource": "Provenienza cliente",
+    "apply": "Applica filtri",
+    "invalidRange": "Scegli un intervallo ordinato di massimo 366 giorni.",
+    "filterLoadError": "Impossibile caricare le opzioni dei filtri. Puoi comunque creare report per tutti gli agenti, reparti e provenienze.",
+    "issuedRecords": "Preventivi creati",
+    "issuedValue": "Valore preventivi creati",
+    "cohortConfirmed": "Confermati nella coorte",
+    "cohortConfirmedValue": "Valore confermato della coorte",
+    "countConversion": "Conversione per numero",
+    "countConversionPercent": "Conversione per numero (%)",
+    "valueConversion": "Conversione per valore",
+    "valueConversionPercent": "Conversione per valore (%)",
+    "purchases": "Prime conferme / acquisti",
+    "purchaseValue": "Valore acquisti confermati",
+    "monthlyCohort": "Coorte mensile dei preventivi creati",
+    "value": "Valore",
+    "title": "Statistiche e report",
+    "scope": "I conteggi riguardano l'azienda e il punto vendita selezionati. La settimana si applica solo alle installazioni.",
+    "export": "Esporta CSV",
+    "previousWeek": "Settimana precedente",
+    "nextWeek": "Settimana successiva",
+    "loadError": "Impossibile caricare le statistiche.",
+    "retry": "Riprova",
+    "openQuotes": "Preventivi aperti",
+    "confirmedQuotes": "Preventivi confermati",
+    "openRepairs": "Riparazioni aperte",
+    "urgentRepairs": "Riparazioni urgenti aperte",
+    "urgentCount": "{{ count }} urgenti",
+    "installations": "Installazioni pianificate",
+    "snapshot": "Situazione attuale",
+    "last30Days": "Ultimi 30 giorni",
+    "selectedWeek": "Settimana selezionata",
+    "installationsByDay": "Installazioni per giorno",
+    "quotePipeline": "Stato dei preventivi",
+    "repairStatuses": "Riparazioni aperte per stato",
+    "metric": "Indicatore",
+    "period": "Periodo",
+    "count": "Conteggio"
+  },
   "common": {
     "cancel": "Annulla",
     "save": "Salva",
@@ -114,6 +161,7 @@
     }
   },
   "nav": {
+    "statistics": "Statistiche",
     "dashboard": "Bacheca",
     "clients": "Clienti",
     "quotes": "Preventivi",
@@ -727,7 +775,7 @@
     }
   },
   "auditLog": {
-    "subtitle": "Ogni modifica ad accessi, impostazioni, catalogo e clienti dell'azienda, e ogni preventivo, riparazione, installazione o registro F-gas eliminato. Le chiavi segrete risultano modificate, mai il loro valore. Anche le esportazioni dei dati di un cliente vengono registrate.",
+    "subtitle": "Ogni modifica ad accessi, impostazioni, catalogo e clienti dell'azienda, e ogni preventivo, riparazione, visita di riparazione, installazione o registro F-gas eliminato. Le chiavi segrete risultano modificate, mai il loro valore. Anche le esportazioni dei dati di un cliente vengono registrate.",
     "search": "Cerca per persona o chiave del record",
     "empty": "Nessuna modifica registrata.",
     "at": "Quando",
@@ -767,6 +815,7 @@
       "Quote": "Preventivo",
       "Repair": "Riparazione",
       "ScheduledInstallation": "Installazione",
+      "RepairScheduleEntry": "Visita di riparazione",
       "FGasRecord": "Registro F-gas"
     }
   },
@@ -1416,7 +1465,7 @@
     "scheduleDate": "Data",
     "scheduleNotes": "Note",
     "addSchedule": "Aggiungi appuntamento",
-    "scheduleError": "Impossibile aggiungere l'appuntamento",
+    "scheduleError": "Impossibile salvare l'appuntamento",
     "created": "Intervento creato",
     "updated": "Intervento aggiornato",
     "saveError": "Impossibile salvare l'intervento",
@@ -1425,7 +1474,12 @@
     "changeStatus": "Cambia stato",
     "bulkStatusChanged": "Spostate in {{ status }}: {{ changed }}. Già in quello stato: {{ unchanged }}.",
     "bulkStatusError": "Impossibile cambiare lo stato; nessuna riparazione è stata modificata. Aggiorna l'elenco e riprova.",
-    "deleteError": "Impossibile eliminare la riparazione"
+    "deleteError": "Impossibile eliminare la riparazione",
+    "editSchedule": "Modifica appuntamento",
+    "saveSchedule": "Salva appuntamento",
+    "deleteSchedule": "Rimuovi appuntamento",
+    "deleteSchedulePrompt": "Rimuovere questo appuntamento?",
+    "deleteScheduleError": "Impossibile rimuovere l'appuntamento"
   },
   "installations": {
     "title": "Installazioni",
@@ -1491,6 +1545,17 @@
       "moveError": "Impossibile spostare l'appuntamento",
       "more": "+{{count}} altri",
       "crewOfAnotherStore": "Questa riga non è una squadra del negozio dell'appuntamento."
+    }
+  },
+  "scheduleConflicts": {
+    "title": "Già impegnato",
+    "intro": "Qualcuno che stai pianificando ha già un lavoro in quel momento:",
+    "accept": "Pianifica comunque",
+    "Installation": "Installazione {{reference}}",
+    "Repair": "Visita di riparazione {{reference}}",
+    "otherStore": {
+      "Installation": "Installazione del negozio {{store}}",
+      "Repair": "Visita di riparazione del negozio {{store}}"
     }
   },
   "fgas": {

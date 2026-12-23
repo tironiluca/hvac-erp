@@ -20,6 +20,7 @@ import { ClientsService } from '../../../core/services/clients.service';
 import { QuotesService } from '../../../core/services/quotes.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { Client } from '../../../core/models/client.model';
 import { Installer, LookupItem } from '../../../core/models/lookup.model';
 import { QuoteListItem } from '../../../core/models/quote.model';
@@ -63,6 +64,7 @@ export class InstallationFormComponent {
   private quotesService = inject(QuotesService);
   private lookupsService = inject(LookupsService);
   private snackbar = inject(SnackbarService);
+  private scheduleConflicts = inject(ScheduleConflictsService);
   private transloco = inject(TranslocoService);
 
   protected loading = signal(true);
@@ -171,10 +173,15 @@ export class InstallationFormComponent {
       floorPlanSketch: raw.floorPlanSketch ?? null,
     };
 
-    const save$ = id ? this.installationsService.update(id, request) : this.installationsService.create(request);
+    const save$ = this.scheduleConflicts.confirming((acceptConflicts) =>
+      id
+        ? this.installationsService.update(id, { ...request, acceptConflicts })
+        : this.installationsService.create({ ...request, acceptConflicts }),
+    );
     save$.subscribe({
       next: (detail) => {
         this.saving.set(false);
+        if (!detail) return;
         this.snackbar.success(this.transloco.translate(id ? 'installations.updated' : 'installations.created'));
         if (id) {
           this.installation.set(detail);

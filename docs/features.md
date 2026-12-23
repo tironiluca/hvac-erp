@@ -3,6 +3,8 @@
 What each part of HVAC ERP does, screen by screen. Configuration is in [configuration.md](configuration.md); the ERP connection has its own page, [erp-integration.md](erp-integration.md); companies, stores, roles and sign-in are in [tenancy-and-access.md](tenancy-and-access.md).
 
 - [Screenshots](#screenshots)
+- [Statistics and reports](#statistics-and-reports)
+- [Installable app](#installable-app)
 - [Client page](#client-page)
 - [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
 - [Installation calendar](#installation-calendar)
@@ -24,6 +26,37 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 | **Dark mode** | **On a phone** |
 
 The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes them again.
+
+## Statistics and reports
+
+Open **Statistics** from the navigation. The operational snapshot uses the same server-side scoped dashboard
+aggregates as the home page: current quote pipeline and open repair counts, confirmations in the
+last 30 days, and scheduled installations for the chosen week (including zero-count days).
+Change the company or store using the global switcher. Previous and next week change only the
+installation counts. Export CSV saves only the displayed aggregate counts and their time basis,
+not client details.
+
+The sales report reads `GET /api/statistics`: an inclusive UTC date range of up to 366 days (both
+dates omitted means the last 30 UTC days), with optional store, agent, department and client source
+filters. All filters narrow the caller's current store scope. A quote record created within the
+period counts once; a version or revision is a separate record. The count/value conversion numerator
+is the subset with a confirmation before the end of the period, independent of when in the period
+they were created. Purchase metrics count each quote's first confirmation within the selected period,
+even for quotes created before it; a repeated confirmation does not create another purchase.
+The monthly chart groups the cohort by creation month with empty months shown as zero. Amounts use
+the current stored final price in EUR, not historical issued amounts, payments or external ERP
+acceptance. A zero denominator has no conversion rate. Sales CSV includes the applied period and
+filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roadmap §7](ROADMAP.md#7-statistics).
+
+## Installable app
+
+On an HTTPS deployment, a supported browser can install HVAC ERP from its browser menu (on
+iOS, use Safari's Add to Home Screen). It opens in a standalone window. The service worker
+always uses the network and never caches customer records, documents, credentials, or API
+responses. Offline navigation to the app displays a generic reconnect message, not stale data.
+The current app still requires a connection. Individual technician accounts with access limited
+to assigned jobs, the field workspace and an offline queue remain in
+[roadmap §15](ROADMAP.md#15-technician-mobile-app-pwa).
 
 ## Client page
 
@@ -104,6 +137,20 @@ Records older than the `FGasRefrigerants` migration keep the gas as it was typed
 `/installations` is a drag-and-drop scheduling calendar with a **week** view (a crew resource grid: crews as rows, days as columns; the **Morning** and **Afternoon** bands collapse to a single **Full day** row when that crew is booked all day — the day slots are lookup codes, labelled in the UI language) and a **month** view; both support drag-to-reschedule. It live-syncs across every connected user over a **SignalR** hub (`/hubs/installations`) — server→client fan-out of appointment changes, plus a presence roster so each viewer sees who else has the page open. A dead hub degrades to REST-only. Drags are optimistic and guarded by a per-row `ConcurrencyToken`; a racing edit surfaces as a 409 and refetches. Crews come from `Installer.Crew` (a `GET /api/lookups/installers` field); `DevDataSeeder` seeds eight of them.
 
 Where the calendar mixes several stores, a crew number belongs to a store: the installers with number 1 who work for one store are a row of their own, named after it, and those of another store a second one. Installers who work for every store join the crew each store has under their number, and have a row without a store for the stores that have none. An appointment sits in the row of its own store's crew, or under *No crew* when its installers have moved to another store since. Dropping it on another row puts that crew's active installers on it, and the row of another store's crew is refused; another day or time in the same row keeps whoever is on it.
+
+### Double bookings
+
+Planning someone who already has work at that time asks first: a dialog names the person and the job in the way, and *Book anyway* goes ahead. The rule lives in the API, so a drag on the calendar, the installation form and a repair visit all meet it:
+
+| Planned | Clashes with, on the same day |
+|---|---|
+| Installation, morning or afternoon | An installation in the same half day, or a full-day one |
+| Installation, full day | Any installation, and any visit of a repair that is still open |
+| Repair visit (a day without a time) | A full-day installation; it fits around a half day, and several visits in a day are normal |
+
+Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client or the job. An edit that moves nothing asks only about whoever joins the crew, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with the bookings in `conflicts`, and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
+
+**Repair visits** are booked on the repair, under *Appointments*, and can be changed or removed there (`PUT` / `DELETE /api/repairs/{id}/schedule/{entryId}`, Sales and Admin). A removed visit leaves an entry in the [audit log](#audit-log). They are not on the calendar yet.
 
 ## Lists
 
@@ -232,7 +279,7 @@ Generated PDFs (quotes, repair and installation work orders) and the photos or P
 
 ### Audit log
 
-Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, ERP connection), catalogue (products, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, installation or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
+Every change a person makes to a company's access (stores, members, their stores), settings (company details, look, PDF templates, ERP connection), catalogue (products, price lists and discount tiers, services, extras, incentive schemes, product types, installers, operators, client sources) and clients is recorded in `audit_entries`, and so is every deleted quote, repair, repair visit, installation or F-Gas record (their own status history covers the rest). An entry keeps when, who (e-mail, else the user id), the kind of record and its key, *Created* / *Updated* / *Deleted*, and the changed properties with their old and new values (a deleted record keeps its last values; text is cut at 500 characters). The ERP API key and document columns are recorded only as changed, never their value. Entries are written in the same transaction as the change, so a change never commits without its entry; seeding, migrations and background workers record nothing. A company's Admin reads its log under **Settings → Company → Audit log** (`GET /api/audit-entries`, `AdminOnly`), newest first, filtered by kind of record, action and key and searched by person or key. Nobody can change or delete an entry through the API or Supabase's Data API (RLS lets the company's Admin read, nothing else).
 
 ### Client data export
 

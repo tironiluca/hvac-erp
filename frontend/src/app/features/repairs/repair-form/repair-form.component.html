@@ -173,12 +173,32 @@
         <h2>{{ 'repairs.schedule' | transloco }}</h2>
         <div class="schedule-list">
           @for (entry of r.scheduleEntries; track entry.id) {
-            <div class="schedule-list__item">
+            <div class="schedule-list__item" [class.schedule-list__item--edited]="entry.id === editedVisitId()">
               <span class="schedule-list__date">{{ entry.date | date: 'dd/MM/yyyy' }}</span>
               <span>{{ entry.installerName || ('repairs.noInstaller' | transloco) }}</span>
               @if (entry.notes) {
                 <span class="schedule-list__notes">{{ entry.notes }}</span>
               }
+              <span class="schedule-list__actions">
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matTooltip]="'repairs.editSchedule' | transloco"
+                  [attr.aria-label]="'repairs.editSchedule' | transloco"
+                  (click)="editVisit(entry)"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matTooltip]="'repairs.deleteSchedule' | transloco"
+                  [attr.aria-label]="'repairs.deleteSchedule' | transloco"
+                  (click)="deleteVisit(entry)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </span>
             </div>
           }
         </div>
@@ -203,14 +223,19 @@
             <mat-label>{{ 'repairs.scheduleNotes' | transloco }}</mat-label>
             <input matInput [formControl]="scheduleNotes" />
           </mat-form-field>
-          <button mat-stroked-button type="button" [disabled]="!scheduleDate.value || addingSchedule()" (click)="addSchedule()">
-            @if (addingSchedule()) {
-              <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
-            } @else {
-              <mat-icon>event</mat-icon>
+          <div class="schedule-form__actions">
+            <button mat-stroked-button type="button" [disabled]="!scheduleDate.value || savingVisit()" (click)="saveVisit()">
+              @if (savingVisit()) {
+                <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
+              } @else {
+                <mat-icon>event</mat-icon>
+              }
+              {{ (editedVisitId() === null ? 'repairs.addSchedule' : 'repairs.saveSchedule') | transloco }}
+            </button>
+            @if (editedVisitId() !== null) {
+              <button mat-button type="button" (click)="resetVisitForm()">{{ 'common.cancel' | transloco }}</button>
             }
-            {{ 'repairs.addSchedule' | transloco }}
-          </button>
+          </div>
         </div>
 
         @if (fgasOn()) {

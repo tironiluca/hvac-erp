@@ -1,0 +1,108 @@
+<section class="sales hvac-card" aria-labelledby="sales-heading">
+  <header class="sales__header">
+    <div>
+      <h2 id="sales-heading">{{ 'statistics.salesTitle' | transloco }}</h2>
+      <p>{{ 'statistics.salesBasis' | transloco }}</p>
+    </div>
+    <button mat-stroked-button type="button" [disabled]="!report()" (click)="download()">
+      {{ 'statistics.exportSales' | transloco }}
+    </button>
+  </header>
+
+  <form class="sales__filters" (ngSubmit)="load()">
+    <label>{{ 'statistics.fromDate' | transloco }}
+      <input type="date" name="from" [(ngModel)]="from" required />
+    </label>
+    <label>{{ 'statistics.toDate' | transloco }}
+      <input type="date" name="to" [(ngModel)]="to" required />
+    </label>
+    @if (stores().length > 1) {
+      <label>{{ 'workspace.store' | transloco }}
+        <select name="store" [(ngModel)]="storeId">
+          <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
+          @for (store of stores(); track store.id) {
+            <option [ngValue]="store.id">{{ store.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label>{{ 'statistics.operator' | transloco }}
+      <select name="operator" [(ngModel)]="operatorId">
+        <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
+        @for (operator of options().operators; track operator.id) {
+          <option [ngValue]="operator.id">{{ operator.name }}</option>
+        }
+      </select>
+    </label>
+    <label>{{ 'statistics.department' | transloco }}
+      <select name="department" [(ngModel)]="department">
+        <option value="">{{ 'table.any' | transloco }}</option>
+        @for (department of options().departments; track department.code) {
+          <option [value]="department.code">{{ department.label }}</option>
+        }
+      </select>
+    </label>
+    <label>{{ 'statistics.clientSource' | transloco }}
+      <select name="source" [(ngModel)]="sourceId">
+        <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
+        @for (source of options().sources; track source.id) {
+          <option [ngValue]="source.id">{{ source.description }}</option>
+        }
+      </select>
+    </label>
+    <button mat-flat-button type="submit" [disabled]="!validRange(from, to) || loading()">{{ 'statistics.apply' | transloco }}</button>
+  </form>
+  @if (!validRange(from, to)) {
+    <p role="alert">{{ 'statistics.invalidRange' | transloco }}</p>
+  }
+  @if (lookupsFailed()) {
+    <p role="alert">{{ 'statistics.filterLoadError' | transloco }}</p>
+  }
+
+  @if (loading()) {
+    <p role="status">{{ 'common.loading' | transloco }}</p>
+  } @else if (failed()) {
+    <p role="alert">{{ 'statistics.loadError' | transloco }}</p>
+  } @else if (report(); as r) {
+    <p>{{ r.from }} – {{ r.to }} UTC</p>
+    <div class="sales__tiles">
+      <div class="sales__tile">
+        <span>{{ 'statistics.issuedRecords' | transloco }}</span>
+        <strong>{{ r.issuedCount }}</strong>
+        <span>{{ r.issuedValue | currency: 'EUR' }}</span>
+      </div>
+      <div class="sales__tile">
+        <span>{{ 'statistics.cohortConfirmed' | transloco }}</span>
+        <strong>{{ r.cohortConfirmedCount }}</strong>
+        <span>{{ r.cohortConfirmedValue | currency: 'EUR' }}</span>
+      </div>
+      <div class="sales__tile">
+        <span>{{ 'statistics.countConversion' | transloco }}</span>
+        <strong>{{ countRate() === null ? '—' : (countRate() | percent: '1.0-1') }}</strong>
+        <span>{{ 'statistics.valueConversion' | transloco }}: {{ valueRate() === null ? '—' : (valueRate() | percent: '1.0-1') }}</span>
+      </div>
+      <div class="sales__tile">
+        <span>{{ 'statistics.purchases' | transloco }}</span>
+        <strong>{{ r.purchaseCount }}</strong>
+        <span>{{ r.purchaseValue | currency: 'EUR' }}</span>
+      </div>
+    </div>
+    <h3>{{ 'statistics.monthlyCohort' | transloco }}</h3>
+    <div class="sales__legend">
+      <span><i class="sales__swatch sales__issued"></i>{{ 'statistics.issuedRecords' | transloco }}</span>
+      <span><i class="sales__swatch sales__confirmed"></i>{{ 'statistics.cohortConfirmed' | transloco }}</span>
+    </div>
+    <div class="sales__months">
+      @for (m of r.months; track monthKey(m.year, m.month)) {
+        <div class="sales__month">
+          <span>{{ monthKey(m.year, m.month) }}</span>
+          <div class="sales__bars">
+            <div class="sales__track"><div class="sales__issued" [style.width.%]="100 * m.issuedCount / maxIssued()"></div></div>
+            <div class="sales__track"><div class="sales__confirmed" [style.width.%]="100 * m.confirmedCount / maxIssued()"></div></div>
+          </div>
+          <span>{{ m.issuedCount }} / {{ m.confirmedCount }}</span>
+        </div>
+      }
+    </div>
+  }
+</section>

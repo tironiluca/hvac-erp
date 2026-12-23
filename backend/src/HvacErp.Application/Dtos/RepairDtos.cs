@@ -121,8 +121,9 @@ public record ChangeRepairStatusesRequest(IReadOnlyList<int> Ids, string Status)
 /// <param name="Unchanged">Repairs that already had it, left as they were.</param>
 public record BulkStatusChangeResult(int Changed, int Unchanged);
 
-/// <summary>Books an appointment on a repair.</summary>
-public record AddRepairScheduleEntryRequest(int? InstallerId, DateTime Date, string? Notes);
+/// <summary>An appointment of a repair, as booked or changed.</summary>
+/// <param name="AcceptConflicts">Goes ahead although the installer is on a full-day installation that day (409 otherwise).</param>
+public record SaveRepairScheduleEntryRequest(int? InstallerId, DateTime Date, string? Notes, bool AcceptConflicts = false);
 
 /// <summary>Public URL of a generated repair work order.</summary>
 public record RepairPdfResponse(string Url);
