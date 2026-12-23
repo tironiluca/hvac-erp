@@ -176,7 +176,7 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   column names from the request; use `AddOptional` for a nullable column so empty values come last
   on every provider. The default order has an index `(tenant_id, <column>, id)`. No list endpoint
   returns an unbounded array or a silent `Take(n)`; a view that needs a whole window (the
-  installation calendar) gets its own endpoint with required, bounded parameters.
+  calendar) gets its own endpoint with required, bounded parameters.
 - **A list screen is an `hvac-data-table`** (`shared/data-table/`): `injectListQuery` keeps page,
   size, sort, search and the list's filters in the route's query parameters (the URL is the state:
   links, reloads and the back button work), `injectPagedList` loads the page it asks for, and the

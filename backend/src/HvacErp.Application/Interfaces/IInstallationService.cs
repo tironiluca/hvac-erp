@@ -10,8 +10,8 @@ public interface IInstallationService
     Task<PagedResult<InstallationListItemDto>> ListAsync(InstallationListQuery request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The calendar's installations from <paramref name="from"/> to <paramref name="to"/> inclusive, by date;
-    /// the window is at most <see cref="Services.InstallationService.MaxCalendarDays"/> days (400 otherwise).
+    /// The installations from <paramref name="from"/> to <paramref name="to"/> inclusive, by date;
+    /// the window is at most <see cref="Scheduling.CalendarAppointments.MaxDays"/> days (400 otherwise).
     /// </summary>
     Task<List<ScheduledInstallationDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
     /// <summary>Gets one installation.</summary>

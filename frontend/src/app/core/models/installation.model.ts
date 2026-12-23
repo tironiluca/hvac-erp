@@ -31,10 +31,4 @@ export type UpsertScheduledInstallationRequest = Narrow<
   { slot: DaySlot; floorPlanSketch?: FloorPlanSketch | null }
 >;
 
-/** `PATCH /api/installations/{id}/schedule` — drag-and-drop reschedule (date / slot / crew only). */
-export type RescheduleInstallationRequest = Narrow<
-  ApiSchemas['RescheduleInstallationRequest'],
-  { slot: DaySlot }
->;
-
 export type InstallationPdfResponse = ApiSchemas['InstallationPdfResponse'];

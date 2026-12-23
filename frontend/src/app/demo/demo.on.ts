@@ -2,13 +2,13 @@ import { EnvironmentProviders, Injectable, provideAppInitializer, Provider } fro
 import { HttpInterceptorFn } from '@angular/common/http';
 import { HashLocationStrategy, LocationStrategy } from '@angular/common';
 import { AuthService } from '../core/services/auth.service';
-import { InstallationRealtimeService } from '../core/services/installation-realtime.service';
+import { CalendarRealtimeService } from '../core/services/calendar-realtime.service';
 import { DemoAuthService } from './demo-auth.service';
 import { demoApi, demoInterceptor } from './demo.interceptor';
 
 /** The calendar's live updates need the server's hub: in the demo the calendar stays offline. */
 @Injectable()
-class DemoRealtimeService extends InstallationRealtimeService {
+class DemoRealtimeService extends CalendarRealtimeService {
   override async connect(): Promise<void> {
     // Nothing to connect to.
   }
@@ -37,7 +37,7 @@ function showBanner(): void {
 export const DEMO_PROVIDERS: (Provider | EnvironmentProviders)[] = [
   { provide: LocationStrategy, useClass: HashLocationStrategy },
   { provide: AuthService, useClass: DemoAuthService },
-  { provide: InstallationRealtimeService, useClass: DemoRealtimeService },
+  { provide: CalendarRealtimeService, useClass: DemoRealtimeService },
   provideAppInitializer(() => {
     showBanner();
     return demoApi().then(() => undefined);

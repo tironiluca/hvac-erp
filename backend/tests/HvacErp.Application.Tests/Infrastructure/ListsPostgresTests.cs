@@ -167,7 +167,11 @@ public class ListsPostgresTests
                 branch.AddRange(
                     quote,
                     new ScheduledInstallation { Quote = quote, Date = Start },
-                    new Repair { Client = client, InsertedAt = Start, Description = "Branch repair", Type = RepairType.Repair });
+                    new Repair
+                    {
+                        Client = client, InsertedAt = Start, Description = "Branch repair", Type = RepairType.Repair,
+                        ScheduleEntries = { new RepairScheduleEntry { Date = Start, StoreId = BranchId } },
+                    });
                 await branch.SaveChangesAsync();
             }
 
@@ -190,6 +194,20 @@ public class ListsPostgresTests
 
             Assert.Equal("Branch", (await installations.ListAsync(new InstallationListQuery { Sort = "store" })).Items[0].StoreName);
             Assert.Equal(Rows / 4, (await installations.ListAsync(new InstallationListQuery { StoreId = Store.DefaultId })).Total);
+
+            // The calendar reads both types, and moves a visit of the other store, in SQL.
+            var calendar = new AppointmentService(both, installations, repairs);
+            var branchDay = (await calendar.GetCalendarAsync(Start, Start)).Where(a => a.StoreId == BranchId).OrderBy(a => a.Type).ToList();
+            Assert.Equal(["1/1", $"#{both.Repairs.Single(r => r.StoreId == BranchId).Id}"], branchDay.Select(a => a.Reference));
+            Assert.Equal(["Installation", "Repair"], branchDay.Select(a => a.Type));
+            var moved = await calendar.RescheduleAsync(
+                branchDay[1].Id, new RescheduleAppointmentRequest(Start.AddDays(1), null, [], branchDay[1].RowVersion));
+            Assert.Equal((branchDay[1].Id, Start.AddDays(1)), (moved.Id, moved.Date));
+            Assert.DoesNotContain(
+                await new AppointmentService(
+                    db, new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier()), new RepairService(db, new FakeCurrentUser()))
+                    .GetCalendarAsync(Start, Start.AddDays(1)),
+                a => a.StoreId != Store.DefaultId);
 
             var gas = new FGasRecordService(both, new FakeCurrentUser(), TimeProvider.System);
             Assert.Equal(Store.DefaultId, (await gas.ListRegisterAsync(new FGasRegisterQuery { Sort = "store:desc" })).Items[0].StoreId);
