@@ -40,6 +40,64 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_days_an_appointment_takes_are_the_same_in_the_database_as_here()
+    {
+        if (Server is null) return;
+
+        var monday = new DateTime(2026, 3, 23, 0, 0, 0, DateTimeKind.Utc); // summer time begins that Sunday
+        await using var db = Open();
+        // A session elsewhere must not move a day.
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync("SET TIME ZONE 'Europe/Rome'");
+        var client = new Client { Code = "C1", FullName = "Client" };
+        var quote = new Quote { Client = client, Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
+        db.Add(quote);
+        await db.SaveChangesAsync();
+        var plans = (from slot in new[] { DaySlotCodes.Morning, DaySlotCodes.Afternoon, DaySlotCodes.FullDay }
+                     from length in new int?[] { null, 2, 3, 4, 11, 12, 13, 28 }
+                     select PlannedTime.Of(monday, slot, length)).Distinct().ToList();
+        db.AddRange(plans.Select(p => new ScheduledInstallation { QuoteId = quote.Id, Date = p.Date, Slot = p.Slot, HalfDays = p.HalfDays }));
+        await db.SaveChangesAsync();
+
+        for (var day = -1; day <= PlannedTime.MaxDays + 1; day++)
+        {
+            var from = monday.AddDays(day);
+            var found = await db.Appointments.TakingDays(from, from.AddDays(1)).Select(a => new { a.Slot, a.HalfDays }).ToListAsync();
+
+            Assert.Equal(
+                plans.Where(p => p.Days().Any(d => d.Day == from)).Select(p => $"{p.Slot} {p.HalfDays}").Order(),
+                found.Select(a => $"{a.Slot} {a.HalfDays}").Order());
+        }
+    }
+
+    [Fact]
+    public async Task A_type_of_a_later_release_is_left_out_not_an_error()
+    {
+        if (Server is null) return;
+
+        await using var db = Open();
+        var day = DateTime.UtcNow.Date.AddDays(7);
+        var installer = new Installer { Name = "Luigi" };
+        var client = new Client { Code = "C1", FullName = "Client" };
+        var quote = new Quote { Client = client, Number = 1, CurrentStatus = QuoteStatusCodes.Confirmed };
+        db.AddRange(installer, quote);
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlAsync($"""
+            WITH block AS (
+                INSERT INTO appointments (tenant_id, store_id, type, date, slot, notes, concurrency_token)
+                VALUES ({quote.TenantId}, {quote.StoreId}, 'Block', {day}, 'Morning', 'Van service', gen_random_uuid()) RETURNING id)
+            INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id) SELECT {quote.TenantId}, id, {installer.Id} FROM block
+            """);
+        var installations = new InstallationService(db, new FakeCurrentUser(), new RecordingCalendarNotifier());
+
+        var booked = await installations.CreateAsync(
+            new UpsertScheduledInstallationRequest(quote.Id, day, DaySlotCodes.Morning, null, [installer.Id]));
+
+        var calendar = new AppointmentService(db, installations, new RepairService(db, new FakeCurrentUser()));
+        Assert.Equal([booked.Id], (await calendar.GetCalendarAsync(day, day)).Select(a => a.Id));
+    }
+
+    [Fact]
     public async Task Planners_booking_the_same_person_at_once_leave_one_booking()
     {
         if (Server is null) return;

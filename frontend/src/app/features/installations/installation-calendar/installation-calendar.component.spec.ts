@@ -18,10 +18,11 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
+import { startOfWeek } from '../../../core/services/dashboard.service';
 import { CalendarRealtimeService } from '../../../core/services/calendar-realtime.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
-import { toLocalDateTimeIso } from '../../../core/utils/date.util';
+import { toLocalDateIso, toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { anInstaller } from '../../../testing/api-fixtures';
 import { InstallationCalendarComponent } from './installation-calendar.component';
 import { ScheduleJobDialogComponent } from './schedule-job-dialog.component';
@@ -50,11 +51,12 @@ describe('InstallationCalendarComponent', () => {
     city: null,
     date: `${today}T00:00:00`,
     slot: 'Morning',
+    halfDays: null,
     notes: null,
     rowVersion: '1',
     installers: installerIds.map((i) => ({ id: i, name: PEOPLE.find((p) => p.id === i)?.name ?? `#${i}` })),
   });
-  /** A repair visit: a day, sometimes stored with a time, and no time band. */
+  /** A repair visit some time that day. */
   const visit = (id: number, storeId: number, installerIds: number[]): Appointment => ({
     ...job(id, storeId, installerIds),
     type: 'Repair',
@@ -250,13 +252,21 @@ describe('InstallationCalendarComponent', () => {
       ]);
     };
 
-    it('have a band of their own in the row of their installer, under the time bands', () => {
+    it('without a time have a band of their own in the row of their installer, under the time bands', () => {
       const { el, rowOf } = setup([job(10, CENTRE.id, [1]), visit(20, CENTRE.id, [1])]);
       expect(rowOf('Client 20')).toBe('Crew 1 Centre');
       expect(bandsOf(el, 'Client 20')).toEqual([
         ['installations.slots.Morning', ['Client 10']],
         ['installations.slots.Afternoon', []],
-        ['installations.calendar.types.Repair', ['Client 20']],
+        ['installations.anyTime', ['Client 20']],
+      ]);
+    });
+
+    it('with a time are in its band', () => {
+      const { el } = setup([job(10, CENTRE.id, [1]), { ...visit(20, CENTRE.id, [1]), slot: 'Afternoon' }]);
+      expect(bandsOf(el, 'Client 20')).toEqual([
+        ['installations.slots.Morning', ['Client 10']],
+        ['installations.slots.Afternoon', ['Client 20']],
       ]);
     });
 
@@ -264,7 +274,7 @@ describe('InstallationCalendarComponent', () => {
       const { el } = setup([{ ...job(10, CENTRE.id, [1]), slot: 'FullDay' }, visit(20, CENTRE.id, [1])]);
       expect(bandsOf(el, 'Client 20')).toEqual([
         ['installations.slots.FullDay', ['Client 10']],
-        ['installations.calendar.types.Repair', ['Client 20']],
+        ['installations.anyTime', ['Client 20']],
       ]);
     });
 
@@ -279,18 +289,24 @@ describe('InstallationCalendarComponent', () => {
       expect(titles()).toEqual(['Client 10']);
     });
 
-    it('go to the one installer of the row they are dropped on, whichever band, without a time', () => {
-      const item = visit(20, CENTRE.id, [1]);
+    it.each([
+      [null, 'Afternoon', 'Afternoon'],
+      ['Morning', null, null],
+      // A full day is all the cell of a crew that is out offers: it says nothing about the visit.
+      ['Morning', 'FullDay', 'Morning'],
+      [null, 'FullDay', null],
+    ] as const)('go to the one installer of the row, at the time of the band (%s on %s: %s)', (slot, band, time) => {
+      const item: Appointment = { ...visit(20, CENTRE.id, [1]), slot };
       const { drop, reschedule, open } = setup([item]);
-      drop(item, '2', 'Afternoon');
+      drop(item, '2', band);
       expect(open).not.toHaveBeenCalled();
-      expect(reschedule).toHaveBeenCalledWith(20, expect.objectContaining({ slot: null, installerIds: [3] }));
+      expect(reschedule).toHaveBeenCalledWith(20, expect.objectContaining({ slot: time, installerIds: [3] }));
     });
 
-    it('do not move when dropped on another band of the same day and row', () => {
+    it('do not move when dropped where they are', () => {
       const item = visit(20, CENTRE.id, [1]);
       const { drop, reschedule } = setup([item]);
-      drop(item, '1@1', 'Afternoon');
+      drop(item, '1@1', 'FullDay');
       expect(reschedule).not.toHaveBeenCalled();
     });
 
@@ -345,6 +361,62 @@ describe('InstallationCalendarComponent', () => {
     });
   });
 
+  describe('longer work', () => {
+    /** A day of the week in view, from its Monday. */
+    const dayAt = (n: number) => {
+      const day = startOfWeek(new Date(), 1);
+      day.setDate(day.getDate() + n);
+      return toLocalDateIso(day);
+    };
+    const long = (over: Partial<Appointment> = {}): Appointment => ({
+      ...job(10, CENTRE.id, [1]), date: `${dayAt(1)}T00:00:00`, slot: 'Afternoon', halfDays: 4, ...over,
+    });
+    /** Per day of the week view: the band the card is in and which day of the job it is. */
+    const week = (el: HTMLElement) =>
+      [...el.querySelectorAll('.cal__cell')].slice(0, 7).map((cell) => {
+        const band = cell.querySelector('.cal__card')?.closest('.cal__band');
+        return band ? band.querySelector('.cal__band-label')!.textContent!.trim() : null;
+      });
+
+    it('is on each day it takes, in the time band it takes of it, and counts once', () => {
+      const { el, fixture, calendar } = setup([long()]);
+      expect(week(el)).toEqual([
+        null, 'installations.slots.Afternoon', 'installations.slots.FullDay', 'installations.slots.Morning', null, null, null,
+      ]);
+      const { totalVisible } = fixture.componentInstance as unknown as { totalVisible(): number };
+      expect(totalVisible()).toBe(1);
+
+      calendar.setView('month');
+      fixture.detectChanges();
+      expect([...el.querySelectorAll('.cal__chip-slot')].map((s) => s.textContent)).toHaveLength(3);
+      expect(totalVisible()).toBe(1);
+    });
+
+    it('shows the days in view of what began before', () => {
+      const { el } = setup([long({ date: `${dayAt(-1)}T00:00:00`, slot: 'FullDay', halfDays: 4 })]);
+      expect(week(el)).toEqual(['installations.slots.FullDay', null, null, null, null, null, null]);
+    });
+
+    it('is moved by its first day, and keeps its length', () => {
+      const item = long();
+      const { el, calendar, fixture, reschedule } = setup([item]);
+      reschedule.mockReturnValue(new Subject<Appointment>()); // still saving
+      expect([...el.querySelectorAll('.cal__card')].map((c) => c.classList.contains('cdk-drag-disabled'))).toEqual([false, true, true]);
+
+      calendar.onWeekDrop({
+        previousContainer: {},
+        container: { data: { dayKey: dayAt(3), laneId: '1@1', slot: 'Morning' } },
+        item: { data: item },
+      } as unknown as CdkDragDrop<unknown>);
+      fixture.detectChanges();
+      expect(reschedule).toHaveBeenCalledWith(10, {
+        date: `${dayAt(3)}T00:00:00`, slot: 'Morning', installerIds: [1], rowVersion: '1', acceptConflicts: false,
+      });
+      // A morning that goes on is a full day.
+      expect(week(el)).toEqual([null, null, null, 'installations.slots.FullDay', 'installations.slots.FullDay', null, null]);
+    });
+  });
+
   describe('jobs to plan', () => {
     const quote = toPlan('Installation', 60);
     const repair = toPlan('Repair', 45);
@@ -390,7 +462,8 @@ describe('InstallationCalendarComponent', () => {
       drop(quote, '1@2', 'Afternoon');
       fixture.detectChanges();
       expect(schedule).toHaveBeenCalledWith({
-        type: 'Installation', jobId: 60, date: `${today}T00:00:00`, slot: 'Afternoon', installerIds: [2], notes: null, acceptConflicts: false,
+        type: 'Installation', jobId: 60, date: `${today}T00:00:00`, slot: 'Afternoon', halfDays: null, installerIds: [2],
+        notes: null, acceptConflicts: false,
       });
       expect(rowOf('Waiting 60')).toBe('Crew 1 Airport');
       expect(titles(el)).toEqual([]);
@@ -412,7 +485,7 @@ describe('InstallationCalendarComponent', () => {
       answer = [5];
       drop(repair, '2', 'Morning');
       expect(dialog.mock.calls[0][0]).toBe(VisitInstallerDialogComponent);
-      expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ type: 'Repair', slot: null, installerIds: [5] }));
+      expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ type: 'Repair', slot: 'Morning', installerIds: [5] }));
     });
 
     it('ask when and who from their button, or dropped on a day of the month', () => {

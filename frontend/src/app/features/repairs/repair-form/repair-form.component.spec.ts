@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
+import { DaySlot } from '../../../core/models/installation.model';
 import { RepairDetail, RepairScheduleEntry, SaveRepairScheduleEntryRequest } from '../../../core/models/repair.model';
 import { ClientsService } from '../../../core/services/clients.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
@@ -14,19 +15,21 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { anInstaller } from '../../../testing/api-fixtures';
 import { RepairFormComponent } from './repair-form.component';
 
-const visit = (id: number, date: string, installerId: number | null, notes: string | null = null): RepairScheduleEntry => ({
-  id, date, installerId, installerName: installerId === null ? null : `Installer ${installerId}`, notes,
+const visit = (
+  id: number, date: string, installerId: number | null, notes: string | null = null, slot: DaySlot | null = null,
+): RepairScheduleEntry => ({
+  id, date, slot, installerId, installerName: installerId === null ? null : `Installer ${installerId}`, notes,
 });
 
 const REPAIR = {
   id: 7, storeId: 1, clientId: 3, clientName: 'Rossi', type: 'Repair', status: 'New', description: 'Leak',
   serviceItems: [], history: [], unitCount: 1, splitCount: 0, rounding: 0,
-  scheduleEntries: [visit(1, '2026-12-28T00:00:00Z', 1, 'AM'), visit(2, '2026-12-30T00:00:00Z', null)],
+  scheduleEntries: [visit(1, '2026-12-28T00:00:00Z', 1, 'Ring first', 'Morning'), visit(2, '2026-12-30T00:00:00Z', null)],
 } as unknown as RepairDetail;
 
 describe('RepairFormComponent appointments', () => {
   function setup(accept = true) {
-    const saved = (id: number, r: SaveRepairScheduleEntryRequest) => visit(id, r.date, r.installerId ?? null, r.notes ?? null);
+    const saved = (id: number, r: SaveRepairScheduleEntryRequest) => visit(id, r.date, r.installerId ?? null, r.notes ?? null, r.slot);
     const service = {
       getById: () => of(structuredClone(REPAIR)),
       addScheduleEntry: vi.fn((_: number, r: SaveRepairScheduleEntryRequest) => of(saved(3, r))),
@@ -52,6 +55,7 @@ describe('RepairFormComponent appointments', () => {
           useValue: {
             getRepairStatuses: () => of([]),
             getServiceItems: () => of([]),
+            getDaySlots: () => of([]),
             getInstallers: () => of([anInstaller({ id: 1, name: 'Installer 1' }), anInstaller({ id: 2, name: 'Installer 2' })]),
           },
         },
@@ -66,6 +70,7 @@ describe('RepairFormComponent appointments', () => {
     const component = fixture.componentInstance as unknown as {
       scheduleInstallerId: { setValue(id: number | null): void };
       scheduleDate: { value: Date | null; setValue(date: Date | null): void };
+      scheduleSlot: { value: DaySlot | null; setValue(slot: DaySlot | null): void };
       scheduleNotes: { value: string | null };
     };
     const click = (label: string, at = 0) => {
@@ -75,7 +80,7 @@ describe('RepairFormComponent appointments', () => {
       buttons[at].click();
       fixture.detectChanges();
     };
-    const days = () => [...el.querySelectorAll('.schedule-list__date')].map((d) => d.textContent!.trim());
+    const days = () => [...el.querySelectorAll('.schedule-list__date')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim());
     return { fixture, service, component, click, days };
   }
 
@@ -83,16 +88,19 @@ describe('RepairFormComponent appointments', () => {
     const { fixture, service, component, click, days } = setup();
     click('repairs.editSchedule');
     expect(component.scheduleDate.value).toEqual(new Date(2026, 11, 28));
-    expect(component.scheduleNotes.value).toBe('AM');
+    expect(component.scheduleNotes.value).toBe('Ring first');
+    expect(component.scheduleSlot.value).toBe('Morning');
 
     component.scheduleDate.setValue(new Date(2026, 11, 31));
+    component.scheduleSlot.setValue('Afternoon');
     fixture.detectChanges();
     click('repairs.saveSchedule');
 
     expect(service.updateScheduleEntry).toHaveBeenCalledExactlyOnceWith(7, 1, {
-      installerId: 1, date: '2026-12-31T00:00:00', notes: 'AM', acceptConflicts: false,
+      installerId: 1, date: '2026-12-31T00:00:00', slot: 'Afternoon', notes: 'Ring first', acceptConflicts: false,
     });
-    expect(days()).toEqual(['30/12/2026', '31/12/2026']);
+    expect(days()).toEqual(['30/12/2026', '31/12/2026 · installations.slots.Afternoon']);
+    expect(component.scheduleSlot.value).toBeNull();
     expect(component.scheduleDate.value).toBeNull();
   });
 
@@ -119,7 +127,7 @@ describe('RepairFormComponent appointments', () => {
     click('repairs.addSchedule');
     expect(service.addScheduleEntry).toHaveBeenCalledTimes(1);
     expect(service.updateScheduleEntry).not.toHaveBeenCalled();
-    expect(days()).toEqual(['28/12/2026', '29/12/2026', '30/12/2026']);
+    expect(days()).toEqual(['28/12/2026 · installations.slots.Morning', '29/12/2026', '30/12/2026']);
   });
 
   it('removes an appointment once confirmed', () => {
@@ -129,7 +137,7 @@ describe('RepairFormComponent appointments', () => {
     expect(service.deleteScheduleEntry).not.toHaveBeenCalled();
     click('repairs.deleteSchedule', 1);
     expect(service.deleteScheduleEntry).toHaveBeenCalledWith(7, 2);
-    expect(days()).toEqual(['28/12/2026']);
+    expect(days()).toEqual(['28/12/2026 · installations.slots.Morning']);
     confirm.mockRestore();
   });
 });

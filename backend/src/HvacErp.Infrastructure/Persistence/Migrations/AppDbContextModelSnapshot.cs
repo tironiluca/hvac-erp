@@ -83,6 +83,10 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date");
 
+                    b.Property<int?>("HalfDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("half_days");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -130,10 +134,12 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     b.ToTable("appointments", null, t =>
                         {
-                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                            t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
+
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
 
-                    b.HasDiscriminator<string>("Type").HasValue("Appointment");
+                    b.HasDiscriminator<string>("Type").IsComplete(false).HasValue("Appointment");
 
                     b.UseTphMappingStrategy();
                 });
@@ -2992,7 +2998,9 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     b.ToTable(t =>
                         {
-                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                            t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
+
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
 
                     b.HasDiscriminator().HasValue("Repair");
@@ -3019,7 +3027,9 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     b.ToTable(t =>
                         {
-                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL)");
+                            t.HasCheckConstraint("ck_appointments_half_days", "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)");
+
+                            t.HasCheckConstraint("ck_appointments_type", "(type = 'Installation' AND quote_id IS NOT NULL AND repair_id IS NULL AND slot IS NOT NULL) OR (type = 'Repair' AND repair_id IS NOT NULL AND quote_id IS NULL) OR (type = 'Block' AND quote_id IS NULL AND repair_id IS NULL AND slot IS NOT NULL)");
                         });
 
                     b.HasDiscriminator().HasValue("Installation");

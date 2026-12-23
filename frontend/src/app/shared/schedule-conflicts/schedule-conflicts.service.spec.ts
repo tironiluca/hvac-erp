@@ -9,11 +9,11 @@ import { ScheduleConflictDialogComponent } from './schedule-conflict-dialog.comp
 import { ScheduleConflictsService } from './schedule-conflicts.service';
 
 const HERE: ScheduleConflict = {
-  installerId: 1, installerName: 'Anna', kind: 'Installation', date: '2026-12-29T00:00:00Z', slot: 'Morning',
+  installerId: 1, installerName: 'Anna', kind: 'Installation', date: '2026-12-29T00:00:00Z', slot: 'Morning', halfDays: null,
   reference: '12/1', clientName: 'Rossi', otherStoreName: null,
 };
 const ELSEWHERE: ScheduleConflict = {
-  installerId: 2, installerName: 'Bruno', kind: 'Repair', date: '2026-12-29T00:00:00Z', slot: null,
+  installerId: 2, installerName: 'Bruno', kind: 'Repair', date: '2026-12-29T00:00:00Z', slot: null, halfDays: null,
   reference: null, clientName: null, otherStoreName: 'Harbour',
 };
 const refusal = (body: object) => throwError(() => new HttpErrorResponse({ status: 409, error: body }));

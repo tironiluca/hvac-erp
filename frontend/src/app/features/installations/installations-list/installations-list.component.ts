@@ -29,6 +29,8 @@ import { StoreFilterComponent } from '../../../shared/data-table/store-filter.co
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { TableSelection } from '../../../shared/data-table/table-selection';
+import { UntilComponent } from '../../../shared/planned-time/until.component';
+import { endOf } from '../../../shared/planned-time/planned-time';
 
 /** The crew's names, or a dash when nobody is assigned. */
 function crewLabel(installation: InstallationListItem): string {
@@ -45,7 +47,11 @@ const COLUMNS: DataTableColumn<InstallationListItem>[] = [
   {
     key: 'slot',
     header: 'installations.slot',
-    exportValue: (i, t) => t('installations.slots.' + i.slot),
+    exportValue: (i, t) => {
+      const end = endOf(i);
+      const slot = t('installations.slots.' + i.slot);
+      return end ? `${slot} – ${formatDate(end.day, 'dd/MM/yyyy', 'en')} ${t('installations.slots.' + end.slot)}` : slot;
+    },
   },
   { key: 'client', header: 'installations.client', sort: 'client', value: (i) => i.clientName },
   { key: 'quote', header: 'installations.quote', value: (i) => i.quoteNumber },
@@ -83,6 +89,7 @@ const SUMMARY: DataTableSummary<InstallationListItem> = {
     MatSelectModule,
     StoreFilterComponent,
     TranslocoModule,
+    UntilComponent,
   ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './installations-list.component.html',

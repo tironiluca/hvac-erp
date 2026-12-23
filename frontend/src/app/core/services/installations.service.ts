@@ -29,7 +29,10 @@ export class InstallationsService {
     return this.http.get<ScheduledInstallation>(`${this.baseUrl}/${id}`);
   }
 
-  /** Schedules a confirmed quote (one per quote, not in the past). 409 with `conflicts` when someone is already booked. */
+  /**
+   * Schedules a confirmed quote, not in the past; one that already has an installation needs `another`.
+   * 409 with `conflicts` when someone is already booked.
+   */
   create(request: UpsertScheduledInstallationRequest): Observable<ScheduledInstallation> {
     return this.http.post<ScheduledInstallation>(this.baseUrl, request);
   }

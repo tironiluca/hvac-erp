@@ -21,15 +21,10 @@ public class InstallationPdfService(
             .FirstOrDefaultAsync(i => i.Id == installationId, cancellationToken)
             ?? throw new NotFoundException(nameof(ScheduledInstallation), installationId);
 
-        var slotLabel = await context.DaySlots
-            .Where(s => s.Code == installation.Slot)
-            .Select(s => s.Label)
-            .FirstOrDefaultAsync(cancellationToken) ?? installation.Slot!;
-
         var renderContext = await PdfRenderContextFactory.CreateAsync(
             PdfDocumentType.Installation, context, templates, storage, cancellationToken);
 
-        var pdfBytes = generator.Generate(installation, slotLabel.ToUpperInvariant(), renderContext);
+        var pdfBytes = generator.Generate(installation, renderContext);
         var fileName = $"installation-{installation.Id}.pdf";
         var path = $"installations/{installation.Id}/{fileName}";
 

@@ -50,7 +50,7 @@ const api = {
     client: { id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', address: '1 Main St', phone: '555 0100', mobile: null, email: 'client@example.com' },
     referredByClientName: null,
     quotes: { total: 1, items: [{ id: 5, number: 12, version: 1, revision: 0, department: 'Store', currentStatus: 'Draft', finalPrice: 2400, createdAt: '2026-12-01T10:00:00Z' }] },
-    appointments: { total: 1, items: [{ kind: 'Installation', recordId: 3, reference: '12/1', date: '2099-01-05T00:00:00Z', slot: 'Morning', installers: ['Alex'], notes: null }] },
+    appointments: { total: 1, items: [{ kind: 'Installation', recordId: 3, reference: '12/1', date: '2099-01-05T00:00:00Z', slot: 'FullDay', halfDays: 3, installers: ['Alex'], notes: null }] },
     repairs: { total: 1, items: [{ id: 9, type: 'Repair', description: 'No cooling', brand: 'Acme', status: 'New', total: 120, insertedAt: '2026-12-01T10:00:00Z' }] },
     fGasRecords: { total: 0, items: [] },
     documents: { total: 1, items: [{ kind: 'QuotePdf', recordId: 5, attachmentId: null, reference: '12/1', fileName: null, date: '2026-12-01T10:00:00Z' }] },

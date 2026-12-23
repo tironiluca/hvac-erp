@@ -13,7 +13,6 @@ namespace HvacErp.Application.Pdf;
 public static class PdfSampleData
 {
     public const string VatLabel = "VAT included (22%)";
-    public const string SlotLabel = "MORNING";
 
     /// <summary>A tiny hand-drawn sample — two sheets (room outline + a diagonal, then an L-shape) — so the multi-sheet floor-plan section renders in the preview.</summary>
     private const string SampleFloorPlanSketch =

@@ -19,6 +19,7 @@ import { ActivityItem, Dashboard, DashboardFollowUp } from '../../models/dashboa
 import { RepairStatus } from '../../models/repair.model';
 import { repairStatusColorClass } from '../../../features/repairs/repair-status';
 import { visibleNavItems } from '../../shell/nav-items';
+import { UntilComponent } from '../../../shared/planned-time/until.component';
 
 /** Quote status code → the `quotes.statuses.*` i18n key and `status-chip--*` modifier. */
 const QUOTE_STATUS_KEY: Record<string, string> = {
@@ -39,6 +40,7 @@ const QUOTE_STATUS_KEY: Record<string, string> = {
     MatChipsModule,
     MatProgressSpinnerModule,
     TranslocoModule,
+    UntilComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

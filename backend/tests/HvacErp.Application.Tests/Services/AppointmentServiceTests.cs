@@ -121,6 +121,26 @@ public class AppointmentServiceTests
     }
 
     [Fact]
+    public async Task A_longer_installation_is_on_every_calendar_it_reaches_and_keeps_its_length_when_moved()
+    {
+        // From tomorrow afternoon, three half-days: until the evening of the day after.
+        var planned = await _sut.ScheduleAsync(
+            new ScheduleJobRequest("Installation", _quote.Id, Tomorrow, DaySlotCodes.Afternoon, [_luigi.Id], HalfDays: 3));
+        Assert.Equal((Tomorrow, DaySlotCodes.Afternoon, 3), (planned.Date, planned.Slot, planned.HalfDays));
+        Assert.Single(await _sut.GetCalendarAsync(Tomorrow.AddDays(1), Tomorrow.AddDays(5)));
+        Assert.Empty(await _sut.GetCalendarAsync(Tomorrow.AddDays(2), Tomorrow.AddDays(5)));
+
+        // Begun in the morning it takes that whole day, and is over at noon two days later.
+        var moved = await _sut.RescheduleAsync(planned.Id, To(Tomorrow.AddDays(7), DaySlotCodes.Morning, planned.RowVersion, _luigi.Id));
+        Assert.Equal((Tomorrow.AddDays(7), DaySlotCodes.FullDay, 3), (moved.Date, moved.Slot, moved.HalfDays));
+
+        // Its own form sets the length: without one, it is over with its time band.
+        var shorter = await _installations.UpdateAsync(
+            planned.Id, new UpsertScheduledInstallationRequest(_quote.Id, Tomorrow, DaySlotCodes.Morning, null, [_luigi.Id]));
+        Assert.Equal((DaySlotCodes.Morning, null), (shorter.Slot, shorter.HalfDays));
+    }
+
+    [Fact]
     public async Task What_someone_else_moved_first_is_not_moved_again()
     {
         var visit = await OnCalendarAsync(await VisitAsync());
@@ -144,12 +164,17 @@ public class AppointmentServiceTests
     }
 
     [Fact]
-    public async Task A_visit_takes_no_time_band_and_one_person()
+    public async Task A_visit_takes_a_time_band_or_none_and_one_person()
     {
         var visit = await OnCalendarAsync(await VisitAsync());
 
-        await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            _sut.RescheduleAsync(visit.Id, To(Tomorrow, DaySlotCodes.Morning, visit.RowVersion, _luigi.Id)));
+        var morning = await _sut.RescheduleAsync(visit.Id, To(Tomorrow, DaySlotCodes.Morning, visit.RowVersion, _luigi.Id));
+        Assert.Equal(DaySlotCodes.Morning, morning.Slot);
+        Assert.Equal(DaySlotCodes.Morning, Assert.Single((await _repairs.GetByIdAsync(_repair.Id)).ScheduleEntries).Slot);
+        visit = await _sut.RescheduleAsync(visit.Id, To(Tomorrow, null, morning.RowVersion, _luigi.Id));
+        Assert.Null(visit.Slot);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.RescheduleAsync(visit.Id, To(Tomorrow, "Midnight", visit.RowVersion)));
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
             _sut.RescheduleAsync(visit.Id, To(Tomorrow, null, visit.RowVersion, _luigi.Id, _mario.Id)));
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.RescheduleAsync(visit.Id + 1, To(Tomorrow, null, null)));
@@ -240,6 +265,16 @@ public class AppointmentServiceTests
         Assert.Equal(["Luigi", "Mario"], planned.Installers.Select(i => i.Name));
         Assert.Equal([planned.Id], _notifier.Changed.Select(a => a.Id));
         await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { AcceptConflicts = true }));
+
+        // Work with a break in between is one more installation of the quote, for whoever says so.
+        var again = new UpsertScheduledInstallationRequest(_quote.Id, Tomorrow.AddDays(5), DaySlotCodes.FullDay, null, [_luigi.Id]);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _installations.CreateAsync(again));
+        var second = await _installations.CreateAsync(again with { Another = true });
+
+        var both = await _installations.ListAsync(new InstallationListQuery { QuoteId = _quote.Id, Sort = "date:asc" });
+        Assert.Equal([planned.Id, second.Id], both.Items.Select(i => i.Id));
+        await _installations.DeleteAsync(planned.Id);
+        Assert.DoesNotContain(await ToPlanAsync(), j => j.Type == "Installation"); // the other one is still booked
     }
 
     [Fact]
@@ -248,7 +283,7 @@ public class AppointmentServiceTests
         await InstallationAsync(DaySlotCodes.FullDay, _luigi.Id);
         var plan = new ScheduleJobRequest("Repair", _repair.Id, Tomorrow, null, [_luigi.Id]);
 
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { Slot = DaySlotCodes.Morning }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { Slot = DaySlotCodes.Morning, HalfDays = 3 }));
         await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.ScheduleAsync(plan with { InstallerIds = [_luigi.Id, _mario.Id] }));
         await Assert.ThrowsAsync<ScheduleConflictException>(() => _sut.ScheduleAsync(plan));
         await Assert.ThrowsAsync<NotFoundException>(() => _sut.ScheduleAsync(plan with { JobId = 987654 }));

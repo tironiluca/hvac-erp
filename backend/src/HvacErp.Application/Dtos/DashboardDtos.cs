@@ -54,6 +54,7 @@ public record QuotePipelineDto(
 public record StatusCountDto(string Status, int Count);
 
 /// <summary>A scheduled installation row on the dashboard (no sketch / PDF payload).</summary>
+/// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band.</param>
 public record DashboardInstallationDto(
     int Id,
     int QuoteId,
@@ -62,7 +63,8 @@ public record DashboardInstallationDto(
     string? City,
     DateTime Date,
     string Slot,
-    List<string> Installers);
+    List<string> Installers,
+    int? HalfDays);
 
 /// <summary>One status change in the activity feed.</summary>
 /// <param name="Kind"><c>Quote</c> or <c>Repair</c>.</param>

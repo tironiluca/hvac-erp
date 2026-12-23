@@ -8,8 +8,10 @@ namespace HvacErp.Application.Dtos;
 /// <param name="JobId">The quote being installed, or the repair being visited.</param>
 /// <param name="Reference">The job as people name it: the quote number (<c>12/1</c>) or the repair (<c>#45</c>).</param>
 /// <param name="City">The city of the quote's installation address, else the client's.</param>
-/// <param name="Slot">The time band; null for a repair visit, which has only a day.</param>
+/// <param name="Date">The day it starts.</param>
+/// <param name="Slot">The time band it starts in; null for a repair visit some time that day.</param>
 /// <param name="RowVersion">Sent back when it is moved; a mismatch is a 409.</param>
+/// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band; null when it does not.</param>
 public record AppointmentDto(
     int Id,
     string Type,
@@ -22,10 +24,11 @@ public record AppointmentDto(
     string? Slot,
     string? Notes,
     string RowVersion,
-    List<InstallerSummaryDto> Installers);
+    List<InstallerSummaryDto> Installers,
+    int? HalfDays = null);
 
-/// <summary>Moves an appointment on the calendar: its day, time band and people, never the job it is for.</summary>
-/// <param name="Slot">Required for an installation; null for a repair visit.</param>
+/// <summary>Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length.</summary>
+/// <param name="Slot">The time band it starts in: required for an installation, optional for a repair visit.</param>
 /// <param name="InstallerIds">Everyone who goes; at most one for a repair visit.</param>
 /// <param name="RowVersion">The <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
 /// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
@@ -70,9 +73,10 @@ public record UnscheduledJobDto(
 /// <summary>Plans a job: the installation of a confirmed quote, or a visit of a repair.</summary>
 /// <param name="Type"><c>Installation</c> or <c>Repair</c>.</param>
 /// <param name="JobId">The quote or the repair.</param>
-/// <param name="Slot">Required for an installation; null for a repair visit.</param>
+/// <param name="Slot">The time band it starts in: required for an installation, optional for a repair visit.</param>
 /// <param name="InstallerIds">Everyone who goes; at most one for a repair visit.</param>
 /// <param name="AcceptConflicts">Goes ahead although someone is already booked at that time (409 otherwise).</param>
+/// <param name="HalfDays">For an installation: how long it lasts, in half-days, when that is more than its time band.</param>
 public record ScheduleJobRequest(
     string Type,
     int JobId,
@@ -80,4 +84,5 @@ public record ScheduleJobRequest(
     string? Slot,
     List<int> InstallerIds,
     string? Notes = null,
-    bool AcceptConflicts = false);
+    bool AcceptConflicts = false,
+    int? HalfDays = null);

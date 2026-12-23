@@ -16,7 +16,7 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
         CalendarAppointments.EnsureWindow(from, to);
         // Whole days: an older or imported visit may carry a time of day.
         var (start, end) = (from.Date, to.Date.AddDays(1));
-        return context.Appointments.Where(a => a.Date >= start && a.Date < end).ToCalendarAsync(cancellationToken);
+        return context.Appointments.TakingDays(start, end).ToCalendarAsync(cancellationToken);
     }
 
     public async Task<PagedResult<UnscheduledJobDto>> ListUnscheduledAsync(UnscheduledJobQuery request, CancellationToken cancellationToken = default)
@@ -47,12 +47,14 @@ public class AppointmentService(IAppDbContext context, IInstallationService inst
             AppointmentTypeCodes.Installation => (await installations.CreateAsync(
                 new UpsertScheduledInstallationRequest(
                     request.JobId, request.Date, RequiredSlot(request.Slot), request.Notes, request.InstallerIds,
-                    AcceptConflicts: request.AcceptConflicts),
+                    AcceptConflicts: request.AcceptConflicts, HalfDays: request.HalfDays),
                 cancellationToken)).Id,
+            AppointmentTypeCodes.Repair when request.HalfDays is not null =>
+                throw new BusinessRuleException("A repair visit has a time of day, not a length."),
             AppointmentTypeCodes.Repair => (await repairs.AddScheduleEntryAsync(
                 request.JobId,
                 new SaveRepairScheduleEntryRequest(
-                    VisitPlan.InstallerOf(request.Slot, request.InstallerIds), request.Date, request.Notes, request.AcceptConflicts),
+                    VisitPlan.InstallerOf(request.InstallerIds), request.Date, request.Notes, request.AcceptConflicts, request.Slot),
                 cancellationToken)).Id,
             _ => throw UnscheduledJobs.Unknown(request.Type),
         };

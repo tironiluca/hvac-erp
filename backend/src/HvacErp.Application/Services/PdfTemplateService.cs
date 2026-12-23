@@ -184,7 +184,7 @@ public class PdfTemplateService(
         {
             PdfDocumentType.Quote => quoteGenerator.Generate(PdfSampleData.Quote(), PdfSampleData.VatLabel, ctx),
             PdfDocumentType.Repair => repairGenerator.Generate(PdfSampleData.Repair(), ctx),
-            PdfDocumentType.Installation => installationGenerator.Generate(PdfSampleData.Installation(), PdfSampleData.SlotLabel, ctx),
+            PdfDocumentType.Installation => installationGenerator.Generate(PdfSampleData.Installation(), ctx),
             _ => throw new BusinessRuleException($"Unknown document type '{request.DocumentType}'."),
         };
     }

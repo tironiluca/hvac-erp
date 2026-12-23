@@ -424,6 +424,17 @@
   }
 }
 
+// The later days of longer work, which is moved by its first.
+.cal__card--going-on,
+.cal__chip--going-on {
+  border-left-style: dashed;
+
+  &,
+  &:active {
+    cursor: pointer;
+  }
+}
+
 .cal__chip-slot {
   flex: none;
   display: grid;

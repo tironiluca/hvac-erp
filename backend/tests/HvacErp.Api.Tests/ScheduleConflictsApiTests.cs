@@ -156,7 +156,7 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
             sales.PatchAsJsonAsync($"/api/appointments/{id}/schedule", new { date = day, slot, installerIds = Array.Empty<int>() });
 
         Assert.Equal(HttpStatusCode.BadRequest, (await Move(installation, null)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Move(visit, DaySlotCodes.FullDay)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Move(visit, "Midnight")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Move(installation, DaySlotCodes.FullDay)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Move(visit, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Move(987654, null)).StatusCode);
