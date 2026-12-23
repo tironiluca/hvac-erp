@@ -1,10 +1,11 @@
+using System.Globalization;
 using System.Text;
 
-namespace HvacErp.Infrastructure.Persistence.Import;
+namespace HvacErp.Application.Common;
 
 /// <summary>
-/// A CSV file read whole: a header row and data rows, each with the line it starts on. Reads what
-/// spreadsheets and older systems export: comma, semicolon or tab separated (the most frequent of the
+/// A table read whole, from CSV or a workbook (<see cref="UploadedTable"/>): a header row and data rows, each with the line it
+/// starts on. Of CSV it reads what spreadsheets and older systems export: comma, semicolon or tab separated (the most frequent of the
 /// three in the header line wins), fields in double quotes with <c>""</c> for a quote and line breaks
 /// inside quotes, a UTF-8 byte-order mark, CRLF or LF line ends. Blank lines are skipped.
 /// </summary>
@@ -107,13 +108,33 @@ public sealed class CsvTable
         }
         EndRecord();
 
-        if (records.Count == 0)
-        {
-            return new CsvTable([], [], delimiter);
-        }
+        return Of(records, delimiter);
+    }
 
-        var header = records[0].Cells.Select(h => h.Trim()).ToList();
-        return new CsvTable(header, records.Skip(1).ToList(), delimiter);
+    /// <summary>The table whose first row is <paramref name="records"/>' first; no header and no rows when there are none.</summary>
+    internal static CsvTable Of(List<CsvRow> records, char delimiter) => records.Count == 0
+        ? new CsvTable([], [], delimiter)
+        : new CsvTable([.. records[0].Cells.Select(h => h.Trim())], records[1..], delimiter);
+
+    /// <summary>A header as columns are told apart: ignoring case, spaces, <c>_</c> and <c>-</c>.</summary>
+    public static string Normalise(string header) =>
+        new(header.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    /// <summary>Either decimal separator; with both, the last one is the decimal point.</summary>
+    public static bool TryDecimal(string raw, out decimal value)
+    {
+        var text = raw.Replace(" ", string.Empty).Replace("\u00a0", string.Empty).Replace("€", string.Empty);
+        var dot = text.LastIndexOf('.');
+        var comma = text.LastIndexOf(',');
+        if (comma > dot)
+        {
+            text = text.Replace(".", string.Empty).Replace(',', '.');
+        }
+        else if (comma >= 0)
+        {
+            text = text.Replace(",", string.Empty);
+        }
+        return decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
     }
 }
 

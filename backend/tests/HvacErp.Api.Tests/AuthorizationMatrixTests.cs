@@ -63,7 +63,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
         {
             Content = method is "GET" or "DELETE" ? null
                 // Upload endpoints are picked by content type: anything else never reaches authorization.
-                : url.Contains("/assets/") ? new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "file", "x.png" } }
+                : url.Contains("/assets/") || url.EndsWith("/import") ? new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "file", "x.png" } }
                 : JsonContent.Create(new { }),
         };
 
@@ -156,6 +156,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     [InlineData("PUT", "/api/admin/installation-times")]
     [InlineData("GET", "/api/admin/unit-matrices")]
     [InlineData("PUT", "/api/admin/unit-matrices/1")]
+    [InlineData("POST", "/api/admin/unit-matrices/import")]
     [InlineData("DELETE", "/api/admin/unit-matrices/1")]
     [InlineData("GET", "/api/admin/erp-connection")]
     [InlineData("PUT", "/api/admin/erp-connection")]

@@ -4,6 +4,18 @@
       <h1>{{ 'settingsTree.sections.unitMatrices.title' | transloco }}</h1>
       <p class="hvac-page__subtitle">{{ 'admin.unitMatrices.subtitle' | transloco }}</p>
     </div>
+    <div class="hvac-page__actions">
+      @if (matrices.hasValue() && matrices.value().length > 0) {
+        <button mat-stroked-button type="button" [disabled]="downloading()" (click)="download(matrices.value())">
+          <mat-icon>download</mat-icon>
+          {{ 'admin.unitMatrices.download' | transloco }}
+        </button>
+      }
+      <button mat-stroked-button type="button" (click)="import()">
+        <mat-icon>upload_file</mat-icon>
+        {{ 'admin.unitMatrices.import.title' | transloco }}
+      </button>
+    </div>
   </header>
 
   <hvac-product-picker class="matrix__choose" category="Outdoor" [label]="'admin.unitMatrices.choose' | transloco" (picked)="open($event)" />

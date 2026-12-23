@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using HvacErp.Application.Common;
 using HvacErp.Domain.Entities;
+using static HvacErp.Application.Common.CsvTable;
 
 namespace HvacErp.Infrastructure.Persistence.Import;
 
@@ -579,23 +581,6 @@ public sealed partial class LegacyImporter(AppDbContext context)
         return changed;
     }
 
-    /// <summary>Either decimal separator; with both, the last one is the decimal point.</summary>
-    internal static bool TryDecimal(string raw, out decimal value)
-    {
-        var text = raw.Replace(" ", string.Empty).Replace("\u00a0", string.Empty).Replace("€", string.Empty);
-        var dot = text.LastIndexOf('.');
-        var comma = text.LastIndexOf(',');
-        if (comma > dot)
-        {
-            text = text.Replace(".", string.Empty).Replace(',', '.');
-        }
-        else if (comma >= 0)
-        {
-            text = text.Replace(",", string.Empty);
-        }
-        return decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
-    }
-
     private static bool TryBool(string raw, out bool value)
     {
         switch (raw.Trim().ToLowerInvariant())
@@ -611,9 +596,6 @@ public sealed partial class LegacyImporter(AppDbContext context)
                 return false;
         }
     }
-
-    private static string Normalise(string header) =>
-        new(header.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     private static string Snake(string name) =>
         string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));

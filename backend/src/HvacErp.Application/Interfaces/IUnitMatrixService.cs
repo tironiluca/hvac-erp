@@ -14,6 +14,13 @@ public interface IUnitMatrixService
     /// <summary>Sets what an outdoor unit takes, replacing what was entered before.</summary>
     Task<UnitMatrixDto> UpdateAsync(int outdoorProductId, UpdateUnitMatrixRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Reads matrices from a table (<c>.xlsx</c> or CSV) and says what they change; saves them when <paramref name="apply"/>
+    /// is true and no row has a problem. For each outdoor unit named, the indoor units, the combinations, the number and
+    /// the source replace what was entered, each only when the file gives any.
+    /// </summary>
+    Task<UnitMatrixImportDto> ImportAsync(Stream file, bool apply, CancellationToken cancellationToken = default);
+
     /// <summary>Removes the matrix: the unit is checked on refrigerant and power again.</summary>
     Task DeleteAsync(int outdoorProductId, CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using HvacErp.Application.Common;
 using HvacErp.Application.Tests.Support;
 using HvacErp.Domain.Entities;
 using HvacErp.Infrastructure.Persistence;
@@ -52,7 +53,7 @@ public class LegacyImporterTests
     [InlineData("-3", "-3")]
     public void Numbers_take_either_decimal_separator(string raw, string expected)
     {
-        Assert.True(LegacyImporter.TryDecimal(raw, out var value));
+        Assert.True(CsvTable.TryDecimal(raw, out var value));
         Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), value);
     }
 

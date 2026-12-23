@@ -33,3 +33,9 @@ export type UnitMatrixListItem = ApiSchemas['UnitMatrixListItemDto'];
 
 /** What the Admin saves for an outdoor unit (`UpdateUnitMatrixRequest`). */
 export type UpdateUnitMatrixRequest = ApiSchemas['UpdateUnitMatrixRequest'];
+
+/** What a file of matrices would change, or has changed (`UnitMatrixImportDto`). */
+export type UnitMatrixImport = ApiSchemas['UnitMatrixImportDto'];
+
+/** What a file changes about one outdoor unit (`UnitMatrixImportItemDto`). */
+export type UnitMatrixImportItem = ApiSchemas['UnitMatrixImportItemDto'];

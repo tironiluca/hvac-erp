@@ -10197,6 +10197,65 @@
           }
         }
       }
+    },
+    "/api/admin/unit-matrices/import": {
+      "post": {
+        "tags": [
+          "UnitMatrices"
+        ],
+        "summary": "Reads what outdoor units take from a table (file: the first sheet of an `.xlsx`, or CSV; 2 MB\nmax) and says what it changes. Nothing is saved unless apply is true and no line has a problem.\nColumns: `brand`, `outdoor`, `indoor`, `size`, `combination`, `cooling_kw`,\n`heating_kw`, `max_indoor_units`, `source`, and `indoor_brand` where it differs. 400 for a file\nthat cannot be read or has no `outdoor` column.",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixImportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixImportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMatrixImportDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12791,6 +12850,49 @@
         },
         "additionalProperties": false,
         "description": "What the toolbar search found, by kind; each group is empty when the term cannot match it."
+      },
+      "ImportCountsDto": {
+        "required": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How many entries an import adds, changes and removes."
+      },
+      "ImportProblemDto": {
+        "required": [
+          "line",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "The line of the file, the header being 1.",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Something wrong with a file to import."
       },
       "IncentiveSchemeAdminDto": {
         "required": [
@@ -17273,6 +17375,100 @@
         },
         "additionalProperties": false,
         "description": "The indoor units an outdoor one takes. No indoor units: the outdoor unit has no matrix."
+      },
+      "UnitMatrixImportDto": {
+        "required": [
+          "applied",
+          "outdoorUnits",
+          "problems",
+          "problemCount",
+          "ignoredColumns"
+        ],
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "description": "Whether it was saved: never for a dry run, nor when a row has a problem."
+          },
+          "outdoorUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitMatrixImportItemDto"
+            },
+            "description": "Each outdoor unit the file names, in its order."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportProblemDto"
+            },
+            "description": "What is wrong with it, by line; the first 100."
+          },
+          "problemCount": {
+            "type": "integer",
+            "description": "How many problems there are in all.",
+            "format": "int32"
+          },
+          "ignoredColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Headers it does not know."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a file of matrices would change, or has changed."
+      },
+      "UnitMatrixImportItemDto": {
+        "required": [
+          "productId",
+          "brand",
+          "model",
+          "isNew",
+          "indoorUnits",
+          "combinations",
+          "detailsChanged"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "It had no matrix before."
+          },
+          "indoorUnits": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportCountsDto"
+              }
+            ],
+            "description": "The indoor units it takes; changed: another size."
+          },
+          "combinations": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportCountsDto"
+              }
+            ],
+            "description": "The combinations; changed: another capacity."
+          },
+          "detailsChanged": {
+            "type": "boolean",
+            "description": "Whether the number of units it takes or the source changes."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a file changes about one outdoor unit; all zero when it says what is there already."
       },
       "UnitMatrixListItemDto": {
         "required": [

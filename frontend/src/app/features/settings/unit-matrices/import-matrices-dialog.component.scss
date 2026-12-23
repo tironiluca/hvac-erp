@@ -1,0 +1,21 @@
+mat-dialog-actions {
+  row-gap: 8px;
+}
+
+h3 {
+  margin: 16px 0 0;
+  overflow-wrap: anywhere;
+}
+
+ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+li {
+  margin-block: 8px;
+}
+
+.import__refused {
+  color: var(--mat-sys-error);
+}

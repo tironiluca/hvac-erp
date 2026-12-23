@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
+using static HvacErp.Application.Common.CsvTable;
 
 namespace HvacErp.Infrastructure.Persistence.Import;
 

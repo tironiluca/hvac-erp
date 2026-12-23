@@ -7321,6 +7321,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/unit-matrices/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reads what outdoor units take from a table (file: the first sheet of an `.xlsx`, or CSV; 2 MB
+         *     max) and says what it changes. Nothing is saved unless apply is true and no line has a problem.
+         *     Columns: `brand`, `outdoor`, `indoor`, `size`, `combination`, `cooling_kw`,
+         *     `heating_kw`, `max_indoor_units`, `source`, and `indoor_brand` where it differs. 400 for a file
+         *     that cannot be read or has no `outdoor` column.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    apply?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnitMatrixImportDto"];
+                        "application/json": components["schemas"]["UnitMatrixImportDto"];
+                        "text/json": components["schemas"]["UnitMatrixImportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8473,6 +8526,24 @@ export interface components {
             quotes: components["schemas"]["SearchQuoteHitDtoSearchGroupDto"];
             /** @description One kind of record in a global search: the first matches and whether there are more. */
             repairs: components["schemas"]["SearchRepairHitDtoSearchGroupDto"];
+        };
+        /** @description How many entries an import adds, changes and removes. */
+        ImportCountsDto: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            changed: number;
+            /** Format: int32 */
+            removed: number;
+        };
+        /** @description Something wrong with a file to import. */
+        ImportProblemDto: {
+            /**
+             * Format: int32
+             * @description The line of the file, the header being 1.
+             */
+            line: number;
+            message: string;
         };
         /**
          * @description An incentive scheme for its Admin: its calculation (HvacErp.Domain.Entities.IncentiveScheme),
@@ -10254,6 +10325,37 @@ export interface components {
             indoorUnits: components["schemas"]["MatrixIndoorUnitDto"][];
             /** @description The sizes it takes together, smallest first; empty when any are, within the number of units and their power. */
             combinations: components["schemas"]["MatrixCombinationDto"][];
+        };
+        /** @description What a file of matrices would change, or has changed. */
+        UnitMatrixImportDto: {
+            /** @description Whether it was saved: never for a dry run, nor when a row has a problem. */
+            applied: boolean;
+            /** @description Each outdoor unit the file names, in its order. */
+            outdoorUnits: components["schemas"]["UnitMatrixImportItemDto"][];
+            /** @description What is wrong with it, by line; the first 100. */
+            problems: components["schemas"]["ImportProblemDto"][];
+            /**
+             * Format: int32
+             * @description How many problems there are in all.
+             */
+            problemCount: number;
+            /** @description Headers it does not know. */
+            ignoredColumns: string[];
+        };
+        /** @description What a file changes about one outdoor unit; all zero when it says what is there already. */
+        UnitMatrixImportItemDto: {
+            /** Format: int32 */
+            productId: number;
+            brand: string;
+            model: string;
+            /** @description It had no matrix before. */
+            isNew: boolean;
+            /** @description The indoor units it takes; changed: another size. */
+            indoorUnits: components["schemas"]["ImportCountsDto"];
+            /** @description The combinations; changed: another capacity. */
+            combinations: components["schemas"]["ImportCountsDto"];
+            /** @description Whether the number of units it takes or the source changes. */
+            detailsChanged: boolean;
         };
         /** @description An outdoor unit with a matrix, for the list. */
         UnitMatrixListItemDto: {
