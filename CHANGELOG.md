@@ -13,6 +13,17 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **How far a job is, and today on the dashboard**: an installation or a repair visit is planned, on the way, in
+  progress, done or not done, set from the dashboard, the calendar, or its own page. *Not done* asks why, frees the
+  crew and puts the job back in *To schedule*. The dashboard starts with today's jobs, and the installations list
+  has a status column and filter ([#87](https://github.com/tironiluca/hvac-erp/issues/87),
+  [features.md](docs/features.md#how-far-a-job-is)). **API**: `PATCH /api/appointments/{id}/status`; `status`,
+  `statusReason` and `statusAt` on appointments, installations and repair visits; `today` on the dashboard; a
+  `status` filter on `GET /api/installations`; repair visits now have a `rowVersion`. Changing the time or the crew
+  of what is over is a 400. **Deployment**: apply the migration `AppointmentStatus` **before** the new version
+  starts; the dashboard, calendar, installations, repairs, client page and the jobs still to schedule need its
+  columns. It adds columns with a default, so the running version keeps working. Existing appointments become
+  *planned*. After a rollback, the status is not shown and what was not done takes its crew's time again.
 - **Time reserved without a job**: *Reserve time* on the calendar keeps an installer free for a van service, a
   course or a stocktake, for up to 14 days. It is moved like a job and counts for double bookings
   (last part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),

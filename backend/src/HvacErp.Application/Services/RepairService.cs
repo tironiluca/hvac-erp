@@ -227,11 +227,17 @@ public class RepairService(
 
         await using (var plan = await context.BeginPlanningAsync(cancellationToken))
         {
+            var when = PlannedTime.Of(request.Date, request.Slot, null);
             var changed = previous?.InstallerId != request.InstallerId || entry.Date.Date != request.Date.Date || entry.Slot != request.Slot;
+            if (changed)
+            {
+                entry.EnsureNotOver();
+            }
+
+            entry.StartOverWhenMoved(when);
             if (request is { AcceptConflicts: false, InstallerId: { } installerId } && changed)
             {
-                await context.EnsureFreeAsync(
-                    [installerId], PlannedTime.Of(request.Date, request.Slot, null), visit: true, entry.Id, cancellationToken);
+                await context.EnsureFreeAsync([installerId], when, visit: true, entry.Id, cancellationToken);
             }
 
             if (previous?.InstallerId != request.InstallerId)
@@ -266,7 +272,7 @@ public class RepairService(
             ? await context.Installers.Where(i => i.Id == request.InstallerId).Select(i => i.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
 
-        return new RepairScheduleEntryDto(entry.Id, request.InstallerId, installerName, entry.Date, entry.Notes, entry.Slot);
+        return ToDto(entry, request.InstallerId, installerName);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -365,6 +371,10 @@ public class RepairService(
     private static RepairScheduleEntryDto ToDto(RepairScheduleEntry visit)
     {
         var assigned = visit.Installers.SingleOrDefault();
-        return new RepairScheduleEntryDto(visit.Id, assigned?.InstallerId, assigned?.Installer.Name, visit.Date, visit.Notes, visit.Slot);
+        return ToDto(visit, assigned?.InstallerId, assigned?.Installer.Name);
     }
+
+    private static RepairScheduleEntryDto ToDto(RepairScheduleEntry visit, int? installerId, string? installerName) =>
+        new(visit.Id, installerId, installerName, visit.Date, visit.Notes, visit.Slot, visit.ConcurrencyToken.ToString(),
+            visit.Status, visit.StatusReason, visit.StatusAt);
 }

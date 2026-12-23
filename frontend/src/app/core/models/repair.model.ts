@@ -1,5 +1,6 @@
 import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
 import { FloorPlanSketch } from './floor-plan-sketch.model';
+import type { AppointmentStatus } from './appointment.model';
 import { DaySlot } from './installation.model';
 
 export type RepairType = ApiSchemas['RepairType'];
@@ -29,7 +30,10 @@ export type RepairListItem = Narrow<ApiSchemas['RepairListItemDto'], { status: R
 
 export type RepairServiceItemLine = ApiSchemas['RepairServiceItemDto'];
 
-export type RepairScheduleEntry = Narrow<ApiSchemas['RepairScheduleEntryDto'], { slot: DaySlot | null }>;
+export type RepairScheduleEntry = Narrow<
+  ApiSchemas['RepairScheduleEntryDto'],
+  { slot: DaySlot | null; status: AppointmentStatus }
+>;
 
 export type RepairDetail = Narrow<
   ApiSchemas['RepairDetailDto'],

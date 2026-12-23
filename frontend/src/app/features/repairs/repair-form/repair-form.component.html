@@ -184,16 +184,23 @@
               @if (entry.notes) {
                 <span class="schedule-list__notes">{{ entry.notes }}</span>
               }
+              @if (entry.statusReason) {
+                <span class="schedule-list__notes">{{ entry.statusReason }}</span>
+              }
               <span class="schedule-list__actions">
-                <button
-                  mat-icon-button
-                  type="button"
-                  [matTooltip]="'repairs.editSchedule' | transloco"
-                  [attr.aria-label]="'repairs.editSchedule' | transloco"
-                  (click)="editVisit(entry)"
-                >
-                  <mat-icon>edit</mat-icon>
-                </button>
+                <hvac-appointment-status-menu [appointment]="entry" (changed)="onVisitStatus($event)" (outdated)="refreshVisits()" />
+                <!-- What is over keeps its time and installer. -->
+                @if (!isOver(entry)) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [matTooltip]="'repairs.editSchedule' | transloco"
+                    [attr.aria-label]="'repairs.editSchedule' | transloco"
+                    (click)="editVisit(entry)"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
                 <button
                   mat-icon-button
                   type="button"

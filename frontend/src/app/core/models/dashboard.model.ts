@@ -1,8 +1,12 @@
-import type { ApiSchemas } from '../api/api-types';
+import type { ApiSchemas, Narrow } from '../api/api-types';
+import type { Appointment } from './appointment.model';
 import { QuoteListItem } from './quote.model';
 
 /** `GET /api/dashboard` — mirrors the API's DashboardDto. */
-export type Dashboard = ApiSchemas['DashboardDto'];
+export type Dashboard = Narrow<ApiSchemas['DashboardDto'], { today: DashboardToday }>;
+
+/** Everything on today's calendar: how many jobs, how many are over, and the first of them. */
+export type DashboardToday = Narrow<ApiSchemas['DashboardTodayDto'], { items: Appointment[] }>;
 
 export type QuotePipeline = ApiSchemas['QuotePipelineDto'];
 

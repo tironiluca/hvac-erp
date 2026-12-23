@@ -90,8 +90,9 @@ export class UnscheduledJobsStore {
     this.fromTheTop();
   }
 
-  /** Takes the job of an appointment off the list, if it is there. */
-  planned(appointment: Pick<Appointment, 'type' | 'jobId'>): void {
+  /** Takes the job of an appointment off the list, if it is there; one that was not done leaves its job to plan. */
+  planned(appointment: Pick<Appointment, 'type' | 'jobId' | 'status'>): void {
+    if (appointment.status === 'NotDone') return;
     const left = this.jobs().filter((j) => j.type !== appointment.type || j.jobId !== appointment.jobId);
     if (left.length === this.jobs().length) return;
     this.jobs.set(left);

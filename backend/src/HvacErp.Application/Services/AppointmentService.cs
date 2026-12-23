@@ -10,7 +10,8 @@ namespace HvacErp.Application.Services;
 
 /// <summary>Default <see cref="IAppointmentService"/>: reads every type together, hands a move to the service of its type.</summary>
 public class AppointmentService(
-    IAppDbContext context, IInstallationService installations, IRepairService repairs, ITimeBlockService blocks) : IAppointmentService
+    IAppDbContext context, IInstallationService installations, IRepairService repairs, ITimeBlockService blocks,
+    ICurrentUser currentUser, ICalendarNotifier notifier, TimeProvider clock) : IAppointmentService
 {
     public Task<List<AppointmentDto>> GetCalendarAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
@@ -87,5 +88,72 @@ public class AppointmentService(
         }
 
         return await context.GetCalendarAppointmentAsync(id, cancellationToken);
+    }
+
+    public async Task<AppointmentDto> SetStatusAsync(int id, SetAppointmentStatusRequest request, CancellationToken cancellationToken = default)
+    {
+        var appointment = await context.Appointments.Include(a => a.Installers).FirstOrDefaultAsync(a => a.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Appointment), id);
+        appointment.EnsureUnchangedSince(request.RowVersion);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var reason = CheckStatus(appointment, request, now);
+        if (appointment.Status == request.Status && appointment.StatusReason == reason)
+        {
+            // Said twice, it keeps the time it was first said.
+            return await context.GetCalendarAppointmentAsync(id, cancellationToken);
+        }
+
+        await using (var plan = await context.BeginPlanningAsync(cancellationToken))
+        {
+            // Not done freed its people, who may have been booked for something else since.
+            if (appointment.Status == AppointmentStatusCodes.NotDone && request is { Status: not AppointmentStatusCodes.NotDone, AcceptConflicts: false })
+            {
+                await context.EnsureFreeAsync(
+                    appointment.Installers.Select(i => i.InstallerId).ToList(), PlannedTime.Of(appointment),
+                    visit: appointment is RepairScheduleEntry, appointment.Id, cancellationToken);
+            }
+
+            appointment.Reach(request.Status, reason, now);
+            appointment.Touch(currentUser.Name);
+            await context.SaveCalendarChangeAsync(cancellationToken);
+            await plan.CommitAsync(cancellationToken);
+        }
+
+        var changed = await context.GetCalendarAppointmentAsync(id, cancellationToken);
+        await notifier.AppointmentChangedAsync(changed, cancellationToken);
+        return changed;
+    }
+
+    /// <summary>Refuses a status the appointment cannot have; returns the reason to keep with it.</summary>
+    private static string? CheckStatus(Appointment appointment, SetAppointmentStatusRequest request, DateTime now)
+    {
+        if (appointment is TimeBlock)
+        {
+            throw new BusinessRuleException("Reserved time has no status.");
+        }
+
+        if (!AppointmentStatusCodes.All.Contains(request.Status))
+        {
+            throw new BusinessRuleException($"'{request.Status}' is not a status of an appointment. Statuses: {string.Join(", ", AppointmentStatusCodes.All)}.");
+        }
+
+        if (request.Status == AppointmentStatusCodes.NotDone)
+        {
+            return request.Reason?.Trim() switch
+            {
+                null or "" => throw new BusinessRuleException("Say why it was not done."),
+                { Length: > Appointment.StatusReasonMaxLength } => throw new BusinessRuleException($"The reason is at most {Appointment.StatusReasonMaxLength} characters."),
+                var reason => reason,
+            };
+        }
+
+        // East of Greenwich the day begins before it does in UTC.
+        if (request.Status != AppointmentStatusCodes.Planned && appointment.Date.Date > now.Date.AddDays(1))
+        {
+            throw new BusinessRuleException("It is planned for a later day. Move it to the day the work was done first.");
+        }
+
+        return null;
     }
 }

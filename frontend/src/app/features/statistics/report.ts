@@ -24,6 +24,8 @@ export function reportSnapshot(data: Dashboard) {
   const openQuotes = quoteMetrics.reduce((sum, metric) => sum + metric.count, 0);
   const openRepairs = data.openRepairsByStatus.reduce((sum, status) => sum + status.count, 0);
   const start = fromLocalDateIso(data.weekStart.slice(0, 10))!;
+  // What was not done is planned again as another installation.
+  const installations = data.weekInstallations.filter((job) => job.status !== 'NotDone');
   const days: InstallationDay[] = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(start);
     day.setDate(day.getDate() + index);
@@ -31,7 +33,7 @@ export function reportSnapshot(data: Dashboard) {
     return {
       date,
       // Work of several days is on each of them; the week's total has it once.
-      count: data.weekInstallations.filter((job) => daysOf(job).some((d) => d.day === date)).length,
+      count: installations.filter((job) => daysOf(job).some((d) => d.day === date)).length,
     };
   });
 
@@ -46,7 +48,7 @@ export function reportSnapshot(data: Dashboard) {
       count: status.count,
     })),
     days,
-    installations: data.weekInstallations.length,
+    installations: installations.length,
     maxDaily: Math.max(1, ...days.map((day) => day.count)),
   };
 }

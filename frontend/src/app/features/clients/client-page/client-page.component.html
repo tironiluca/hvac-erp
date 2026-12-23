@@ -103,11 +103,16 @@
               @if (a.installers.length) {
                 · {{ a.installers.join(', ') }}
               }
+              @if (a.statusReason) {
+                · {{ a.statusReason }}
+              }
               @if (a.notes) {
                 · {{ a.notes }}
               }
             </span>
-            @if (a.upcoming) {
+            @if (a.status !== 'Planned') {
+              <hvac-appointment-status [status]="a.status" />
+            } @else if (a.upcoming) {
               <mat-chip class="status-chip status-chip--scheduled">{{
                 'clients.page.upcoming' | transloco
               }}</mat-chip>

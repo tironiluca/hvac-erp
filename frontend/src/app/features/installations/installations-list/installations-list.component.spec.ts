@@ -24,6 +24,7 @@ const installation = (
   slot: 'Morning', halfDays: null,
   hasReportPdf: false,
   installers: [],
+  status: 'Planned', statusReason: null,
   ...extra,
 });
 
@@ -42,7 +43,7 @@ describe('InstallationsListComponent', () => {
               { id: 2, name: 'Bruno' },
             ],
           }),
-          installation(3),
+          installation(3, { status: 'NotDone', statusReason: 'Rain' }),
         ],
         total: 2,
         page: 1,
@@ -93,8 +94,8 @@ describe('InstallationsListComponent', () => {
           .querySelectorAll('tr.mat-mdc-row')
           [row].querySelectorAll('td:not(.data-table__select)'),
       ].map((td) => td.textContent!.trim());
-    expect(cells(0).slice(2)).toEqual(['Verdi', '4/1', 'Anna, Bruno', 'installations.pdfReady']);
-    expect(cells(1).slice(4)).toEqual(['-', 'installations.pdfMissing']);
+    expect(cells(0).slice(2)).toEqual(['Verdi', '4/1', 'Anna, Bruno', 'schedule appointments.status.Planned', 'installations.pdfReady']);
+    expect(cells(1).slice(4)).toEqual(['-', 'cancel appointments.status.NotDone', 'installations.pdfMissing']);
   });
 
   it('asks for the days and the work order state the URL describes', () => {

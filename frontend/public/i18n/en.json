@@ -255,6 +255,11 @@
     "finish": "Mark the follow-up of {{name}} as done",
     "urgentRepairs": "Urgent open repairs",
     "erpExportsFailed": "Orders not sent to the ERP",
+    "today": "Today",
+    "todayCount": "{{done}} of {{total}} done",
+    "todayNotDone": "{{count}} not done",
+    "noToday": "Nothing planned today.",
+    "todayAll": "All of them on the calendar",
     "weekInstallations": "This week's installations",
     "weekOf": "Week of {{date}}",
     "noInstallations": "No installations scheduled this week.",
@@ -1600,6 +1605,26 @@
         "removeError": "Could not remove the reserved time",
         "chooseStore": "Choose one store in the toolbar first: the time is reserved there."
       }
+    }
+  },
+  "appointments": {
+    "status": {
+      "title": "Status",
+      "change": "Status: {{status}}. Change it",
+      "Planned": "Planned",
+      "EnRoute": "On the way",
+      "InProgress": "In progress",
+      "Done": "Done",
+      "NotDone": "Not done",
+      "over": "It is over, so its time and crew no longer change. Set it back to planned to move it, or plan another day.",
+      "outdated": "Someone else changed this appointment meanwhile. This is how it is now.",
+      "saveError": "Could not save the status."
+    },
+    "notDone": {
+      "title": "Not done",
+      "hint": "Its crew is free again, and the job goes back among those to schedule.",
+      "reason": "Why",
+      "reasonRequired": "Say why it was not done"
     }
   },
   "scheduleConflicts": {

@@ -1,4 +1,5 @@
 using HvacErp.Application.Common;
+using HvacErp.Domain.Enums;
 
 namespace HvacErp.Application.Dtos;
 
@@ -14,6 +15,9 @@ namespace HvacErp.Application.Dtos;
 /// <param name="Notes">The planner's notes; for reserved time, what it is for.</param>
 /// <param name="RowVersion">Sent back when it is moved; a mismatch is a 409.</param>
 /// <param name="HalfDays">How long it lasts, in half-days from the start of <c>Slot</c>, when it goes on past that time band; null when it does not.</param>
+/// <param name="Status">How far it has come: <c>Planned</c>, <c>EnRoute</c>, <c>InProgress</c>, <c>Done</c> or <c>NotDone</c>. Reserved time stays planned.</param>
+/// <param name="StatusReason">Why it was not done.</param>
+/// <param name="StatusAt">When it got its status; null while it is only planned.</param>
 public record AppointmentDto(
     int Id,
     string Type,
@@ -27,7 +31,21 @@ public record AppointmentDto(
     string? Notes,
     string RowVersion,
     List<InstallerSummaryDto> Installers,
-    int? HalfDays = null);
+    int? HalfDays = null,
+    string Status = AppointmentStatusCodes.Planned,
+    string? StatusReason = null,
+    DateTime? StatusAt = null);
+
+/// <summary>Records how far an appointment has come.</summary>
+/// <param name="Status"><c>Planned</c>, <c>EnRoute</c>, <c>InProgress</c>, <c>Done</c> or <c>NotDone</c>; any may follow any, so a mistake can be put right.</param>
+/// <param name="Reason">Why it was not done: required for <c>NotDone</c>, at most 500 characters, ignored otherwise.</param>
+/// <param name="RowVersion">The <c>RowVersion</c> the caller last saw; a mismatch is a 409.</param>
+/// <param name="AcceptConflicts">Takes back <c>NotDone</c> although someone was booked at that time since (409 otherwise).</param>
+public record SetAppointmentStatusRequest(
+    string Status,
+    string? Reason = null,
+    string? RowVersion = null,
+    bool AcceptConflicts = false);
 
 /// <summary>Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length.</summary>
 /// <param name="Slot">The time band it starts in: optional for a repair visit, required for the others.</param>
@@ -43,7 +61,7 @@ public record RescheduleAppointmentRequest(
 
 /// <summary>
 /// The work nobody has planned yet: confirmed quotes without an installation, and open repairs without a visit
-/// (those only waiting to be paid are left out). Searchable by client name or code, city, or the number of the
+/// (those only waiting to be paid are left out). One that was not done does not count, so its job is listed again. Searchable by client name or code, city, or the number of the
 /// quote or repair; sortable by <c>priority</c> (default: urgent first, then waiting longest), <c>since</c>,
 /// <c>client</c> and <c>city</c>.
 /// </summary>

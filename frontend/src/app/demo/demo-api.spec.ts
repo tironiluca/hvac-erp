@@ -2,6 +2,7 @@ import { Appointment, UnscheduledJob } from '../core/models/appointment.model';
 import recorded from '../../../demo/data.json';
 import { DemoApi, NOT_IN_DEMO } from './demo-api';
 import { DemoData, shiftDates, weeksSince } from './demo-data';
+import type { Dashboard } from '../core/models/dashboard.model';
 import { ClientOverview } from '../core/models/client.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
@@ -10,6 +11,8 @@ import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
 const data = recorded as unknown as DemoData;
+/** Installations that can still be moved. */
+const PLANNED = data.installations.filter((i) => i.status === 'Planned');
 
 function api(now = new Date(data.recordedAt)): DemoApi {
   return new DemoApi(data, () => now);
@@ -307,7 +310,7 @@ describe('DemoApi edits', () => {
 
   it('reschedules an installation and refuses a stale one', () => {
     const demo = api();
-    const i = data.installations[0];
+    const [i] = PLANNED;
     const moved = call(demo, 'PATCH', `/appointments/${i.id}/schedule`, { date: '2027-01-05', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
     expect(moved.status).toBe(200);
     const again = call(demo, 'PATCH', `/appointments/${i.id}/schedule`, { date: '2027-01-06', slot: 'Morning', installerIds: [], rowVersion: i.rowVersion });
@@ -316,8 +319,8 @@ describe('DemoApi edits', () => {
 
   it('has repair visits on the calendar and moves them', () => {
     const demo = api();
-    const repair = data.repairs.find((r) => r.scheduleEntries.length > 0)!;
-    const visit = repair.scheduleEntries[0];
+    const repair = data.repairs.find((r) => r.scheduleEntries.some((v) => v.status === 'Planned'))!;
+    const visit = repair.scheduleEntries.find((v) => v.status === 'Planned')!;
     const on = (date: string) =>
       get<Appointment[]>(demo, `/appointments?from=${date.slice(0, 10)}&to=${date.slice(0, 10)}`).find((a) => a.id === visit.id);
     expect(on(visit.date)).toMatchObject({ type: 'Repair', jobId: repair.id, reference: `#${repair.id}`, slot: visit.slot });
@@ -349,7 +352,7 @@ describe('DemoApi edits', () => {
 
   it('has longer jobs on every day they take, and more than one per quote when asked', () => {
     const demo = api();
-    const { quoteId } = data.installations[0];
+    const { quoteId } = PLANNED[0];
     const who = 986;
     const create = (over: object) =>
       call(demo, 'POST', '/installations', { quoteId, date: '2027-06-08T00:00:00', slot: 'Afternoon', halfDays: 4, installerIds: [who], ...over });
@@ -371,7 +374,7 @@ describe('DemoApi edits', () => {
 
   it('refuses a double booking until it is accepted, and lets a repair visit be changed and removed', () => {
     const demo = api();
-    const [first, second] = data.installations;
+    const [first, second] = PLANNED;
     const repair = data.repairs[0];
     const who = 987;
     const plan = (i: typeof first, slot: string, acceptConflicts = false) =>
@@ -406,7 +409,7 @@ describe('DemoApi edits', () => {
     expect(['2027-06-14', '2027-06-15', '2027-06-16', '2027-06-17'].map(on)).toEqual([false, true, true, false]);
 
     const job = { date: '2027-06-16T00:00:00', slot: 'Morning', installerIds: [who] };
-    expect(call(demo, 'PATCH', `/appointments/${data.installations[0].id}/schedule`, job).body).toMatchObject({
+    expect(call(demo, 'PATCH', `/appointments/${PLANNED[0].id}/schedule`, job).body).toMatchObject({
       conflicts: [{ kind: 'Block', reference: 'Course', clientName: null }],
     });
 
@@ -417,6 +420,48 @@ describe('DemoApi edits', () => {
     expect(call(demo, 'PUT', url, { ...course, halfDays: null, rowVersion: moved.rowVersion }).body).toMatchObject({ halfDays: null });
     expect(call(demo, 'DELETE', url).status).toBe(204);
     expect(call(demo, 'DELETE', url).status).toBe(404);
+  });
+
+  it('says how far a job is: not done, it is to plan again and its crew is free', () => {
+    const demo = api();
+    const who = 989;
+    const [other] = PLANNED;
+    const plan = { date: '2027-06-22T00:00:00', slot: 'Morning', installerIds: [who] };
+    const move = (one: number, over = {}) => call(demo, 'PATCH', `/appointments/${one}/schedule`, { ...plan, ...over });
+    const say = (status: string, over = {}) => call(demo, 'PATCH', `/appointments/${id}/status`, { status, ...over });
+    const jobs = () => get<PagedResult<UnscheduledJob>>(demo, '/appointments/unscheduled?type=Installation&size=100').items;
+    const [job] = jobs();
+    const toPlan = () => jobs().some((j) => j.jobId === job.jobId);
+    const { id } = call(demo, 'POST', '/appointments', { ...plan, type: job.type, jobId: job.jobId }).body as Appointment;
+    expect(say('EnRoute').body).toMatchObject({ status: 'EnRoute', statusReason: null });
+    // Another day: nobody is on the way any more.
+    expect(move(id, { date: '2027-06-23T00:00:00' }).body).toMatchObject({ status: 'Planned', statusAt: null });
+    expect(move(id).status).toBe(200);
+
+    expect(say('NotDone', { reason: ' ' }).status).toBe(400);
+    expect(toPlan()).toBe(false);
+    expect(say('NotDone', { reason: ' Rain ' }).body).toMatchObject({ status: 'NotDone', statusReason: 'Rain' });
+    expect(toPlan()).toBe(true);
+    expect(move(id, { slot: 'Afternoon' }).status).toBe(400);
+    expect(get<PagedResult<{ id: number }>>(demo, `/installations?status=NotDone&quoteId=${job.jobId}`).items.map((x) => x.id)).toEqual([id]);
+
+    expect(move(other.id).status).toBe(200);
+    expect(say('Planned').body).toMatchObject({ conflicts: [{ installerId: who, reference: other.quoteNumber }] });
+    expect(say('Planned', { acceptConflicts: true }).body).toMatchObject({ status: 'Planned', statusReason: null });
+    expect(say('Done', { rowVersion: 'old' }).status).toBe(409);
+  });
+
+  it('has today on the dashboard, what is still to do first', () => {
+    const demo = api();
+    const { today } = get<Dashboard>(demo, '/dashboard');
+    const jobs = today.items.filter((a) => a.type !== 'Block');
+    expect(jobs.length).toBeGreaterThan(1);
+    expect(today.total).toBeGreaterThanOrEqual(jobs.length);
+    const [first] = jobs;
+    expect(call(demo, 'PATCH', `/appointments/${first.id}/status`, { status: 'Done' }).status).toBe(200);
+    const after = get<Dashboard>(demo, '/dashboard').today;
+    expect(after).toMatchObject({ total: today.total, done: today.done + 1, notDone: today.notDone });
+    expect(after.items.map((a) => a.id).indexOf(first.id)).toBeGreaterThan(0);
   });
 
   it('lists the F-Gas register and adds it up by gas', () => {

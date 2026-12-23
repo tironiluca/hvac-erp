@@ -24,8 +24,11 @@ import { RepairsService } from '../../../core/services/repairs.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { isOver } from '../../../shared/appointment-status/appointment-status';
+import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { ScheduleConflictsService } from '../../../shared/schedule-conflicts/schedule-conflicts.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { Appointment } from '../../../core/models/appointment.model';
 import { Client } from '../../../core/models/client.model';
 import {
   Installer,
@@ -57,6 +60,7 @@ type ServiceItemGroup = FormGroup<{
 @Component({
   selector: 'hvac-repair-form',
   imports: [
+    AppointmentStatusMenuComponent,
     SelectablePipe,
     ReactiveFormsModule,
     RouterLink,
@@ -348,6 +352,18 @@ export class RepairFormComponent {
           if (message) this.snackbar.error(message);
         },
       });
+  }
+
+  protected readonly isOver = isOver;
+
+  protected onVisitStatus({ id, status, statusReason, statusAt, rowVersion }: Appointment): void {
+    this.setVisits((visits) => visits.map((v) => (v.id === id ? { ...v, status, statusReason, statusAt, rowVersion } : v)));
+    if (this.editedVisitId() === id && isOver({ status })) this.resetVisitForm();
+  }
+
+  /** Reads the appointments again after someone else changed one; the rest of the form keeps what was typed. */
+  protected refreshVisits(): void {
+    this.repairsService.getById(this.repairId()!).subscribe((repair) => this.setVisits(() => repair.scheduleEntries));
   }
 
   protected deleteVisit(visit: RepairScheduleEntry): void {

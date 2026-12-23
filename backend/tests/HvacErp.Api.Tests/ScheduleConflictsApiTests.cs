@@ -170,6 +170,37 @@ public class ScheduleConflictsApiTests : IClassFixture<ApiFactory>
         Assert.Equal([("Installation", "50/1"), ("Repair", $"#{changed[1].JobId}")], calendar!.Select(a => (a.Type, a.Reference)));
     }
 
+    /// <summary>A visit that failed is told so with its reason, and its repair is to plan again.</summary>
+    [Fact]
+    public async Task A_visit_is_not_done_and_its_repair_is_to_plan_again()
+    {
+        int visit, repair;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var system = db.AsSystem();
+            var client = new Client { TenantId = TenantId, Code = "K5", FullName = "Absent Srl" };
+            var toVisit = new Repair { TenantId = TenantId, StoreId = StoreId, Client = client, Description = "Hums" };
+            var planned = new RepairScheduleEntry { TenantId = TenantId, StoreId = StoreId, Repair = toVisit, Date = DateTime.UtcNow.Date };
+            db.Add(planned);
+            db.SaveChanges();
+            (visit, repair) = (planned.Id, toVisit.Id);
+        }
+
+        var sales = _factory.ClientAs("Sales", TenantId, StoreId.ToString());
+        var url = $"/api/appointments/{visit}/status";
+        Assert.Equal(HttpStatusCode.BadRequest, (await sales.PatchAsJsonAsync(url, new { status = "NotDone" })).StatusCode);
+
+        var said = await sales.PatchAsJsonAsync(url, new { status = "NotDone", reason = "Nobody home" });
+        Assert.True(said.StatusCode == HttpStatusCode.OK, await said.Content.ReadAsStringAsync());
+        var after = (await said.Content.ReadFromJsonAsync<AppointmentDto>())!;
+        Assert.Equal(("NotDone", "Nobody home"), (after.Status, after.StatusReason));
+
+        var waiting = await sales.GetFromJsonAsync<PagedResult<UnscheduledJobDto>>("/api/appointments/unscheduled?search=absent");
+        Assert.Equal([$"#{repair}"], waiting!.Items.Select(j => j.Reference));
+        Assert.Equal(HttpStatusCode.Conflict, (await sales.PatchAsJsonAsync(url, new { status = "Done", rowVersion = Guid.NewGuid() })).StatusCode);
+    }
+
     /// <summary>What is still to plan is planned from the calendar, leaves the list, and asks when someone is taken.</summary>
     [Fact]
     public async Task A_job_to_plan_is_planned_from_the_calendar()

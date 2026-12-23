@@ -105,6 +105,42 @@ public class DashboardServiceTests
     }
 
     [Fact]
+    public async Task Today_has_what_is_still_to_do_first_and_counts_the_jobs()
+    {
+        var today = Now.UtcDateTime.Date;
+        var client = TestDb.AddClient(_db);
+        _db.SaveChanges();
+        var quote = AddQuote(client, QuoteStatusCodes.Confirmed, today, 7);
+        var repair = new Repair { ClientId = client.Id, Description = "a" };
+        _db.Repairs.Add(repair);
+        _db.SaveChanges();
+        var (morning, afternoon, longer, yesterday) = (
+            new ScheduledInstallation { QuoteId = quote.Id, Date = today },
+            new ScheduledInstallation { QuoteId = quote.Id, Date = today, Slot = DaySlotCodes.Afternoon },
+            // From yesterday afternoon until today's noon.
+            new ScheduledInstallation { QuoteId = quote.Id, Date = today.AddDays(-1), Slot = DaySlotCodes.Afternoon, HalfDays = 2 },
+            new ScheduledInstallation { QuoteId = quote.Id, Date = today.AddDays(-1) });
+        var visit = new RepairScheduleEntry { RepairId = repair.Id, Date = today };
+        var failed = new RepairScheduleEntry { RepairId = repair.Id, Date = today, Slot = DaySlotCodes.Morning };
+        var course = new TimeBlock { Date = today, Slot = DaySlotCodes.Afternoon, Notes = "Course" };
+        morning.Reach(AppointmentStatusCodes.Done, null, Now.UtcDateTime);
+        afternoon.Reach(AppointmentStatusCodes.EnRoute, null, Now.UtcDateTime);
+        failed.Reach(AppointmentStatusCodes.NotDone, "Nobody home", Now.UtcDateTime);
+        foreach (var appointment in new Appointment[] { morning, afternoon, longer, yesterday, visit, failed, course })
+        {
+            _db.Add(appointment);
+            _db.SaveChanges(); // in this order, for the ids
+        }
+
+        var board = (await _sut.GetAsync(null, today)).Today;
+
+        Assert.Equal((5, 1, 1), (board.Total, board.Done, board.NotDone));
+        Assert.Equal([longer.Id, afternoon.Id, course.Id, visit.Id, morning.Id, failed.Id], board.Items.Select(a => a.Id));
+        Assert.Equal("Nobody home", board.Items[^1].StatusReason);
+        Assert.Equal(2, (await _sut.GetAsync(null, today.AddDays(-1))).Today.Total);
+    }
+
+    [Fact]
     public async Task Activity_merges_quote_and_repair_events_newest_first()
     {
         var client = TestDb.AddClient(_db);

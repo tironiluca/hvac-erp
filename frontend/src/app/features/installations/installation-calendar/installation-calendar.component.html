@@ -177,10 +177,19 @@
                       [style.border-left-color]="lane.color"
                       cdkDrag
                       [cdkDragData]="item"
-                      [cdkDragDisabled]="piece.day > 1"
+                      [cdkDragDisabled]="piece.day > 1 || isOver(item)"
                       (click)="openDetail(item)"
                     >
                       <button type="button" class="cal__card-title">{{ titleOf(item) }}</button>
+                      @if (item.type !== 'Block' && (canPlan() || item.status !== 'Planned')) {
+                        <hvac-appointment-status-menu
+                          class="cal__card-status"
+                          iconOnly
+                          [appointment]="item"
+                          (changed)="onStatus($event)"
+                          (outdated)="reload()"
+                        />
+                      }
                       <div class="cal__card-meta">
                         @if (icons[item.type]; as icon) { <mat-icon class="cal__kind">{{ icon }}</mat-icon> }
                         <span>{{ item.reference ?? ('installations.calendar.reserved.title' | transloco) }}</span>
@@ -249,7 +258,7 @@
                     matTooltipClass="cal__tip"
                     cdkDrag
                     [cdkDragData]="item"
-                    [cdkDragDisabled]="piece.day > 1"
+                    [cdkDragDisabled]="piece.day > 1 || isOver(item)"
                     (click)="openDetail(item)"
                   >
                     @if (piece.slot) {
@@ -259,6 +268,9 @@
                       <mat-icon class="cal__kind">{{ icon }}</mat-icon>
                     }
                     <button type="button" class="cal__chip-title">{{ titleOf(item) }}</button>
+                    @if (item.status !== 'Planned') {
+                      <hvac-appointment-status class="cal__chip-status" [status]="item.status" [reason]="item.statusReason" iconOnly />
+                    }
                     <span class="cal__chip-reference">{{ item.reference }}</span>
                   </article>
                 }

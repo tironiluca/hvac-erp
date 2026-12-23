@@ -100,7 +100,7 @@ export interface paths {
         };
         /**
          * The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a
-         *     visit. Urgent ones first, then those waiting longest.
+         *     visit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest.
          */
         get: {
             parameters: {
@@ -177,6 +177,68 @@ export interface paths {
                     "application/json": components["schemas"]["RescheduleAppointmentRequest"];
                     "text/json": components["schemas"]["RescheduleAppointmentRequest"];
                     "application/*+json": components["schemas"]["RescheduleAppointmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AppointmentDto"];
+                        "application/json": components["schemas"]["AppointmentDto"];
+                        "text/json": components["schemas"]["AppointmentDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ScheduleConflictProblem"];
+                        "application/json": components["schemas"]["ScheduleConflictProblem"];
+                        "text/json": components["schemas"]["ScheduleConflictProblem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/appointments/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Records how far an installation or a repair visit has come: planned, on the way, in progress, done, or not done
+         *     with a reason. Not done frees its people and puts the job back among those to schedule. 400 for reserved time and
+         *     for work begun or done before its day; 409 when someone else changed it first, or, with `conflicts`, when
+         *     not done is taken back and someone was booked at that time since (`acceptConflicts` goes ahead).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetAppointmentStatusRequest"];
+                    "text/json": components["schemas"]["SetAppointmentStatusRequest"];
+                    "application/*+json": components["schemas"]["SetAppointmentStatusRequest"];
                 };
             };
             responses: {
@@ -2245,6 +2307,8 @@ export interface paths {
                     from?: string;
                     /** @description Only installations that start on or before this day. */
                     to?: string;
+                    /** @description Only installations with this status: `Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`. */
+                    status?: string;
                     /** @description Only installations whose work-order PDF exists (true) or does not yet (false). */
                     hasReportPdf?: boolean;
                     /**
@@ -6856,6 +6920,15 @@ export interface components {
              * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band; null when it does not.
              */
             halfDays: number | null;
+            /** @description How far it has come: `Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`. Reserved time stays planned. */
+            status: string;
+            /** @description Why it was not done. */
+            statusReason: string | null;
+            /**
+             * Format: date-time
+             * @description When it got its status; null while it is only planned.
+             */
+            statusAt: string | null;
         };
         /** @description One entry of the audit log. */
         AuditEntryDto: {
@@ -6958,6 +7031,10 @@ export interface components {
              * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
              */
             halfDays: number | null;
+            /** @description How far it has come, as on the calendar. */
+            status: string;
+            /** @description Why it was not done. */
+            statusReason: string | null;
         };
         /** @description One kind of record on the client page. */
         ClientAppointmentDtoClientRecordsDto: {
@@ -7323,6 +7400,8 @@ export interface components {
             erpExportsFailed: number;
             /** @description The caller's own quote follow-ups due today or overdue. */
             followUps: components["schemas"]["DashboardFollowUpsDto"];
+            /** @description Everything on today's calendar, and how far it has come. */
+            today: components["schemas"]["DashboardTodayDto"];
         };
         /** @description One quote to chase. */
         DashboardFollowUpDto: {
@@ -7374,6 +7453,28 @@ export interface components {
              * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
              */
             halfDays: number | null;
+            /** @description How far it has come, as on the calendar. */
+            status: string;
+        };
+        /** @description Today's appointments of every type, a longer job on each of its days. */
+        DashboardTodayDto: {
+            /**
+             * Format: int32
+             * @description How many there are, without reserved time.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description How many of them are done.
+             */
+            done: number;
+            /**
+             * Format: int32
+             * @description How many of them were not done.
+             */
+            notDone: number;
+            /** @description The first of them and of the reserved time (up to 12): what is still to do first, by time of day, then what is over. */
+            items: components["schemas"]["AppointmentDto"][];
         };
         /** @description One rung of a price list's cascading discount ladder (HvacErp.Domain.Entities.PriceListDiscountTier). */
         DiscountTierDto: {
@@ -7959,6 +8060,10 @@ export interface components {
              * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
              */
             halfDays: number | null;
+            /** @description How far it has come, as on the calendar. */
+            status: string;
+            /** @description Why it was not done. */
+            statusReason: string | null;
         };
         /** @description One page of a list, with the number of rows matching the request across every page. */
         InstallationListItemDtoPagedResult: {
@@ -9011,6 +9116,17 @@ export interface components {
             notes: string | null;
             /** @description The time band; null for some time that day. */
             slot: string | null;
+            /** @description Sent back when its status is set; a mismatch is a 409. */
+            rowVersion: string;
+            /** @description How far it has come, as on the calendar; set with `PATCH /api/appointments/{id}/status`. */
+            status: string;
+            /** @description Why it was not done. */
+            statusReason: string | null;
+            /**
+             * Format: date-time
+             * @description When it got its status; null while it is only planned.
+             */
+            statusAt: string | null;
         };
         /** @description A labour / consumable line on a repair. */
         RepairServiceItemDto: {
@@ -9242,6 +9358,15 @@ export interface components {
              * @description How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.
              */
             halfDays: number | null;
+            /** @description How far it has come, as on the calendar; set with `PATCH /api/appointments/{id}/status`. */
+            status: string;
+            /** @description Why it was not done. */
+            statusReason: string | null;
+            /**
+             * Format: date-time
+             * @description When it got its status; null while it is only planned.
+             */
+            statusAt: string | null;
         };
         /** @description A client found by name, code, phone, mobile or tax code. */
         SearchClientHitDto: {
@@ -9330,6 +9455,17 @@ export interface components {
              * @description The page size used.
              */
             size: number;
+        };
+        /** @description Records how far an appointment has come. */
+        SetAppointmentStatusRequest: {
+            /** @description `Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`; any may follow any, so a mistake can be put right. */
+            status: string;
+            /** @description Why it was not done: required for `NotDone`, at most 500 characters, ignored otherwise. */
+            reason?: string | null;
+            /** @description The `RowVersion` the caller last saw; a mismatch is a 409. */
+            rowVersion?: string | null;
+            /** @description Takes back `NotDone` although someone was booked at that time since (409 otherwise). */
+            acceptConflicts?: boolean;
         };
         /** @description Assigns an installer to a crew, or clears the assignment when Crew is null. */
         SetInstallerCrewRequest: {
@@ -9980,7 +10116,7 @@ export interface components {
              */
             halfDays?: number | null;
             /**
-             * @description The quote may already have an installation: this is one more, for work with a break in between. Without it that is
+             * @description The quote may already have an installation (one that was not done does not count): this is one more, for work with a break in between. Without it that is
              *     refused, so two people do not plan the same job twice.
              */
             another?: boolean;

@@ -7,7 +7,7 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 - [Installable app](#installable-app)
 - [Client page](#client-page)
 - [Quotes](#quotes): [versions and revisions](#versions-revisions-and-duplicates), [follow-ups](#follow-ups), [incentive schemes](#incentive-schemes), [floor-plan sketches](#floor-plan-sketches)
-- [Calendar](#calendar)
+- [Calendar](#calendar): [longer jobs](#longer-jobs-and-return-visits), [how far a job is](#how-far-a-job-is), [reserved time](#reserved-time), [double bookings](#double-bookings)
 - [Lists](#lists): [paging and filters](#paging-sorting-and-filters), [columns](#columns), [saved views](#saved-views), [exports](#table-exports), [bulk actions](#bulk-actions), [phones](#lists-on-phones)
 - [Global search](#global-search)
 - [Settings](#settings): [branding](#branding), [reference lists](#reference-lists), [catalogue](#catalogue), [structural lookups](#structural-lookups), [background jobs](#background-jobs), [module switches](#module-switches)
@@ -18,7 +18,7 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 
 | | |
 |---|---|
-| ![Dashboard: quotes awaiting action, this week's installations and open repairs](screenshots/dashboard.png) | ![Quotes list with status chips, saved views, columns and export](screenshots/quotes.png) |
+| ![Dashboard: quotes awaiting action, today's jobs with their status, and follow-ups](screenshots/dashboard.png) | ![Quotes list with status chips, saved views, columns and export](screenshots/quotes.png) |
 | **Dashboard**: what needs attention today | **Quotes**: filter, sort, save views, export |
 | ![Repairs list with two rows ticked and the bulk-actions bar](screenshots/repairs-bulk-actions.png) | ![Settings, Deployment, Lookups: the repair statuses with their colours and order](screenshots/settings-lookups.png) |
 | **Repairs**: bulk status changes and exports | **Settings**: the lookups a platform administrator edits |
@@ -64,7 +64,7 @@ to assigned jobs, the field workspace and an offline queue remain in
 
 | Panel | What is in it |
 |---|---|
-| Appointments | Installations and repair visits together: the coming ones first, starting with the next, then the past ones |
+| Appointments | Installations and repair visits together: the coming ones first, starting with the next, then the past ones, each with [how it went](#how-far-a-job-is) |
 | Quotes, Repairs & Revisions | As in their lists, with status and amount |
 | F-Gas Records | Those of the client's quotes and repairs; hidden while the `FGas` [module](#module-switches) is off |
 | Documents | Quote PDFs, work orders and uploaded photos; each opens through its own record ([documents](#documents)) |
@@ -144,6 +144,18 @@ An installation starts in a time band of a day, and its *Until* field says when 
 
 A quote can have several installations: *Plan another day* on an installation, or choosing a quote that already has one in the installation form, which lists what is planned already and links it. Each has its own day, crew, notes and work order. The API asks for `another: true` to add one, so that nobody plans the same job twice by mistake. Lengths travel as `halfDays`, counted from the start of the first time band; none means that band only. A move (`PATCH`) keeps the length, and saving the installation form sets it.
 
+### How far a job is
+
+An installation or a repair visit is **planned**, **on the way**, **in progress**, **done** or **not done**. Sales and Admin set it from the status itself, wherever it is shown: on *Today* on the dashboard, on a card of the calendar's week view, on the installation and among the repair's appointments. The other roles see it. Any status can follow any other, so a mistake is corrected the same way. Before its day a job can only be marked not done. For a job of several days the status is that of the whole job.
+
+**Not done** asks why. The crew is free again, for [double bookings](#double-bookings) too, and the job goes back to *To schedule*, or can be planned again from its own page. The appointment stays where it was, with the reason: the second attempt is an appointment of its own, so both can be read later. Taking it back asks first when someone of its crew has been booked meanwhile.
+
+What is over, done or not, keeps its time and crew: it is not dragged and its form shows them without a way to change them, while notes, floor plan and work order stay open. Set it back to planned to move it. A job on the way or in progress that is moved to another time is planned again. A repair's own status is separate and is not changed by its visits. Appointments older than this feature say *planned*, whatever happened, because nobody recorded it.
+
+**Today** is the first panel of the dashboard: every job and reserved time of the stores the user works in that takes some of today, what is still to do first and by time of day, and how many are done. It shows up to 12, with a link to the calendar for the others. The installations list has a *Status* column and filter, and [statistics](#statistics-and-reports) leave out installations that were not done.
+
+The API sets it with `PATCH /api/appointments/{id}/status` (Sales and Admin): `status`, a `reason` for `NotDone` (up to 500 characters), the `rowVersion` read, and `acceptConflicts`. Reserved time has no status.
+
 ### Reserved time
 
 *Reserve time*, for Sales and Admin, keeps someone free of jobs: a van service, a course, a stocktake. It asks what for (the calendar shows that as the card's title), the day and time band, until when, up to 14 days, and whose time it takes, at least one installer's. It belongs to the store the planner is working in, so with all stores in view one is chosen first. Its card opens it again, also from the keyboard, to change or remove it; the other roles only read it. It is dragged like the rest and keeps its length; dropped on the row of another crew of several, it asks whose time to take, since that is seldom the whole crew's.
@@ -161,7 +173,7 @@ Planning someone who already has work at that time asks first: a dialog names th
 | Repair visit, morning or afternoon | An installation in the same half day, or a full-day one |
 | Repair visit at any time | A full-day installation; it fits around a half day |
 
-[Reserved time](#reserved-time) takes the place of an installation on either side of the table. Several visits in the same half day are normal and never clash; one booked for the full day clashes like a full-day installation. The visits of a repair that is over take nobody's time.
+[Reserved time](#reserved-time) takes the place of an installation on either side of the table. Several visits in the same half day are normal and never clash; one booked for the full day clashes like a full-day installation. The visits of a repair that is over take nobody's time, and nor does [what was not done](#how-far-a-job-is).
 
 Someone who works for several stores counts as booked wherever the work is. For a store the planner is not working in, the dialog names only the store, not the client, the job or what the time is for. An edit that moves nothing asks only about whoever joins the crew, so a double booking accepted once is not questioned again when its notes change. The API answers 409 with the bookings in `conflicts`, and takes the same request with `acceptConflicts: true`; the 409 of a racing edit has no `conflicts`. Two planners booking the same person at the same moment cannot both get through unasked.
 
@@ -169,7 +181,7 @@ Someone who works for several stores counts as booked wherever the work is. For 
 
 On the calendar a visit sits in its time band; one at any time has a band of its own under the time bands of its installer's crew. Dropped on a morning or an afternoon it takes that time, and on *Full day* it keeps its own, since that is all the cell of a crew out for the day offers; dropped on another crew's row it goes to someone of that crew, and the calendar asks who when there are several, since a visit takes one installer. Its card opens the repair. Everything on the calendar is read together from `GET /api/appointments?from=…&to=…` and moved with `PATCH /api/appointments/{id}/schedule` (Sales and Admin), each under the rules of its type; installations and visits are edited and cancelled on their own job.
 
-**To schedule**, for Sales and Admin, opens the jobs nobody has planned yet beside the calendar: confirmed quotes without an installation, and open repairs without a visit (one only waiting to be paid is left out). Urgent ones come first, then those waiting longest; the list can also start from the newest or go by city, is searched by client, city or number, and follows the calendar's *Type* filter. A job is dragged onto a crew's day to book it: an installation takes the time band and the whole crew, a repair the time band and one installer as above. Dropped on a day of the month view, or planned with its *Schedule* button (also from the keyboard, or on a phone), it asks when, until when and who. It leaves the list for everyone at once, and returns when its only appointment is cancelled. The list comes from `GET /api/appointments/unscheduled` ([paged](#paging-sorting-and-filters)) and a job is booked with `POST /api/appointments`, under the same rules as on its own page.
+**To schedule**, for Sales and Admin, opens the jobs nobody has planned yet beside the calendar: confirmed quotes without an installation, and open repairs without a visit, not counting what was not done (a repair only waiting to be paid is left out). Urgent ones come first, then those waiting longest; the list can also start from the newest or go by city, is searched by client, city or number, and follows the calendar's *Type* filter. A job is dragged onto a crew's day to book it: an installation takes the time band and the whole crew, a repair the time band and one installer as above. Dropped on a day of the month view, or planned with its *Schedule* button (also from the keyboard, or on a phone), it asks when, until when and who. It leaves the list for everyone at once, and returns when its only appointment is cancelled or [not done](#how-far-a-job-is). The list comes from `GET /api/appointments/unscheduled` ([paged](#paging-sorting-and-filters)) and a job is booked with `POST /api/appointments`, under the same rules as on its own page.
 
 ## Lists
 
@@ -182,7 +194,7 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | `GET /api/clients` | `fullName`, `code`, `city`, `source` | `sourceId`, `city` | name, code, phone, mobile |
 | `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine` | number, client name or code |
 | `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
-| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `hasReportPdf`, `storeId`, `quoteId` | quote number, client name or code |
+| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `status`, `hasReportPdf`, `storeId`, `quoteId` | quote number, client name or code |
 | `GET /api/appointments/unscheduled` | `priority` (urgent, then waiting longest), `since`, `client`, `city` | `type` (`Installation`, `Repair`) | client name or code, city, quote or repair number |
 | `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `co2`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `type`, `technicianId`, `voided`, `storeId` | client name or code, gas, quote or repair number |
 | `GET /api/audit-entries` | `at` (newest first), `entity`, `action`, `user` | `entity`, `entityKey`, `action` (`Created`, `Updated`, `Deleted`, `Exported`) | person (contains), record key (exact) |

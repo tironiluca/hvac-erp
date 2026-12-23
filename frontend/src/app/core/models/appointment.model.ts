@@ -7,6 +7,15 @@ export type JobType = 'Installation' | 'Repair';
 /** What is on the calendar: a job, or time reserved without one. */
 export type AppointmentType = JobType | 'Block';
 
+/** How far an appointment has come; `NotDone` has a reason. Reserved time stays `Planned`. */
+export type AppointmentStatus = 'Planned' | 'EnRoute' | 'InProgress' | 'Done' | 'NotDone';
+
+/** `PATCH /api/appointments/{id}/status`. */
+export type SetAppointmentStatusRequest = Narrow<
+  ApiSchemas['SetAppointmentStatusRequest'],
+  { status: AppointmentStatus }
+>;
+
 /**
  * Work planned on the calendar, whatever its type: `jobId` is the quote or the repair. Reserved time has no job, and
  * says in `notes` what it is for. A repair visit without a `slot` is some time that day; `halfDays` is the length of
@@ -14,7 +23,7 @@ export type AppointmentType = JobType | 'Block';
  */
 export type Appointment = Narrow<
   ApiSchemas['AppointmentDto'],
-  { type: AppointmentType; slot: DaySlot | null }
+  { type: AppointmentType; slot: DaySlot | null; status: AppointmentStatus }
 >;
 
 /** `PATCH /api/appointments/{id}/schedule`: another day, time band or people. */

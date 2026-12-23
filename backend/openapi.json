@@ -151,7 +151,7 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a\nvisit. Urgent ones first, then those waiting longest.",
+        "summary": "The work nobody has planned yet, paged: confirmed quotes without an installation, and open repairs without a\nvisit. An appointment that was not done does not count, so its job is here again. Urgent ones first, then those waiting longest.",
         "parameters": [
           {
             "name": "type",
@@ -267,6 +267,101 @@
                   }
                 ],
                 "description": "Moves an appointment on the calendar: its day, time band and people, never the job it is for. A longer one keeps its length."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleConflictProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/status": {
+      "patch": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Records how far an installation or a repair visit has come: planned, on the way, in progress, done, or not done\nwith a reason. Not done frees its people and puts the job back among those to schedule. 400 for reserved time and\nfor work begun or done before its day; 409 when someone else changed it first, or, with `conflicts`, when\nnot done is taken back and someone was booked at that time since (`acceptConflicts` goes ahead).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetAppointmentStatusRequest"
+                  }
+                ],
+                "description": "Records how far an appointment has come."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetAppointmentStatusRequest"
+                  }
+                ],
+                "description": "Records how far an appointment has come."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetAppointmentStatusRequest"
+                  }
+                ],
+                "description": "Records how far an appointment has come."
               }
             }
           }
@@ -3290,6 +3385,14 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only installations with this status: `Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -9534,7 +9637,10 @@
           "notes",
           "rowVersion",
           "installers",
-          "halfDays"
+          "halfDays",
+          "status",
+          "statusReason",
+          "statusAt"
         ],
         "type": "object",
         "properties": {
@@ -9601,6 +9707,21 @@
             "type": "integer",
             "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band; null when it does not.",
             "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come: `Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`. Reserved time stays planned."
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why it was not done.",
+            "nullable": true
+          },
+          "statusAt": {
+            "type": "string",
+            "description": "When it got its status; null while it is only planned.",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -9767,7 +9888,9 @@
           "slot",
           "installers",
           "notes",
-          "halfDays"
+          "halfDays",
+          "status",
+          "statusReason"
         ],
         "type": "object",
         "properties": {
@@ -9814,6 +9937,15 @@
             "type": "integer",
             "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
             "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come, as on the calendar."
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why it was not done.",
             "nullable": true
           }
         },
@@ -10627,7 +10759,8 @@
           "weekInstallations",
           "recentActivity",
           "erpExportsFailed",
-          "followUps"
+          "followUps",
+          "today"
         ],
         "type": "object",
         "properties": {
@@ -10682,6 +10815,14 @@
               }
             ],
             "description": "The caller's own quote follow-ups due today or overdue."
+          },
+          "today": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardTodayDto"
+              }
+            ],
+            "description": "Everything on today's calendar, and how far it has come."
           }
         },
         "additionalProperties": false,
@@ -10770,7 +10911,8 @@
           "date",
           "slot",
           "installers",
-          "halfDays"
+          "halfDays",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -10810,10 +10952,49 @@
             "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
             "format": "int32",
             "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come, as on the calendar."
           }
         },
         "additionalProperties": false,
         "description": "A scheduled installation row on the dashboard (no sketch / PDF payload)."
+      },
+      "DashboardTodayDto": {
+        "required": [
+          "total",
+          "done",
+          "notDone",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many there are, without reserved time.",
+            "format": "int32"
+          },
+          "done": {
+            "type": "integer",
+            "description": "How many of them are done.",
+            "format": "int32"
+          },
+          "notDone": {
+            "type": "integer",
+            "description": "How many of them were not done.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentDto"
+            },
+            "description": "The first of them and of the reserved time (up to 12): what is still to do first, by time of day, then what is over."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Today's appointments of every type, a longer job on each of its days."
       },
       "DiscountTierDto": {
         "required": [
@@ -12110,7 +12291,9 @@
           "slot",
           "hasReportPdf",
           "installers",
-          "halfDays"
+          "halfDays",
+          "status",
+          "statusReason"
         ],
         "type": "object",
         "properties": {
@@ -12159,6 +12342,15 @@
             "type": "integer",
             "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
             "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come, as on the calendar."
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why it was not done.",
             "nullable": true
           }
         },
@@ -14809,7 +15001,11 @@
           "installerName",
           "date",
           "notes",
-          "slot"
+          "slot",
+          "rowVersion",
+          "status",
+          "statusReason",
+          "statusAt"
         ],
         "type": "object",
         "properties": {
@@ -14837,6 +15033,25 @@
           "slot": {
             "type": "string",
             "description": "The time band; null for some time that day.",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "Sent back when its status is set; a mismatch is a 409."
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come, as on the calendar; set with `PATCH /api/appointments/{id}/status`."
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why it was not done.",
+            "nullable": true
+          },
+          "statusAt": {
+            "type": "string",
+            "description": "When it got its status; null while it is only planned.",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -15368,7 +15583,10 @@
           "updatedBy",
           "installers",
           "floorPlanSketch",
-          "halfDays"
+          "halfDays",
+          "status",
+          "statusReason",
+          "statusAt"
         ],
         "type": "object",
         "properties": {
@@ -15434,6 +15652,21 @@
             "type": "integer",
             "description": "How long it lasts, in half-days from the start of `Slot`, when it goes on past that time band.",
             "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "How far it has come, as on the calendar; set with `PATCH /api/appointments/{id}/status`."
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why it was not done.",
+            "nullable": true
+          },
+          "statusAt": {
+            "type": "string",
+            "description": "When it got its status; null while it is only planned.",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -15692,6 +15925,34 @@
         },
         "additionalProperties": false,
         "description": "One page of a list, with the number of rows matching the request across every page."
+      },
+      "SetAppointmentStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "`Planned`, `EnRoute`, `InProgress`, `Done` or `NotDone`; any may follow any, so a mistake can be put right."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it was not done: required for `NotDone`, at most 500 characters, ignored otherwise.",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "The `RowVersion` the caller last saw; a mismatch is a 409.",
+            "nullable": true
+          },
+          "acceptConflicts": {
+            "type": "boolean",
+            "description": "Takes back `NotDone` although someone was booked at that time since (409 otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Records how far an appointment has come."
       },
       "SetInstallerCrewRequest": {
         "type": "object",
@@ -17152,7 +17413,7 @@
           },
           "another": {
             "type": "boolean",
-            "description": "The quote may already have an installation: this is one more, for work with a break in between. Without it that is\nrefused, so two people do not plan the same job twice."
+            "description": "The quote may already have an installation (one that was not done does not count): this is one more, for work with a break in between. Without it that is\nrefused, so two people do not plan the same job twice."
           }
         },
         "additionalProperties": false,

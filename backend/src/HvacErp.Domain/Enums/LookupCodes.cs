@@ -85,6 +85,24 @@ public static class AppointmentTypeCodes
     public const string Block = "Block";
 }
 
+/// <summary>
+/// How far an <see cref="Entities.Appointment"/> has come. Not a lookup, like its type: planning, double
+/// bookings and the jobs to schedule depend on it.
+/// </summary>
+public static class AppointmentStatusCodes
+{
+    public const string Planned = "Planned";
+    public const string EnRoute = "EnRoute";
+    public const string InProgress = "InProgress";
+    public const string Done = "Done";
+
+    /// <summary>It did not take place or could not be finished, for a reason that is kept.</summary>
+    public const string NotDone = "NotDone";
+
+    /// <summary>Every status, in the order an appointment goes through them.</summary>
+    public static IReadOnlyList<string> All { get; } = [Planned, EnRoute, InProgress, Done, NotDone];
+}
+
 /// <summary>Codes of the <see cref="Entities.DaySlot"/> lookup.</summary>
 public static class DaySlotCodes
 {

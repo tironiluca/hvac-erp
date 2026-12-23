@@ -30,6 +30,24 @@ public abstract class Appointment : IStoreOwned
     public string? Notes { get; set; }
 
     /// <summary>
+    /// How far it has come (<see cref="AppointmentStatusCodes"/>). Only the current one is kept: a second attempt
+    /// is an appointment of its own. A <see cref="TimeBlock"/> stays planned.
+    /// </summary>
+    public string Status { get; private set; } = AppointmentStatusCodes.Planned;
+
+    /// <summary>Why it was not done; null for every other status.</summary>
+    public string? StatusReason { get; private set; }
+
+    /// <summary>When it got its status; null while it has only been planned.</summary>
+    public DateTime? StatusAt { get; private set; }
+
+    /// <summary>The longest <see cref="StatusReason"/>.</summary>
+    public const int StatusReasonMaxLength = 500;
+
+    /// <summary>Done or not done: a record of what happened, which no longer moves.</summary>
+    public bool IsOver => Status is AppointmentStatusCodes.Done or AppointmentStatusCodes.NotDone;
+
+    /// <summary>
     /// Optimistic-concurrency token, regenerated on every write. The shared calendar echoes the
     /// value it last saw when rescheduling; a mismatch (someone else moved the appointment first)
     /// surfaces as a 409 so the client can refresh rather than silently clobber the other edit.
@@ -41,6 +59,14 @@ public abstract class Appointment : IStoreOwned
     public string? UpdatedBy { get; set; }
 
     public ICollection<AppointmentInstaller> Installers { get; set; } = new List<AppointmentInstaller>();
+
+    /// <summary>Records how far it has come, and for <see cref="AppointmentStatusCodes.NotDone"/> why it was not done.</summary>
+    public void Reach(string status, string? reason, DateTime at)
+    {
+        Status = status;
+        StatusReason = status == AppointmentStatusCodes.NotDone ? reason : null;
+        StatusAt = status == AppointmentStatusCodes.Planned ? null : at;
+    }
 
     /// <summary>Marks a write: a new <see cref="ConcurrencyToken"/>, and who made it when.</summary>
     public void Touch(string? by)

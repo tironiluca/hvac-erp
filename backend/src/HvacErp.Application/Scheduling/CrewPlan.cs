@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Domain.Entities;
+using HvacErp.Domain.Enums;
 
 namespace HvacErp.Application.Scheduling;
 
@@ -25,8 +26,29 @@ internal static class CrewPlan
         }
     }
 
+    /// <summary>
+    /// What is over stays as it was: its time and people are the record of what happened. Another attempt is planned
+    /// anew, or its status is taken back first.
+    /// </summary>
+    public static void EnsureNotOver(this Appointment appointment)
+    {
+        if (appointment.IsOver)
+        {
+            throw new BusinessRuleException("This appointment is over. To change when or who, set it back to planned, or plan another one.");
+        }
+    }
+
     /// <summary>The time band asked for, which only a repair visit may leave open.</summary>
     public static string RequiredSlot(string? slot) => slot ?? throw new BusinessRuleException("Choose the time of day it starts.");
+
+    /// <summary>Someone was on their way, or at work: not to the time it is moved to.</summary>
+    public static void StartOverWhenMoved(this Appointment appointment, PlannedTime when)
+    {
+        if (appointment.Date.Date != when.Date.Date || appointment.Slot != when.Slot)
+        {
+            appointment.Reach(AppointmentStatusCodes.Planned, null, default);
+        }
+    }
 
     /// <summary>
     /// Replaces the time and installers of an appointment and saves it. Installers it already had may stay
@@ -41,6 +63,13 @@ internal static class CrewPlan
         context.AppointmentInstallers.RemoveRange(appointment.Installers);
         appointment.Installers.Clear();
         await context.PlanCrewAsync(appointment, when, installerIds, acceptConflicts, by, cancellationToken, previous);
+        await context.SaveCalendarChangeAsync(cancellationToken);
+        await plan.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>Saves; a change someone else saved in the meantime is a conflict rather than overwritten.</summary>
+    public static async Task SaveCalendarChangeAsync(this IAppDbContext context, CancellationToken cancellationToken)
+    {
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -49,8 +78,6 @@ internal static class CrewPlan
         {
             throw new ConflictException(ChangedMeanwhile);
         }
-
-        await plan.CommitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -65,6 +92,12 @@ internal static class CrewPlan
     {
         var moved = previous is null || appointment.Date.Date != when.Date.Date
             || appointment.Slot != when.Slot || appointment.HalfDays != when.HalfDays;
+        if (moved || !previous!.ToHashSet().SetEquals(installerIds))
+        {
+            appointment.EnsureNotOver();
+        }
+
+        appointment.StartOverWhenMoved(when);
         // A retired slot the appointment already has may stay on it.
         await context.DaySlots.EnsureOfferedCodeAsync(when.Slot!, appointment.Slot, "day slot", cancellationToken);
         appointment.Date = when.Date;

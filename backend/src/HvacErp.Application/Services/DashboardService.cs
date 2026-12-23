@@ -15,6 +15,7 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
     private const int OldestOpenCount = 5;
     private const int ActivityCount = 10;
     private const int FollowUpCount = 8;
+    private const int TodayCount = 12;
 
     /// <inheritdoc />
     public async Task<DashboardDto> GetAsync(DateTime? weekStart, DateTime? today = null, CancellationToken cancellationToken = default)
@@ -35,7 +36,26 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
             (modules ?? AllModulesOn.Instance).IsEnabled(AppModules.Erp)
                 ? await context.ErpOrderExports.CountAsync(e => e.Status == ErpExportStatuses.Failed, cancellationToken)
                 : 0,
-            await GetFollowUpsAsync(QuoteFollowUpService.Day(today ?? now), cancellationToken));
+            await GetFollowUpsAsync(QuoteFollowUpService.Day(today ?? now), cancellationToken),
+            await GetTodayAsync(QuoteFollowUpService.Day(today ?? now), cancellationToken));
+    }
+
+    private async Task<DashboardTodayDto> GetTodayAsync(DateTime today, CancellationToken cancellationToken)
+    {
+        var slotOrder = await context.DaySlots.AsNoTracking().ToDictionaryAsync(s => s.Code, s => s.SortOrder, cancellationToken);
+        var all = await context.Appointments.TakingDays(today, today.AddDays(1)).ToCalendarAsync(cancellationToken);
+        var jobs = all.FindAll(a => a.Type != AppointmentTypeCodes.Block);
+        return new DashboardTodayDto(
+            jobs.Count,
+            jobs.Count(a => a.Status == AppointmentStatusCodes.Done),
+            jobs.Count(a => a.Status == AppointmentStatusCodes.NotDone),
+            all.OrderBy(a => a.Status is AppointmentStatusCodes.Done or AppointmentStatusCodes.NotDone)
+                // By the time of day it takes today: a longer job may have begun in another one.
+                .ThenBy(a => new PlannedTime(a.Date, a.Slot, a.HalfDays).Days().First(d => d.Day == today).Slot is { } slot
+                    ? slotOrder.GetValueOrDefault(slot) : int.MaxValue)
+                .ThenBy(a => a.Id)
+                .Take(TodayCount)
+                .ToList());
     }
 
     private async Task<DashboardFollowUpsDto> GetFollowUpsAsync(DateTime today, CancellationToken cancellationToken)
@@ -151,7 +171,8 @@ public class DashboardService(IAppDbContext context, TimeProvider clock, IModule
                 s.Date,
                 s.Slot!,
                 s.Installers.Select(i => i.Installer.Name).OrderBy(n => n).ToList(),
-                s.HalfDays))
+                s.HalfDays,
+                s.Status))
             .ToList();
     }
 

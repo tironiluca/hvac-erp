@@ -43,6 +43,11 @@ const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp, aal:
 const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
 
 const page1 = (items) => ({ items, total: items.length, page: 1, size: 25 });
+const appointments = [
+  { id: 3, type: 'Installation', jobId: 5, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', slot: 'Morning', status: 'EnRoute' },
+  { id: 4, type: 'Repair', jobId: 9, reference: '#9', clientName: 'Sample Client', city: 'Springfield', slot: null, status: 'NotDone', statusReason: 'Nobody home' },
+  { id: 5, type: 'Block', jobId: null, reference: null, clientName: null, city: null, slot: 'Afternoon', notes: 'Van service' },
+].map((a) => ({ notes: null, halfDays: null, status: 'Planned', statusReason: null, statusAt: null, ...a, storeId: 1, date: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, rowVersion: 'v1', installers: [{ id: 1, name: 'Sample Installer' }] }));
 const api = {
   '/api/me': { email: user.email, role: 'Admin', isPlatformAdmin: true, tenantId: 1, storeId: 1, modules: ['Erp', 'FGas'], tenants: [{ id: 1, name: 'Demo', role: 'Admin', stores: [{ id: 1, name: 'Main', city: null }] }] },
   '/api/clients': page1([{ id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', phone: '555 0100', mobile: null, sourceName: 'Web' }]),
@@ -50,7 +55,7 @@ const api = {
     client: { id: 1, code: 'C0001', fullName: 'Sample Client', city: 'Springfield', address: '1 Main St', phone: '555 0100', mobile: null, email: 'client@example.com' },
     referredByClientName: null,
     quotes: { total: 1, items: [{ id: 5, number: 12, version: 1, revision: 0, department: 'Store', currentStatus: 'Draft', finalPrice: 2400, createdAt: '2026-12-01T10:00:00Z' }] },
-    appointments: { total: 1, items: [{ kind: 'Installation', recordId: 3, reference: '12/1', date: '2099-01-05T00:00:00Z', slot: 'FullDay', halfDays: 3, installers: ['Alex'], notes: null }] },
+    appointments: { total: 1, items: [{ kind: 'Installation', recordId: 3, reference: '12/1', date: '2099-01-05T00:00:00Z', slot: 'FullDay', halfDays: 3, installers: ['Alex'], notes: null, status: 'NotDone', statusReason: 'No parts' }] },
     repairs: { total: 1, items: [{ id: 9, type: 'Repair', description: 'No cooling', brand: 'Acme', status: 'New', total: 120, insertedAt: '2026-12-01T10:00:00Z' }] },
     fGasRecords: { total: 0, items: [] },
     documents: { total: 1, items: [{ kind: 'QuotePdf', recordId: 5, attachmentId: null, reference: '12/1', fileName: null, date: '2026-12-01T10:00:00Z' }] },
@@ -59,11 +64,7 @@ const api = {
   '/api/repairs': page1([{ id: 9, type: 'Repair', clientName: 'Sample Client', brand: 'Acme', status: 'New', urgent: true, total: 120, insertedAt: '2026-12-01T10:00:00Z' }]),
   '/api/lookups/installers': [{ id: 1, name: 'Sample Installer', crew: 1, active: true, storeId: null, storeName: null }],
   '/api/installations': page1([]),
-  '/api/appointments': [
-    { id: 3, type: 'Installation', jobId: 5, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', slot: 'Morning' },
-    { id: 4, type: 'Repair', jobId: 9, reference: '#9', clientName: 'Sample Client', city: 'Springfield', slot: null },
-    { id: 5, type: 'Block', jobId: null, reference: null, clientName: null, city: null, slot: 'Afternoon', notes: 'Van service' },
-  ].map((a) => ({ notes: null, halfDays: null, ...a, storeId: 1, date: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, rowVersion: 'v1', installers: [{ id: 1, name: 'Sample Installer' }] })),
+  '/api/appointments': appointments,
   '/api/appointments/unscheduled': page1([
     { type: 'Repair', jobId: 9, storeId: 1, reference: '#9', clientName: 'Sample Client', city: 'Springfield', urgent: true, since: '2026-12-01T10:00:00Z', description: 'No cooling' },
     { type: 'Installation', jobId: 5, storeId: 1, reference: '12/1', clientName: 'Sample Client', city: 'Springfield', urgent: false, since: '2026-12-01T10:00:00Z', description: null },
@@ -77,7 +78,7 @@ const api = {
   '/api/audit-entries': page1([]),
   '/api/admin/installers': page1([]),
   '/api/erp-exports': { enabled: true, failed: 0, pending: 0, sent: 0, truncated: false, items: [] },
-  '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1, followUps: { overdue: 1, today: 0, items: [{ id: 1, quoteId: 5, quoteNumber: '12/1', clientName: 'Sample Client', clientPhone: '555 0100', dueDate: '2026-12-10T00:00:00Z', note: 'Call again' }] } },
+  '/api/dashboard': { weekStart: '2026-12-14T00:00:00Z', quotes: { awaitingSurvey: 3, awaitingRecall: 2, awaitingConfirmation: 1, confirmedLast30Days: 4, oldestOpen: [] }, openRepairsByStatus: [{ code: 'New', count: 2 }], urgentOpenRepairs: 1, weekInstallations: [], recentActivity: [], erpExportsFailed: 1, followUps: { overdue: 1, today: 0, items: [{ id: 1, quoteId: 5, quoteNumber: '12/1', clientName: 'Sample Client', clientPhone: '555 0100', dueDate: '2026-12-10T00:00:00Z', note: 'Call again' }] }, today: { total: 3, done: 1, notDone: 1, items: appointments } },
 };
 
 const browser = await chromium.launch();

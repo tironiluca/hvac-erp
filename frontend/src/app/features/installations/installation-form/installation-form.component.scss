@@ -24,6 +24,17 @@
     }
   }
 
+  &__over {
+    margin: 0 0 8px;
+    color: var(--mat-sys-on-surface-variant);
+
+    strong {
+      display: block;
+      color: var(--mat-sys-on-surface);
+      overflow-wrap: anywhere;
+    }
+  }
+
   &__workflow {
     margin-top: 32px;
 

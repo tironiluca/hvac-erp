@@ -39,7 +39,7 @@ public sealed class ScheduleConflictException(IReadOnlyList<ScheduleConflictDto>
 /// <summary>
 /// Who is already booked. Two appointments clash when on some day their time bands overlap; a full day overlaps
 /// everything. A repair visit without a time band therefore only clashes with a full day: it fits around a half
-/// day. Several visits in the same half of a day are normal and never clash.
+/// day. Several visits in the same half of a day are normal and never clash. What was not done takes nobody's time.
 /// </summary>
 public static class ScheduleConflicts
 {
@@ -68,7 +68,7 @@ public static class ScheduleConflicts
         // Without the filters, because someone who works for several stores can be booked in one the caller does
         // not see; the company is asked for by hand instead, and what belongs to that store is left out below.
         var sameDays = await context.Appointments.IgnoreQueryFilters().AsNoTracking()
-            .Where(a => a.TenantId == tenantId && a.Id != exceptAppointmentId)
+            .Where(a => a.TenantId == tenantId && a.Id != exceptAppointmentId && a.Status != AppointmentStatusCodes.NotDone)
             .TakingDays(from, to)
             .Where(a => !(a is RepairScheduleEntry) || !over.Contains(((RepairScheduleEntry)a).Repair.Status))
             .SelectMany(a => a.Installers.Where(i => installerIds.Contains(i.InstallerId)), (a, i) => new

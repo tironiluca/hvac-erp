@@ -50,6 +50,19 @@
     </mat-form-field>
 
     <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'appointments.status.title' | transloco }}</mat-label>
+      <mat-select
+        [value]="query.state().filters.status ?? null"
+        (selectionChange)="query.setFilter('status', $event.value)"
+      >
+        <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
+        @for (status of statuses; track status) {
+          <mat-option [value]="status">{{ 'appointments.status.' + status | transloco }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field hvacTableFilters appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ 'installations.pdf' | transloco }}</mat-label>
       <mat-select
         [value]="query.state().filters.hasReportPdf ?? null"
@@ -75,6 +88,10 @@
 
     <ng-template hvacCell="slot" let-installation>
       {{ 'installations.slots.' + installation.slot | transloco }} <hvac-until [time]="installation" />
+    </ng-template>
+
+    <ng-template hvacCell="status" let-installation>
+      <hvac-appointment-status [status]="installation.status" [reason]="installation.statusReason" />
     </ng-template>
 
     <ng-template hvacCell="pdf" let-installation>

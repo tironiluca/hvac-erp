@@ -1,0 +1,77 @@
+:host {
+  display: inline-flex;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &--EnRoute {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &--InProgress {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  &--Done {
+    background: #c8e6c9;
+    color: #1b5e20;
+  }
+
+  &--NotDone {
+    background: #fbdad7;
+    color: #b3261e;
+  }
+
+  &--icon {
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    // Wider than the line of text it stands in.
+    margin: -2px 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+}
+
+button.status {
+  min-height: 28px;
+  padding-right: 4px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px currentColor;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  // Large enough to touch.
+  &.status--icon {
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+  }
+}

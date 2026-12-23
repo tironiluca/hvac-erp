@@ -55,6 +55,7 @@ describe('InstallationCalendarComponent', () => {
     halfDays: null,
     notes: null,
     rowVersion: '1',
+    status: 'Planned', statusReason: null, statusAt: null,
     installers: installerIds.map((i) => ({ id: i, name: PEOPLE.find((p) => p.id === i)?.name ?? `#${i}` })),
   });
   /** A repair visit some time that day. */

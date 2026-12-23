@@ -183,6 +183,24 @@ test('schedule the installation and move it by drag', async () => {
   expect(await cellOf()).toBe(to);
 });
 
+test('say that the job was not done, which puts it back to plan', async () => {
+  const card = page.locator('.cal__card', { hasText: clientName });
+  const set = async (status: string) => {
+    await card.getByRole('button', { name: /^Status: / }).click();
+    await page.getByRole('menuitem', { name: status, exact: true }).click();
+  };
+  await set('Not done');
+  await page.getByLabel('Why').fill('Nobody home');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByRole('button', { name: /^Status: Not done/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'To schedule' }).click();
+  const toPlan = page.getByRole('region', { name: 'To schedule' }).getByText(clientName);
+  await expect(toPlan).toBeVisible();
+  await set('Planned');
+  await expect(toPlan).toBeHidden();
+});
+
 test('statistics shows scoped aggregates and exports only counts', async () => {
   await page.goto('/statistics');
   await expect(page.getByRole('heading', { name: 'Statistics & reports' })).toBeVisible();

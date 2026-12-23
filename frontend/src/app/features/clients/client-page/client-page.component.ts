@@ -32,6 +32,7 @@ import {
   ClientFormDialogData,
 } from '../client-form-dialog/client-form-dialog.component';
 import { RecordPanelComponent, RecordRowDirective } from './record-panel.component';
+import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import { daysOf } from '../../../shared/planned-time/planned-time';
 import { UntilComponent } from '../../../shared/planned-time/until.component';
 
@@ -64,6 +65,7 @@ function place(address: string | null, city: string | null): string {
 @Component({
   selector: 'hvac-client-page',
   imports: [
+    AppointmentStatusComponent,
     DatePipe,
     DecimalPipe,
     MatButtonModule,

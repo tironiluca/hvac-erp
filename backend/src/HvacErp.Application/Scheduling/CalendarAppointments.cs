@@ -34,7 +34,7 @@ public static class CalendarAppointments
             .OrderBy(a => a.Date).ThenBy(a => a.Id)
             .Select(a => new
             {
-                a.Id, a.StoreId, a.Date, a.Slot, a.HalfDays, a.Notes, a.ConcurrencyToken,
+                a.Id, a.StoreId, a.Date, a.Slot, a.HalfDays, a.Notes, a.ConcurrencyToken, a.Status, a.StatusReason, a.StatusAt,
                 Quote = a is ScheduledInstallation
                     ? new
                     {
@@ -63,7 +63,8 @@ public static class CalendarAppointments
                 : (AppointmentTypeCodes.Block, null, null, null, null);
             return new AppointmentDto(
                 a.Id, job.Type, a.StoreId, job.JobId, job.Reference, job.Client, job.City,
-                a.Date, a.Slot, a.Notes, a.ConcurrencyToken.ToString(), a.Installers, a.HalfDays);
+                a.Date, a.Slot, a.Notes, a.ConcurrencyToken.ToString(), a.Installers, a.HalfDays,
+                a.Status, a.StatusReason, a.StatusAt);
         });
     }
 

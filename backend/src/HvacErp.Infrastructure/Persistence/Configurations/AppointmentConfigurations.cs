@@ -20,12 +20,17 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
     /// <summary>A length is for what goes on past its first time band; 28 half-days are <see cref="PlannedTime.MaxDays"/>.</summary>
     private const string LengthRule = "half_days IS NULL OR (slot IS NOT NULL AND half_days BETWEEN 2 AND 28)";
 
+    /// <summary>What was not done says why, and nothing else does.</summary>
+    private const string StatusRule =
+        "status IN ('Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone') AND (status = 'NotDone') = (status_reason IS NOT NULL)";
+
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
         builder.ToTable("appointments", t =>
         {
             t.HasCheckConstraint("ck_appointments_type", TypeRule);
             t.HasCheckConstraint("ck_appointments_half_days", LengthRule);
+            t.HasCheckConstraint("ck_appointments_status", StatusRule);
         });
         builder.HasDiscriminator<string>("Type")
             .HasValue<ScheduledInstallation>(AppointmentTypeCodes.Installation)
@@ -40,6 +45,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.HasIndex(a => new { a.TenantId, a.Date, a.Id });
         builder.Property(a => a.Notes).HasMaxLength(2000);
         builder.Property(a => a.UpdatedBy).HasMaxLength(256);
+        // The default is for the previous release, which does not know the column.
+        builder.Property(a => a.Status).HasMaxLength(20).IsRequired().HasDefaultValue(AppointmentStatusCodes.Planned);
+        builder.Property(a => a.StatusReason).HasMaxLength(Appointment.StatusReasonMaxLength);
+        builder.Ignore(a => a.IsOver);
 
         // Optimistic-concurrency guard for the shared calendar: EF appends the last-known token to
         // the UPDATE's WHERE clause, so a racing save (0 rows affected) throws DbUpdateConcurrencyException.

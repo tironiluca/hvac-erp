@@ -94,6 +94,12 @@
     grid-row: 1 / span 2;
   }
 
+  // Under the day, which takes the whole first line.
+  a > hvac-appointment-status {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
   &--compact li {
     border-top: none;
   }
@@ -110,8 +116,8 @@
   }
 }
 
-// A follow-up: its quote's link, then the call and done buttons beside it.
-.dashboard__follow-up {
+// A link, and beside it what to do with it: call and finish a follow-up, or say how far a job is.
+.dashboard__row {
   display: flex;
   align-items: center;
 
@@ -126,6 +132,12 @@
     padding: 8px;
     border-radius: 50%;
   }
+}
+
+.dashboard__more {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--mat-sys-primary);
 }
 
 .dashboard__what {
