@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IRepairService, RepairService>();
         services.AddScoped<IRepairPdfService, RepairPdfService>();
         services.AddScoped<IInstallationService, InstallationService>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IInstallationPdfService, InstallationPdfService>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IStructuralLookupService, StructuralLookupService>();

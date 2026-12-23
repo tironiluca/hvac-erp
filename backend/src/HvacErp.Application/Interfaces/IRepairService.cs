@@ -25,6 +25,11 @@ public interface IRepairService
     Task<RepairScheduleEntryDto> AddScheduleEntryAsync(int id, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken = default);
     /// <summary>Changes the day, installer and notes of one of the repair's appointments, under the same rule.</summary>
     Task<RepairScheduleEntryDto> UpdateScheduleEntryAsync(int id, int entryId, SaveRepairScheduleEntryRequest request, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Moves a visit from the calendar: its day and its installer, under the same rule, unless someone else changed it
+    /// first. It takes no time band and at most one installer.
+    /// </summary>
+    Task RescheduleVisitAsync(int visitId, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default);
     /// <summary>Removes one of the repair's appointments.</summary>
     Task DeleteScheduleEntryAsync(int id, int entryId, CancellationToken cancellationToken = default);
     /// <summary>Deletes a repair with its service lines, appointments, status history and F-Gas records.</summary>

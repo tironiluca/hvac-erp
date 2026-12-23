@@ -166,7 +166,7 @@
     "clients": "Clients",
     "quotes": "Quotes",
     "repairs": "Repairs & Revisions",
-    "installations": "Installations",
+    "installations": "Calendar",
     "fgas": "F-Gas Records",
     "erpExports": "ERP exports",
     "erpConnection": "ERP connection",
@@ -1520,9 +1520,9 @@
     "deleted": "Installation deleted",
     "saveError": "Could not save the installation",
     "calendar": {
-      "title": "Installation calendar",
+      "title": "Calendar",
       "calendarView": "Calendar",
-      "listView": "List",
+      "listView": "Installation list",
       "today": "Today",
       "viewWeek": "Week",
       "viewMonth": "Month",
@@ -1535,6 +1535,12 @@
       "count": "{{count}} appointments in view",
       "live": "Real-time sync active",
       "offline": "Real-time sync unavailable — changes are still saved",
+      "filterType": "Type",
+      "allTypes": "All types",
+      "types": {
+        "Installation": "Installations",
+        "Repair": "Repair visits"
+      },
       "filterInstaller": "Installers",
       "filterCrew": "Crew",
       "allCrews": "All crews",
@@ -1544,7 +1550,32 @@
       "conflict": "Another user moved this appointment — calendar refreshed",
       "moveError": "Could not move the appointment",
       "more": "+{{count}} more",
-      "crewOfAnotherStore": "That row is not a crew of this appointment's store."
+      "crewOfAnotherStore": "That row is not a crew of this appointment's store.",
+      "whoGoes": "Who goes on this visit?",
+      "jobs": {
+        "title": "To schedule",
+        "search": "Client, city or number",
+        "sort": "Order",
+        "sorts": {
+          "priority": "Urgent, then waiting longest",
+          "since": "Newest first",
+          "city": "By city"
+        },
+        "urgent": "Urgent",
+        "since": "since {{date}}",
+        "schedule": "Schedule",
+        "scheduleJob": "Schedule {{reference}}, {{client}}",
+        "none": "Nothing left to schedule",
+        "noMatch": "No job matches",
+        "loadError": "Could not load the jobs to schedule",
+        "showMore": "Show more",
+        "first": "The first {{count}} of {{total}}: search to find the others",
+        "dialogTitle": "Schedule this job",
+        "dateRequired": "Choose a day that is not in the past",
+        "installer": "Installer",
+        "scheduled": "{{client}} is on the calendar",
+        "scheduleError": "Could not schedule this job"
+      }
     }
   },
   "scheduleConflicts": {

@@ -165,7 +165,7 @@ frontend/                        Angular 22 app (see frontend/README.md)
 .github/workflows/codeql.yml     CodeQL static analysis of the C#, the TypeScript and the workflows (also weekly)
 .github/workflows/labeler.yml    path labels on pull requests (rules in .github/labeler.yml)
 .github/workflows/welcome.yml    a welcome comment on someone's first issue or pull request
-.github/workflows/pr-intake.yml  records which pull request fired, for labeler.yml and welcome.yml (no permissions)
+.github/workflows/pr-intake.yml  starts labeler.yml and welcome.yml for a pull request (no permissions, passes no files)
 .github/workflows/pages.yml      the project site on GitHub Pages: docs/site/, the roadmap dashboard, the API reference, the demo
 .github/workflows/scorecard.yml  OpenSSF Scorecard (the README badge; also weekly)
 .github/pull_request_template.md the layout of every pull request (see CLAUDE.md, Pull requests)

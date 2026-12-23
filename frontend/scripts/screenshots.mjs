@@ -24,10 +24,11 @@ const base = option('base', 'http://localhost:4200');
 const out = resolve(option('out', join(root, '..', 'docs', 'screenshots')));
 mkdirSync(out, { recursive: true });
 
-// ---- Dates: the calendar opens on today's week, so bookings go on its next five weekdays ----------
+// ---- Dates: the pictures are of this week's Monday, so its five weekdays are all ahead --------------
 const DAY = 86_400_000;
 const today = new Date();
 today.setHours(0, 0, 0, 0);
+today.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 const weekdays = [0, 1, 2, 3, 4, 5, 6]
   .map((offset) => new Date(today.getTime() + offset * DAY))
   .filter((d) => d.getDay() !== 0 && d.getDay() !== 6);
@@ -37,7 +38,7 @@ const iso = (d) => {
 };
 /** The n-th weekday of the week on screen (0–4). */
 const day = (n) => iso(weekdays[n]);
-const ago = (days, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000).toISOString();
+const ago = (days, hours = 0) => new Date(today.getTime() + 9 * 3_600_000 - days * DAY - hours * 3_600_000).toISOString();
 
 // ---- Demo data (invented) ----------------------------------------------------------------------
 const clients = [
@@ -113,7 +114,7 @@ const installers = [
   ['Stefano', 2],
   ['Simone', 2],
   ['Fabio', 3],
-].map(([n, crew], i) => ({ id: i + 1, name: n, crew, active: true }));
+].map(([n, crew], i) => ({ id: i + 1, name: n, crew, active: true, storeId: null, storeName: null }));
 const crew = (c) => installers.filter((i) => i.crew === c).map(({ id, name: n }) => ({ id, name: n }));
 
 const bookings = [
@@ -141,6 +142,34 @@ const calendar = bookings.map(([offset, slot, quoteId, clientId, crewNo], i) => 
   rowVersion: `v${i}`,
   installers: crew(crewNo),
 }));
+
+const visits = [
+  [0, 1, 3],
+  [2, 2, 1],
+  [3, 4, 3],
+].map(([offset, row, installerId], i) => ({
+  id: 80 + i,
+  type: 'Repair',
+  storeId: 1,
+  jobId: repairs[row].id,
+  reference: `#${repairs[row].id}`,
+  clientName: repairs[row].clientName,
+  city: city(repairs[row].clientId),
+  date: day(offset),
+  slot: null,
+  notes: null,
+  rowVersion: `r${i}`,
+  installers: installers.filter((x) => x.id === installerId).map(({ id, name: n }) => ({ id, name: n })),
+}));
+const appointments = [
+  ...calendar.map(({ quoteId, quoteNumber, hasReportPdf, ...c }) => ({ ...c, type: 'Installation', jobId: quoteId, reference: quoteNumber, notes: null })),
+  ...visits,
+];
+
+const branding = {
+  primarySeed: '#2B6CB0', tertiarySeed: '#DD6B20', neutralSeed: '#5F6368', portalTitle: 'HVAC ERP',
+  logoUrl: null, logoDarkUrl: null, faviconUrl: null, loginBackgroundUrl: null, updatedAt: '', company: false,
+};
 
 const page = (items) => ({ items, total: items.length, page: 1, size: 25 });
 const lookup = (codes) => codes.map((code, i) => ({ code, label: code, sortOrder: i + 1, active: true }));
@@ -199,7 +228,13 @@ const api = {
   '/api/quotes': page(quotes),
   '/api/repairs': page(repairs),
   '/api/installations': page(calendar),
-  '/api/installations/calendar': calendar,
+  '/api/appointments/unscheduled': page(
+    quotes.slice(3, 6).map((q) => ({
+      type: 'Installation', jobId: q.id, storeId: 1, reference: `${q.number}/1`, clientName: q.clientName, city: city(q.clientId),
+      urgent: false, since: q.createdAt, description: null,
+    })),
+  ),
+  '/api/appointments': appointments,
   '/api/lookups/installers': installers,
   '/api/lookups/day-slots': lookup(['Morning', 'Afternoon', 'FullDay']),
   '/api/lookups/repair-statuses': lookup([
@@ -240,6 +275,7 @@ for (const shot of SHOTS) {
     colorScheme: shot.dark ? 'dark' : 'light',
     locale: 'en-GB',
   });
+  await context.clock.setFixedTime(new Date(today.getTime() + 9 * 3_600_000));
   await context.addInitScript(
     ([s, dark]) => {
       localStorage.setItem('sb-your-project-auth-token', s);
@@ -251,7 +287,7 @@ for (const shot of SHOTS) {
   await context.route('**/hubs/**', (r) => r.abort());
   await context.route('**/api/**', (r) => {
     const path = new URL(r.request().url()).pathname;
-    const body = api[path] ?? (path.startsWith('/api/branding') ? {} : []);
+    const body = api[path] ?? (path.startsWith('/api/branding') ? branding : []);
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   const tab = await context.newPage();

@@ -1,5 +1,6 @@
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
+using HvacErp.Application.Scheduling;
 using HvacErp.Application.Services;
 using HvacErp.Application.Tests.Support;
 using HvacErp.Domain.Entities;
@@ -119,11 +120,11 @@ public class InstallationListTests
     [Fact]
     public async Task The_calendar_window_runs_forwards_and_is_at_most_93_days()
     {
-        await _sut.GetCalendarAsync(On(1), On(1).AddDays(InstallationService.MaxCalendarDays));
+        await _sut.GetCalendarAsync(On(1), On(1).AddDays(CalendarAppointments.MaxDays));
 
         var reversed = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.GetCalendarAsync(On(5), On(3)));
         var tooLong = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            _sut.GetCalendarAsync(On(1), On(1).AddDays(InstallationService.MaxCalendarDays + 1)));
+            _sut.GetCalendarAsync(On(1), On(1).AddDays(CalendarAppointments.MaxDays + 1)));
 
         Assert.Contains("ends before it starts", reversed.Message);
         Assert.Contains("at most 93 days", tooLong.Message);

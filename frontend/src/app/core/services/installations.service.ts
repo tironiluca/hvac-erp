@@ -1,12 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   InstallationListItem,
   InstallationListQuery,
   InstallationPdfResponse,
-  RescheduleInstallationRequest,
   ScheduledInstallation,
   UpsertScheduledInstallationRequest,
 } from '../models/installation.model';
@@ -25,15 +24,6 @@ export class InstallationsService {
     });
   }
 
-  /**
-   * Every installation of an inclusive `from`–`to` window (local date-time ISO strings), for the
-   * calendar; the API serves at most 93 days at a time.
-   */
-  calendar(from: string, to: string): Observable<ScheduledInstallation[]> {
-    const params = new HttpParams().set('from', from).set('to', to);
-    return this.http.get<ScheduledInstallation[]>(`${this.baseUrl}/calendar`, { params });
-  }
-
   /** Gets one scheduled installation. */
   getById(id: number): Observable<ScheduledInstallation> {
     return this.http.get<ScheduledInstallation>(`${this.baseUrl}/${id}`);
@@ -50,14 +40,6 @@ export class InstallationsService {
     request: UpsertScheduledInstallationRequest,
   ): Observable<ScheduledInstallation> {
     return this.http.put<ScheduledInstallation>(`${this.baseUrl}/${id}`, request);
-  }
-
-  /** Drag-and-drop reschedule from the shared calendar. 409 if another user moved it first, or with `conflicts` as above. */
-  reschedule(
-    id: number,
-    request: RescheduleInstallationRequest,
-  ): Observable<ScheduledInstallation> {
-    return this.http.patch<ScheduledInstallation>(`${this.baseUrl}/${id}/schedule`, request);
   }
 
   /** Cancels a scheduled installation. */

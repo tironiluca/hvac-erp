@@ -1,5 +1,38 @@
 .cal {
   max-width: 1400px;
+
+  &--planning {
+    max-width: 1720px;
+  }
+}
+
+// ---- the grid, and the jobs to plan beside it ----------------------------
+.cal__board {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  > :not(.cal__jobs) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.cal__jobs {
+  position: sticky;
+  top: 16px;
+  flex: none;
+  order: 1;
+  width: 288px;
+  max-height: calc(100vh - 140px);
+}
+
+.cal__to-plan {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
 }
 
 .cal__live {
@@ -195,7 +228,8 @@
 
 .cal__band {
   display: flex;
-  flex: 1;
+  // Grows from its content: two equal halves would cut off a card taller than half the cell.
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 4px;
   min-height: 32px;
@@ -208,6 +242,11 @@
   &--full {
     background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container));
   }
+}
+
+// The repair visits, as low as they are: the time bands above keep the space.
+.cal__band--visits {
+  flex: 0 0 auto;
 }
 
 .cal__band-label {
@@ -404,10 +443,30 @@
   white-space: nowrap;
 }
 
-.cal__chip-quote {
+.cal__chip-reference {
   flex: none;
   margin-left: auto;
   color: var(--mat-sys-on-surface-variant);
+}
+
+// ---- repair visits: another colour, and a spanner --------------------
+.cal__card--visit,
+.cal__chip--visit {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+
+  .cal__card-meta,
+  .cal__card-crew:not(.cal__card-crew--none),
+  .cal__chip-reference {
+    color: inherit;
+  }
+}
+
+.cal__kind {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
 }
 
 // "+N" overflow chip for days with more appointments than the cell can show.
@@ -433,8 +492,23 @@
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
+// No room beside the grid: above it, a few jobs high.
+@media (max-width: 1100px) {
+  .cal__board {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cal__jobs {
+    position: static;
+    order: 0;
+    width: auto;
+    max-height: 420px;
+  }
+}
+
 @media (max-width: 720px) {
-  .cal__chip-quote {
+  .cal__chip-reference {
     display: none;
   }
 }

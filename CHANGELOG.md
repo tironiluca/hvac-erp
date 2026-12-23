@@ -13,6 +13,20 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **The jobs still to schedule, beside the calendar**: confirmed quotes without an installation and open
+  repairs without a visit, urgent and longest waiting first, with a search. Drag one onto a crew's day, or
+  use its *Schedule* button, which asks when and who (second part of
+  [#86](https://github.com/tironiluca/hvac-erp/issues/86), [features.md](docs/features.md#calendar)).
+  **API**: `GET /api/appointments/unscheduled` and `POST /api/appointments`. **Deployment**: no migration or
+  configuration changes.
+- **Repair visits on the calendar**, next to the installations: another colour, a band of their own under
+  the time bands, a filter by type, and drag to another day or crew (the calendar asks who goes, since a
+  visit takes one installer). Visits booked or removed on the repair show up live. The menu entry is now
+  *Calendar* (first part of [#86](https://github.com/tironiluca/hvac-erp/issues/86),
+  [features.md](docs/features.md#calendar)). **API**: `GET /api/appointments` and
+  `PATCH /api/appointments/{id}/schedule` replace `GET /api/installations/calendar` and
+  `PATCH /api/installations/{id}/schedule`, and the hub moves to `/hubs/calendar`; the old ones stay for one
+  release. **Deployment**: no migration or configuration changes.
 - **Period sales reports**: scoped SQL aggregate API, count and value conversion by created quote
   cohort, first-confirmation purchases, monthly trends, agent/store/department/source filters and CSV.
   Quote versions/revisions count separately; amounts are stored quote totals, not payments.
@@ -43,7 +57,7 @@ same pull request as the change; cutting a release moves those lines under the d
   a crew 1. Moving an appointment within a crew's row now keeps whoever is on it instead of putting the
   whole crew back. The choice appears once a company has several stores
   ([#66](https://github.com/tironiluca/hvac-erp/issues/66),
-  [features.md](docs/features.md#installation-calendar)). **Deployment**: apply the migration
+  [features.md](docs/features.md#calendar)). **Deployment**: apply the migration
   `InstallerStores` **before** the new version starts; without its column, whatever shows installers
   (dashboard, calendar, repairs, F-Gas records, members, their settings) does not work.
 - Company Admins can assign installers to crews on a board using drag-and-drop or a keyboard-accessible move menu (#33).
@@ -159,8 +173,11 @@ same pull request as the change; cutting a release moves those lines under the d
   `appointments` and `appointment_installers`: the views go in the next release.
 - **Supply chain**: GitHub Actions and the API's base images are pinned to an exact commit or digest, which
   Dependabot moves every week. The *Release* workflow has write access only in the job that publishes, and
-  releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. No
-  migration or setting to change.
+  releases only the head of `main`: when `main` has moved on, the newer commit's own CI run releases. The
+  *Labeler* and *Welcome* workflows verify the head repository, branch and exact commit when they ask
+  GitHub which pull request they are for instead of reading a file
+  its run wrote, no checkout leaves credentials behind, and a release or a Pages deploy started by hand
+  runs only from `main`. No migration or setting to change.
 - **Angular 22** and TypeScript 6.0 ([#44](https://github.com/tironiluca/hvac-erp/issues/44)). No
   dependency advisory is waived any more. **Deployment**: the host that builds the SPA needs Node.js
   22.22.3 or later, 24.15 or later, or 26 (on Vercel, 22.x and 24.x both do).
@@ -181,6 +198,9 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- The calendar, the dashboard's week and the statistics start the week on Monday until someone chooses
+  another day; without a choice they started on Sunday.
+- A calendar card taller than half its day no longer has its lower lines cut off in the week view.
 - Cancelling *Recall client* no longer marks the quote as recalled.
 - The calendar's month view can be scrolled sideways from the keyboard on a narrow screen.
 - A new deployment refused every quote with an installation: the first company had no service items

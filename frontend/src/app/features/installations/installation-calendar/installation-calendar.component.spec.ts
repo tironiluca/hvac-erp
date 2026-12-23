@@ -1,26 +1,31 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
+import { FormControl } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Installer } from '../../../core/models/lookup.model';
 import {
-  RescheduleInstallationRequest,
-  ScheduledInstallation,
-} from '../../../core/models/installation.model';
+  Appointment,
+  RescheduleAppointmentRequest,
+  ScheduleJobRequest,
+  UnscheduledJob,
+} from '../../../core/models/appointment.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
-import { InstallationRealtimeService } from '../../../core/services/installation-realtime.service';
-import { InstallationsService } from '../../../core/services/installations.service';
+import { AppointmentsService } from '../../../core/services/appointments.service';
+import { CalendarRealtimeService } from '../../../core/services/calendar-realtime.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { toLocalDateTimeIso } from '../../../core/utils/date.util';
 import { anInstaller } from '../../../testing/api-fixtures';
 import { InstallationCalendarComponent } from './installation-calendar.component';
+import { ScheduleJobDialogComponent } from './schedule-job-dialog.component';
+import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
 
 const CENTRE = { id: 1, name: 'Centre' };
 const AIRPORT = { id: 2, name: 'Airport' };
@@ -35,32 +40,68 @@ const PEOPLE = [
 describe('InstallationCalendarComponent', () => {
   const today = toLocalDateTimeIso(new Date()).slice(0, 10);
 
-  const job = (id: number, storeId: number, installerIds: number[]): ScheduledInstallation => ({
+  const job = (id: number, storeId: number, installerIds: number[]): Appointment => ({
     id,
+    type: 'Installation',
     storeId,
-    quoteId: id,
-    quoteNumber: `Q-${id}`,
+    jobId: id,
+    reference: `Q-${id}`,
     clientName: `Client ${id}`,
     city: null,
     date: `${today}T00:00:00`,
     slot: 'Morning',
     notes: null,
-    hasReportPdf: false,
     rowVersion: '1',
-    updatedAt: null,
-    updatedBy: null,
-    installers: installerIds.map((i) => ({ id: i, name: PEOPLE.find((p) => p.id === i)!.name })),
-    floorPlanSketch: null,
+    installers: installerIds.map((i) => ({ id: i, name: PEOPLE.find((p) => p.id === i)?.name ?? `#${i}` })),
+  });
+  /** A repair visit: a day, sometimes stored with a time, and no time band. */
+  const visit = (id: number, storeId: number, installerIds: number[]): Appointment => ({
+    ...job(id, storeId, installerIds),
+    type: 'Repair',
+    jobId: 45,
+    reference: '#45',
+    date: `${today}T15:30:00Z`,
+    slot: null,
   });
 
-  /** The planner's answer when someone is already booked. */
-  let goAhead = false;
+  /** A quote to install, or a repair to visit. */
+  const toPlan = (type: UnscheduledJob['type'], jobId: number, storeId = AIRPORT.id): UnscheduledJob => ({
+    type,
+    jobId,
+    storeId,
+    reference: type === 'Repair' ? `#${jobId}` : `${jobId}/1`,
+    clientName: `Waiting ${jobId}`,
+    city: 'Monza',
+    urgent: type === 'Repair',
+    since: '2026-12-01T09:00:00Z',
+    description: type === 'Repair' ? 'No heating' : null,
+  });
 
-  function setup(jobs: ScheduledInstallation[], stores = [CENTRE, AIRPORT], people: Installer[] = PEOPLE) {
-    const reschedule = vi.fn((id: number, request: RescheduleInstallationRequest) =>
-      of({ ...jobs.find((j) => j.id === id)!, ...request } as unknown as ScheduledInstallation),
+  /** The planner's answer to a dialog: whether to book someone twice, or who goes on a visit. */
+  let answer: unknown = false;
+
+  function setup(
+    jobs: Appointment[],
+    stores = [CENTRE, AIRPORT],
+    people: Installer[] = PEOPLE,
+    waiting: UnscheduledJob[] = [],
+    role = 'Sales',
+  ) {
+    const unscheduled = vi.fn((_: object) => of({ items: waiting, total: waiting.length, page: 1, size: 25 }));
+    const schedule = vi.fn((request: ScheduleJobRequest) =>
+      of({
+        ...job(900, waiting.find((w) => w.jobId === request.jobId)!.storeId, request.installerIds),
+        ...{ type: request.type, jobId: request.jobId, slot: request.slot, clientName: `Waiting ${request.jobId}` },
+      } as Appointment),
+    );
+    const success = vi.fn();
+    const reschedule = vi.fn((id: number, request: RescheduleAppointmentRequest) =>
+      of({ ...jobs.find((j) => j.id === id)!, ...request } as unknown as Appointment),
     );
     const error = vi.fn();
+    const changed$ = new Subject<Appointment>();
+    const deleted$ = new Subject<number>();
+    const open = vi.fn((..._: unknown[]) => ({ afterClosed: () => of(answer) }));
     TestBed.configureTestingModule({
       imports: [
         InstallationCalendarComponent,
@@ -71,25 +112,26 @@ describe('InstallationCalendarComponent', () => {
       ],
       providers: [
         provideRouter([]),
-        { provide: InstallationsService, useValue: { calendar: () => of(jobs), reschedule } },
+        { provide: AppointmentsService, useValue: { calendar: () => of(jobs), reschedule, unscheduled, schedule } },
         {
-          provide: InstallationRealtimeService,
+          provide: CalendarRealtimeService,
           useValue: {
-            changed$: new Subject(),
-            deleted$: new Subject(),
+            changed$,
+            deleted$,
             presence: signal([]),
             connected: signal(false),
             connect: () => Promise.resolve(),
             disconnect: () => Promise.resolve(),
           },
         },
-        { provide: LookupsService, useValue: { getInstallers: () => of(people) } },
-        { provide: SnackbarService, useValue: { error } },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(goAhead) }) } },
+        { provide: LookupsService, useValue: { getInstallers: () => of(people), getDaySlots: () => of([]) } },
+        { provide: SnackbarService, useValue: { error, success } },
+        { provide: MatDialog, useValue: { open } },
         { provide: AuthService, useValue: { currentUser: signal(null), currentSession: signal(null) } },
         {
           provide: CurrentUserService,
           useValue: {
+            role: signal(role),
             stores: signal(stores),
             currentStore: signal(stores.length === 1 ? stores[0] : null),
             listStores: signal(stores.length === 1 ? [] : stores),
@@ -102,8 +144,13 @@ describe('InstallationCalendarComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const calendar = fixture.componentInstance as unknown as {
       onWeekDrop(event: CdkDragDrop<unknown>): void;
+      onMonthDrop(event: CdkDragDrop<unknown>): void;
+      canEnter(drag: unknown, list: unknown): boolean;
+      openDetail(item: Appointment): void;
+      typeFilter: FormControl<string | null>;
+      setView(mode: string): void;
     };
-    const drop = (item: ScheduledInstallation, laneId: string, slot = 'Morning') =>
+    const drop = (item: Appointment | UnscheduledJob, laneId: string, slot: string | null = 'Morning') =>
       calendar.onWeekDrop({
         previousContainer: {},
         container: { data: { dayKey: today, laneId, slot } },
@@ -118,7 +165,7 @@ describe('InstallationCalendarComponent', () => {
       const head = cells.slice(0, at).filter((c) => c.matches('.cal__lanehead')).at(-1);
       return head?.textContent!.replace(/\s+/g, ' ').trim();
     };
-    return { fixture, drop, heads, rowOf, reschedule, error };
+    return { fixture, el, calendar, drop, heads, rowOf, reschedule, error, open, changed$, deleted$, unscheduled, schedule, success };
   }
 
   it('gives each store its own row for a crew number two stores share', () => {
@@ -175,8 +222,8 @@ describe('InstallationCalendarComponent', () => {
   it.each([
     [false, 'Crew 1 Centre'],
     [true, 'Crew 2'],
-  ])('asks before booking someone twice, and leaves the card where it ends up (goes ahead: %s)', (answer, row) => {
-    goAhead = answer;
+  ])('asks before booking someone twice, and leaves the card where it ends up (goes ahead: %s)', (goAhead, row) => {
+    answer = goAhead;
     const item = job(10, CENTRE.id, [1]);
     const { fixture, drop, rowOf, reschedule, error } = setup([item]);
     const booked = () => new HttpErrorResponse({ status: 409, error: { conflicts: [{ installerName: 'Carla' }] } });
@@ -189,8 +236,231 @@ describe('InstallationCalendarComponent', () => {
     drop(item, '2');
     fixture.detectChanges();
 
-    expect(reschedule).toHaveBeenCalledTimes(answer ? 2 : 1);
+    expect(reschedule).toHaveBeenCalledTimes(goAhead ? 2 : 1);
     expect(rowOf('Client 10')).toBe(row);
     expect(error).not.toHaveBeenCalled();
+  });
+
+  describe('repair visits', () => {
+    const bandsOf = (el: HTMLElement, text: string) => {
+      const cell = [...el.querySelectorAll('.cal__cell')].find((c) => c.textContent!.includes(text))!;
+      return [...cell.querySelectorAll('.cal__band')].map((b) => [
+        b.querySelector('.cal__band-label')!.textContent!.trim(),
+        [...b.querySelectorAll('.cal__card-title')].map((c) => c.textContent!.trim()),
+      ]);
+    };
+
+    it('have a band of their own in the row of their installer, under the time bands', () => {
+      const { el, rowOf } = setup([job(10, CENTRE.id, [1]), visit(20, CENTRE.id, [1])]);
+      expect(rowOf('Client 20')).toBe('Crew 1 Centre');
+      expect(bandsOf(el, 'Client 20')).toEqual([
+        ['installations.slots.Morning', ['Client 10']],
+        ['installations.slots.Afternoon', []],
+        ['installations.calendar.types.Repair', ['Client 20']],
+      ]);
+    });
+
+    it('stay apart from a full day', () => {
+      const { el } = setup([{ ...job(10, CENTRE.id, [1]), slot: 'FullDay' }, visit(20, CENTRE.id, [1])]);
+      expect(bandsOf(el, 'Client 20')).toEqual([
+        ['installations.slots.FullDay', ['Client 10']],
+        ['installations.calendar.types.Repair', ['Client 20']],
+      ]);
+    });
+
+    it('are shown alone, or left out, by the type filter', () => {
+      const { fixture, el, calendar } = setup([job(10, CENTRE.id, [1]), visit(20, CENTRE.id, [1])]);
+      const titles = () => [...el.querySelectorAll('.cal__card-title')].map((c) => c.textContent!.trim());
+      calendar.typeFilter.setValue('Repair');
+      fixture.detectChanges();
+      expect(titles()).toEqual(['Client 20']);
+      calendar.typeFilter.setValue('Installation');
+      fixture.detectChanges();
+      expect(titles()).toEqual(['Client 10']);
+    });
+
+    it('go to the one installer of the row they are dropped on, whichever band, without a time', () => {
+      const item = visit(20, CENTRE.id, [1]);
+      const { drop, reschedule, open } = setup([item]);
+      drop(item, '2', 'Afternoon');
+      expect(open).not.toHaveBeenCalled();
+      expect(reschedule).toHaveBeenCalledWith(20, expect.objectContaining({ slot: null, installerIds: [3] }));
+    });
+
+    it('do not move when dropped on another band of the same day and row', () => {
+      const item = visit(20, CENTRE.id, [1]);
+      const { drop, reschedule } = setup([item]);
+      drop(item, '1@1', 'Afternoon');
+      expect(reschedule).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [[5], [[5]]],
+      [undefined, []],
+    ])('ask who of a larger crew goes (%s)', (chosen, sent) => {
+      answer = chosen;
+      const item = visit(20, CENTRE.id, [1]);
+      const people = [...PEOPLE, anInstaller({ id: 5, name: 'Elena', crew: 2 })];
+      const { drop, reschedule, open } = setup([item], [CENTRE, AIRPORT], people);
+      drop(item, '2');
+      expect(open).toHaveBeenCalledWith(
+        VisitInstallerDialogComponent,
+        expect.objectContaining({ data: { visit: item, installers: [{ id: 3, name: 'Carla' }, { id: 5, name: 'Elena' }] } }),
+      );
+      expect(reschedule.mock.calls.map(([, request]) => request.installerIds)).toEqual(sent);
+    });
+
+    it('have a band that takes no installation', () => {
+      const { calendar } = setup([]);
+      const enters = (item: Appointment, slot: string | null) => calendar.canEnter({ data: item }, { data: { slot } });
+      expect(enters(job(10, 1, []), null)).toBe(false);
+      expect(enters(job(10, 1, []), 'Morning')).toBe(true);
+      expect(enters(visit(20, 1, []), null)).toBe(true);
+    });
+
+    it('open their repair, an installation its own page', () => {
+      const { calendar } = setup([]);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      calendar.openDetail(visit(20, 1, []));
+      calendar.openDetail(job(10, 1, []));
+      expect(navigate.mock.calls.map(([to]) => to)).toEqual([['/repairs', 45], ['/installations', 10]]);
+    });
+
+    it('come and go as others book and cancel them', () => {
+      const { fixture, el, changed$, deleted$ } = setup([]);
+      changed$.next(visit(20, CENTRE.id, [1]));
+      fixture.detectChanges();
+      expect(el.querySelectorAll('.cal__card--visit').length).toBe(1);
+      deleted$.next(20);
+      fixture.detectChanges();
+      expect(el.querySelectorAll('.cal__card').length).toBe(0);
+    });
+
+    it('come after the installations of their day in the month', () => {
+      const { fixture, el, calendar } = setup([visit(20, CENTRE.id, [1]), job(10, CENTRE.id, [1])]);
+      calendar.setView('month');
+      fixture.detectChanges();
+      expect([...el.querySelectorAll('.cal__chip-title')].map((c) => c.textContent)).toEqual(['Client 10', 'Client 20']);
+      expect(el.querySelector('.cal__chip--visit .cal__chip-slot')).toBeNull();
+    });
+  });
+
+  describe('jobs to plan', () => {
+    const quote = toPlan('Installation', 60);
+    const repair = toPlan('Repair', 45);
+    afterEach(() => {
+      vi.useRealTimers();
+      localStorage.removeItem('hvac-calendar-planning');
+      answer = false;
+    });
+    const button = (el: HTMLElement) => [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('jobs.title'));
+    const titles = (el: HTMLElement) => [...el.querySelectorAll('.job__client')].map((c) => c.textContent);
+
+    /** The calendar with the list open. */
+    function open(waiting: UnscheduledJob[]) {
+      const all = setup([], undefined, undefined, waiting);
+      button(all.el)!.click();
+      all.fixture.detectChanges();
+      return all;
+    }
+
+    it('open beside the calendar with a count, and stay open next time', () => {
+      const { el, fixture } = setup([], undefined, undefined, [repair, quote]);
+      expect(button(el)!.textContent).toContain('2');
+      expect(titles(el)).toEqual([]);
+      button(el)!.click();
+      fixture.detectChanges();
+      expect(titles(el)).toEqual(['Waiting 45', 'Waiting 60']);
+      expect([...el.querySelectorAll('.job__client')].map((a) => a.getAttribute('href'))).toEqual(['/repairs/45', '/quotes/60']);
+
+      TestBed.resetTestingModule();
+      expect(titles(setup([], undefined, undefined, [quote]).el)).toEqual(['Waiting 60']);
+    });
+
+    it('are not for who cannot plan', () => {
+      localStorage.setItem('hvac-calendar-planning', '1');
+      const { el, unscheduled } = setup([], undefined, undefined, [quote], 'Warehouse');
+      expect(button(el)).toBeUndefined();
+      expect(titles(el)).toEqual([]);
+      expect(unscheduled).not.toHaveBeenCalled();
+    });
+
+    it('are booked where they are dropped, for the crew of the row, and leave the list', () => {
+      const { drop, schedule, el, fixture, rowOf, success } = open([quote]);
+      drop(quote, '1@2', 'Afternoon');
+      fixture.detectChanges();
+      expect(schedule).toHaveBeenCalledWith({
+        type: 'Installation', jobId: 60, date: `${today}T00:00:00`, slot: 'Afternoon', installerIds: [2], notes: null, acceptConflicts: false,
+      });
+      expect(rowOf('Waiting 60')).toBe('Crew 1 Airport');
+      expect(titles(el)).toEqual([]);
+      expect(success).toHaveBeenCalled();
+    });
+
+    it("are not booked on another store's crew, and without a crew take nobody", () => {
+      const { drop, schedule, error } = open([quote]);
+      drop(quote, '1@1');
+      expect(error).toHaveBeenCalled();
+      expect(schedule).not.toHaveBeenCalled();
+      drop(quote, 'none', 'FullDay');
+      expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ slot: 'FullDay', installerIds: [] }));
+    });
+
+    it('ask who goes on a repair dropped on a crew of several', () => {
+      const pair = [...PEOPLE, anInstaller({ id: 5, name: 'Elena', crew: 2 })];
+      const { drop, schedule, open: dialog } = setup([], undefined, pair, [repair]);
+      answer = [5];
+      drop(repair, '2', 'Morning');
+      expect(dialog.mock.calls[0][0]).toBe(VisitInstallerDialogComponent);
+      expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ type: 'Repair', slot: null, installerIds: [5] }));
+    });
+
+    it('ask when and who from their button, or dropped on a day of the month', () => {
+      const { el, calendar, open: dialog, schedule } = open([repair]);
+      answer = undefined; // cancelled
+      el.querySelector<HTMLButtonElement>('.job__schedule')!.click();
+      expect(dialog.mock.calls[0][0]).toBe(ScheduleJobDialogComponent);
+      expect(schedule).not.toHaveBeenCalled();
+
+      answer = { day: '2027-01-08', slot: null, installerIds: [3] };
+      const day = new Date(2027, 0, 8);
+      calendar.onMonthDrop({
+        previousContainer: {},
+        container: { data: { day, dayKey: '2027-01-08' } },
+        item: { data: repair },
+      } as unknown as CdkDragDrop<unknown>);
+      expect(dialog.mock.calls[1][1]).toMatchObject({ data: { job: repair, day } });
+      expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-08T00:00:00', installerIds: [3] }));
+    });
+
+    it('stay in the list, with the reason, when the booking is refused', () => {
+      const { drop, schedule, el, fixture, error } = open([quote]);
+      schedule.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'In the past' } })));
+      drop(quote, '1@2');
+      fixture.detectChanges();
+      expect(error).toHaveBeenCalledWith('In the past');
+      expect(titles(el)).toEqual(['Waiting 60']);
+      expect(el.querySelector('.job--saving')).toBeNull();
+    });
+
+    it('follow what others plan and cancel, loading the list once for several changes', () => {
+      vi.useFakeTimers();
+      const { el, fixture, changed$, deleted$, unscheduled } = open([repair, quote]);
+      changed$.next({ ...visit(20, AIRPORT.id, [2]), jobId: 45 });
+      fixture.detectChanges();
+      expect(titles(el)).toEqual(['Waiting 60']);
+      deleted$.next(20);
+      expect(unscheduled).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1000);
+      expect(unscheduled).toHaveBeenCalledTimes(2);
+      fixture.detectChanges();
+      expect(titles(el)).toEqual(['Waiting 45', 'Waiting 60']);
+    });
+
+    it('follow the type filter', () => {
+      const { calendar, unscheduled } = open([quote]);
+      calendar.typeFilter.setValue('Repair');
+      expect(unscheduled).toHaveBeenLastCalledWith({ type: 'Repair', search: '', sort: 'priority', size: 25 });
+    });
   });
 });
