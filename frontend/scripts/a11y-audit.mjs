@@ -31,7 +31,7 @@ const ROUTES = [
   '/quotes', '/quotes/new', '/repairs', '/repairs#select', '/repairs/new',
   '/installations', '/installations#month', '/installations#jobs', '/installations#reserve', '/installations/new', '/installations/days-off', '/fgas', '/settings', '/settings/company',
   '/settings/company/members', '/settings/company/pdf-templates', '/settings/company/erp-exports',
-  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices#import', '/settings/company/unit-matrices/1', '/settings/deployment/look',
+  '/settings/company/audit-log', '/settings/company/installers', '/settings/company/installers#row', '/settings/company/crews', '/settings/company/installation-times', '/settings/company/unit-matrices', '/settings/company/unit-matrices#import', '/settings/company/unit-matrices/1', '/settings/deployment/look',
   '/settings/deployment/lookups', '/settings/deployment/lookups#row', '/settings/deployment/jobs', '/account/security',
 ];
 
@@ -82,7 +82,8 @@ const api = {
     { code: 'Urgent', label: 'Urgent', description: 'Call back today', color: null, sortOrder: 2, active: false, required: false },
   ],
   '/api/audit-entries': page1([]),
-  '/api/admin/installers': page1([]),
+  '/api/admin/installers': page1([{ id: 1, name: 'Sample Installer', mobile: null, email: null, department: null, crew: 1, active: true, storeId: null, storeName: null, fGasCertificateNumber: null, fGasCertificateExpiresOn: null, calendarFeedCreatedAt: '2026-12-01T09:00:00Z' }]),
+  '/api/admin/installers/1/calendar-feed': { key: 'sample-key-sample-key-sample-key-sample-key', createdAt: '2026-12-23T09:00:00Z' },
   '/api/admin/installation-times': { outdoorUnitHours: 2, indoorUnitHours: 3, preparedIndoorUnitHours: null, airOutletHours: 1, hoursPerDay: 8 },
   '/api/admin/unit-matrices': [{ productId: 1, brand: 'Acme', model: 'OUT-3', active: true, maxIndoorUnits: 3, indoorUnits: 2, combinations: 2, source: 'Data book, p. 12', updatedAt: '2026-12-01T10:00:00Z', updatedBy: 'admin@example.com' }],
   '/api/admin/unit-matrices/import': {

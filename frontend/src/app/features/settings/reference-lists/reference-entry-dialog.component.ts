@@ -22,10 +22,12 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, map, Observable } from 'rxjs';
+import { Installer } from '../../../core/models/lookup.model';
 import { ListEntry, ReferenceListsService } from '../../../core/services/reference-lists.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { fromLocalDateIso } from '../../../core/utils/date.util';
+import { CalendarLinkComponent } from './calendar-link.component';
 import { IncentiveSchemeExampleComponent } from './incentive-scheme-example.component';
 import { ProductPhotoComponent } from './product-photo.component';
 import { ProductPricesComponent } from './product-prices.component';
@@ -46,7 +48,7 @@ export interface ReferenceEntryDialogData {
   config: ReferenceListConfig;
   /** The entry to edit; absent to add one. */
   entry?: ListEntry;
-  /** Told when something is saved while the dialog stays open (a photo). */
+  /** Told when something is saved while the dialog stays open (a photo, a calendar's address). */
   changed?: () => void;
 }
 
@@ -62,6 +64,7 @@ export type ReferenceEntryDialogResult = 'saved' | 'deleted';
 @Component({
   selector: 'hvac-reference-entry-dialog',
   imports: [
+    CalendarLinkComponent,
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
@@ -168,6 +171,12 @@ export class ReferenceEntryDialogComponent {
   protected get outdoorId(): number | null {
     const entry = this.data.entry as { id: number; category?: string | null } | undefined;
     return this.config.kind === 'products' && entry?.category === 'Outdoor' ? entry.id : null;
+  }
+
+  /** The installer being edited, who can be given an address for their calendar; null for anything else, and once retired. */
+  protected get installer(): Installer | null {
+    const entry = this.data.entry as Installer | undefined;
+    return this.config.kind === 'installers' && entry?.active ? entry : null;
   }
 
   /** Whether the entry being edited has a photo; one is added once the entry exists. */

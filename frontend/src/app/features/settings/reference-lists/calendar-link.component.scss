@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  margin-bottom: 16px;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+.calendar-link__address {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.calendar-link__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -109,6 +109,7 @@ describe('ReferenceEntryDialogComponent', () => {
     return TestBed.createComponent(ReferenceEntryDialogComponent).componentInstance as unknown as {
       form: ReferenceEntryDialogComponent['form'];
       locked: string | null;
+      installer: { id: number } | null;
       fields(): readonly ReferenceField[];
       options(field: ReferenceField): ReferenceOption[];
       submit(): void;
@@ -135,6 +136,15 @@ describe('ReferenceEntryDialogComponent', () => {
       active: true,
     });
     expect(close).toHaveBeenCalledWith('saved');
+  });
+
+  it('gives an address for their calendar to an installer who still works here', () => {
+    const { installers, operators } = REFERENCE_LISTS;
+    expect(setup({ config: installers, entry: anInstaller({ id: 4 }) }).installer?.id).toBe(4);
+    for (const data of [{ config: installers }, { config: installers, entry: anInstaller({ active: false }) }, { config: operators, entry: operator }]) {
+      TestBed.resetTestingModule();
+      expect(setup(data).installer).toBeNull();
+    }
   });
 
   it('retires an entry it edits', () => {

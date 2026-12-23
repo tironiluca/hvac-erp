@@ -1,0 +1,33 @@
+<p>{{ 'referenceLists.calendar.what' | transloco }}</p>
+
+<div aria-live="polite">
+  @if (address(); as address) {
+    <mat-form-field appearance="outline" class="calendar-link__address">
+      <mat-label>{{ 'referenceLists.calendar.address' | transloco }}</mat-label>
+      <input matInput readonly [value]="address" (focus)="field.select()" #field />
+      <button
+        mat-icon-button
+        matSuffix
+        type="button"
+        [attr.aria-label]="'referenceLists.calendar.copy' | transloco"
+        (click)="copy(address)"
+      >
+        <mat-icon>content_copy</mat-icon>
+      </button>
+    </mat-form-field>
+    <p>{{ 'referenceLists.calendar.once' | transloco }}</p>
+  } @else if (since(); as since) {
+    <p>{{ 'referenceLists.calendar.since' | transloco: { date: since | date: 'dd/MM/yyyy' } }}</p>
+  }
+</div>
+
+<div class="calendar-link__actions">
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="make()">
+    {{ 'referenceLists.calendar.' + (since() ? 'replace' : 'make') | transloco }}
+  </button>
+  @if (since()) {
+    <button mat-button type="button" [disabled]="busy()" (click)="remove()">
+      {{ 'referenceLists.calendar.remove' | transloco }}
+    </button>
+  }
+</div>

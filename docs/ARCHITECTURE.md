@@ -262,6 +262,10 @@ SPA's `EVERY_STORE` context token, and `tenantInterceptor` leaves `X-Store-Id` o
   it but never returns it (the DTO says `HasApiKey`), and the settings record that carries it
   redacts it from `ToString`. Never log one. A server without the key refuses to store secrets
   rather than storing them in clear.
+- **A key in an address is a password** (`/api/calendar-feeds/{key}.ics`). It is 256 random bits, only its SHA-256 is
+  stored (and `Hidden` in the audit policy), it can be replaced and removed, and it opens one person's data and
+  nothing else. No log, trace or error report may hold it: `Telemetry` and `ErrorReports` leave that path out. The
+  host in front of the API may still log addresses.
 - **A call to an address a tenant chose is guarded** (`ErpNetworkGuard`): `https` only, public IP
   addresses only — checked when the address is saved and again when each connection is opened,
   after DNS, so a host that re-resolves to a private address is refused — no redirects, no proxy,

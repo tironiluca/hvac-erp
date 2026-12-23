@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Scheduling;
 using HvacErp.Application.Services;
@@ -7,6 +8,7 @@ using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 using HvacErp.Infrastructure.Persistence;
 using HvacErp.Infrastructure.Persistence.Seed;
+using HvacErp.Infrastructure.Tenancy;
 
 namespace HvacErp.Application.Tests.Scheduling;
 
@@ -20,9 +22,9 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
     private static readonly string? Server = Environment.GetEnvironmentVariable("POSTGRES_TEST_CONNECTION");
     private readonly string _database = $"hvac_erp_conflicts_{Guid.NewGuid():N}";
 
-    private AppDbContext Open() => new(
+    private AppDbContext Open(ITenantContext? tenant = null) => new(
         new DbContextOptionsBuilder<AppDbContext>().UseNpgsql($"{Server};Database={_database};Pooling=false").UseSnakeCaseNamingConvention().Options,
-        TestDb.DefaultTenant);
+        tenant ?? TestDb.DefaultTenant);
 
     public async Task InitializeAsync()
     {
@@ -93,6 +95,38 @@ public class ScheduleConflictPostgresTests : IAsyncLifetime
                 plans.Where(p => p.Days().Any(d => d.Day == from)).Select(p => $"{p.Slot} {p.HalfDays}").Order(),
                 found.Select(a => $"{a.Slot} {a.HalfDays}").Order());
         }
+    }
+
+    [Fact]
+    public async Task An_installers_feed_is_read_by_the_database_whatever_the_tenant()
+    {
+        if (Server is null) return;
+
+        string key;
+        await using (var db = Open())
+        {
+            var client = new Client { Code = "C1", FullName = "Client", Address = "Via Roma 1", City = "Milano" };
+            var quote = new Quote { Client = client, Number = 7, CurrentStatus = QuoteStatusCodes.Confirmed, InstallationCity = "Como" };
+            var (anna, repair) = (new Installer { Name = "Anna" }, new Repair { Client = client });
+            db.AddRange(quote, anna, new Installer { Name = "Zeno" }, repair);
+            await db.SaveChangesAsync();
+            var today = DateTime.UtcNow.Date;
+            AppointmentInstaller[] Anna() => [new() { InstallerId = anna.Id }];
+            db.AddRange(
+                new ScheduledInstallation { QuoteId = quote.Id, Date = today, HalfDays = 3, Slot = DaySlotCodes.Afternoon, Installers = Anna() },
+                new RepairScheduleEntry { RepairId = repair.Id, Date = today.AddDays(1), Installers = Anna() },
+                new TimeBlock { Date = today.AddDays(2), Notes = "Van service", Installers = Anna() },
+                new ScheduledInstallation { QuoteId = quote.Id, Date = today.AddDays(3) });
+            await db.SaveChangesAsync();
+            key = (await new CalendarFeedService(db, TimeProvider.System).CreateAsync(anna.Id)).Key;
+        }
+
+        await using var phone = Open(FixedTenantContext.None);
+        var file = (await new CalendarFeedService(phone, TimeProvider.System).ReadAsync(key, null))!.Replace("\r\n ", "");
+        Assert.Equal(3, file.Split("BEGIN:VEVENT").Length - 1);
+        Assert.Contains("SUMMARY:Installation 7/1: Client (from the afternoon)\r\nLOCATION:Como\r\n", file);
+        Assert.Contains(": Client\r\nLOCATION:Via Roma 1\\, Milano\r\n", file);
+        Assert.Contains("SUMMARY:Reserved: Van service (morning)\r\n", file);
     }
 
     [Fact]

@@ -56,6 +56,7 @@ if (!string.IsNullOrWhiteSpace(sentryDsn))
         options.SendDefaultPii = false;
         options.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None;
         options.TracesSampleRate = 0;
+        options.SetBeforeSend(ErrorReports.WithoutKeys);
     });
 }
 

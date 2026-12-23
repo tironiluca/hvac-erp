@@ -59,7 +59,7 @@ pull request).
 | Security and access hardening | 🟡 | §11 — access model, invitations, private storage, upload and delete guards, race-free quote numbering, rate limiting, optional TOTP, CI dependency and secret scanning, audit trail, client data export done; anonymising a client open |
 | Administration: users, catalogue, reference data | 🟡 | §12 — members, stores, companies, installers, operators, client sources, product types, service items, extra types, incentive schemes, price lists, products with their price history and the structural lookups done, and so is what each outdoor unit takes, entered by hand or from a file; price-list import and reading the compatibility matrix from a PDF open |
 | Quote lifecycle: state machine, follow-ups, acceptance, payments | 🟡 | §13 — revisions, versions, duplicates, comparison and follow-ups done; the rest open |
-| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays, leave and the duration estimate; feeds, zones and route optimisation open |
+| One field calendar: installations, repairs, surveys, conflicts | 🟡 | §14 — one appointments table, double-booking warning, repair visits, unscheduled jobs panel and longer jobs done, with reserved time, status, holidays, leave, the duration estimate and a feed for each installer's phone; zones and route optimisation open |
 | Technician mobile app (PWA) | 🟡 | §15 — installable online shell |
 | Installed equipment, warranty, maintenance contracts | 🟡 | §16 — client page done; sites, units, warranty and contracts open |
 | F-Gas compliance register | 🟡 | §17 — records with refrigerant, operation, technician and certificates, register page with totals and exports, void entries done; installed units, leak-check schedule and cylinders open; Italian Banca Dati F-gas integration planned |
@@ -992,7 +992,7 @@ what was not done is to plan again. The dashboard has today's jobs.
   appointment, open repairs with none) to drag from.
 - **Zones**: group and sort the unscheduled list by city / postcode; an optional map and
   travel-time hint through a geocoding port (`None` by default, provider by configuration).
-- **Feeds**: a private ICS URL per installer; customer confirmation and day-before reminder (§18).
+- **Feeds**: a private ICS URL per installer (*in place*); customer confirmation and day-before reminder (§18).
 - The hub is renamed from installations to calendar; its contract stays versioned for old tabs. *Done; the
   old address and messages go with the next release (step below).*
 
@@ -1037,7 +1037,10 @@ what was not done is to plan again. The dashboard has today's jobs.
   of [#88](https://github.com/tironiluca/hvac-erp/issues/88)) *Done: a company enters its crews' hours under*
   Installation times*, and an extra's on the extra; the jobs to schedule show the estimate and planning starts from
   it. No hours are supplied, so there is no estimate until they are entered. Migration `InstallationDuration`.*
-- [ ] ICS feeds; zones; optional geocoding port. ([#89](https://github.com/tironiluca/hvac-erp/issues/89))
+- [x] ICS feeds. (first part of [#89](https://github.com/tironiluca/hvac-erp/issues/89)) *Done: an Admin gives an
+  installer a private address, which the calendar of their phone reads; it can be replaced and removed. Whole-day
+  events with the time band in the title, without the client's phone or the notes. Migration `CalendarFeeds`.*
+- [ ] Zones; optional geocoding port. (last part of [#89](https://github.com/tironiluca/hvac-erp/issues/89))
 - [ ] **Route optimisation**: after the duration, availability and zones/geocoding steps above (#86,
   #88, #89), suggest a daily multi-stop route for a crew or installer. Respect fixed bookings, appointment
   windows and leave, compare estimated travel, and preview changes for explicit dispatcher confirmation.

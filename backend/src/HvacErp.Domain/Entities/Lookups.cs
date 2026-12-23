@@ -25,6 +25,15 @@ public class Installer : ITenantOwned
 
     /// <summary>False once retired: kept for the records that name them, no longer offered for new ones.</summary>
     public bool Active { get; set; } = true;
+
+    /// <summary>
+    /// SHA-256, in hexadecimal, of the key in the private address of their calendar; null while they have none. The key
+    /// itself is not kept.
+    /// </summary>
+    public string? CalendarFeedHash { get; set; }
+
+    /// <summary>When that address was made.</summary>
+    public DateTime? CalendarFeedCreatedAt { get; set; }
 }
 
 /// <summary>A sales operator / agent who owns quotes.</summary>

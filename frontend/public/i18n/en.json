@@ -953,7 +953,8 @@
       "warehouse": "Warehouse and warranty",
       "photo": "Photo",
       "priceHistory": "Price history",
-      "fGasCertificate": "F-Gas certificate"
+      "fGasCertificate": "F-Gas certificate",
+      "calendar": "Calendar on their phone"
     },
     "photo": {
       "add": "Add photo",
@@ -1137,7 +1138,21 @@
       "expired": "expired on {{date}}"
     },
     "everyStore": "Every store",
-    "storeHint": "Not offered on new jobs of other stores."
+    "storeHint": "Not offered on new jobs of other stores.",
+    "calendar": {
+      "what": "Their appointments in the calendar on their phone, which reads them from a private address. Whoever has the address can read them: client, place and day. The phone looks for changes when it likes: Google can take many hours.",
+      "make": "Make an address",
+      "replace": "Make a new address",
+      "remove": "Remove the address",
+      "address": "Address of the calendar",
+      "copy": "Copy the address",
+      "copied": "Address copied",
+      "once": "Copy it now: it is not shown again. In the phone’s calendar it is added as a subscription (iPhone: Calendars > Add Calendar > Add Subscription Calendar; Google: Other calendars > From URL, on a computer).",
+      "since": "They have an address, made on {{date}}.",
+      "replacePrompt": "Make a new address? The one in use stops working.",
+      "removePrompt": "Remove the address? The calendar that uses it gets nothing more.",
+      "error": "Could not change the address."
+    }
   },
   "structuralLookups": {
     "subtitle": "Shared by every company. Screens name each row in the user’s language; the label is what PDFs and the ERP export print, the order sorts lists and pickers, and a retired row is no longer offered for new records (records that use it keep it).",

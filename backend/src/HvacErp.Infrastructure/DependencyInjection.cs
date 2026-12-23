@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IMfaFactorLookup, SupabaseMfaFactorLookup>();
         services.AddOptions<MfaOptions>().Bind(configuration.GetSection(MfaOptions.Section));
         services.AddScoped<IPlatformTenantService, PlatformTenantService>();
+        services.AddScoped<ICalendarFeedService, CalendarFeedService>();
         services.AddTransient<IClaimsTransformation, SupabaseUserClaimsTransformation>();
 
         services.AddHttpClient<IFileStorageService, SupabaseStorageService>(ConfigureSupabaseClient);

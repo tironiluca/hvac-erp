@@ -660,6 +660,7 @@ export class DemoApi {
     );
 
     // Reference lists and the catalogue (`/admin/installers`, `/admin/service-items`, …)
+    this.on('POST', '/admin/installers/{id}/calendar-feed', notInDemo);
     this.on('PUT', '/admin/installers/{id}/crew', (m, r) =>
       this.withRow(this.reference['installers'], +m[1], (installer) => {
         const crew = (r.body as { crew?: number | null } | null)?.crew ?? null;
