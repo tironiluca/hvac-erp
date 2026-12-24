@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, filter, merge, of, switchMap } from 'rxjs';
-import {
-  CdkDrag,
-  CdkDragDrop,
-  CdkDropList,
-  CdkDropListGroup,
-} from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
@@ -42,13 +44,26 @@ import { isOver } from '../../../shared/appointment-status/appointment-status';
 import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
 import { offByDay } from '../../../shared/days-off/days-off';
-import { daysOf, lasting, lengthInWords, startingSlot } from '../../../shared/planned-time/planned-time';
+import {
+  daysOf,
+  lasting,
+  lengthInWords,
+  startingSlot,
+} from '../../../shared/planned-time/planned-time';
 import { SelectablePipe } from '../../../shared/reference-lists/selectable.pipe';
 import { CalendarViewersComponent } from './calendar-viewers.component';
 import { CrewLane, crewLanes, laneOfCrew, membersOfCrew } from './crew-lanes';
 import { DayOffNoteComponent } from './day-off-note.component';
-import { JobPlan, ScheduleJobData, ScheduleJobDialogComponent } from './schedule-job-dialog.component';
-import { TimeBlockData, TimeBlockDialogComponent, TimeBlockOutcome } from './time-block-dialog.component';
+import {
+  JobPlan,
+  ScheduleJobData,
+  ScheduleJobDialogComponent,
+} from './schedule-job-dialog.component';
+import {
+  TimeBlockData,
+  TimeBlockDialogComponent,
+  TimeBlockOutcome,
+} from './time-block-dialog.component';
 import { UnscheduledJobsComponent } from './unscheduled-jobs.component';
 import { UnscheduledJobsStore } from './unscheduled-jobs.store';
 import { VisitInstallerDialogComponent } from './visit-installer-dialog.component';
@@ -66,8 +81,14 @@ const timeOf = (a: Piece) => (a.slot === null ? 3 : SLOT_SORT[a.slot]);
 
 /** Deterministic per-crew accent — index by (crew - 1); the "no crew" lane uses a neutral token. */
 const CREW_COLORS = [
-  '#1e88e5', '#8e24aa', '#00897b', '#f4511e',
-  '#3949ab', '#c0ca33', '#d81b60', '#00acc1',
+  '#1e88e5',
+  '#8e24aa',
+  '#00897b',
+  '#f4511e',
+  '#3949ab',
+  '#c0ca33',
+  '#d81b60',
+  '#00acc1',
 ];
 
 /** An appointment on one of the days it takes. */
@@ -182,7 +203,10 @@ export class InstallationCalendarComponent {
   protected allInstallers = signal<Installer[]>([]);
   protected readonly types: AppointmentType[] = ['Installation', 'Repair', 'Block'];
   /** What tells the other types from an installation, besides their colour. */
-  protected readonly icons: Partial<Record<AppointmentType, string>> = { Repair: 'build', Block: 'event_busy' };
+  protected readonly icons: Partial<Record<AppointmentType, string>> = {
+    Repair: 'build',
+    Block: 'event_busy',
+  };
   protected typeFilter = new FormControl<AppointmentType | null>(null);
   protected installerFilter = new FormControl<number[]>([], { nonNullable: true });
   protected crewFilter = new FormControl<LaneId | null>(null);
@@ -191,7 +215,9 @@ export class InstallationCalendarComponent {
 
   // ---- jobs to plan ----------------------------------------------------------
   /** Planning follows the API's SalesOrAdmin policy; the others see the calendar without the jobs to plan. */
-  protected readonly canPlan = computed(() => ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''));
+  protected readonly canPlan = computed(() =>
+    ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''),
+  );
   private readonly planningOpen = signal(localStorage.getItem(PLANNING_KEY) === '1');
   protected readonly planning = computed(() => this.canPlan() && this.planningOpen());
 
@@ -288,10 +314,17 @@ export class InstallationCalendarComponent {
     const shown = new Set(
       this.installersInView()
         .filter((i) => selected.length === 0 || selected.includes(i.id))
-        .filter((i) => !crew || (i.crew === crew.crew && (crew.storeId === null || i.storeId === null || i.storeId === crew.storeId)))
+        .filter(
+          (i) =>
+            !crew ||
+            (i.crew === crew.crew &&
+              (crew.storeId === null || i.storeId === null || i.storeId === crew.storeId)),
+        )
         .map((i) => i.id),
     );
-    return offByDay(this.daysOff().filter((d) => d.installerId === null || shown.has(d.installerId)));
+    return offByDay(
+      this.daysOff().filter((d) => d.installerId === null || shown.has(d.installerId)),
+    );
   });
 
   /** What to show on each day (`yyyy-MM-dd`), by time. */
@@ -317,7 +350,9 @@ export class InstallationCalendarComponent {
 
     const crewFilter = this.crewFilter.value;
     const crews: (CrewLane | null)[] =
-      crewFilter != null ? this.crews().filter((c) => c.id === crewFilter) : [...this.crews(), null];
+      crewFilter != null
+        ? this.crews().filter((c) => c.id === crewFilter)
+        : [...this.crews(), null];
 
     return crews.map((crew) => {
       const laneId = crew?.id ?? NO_CREW;
@@ -327,13 +362,27 @@ export class InstallationCalendarComponent {
         color: this.laneColor(laneId),
         cells: days.map((day) => {
           const dayKey = dateKey(day);
-          const cellItems = (pieces.get(dayKey) ?? []).filter((p) => this.laneOf(p.item) === laneId);
+          const cellItems = (pieces.get(dayKey) ?? []).filter(
+            (p) => this.laneOf(p.item) === laneId,
+          );
           const visits = cellItems.filter((i) => i.slot === null);
           const collapsed = cellItems.some((i) => i.slot === 'FullDay');
           const rows: SlotDrop[] = collapsed
-            ? [this.slotDrop(dayKey, laneId, 'FullDay', cellItems.filter((i) => i.slot !== null))]
+            ? [
+                this.slotDrop(
+                  dayKey,
+                  laneId,
+                  'FullDay',
+                  cellItems.filter((i) => i.slot !== null),
+                ),
+              ]
             : HALF_DAY_SLOTS.map((slot) =>
-                this.slotDrop(dayKey, laneId, slot, cellItems.filter((i) => i.slot === slot)),
+                this.slotDrop(
+                  dayKey,
+                  laneId,
+                  slot,
+                  cellItems.filter((i) => i.slot === slot),
+                ),
               );
           if (visits.length) rows.push(this.slotDrop(dayKey, laneId, null, visits));
           return { day, dayKey, isToday: dayKey === todayKey, collapsed, rows };
@@ -367,13 +416,19 @@ export class InstallationCalendarComponent {
 
   protected readonly totalVisible = computed(() => {
     const pieces = this.piecesByDay();
-    return new Set(this.gridDays().flatMap((day) => (pieces.get(dateKey(day)) ?? []).map((p) => p.item.id))).size;
+    return new Set(
+      this.gridDays().flatMap((day) => (pieces.get(dateKey(day)) ?? []).map((p) => p.item.id)),
+    ).size;
   });
 
   constructor() {
     this.lookups.getInstallers().subscribe((list) => this.allInstallers.set(list));
 
-    merge(this.typeFilter.valueChanges, this.installerFilter.valueChanges, this.crewFilter.valueChanges)
+    merge(
+      this.typeFilter.valueChanges,
+      this.installerFilter.valueChanges,
+      this.crewFilter.valueChanges,
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.filterTick.update((n) => n + 1));
 
@@ -446,12 +501,18 @@ export class InstallationCalendarComponent {
 
   /** First letter of the localised slot name, for the compact month chips. */
   protected slotInitial(slot: DaySlot): string {
-    return this.transloco.translate('installations.slots.' + slot).charAt(0).toUpperCase();
+    return this.transloco
+      .translate('installations.slots.' + slot)
+      .charAt(0)
+      .toUpperCase();
   }
 
   /** Full text for a month chip whose title is ellipsised in the fixed-height cell. */
   protected chipTooltip({ item, day, days }: Piece): string {
-    const which = days > 1 ? `\n${this.transloco.translate('installations.calendar.dayOf', { n: day, count: days })}` : '';
+    const which =
+      days > 1
+        ? `\n${this.transloco.translate('installations.calendar.dayOf', { n: day, count: days })}`
+        : '';
     const crew = this.crewLabel(item) || this.transloco.translate('installations.calendar.noCrew');
     const city = item.city ? ` · ${item.city}` : '';
     return `${this.titleOf(item)} · ${this.jobName(item)}${city}\n${crew}${which}`;
@@ -468,7 +529,10 @@ export class InstallationCalendarComponent {
   protected moreTooltip(cell: MonthCell): string {
     return cell.items
       .slice(this.monthChipLimit)
-      .map(({ item, slot }) => `${slot ? this.slotInitial(slot) + ' · ' : ''}${this.titleOf(item)} · ${this.jobName(item)}`)
+      .map(
+        ({ item, slot }) =>
+          `${slot ? this.slotInitial(slot) + ' · ' : ''}${this.titleOf(item)} · ${this.jobName(item)}`,
+      )
       .join('\n');
   }
 
@@ -486,7 +550,9 @@ export class InstallationCalendarComponent {
   /** The installation, the repair a visit is for, or what the time is reserved for. */
   protected openDetail(item: Appointment): void {
     if (item.type === 'Block') return this.openBlock(item);
-    this.router.navigate(item.type === 'Repair' ? ['/repairs', item.jobId] : ['/installations', item.id]);
+    this.router.navigate(
+      item.type === 'Repair' ? ['/repairs', item.jobId] : ['/installations', item.id],
+    );
   }
 
   protected readonly isOver = isOver;
@@ -520,7 +586,8 @@ export class InstallationCalendarComponent {
     const target = event.container.data;
     const visit = item.type === 'Repair';
     // "Full day" is all a crew's cell offers once it is out for the day: a visit there keeps its own time.
-    const slot = visit && target.slot === 'FullDay' ? (isJob(item) ? null : item.slot) : target.slot;
+    const slot =
+      visit && target.slot === 'FullDay' ? (isJob(item) ? null : item.slot) : target.slot;
 
     const crew = this.crews().find((c) => c.id === target.laneId);
     if (crew && laneOfCrew(this.crews(), crew.crew, item.storeId) !== crew) {
@@ -529,12 +596,18 @@ export class InstallationCalendarComponent {
     }
     if (isJob(item)) {
       const members = crew ? membersOfCrew(this.allInstallers(), crew.crew, item.storeId) : [];
-      const people = visit && members.length > 1 ? this.chooseInstaller(item, members) : of(members);
+      const people =
+        visit && members.length > 1 ? this.chooseInstaller(item, members) : of(members);
       // From the time band it was dropped on, for as long as its quote makes it.
-      const plan = slot && !visit ? lasting(slot, item.estimatedHalfDays) : { slot, halfDays: null };
+      const plan =
+        slot && !visit ? lasting(slot, item.estimatedHalfDays) : { slot, halfDays: null };
       const longer = plan.halfDays !== null || plan.slot !== slot;
       people.subscribe((ids) =>
-        this.scheduleJob(item, { day: target.dayKey, ...plan, installerIds: ids }, longer ? item.estimatedHalfDays : null),
+        this.scheduleJob(
+          item,
+          { day: target.dayKey, ...plan, installerIds: ids },
+          longer ? item.estimatedHalfDays : null,
+        ),
       );
       return;
     }
@@ -574,7 +647,12 @@ export class InstallationCalendarComponent {
     if (isJob(item)) return this.askSchedule(item, day);
     if (item.date.slice(0, 10) === dayKey) return;
 
-    this.reschedule(item, dayKey, item.slot, item.installers.map((i) => i.id));
+    this.reschedule(
+      item,
+      dayKey,
+      item.slot,
+      item.installers.map((i) => i.id),
+    );
   }
 
   /** Plans a job without dragging it to a crew: asks when and who. */
@@ -623,7 +701,9 @@ export class InstallationCalendarComponent {
                   client: job.clientName,
                   length: this.transloco.translate(length.key, length.params),
                 })
-              : this.transloco.translate('installations.calendar.jobs.scheduled', { client: job.clientName }),
+              : this.transloco.translate('installations.calendar.jobs.scheduled', {
+                  client: job.clientName,
+                }),
           );
         },
         error: (err: HttpErrorResponse) => {
@@ -638,7 +718,12 @@ export class InstallationCalendarComponent {
       });
   }
 
-  private reschedule(item: Appointment, dayKey: string, slot: DaySlot | null, installerIds: number[]): void {
+  private reschedule(
+    item: Appointment,
+    dayKey: string,
+    slot: DaySlot | null,
+    installerIds: number[],
+  ): void {
     this.upsert({ ...item, ...this.movedTo(item, dayKey, slot, installerIds) });
     this.markPending(item.id, true);
 
@@ -649,27 +734,29 @@ export class InstallationCalendarComponent {
       rowVersion: item.rowVersion,
     };
 
-    this.scheduleConflicts.confirming((acceptConflicts) =>
-      this.appointmentsService.reschedule(item.id, { ...request, acceptConflicts }),
-    ).subscribe({
-      next: (saved) => {
-        this.markPending(item.id, false);
-        this.upsert(saved ?? item); // null: the planner left the crew's other booking alone
-      },
-      error: (err: HttpErrorResponse) => {
-        this.markPending(item.id, false);
-        this.upsert(item); // revert the optimistic move
+    this.scheduleConflicts
+      .confirming((acceptConflicts) =>
+        this.appointmentsService.reschedule(item.id, { ...request, acceptConflicts }),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.markPending(item.id, false);
+          this.upsert(saved ?? item); // null: the planner left the crew's other booking alone
+        },
+        error: (err: HttpErrorResponse) => {
+          this.markPending(item.id, false);
+          this.upsert(item); // revert the optimistic move
 
-        if (err.status === 409) {
-          this.snackbar.error(this.transloco.translate('installations.calendar.conflict'));
-          this.reload();
-        } else if (err.status === 400 && err.error?.detail) {
-          this.snackbar.error(err.error.detail);
-        } else {
-          this.snackbar.error(this.transloco.translate('installations.calendar.moveError'));
-        }
-      },
-    });
+          if (err.status === 409) {
+            this.snackbar.error(this.transloco.translate('installations.calendar.conflict'));
+            this.reload();
+          } else if (err.status === 400 && err.error?.detail) {
+            this.snackbar.error(err.error.detail);
+          } else {
+            this.snackbar.error(this.transloco.translate('installations.calendar.moveError'));
+          }
+        },
+      });
   }
 
   /** Longer work that starts in the morning takes the whole day. */
@@ -720,13 +807,15 @@ export class InstallationCalendarComponent {
   protected reload(): void {
     const { start, end } = this.range();
     this.loading.set(true);
-    this.appointmentsService.calendar(toLocalDateTimeIso(start), toLocalDateTimeIso(end)).subscribe({
-      next: (list) => {
-        this.appointments.set(list);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+    this.appointmentsService
+      .calendar(toLocalDateTimeIso(start), toLocalDateTimeIso(end))
+      .subscribe({
+        next: (list) => {
+          this.appointments.set(list);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   private slotDrop(dayKey: string, laneId: LaneId, slot: DaySlot | null, items: Piece[]): SlotDrop {

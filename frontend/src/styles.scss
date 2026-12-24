@@ -12,27 +12,43 @@
 // Roboto (_fonts.scss) with sans-serif fallbacks, so text never drops to the browser's serif
 // default while the font loads.
 $font-stack: (
-  brand-family: ('Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif),
-  plain-family: ('Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif),
+  brand-family: (
+    'Roboto Variable',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif,
+  ),
+  plain-family: (
+    'Roboto Variable',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif,
+  ),
 );
 
-$light-theme: mat.define-theme((
-  color: (
-    theme-type: light,
-    primary: brand.$primary-palette,
-    tertiary: brand.$tertiary-palette,
-  ),
-  typography: $font-stack,
-));
+$light-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: brand.$primary-palette,
+      tertiary: brand.$tertiary-palette,
+    ),
+    typography: $font-stack,
+  )
+);
 
-$dark-theme: mat.define-theme((
-  color: (
-    theme-type: dark,
-    primary: brand.$primary-palette,
-    tertiary: brand.$tertiary-palette,
-  ),
-  typography: $font-stack,
-));
+$dark-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: dark,
+      primary: brand.$primary-palette,
+      tertiary: brand.$tertiary-palette,
+    ),
+    typography: $font-stack,
+  )
+);
 
 html {
   height: 100%;
@@ -59,7 +75,7 @@ html {
   // onto `--mat-sys-*`, so BrandingService's runtime tokens and dark mode still flow through.
   --hvac-canvas: var(--mat-sys-surface-container);
   --hvac-panel: var(--mat-sys-surface-container-lowest);
-  --hvac-shadow-sm: 0 1px 2px rgb(15 23 30 / 0.06), 0 1px 3px rgb(15 23 30 / 0.10);
+  --hvac-shadow-sm: 0 1px 2px rgb(15 23 30 / 0.06), 0 1px 3px rgb(15 23 30 / 0.1);
   --hvac-shadow-md: 0 2px 6px rgb(15 23 30 / 0.08), 0 8px 20px rgb(15 23 30 / 0.12);
 }
 
@@ -74,7 +90,7 @@ html.dark-theme {
   // darkest surface and panels rise above it. Shadows go heavier to stay visible.
   --hvac-canvas: var(--mat-sys-surface);
   --hvac-panel: var(--mat-sys-surface-container);
-  --hvac-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.40), 0 1px 3px rgb(0 0 0 / 0.50);
+  --hvac-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.5);
   --hvac-shadow-md: 0 2px 8px rgb(0 0 0 / 0.44), 0 10px 26px rgb(0 0 0 / 0.56);
 }
 
@@ -82,7 +98,8 @@ html.dark-theme {
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   height: 100%;
   margin: 0;
 }
@@ -91,7 +108,9 @@ body {
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-  transition: background-color 200ms ease, color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 // ---------------------------------------------------------------------------
@@ -312,21 +331,33 @@ body {
 
   &--draft,
   &--new {
-    @include status-chip-colors(var(--mat-sys-surface-container-highest), var(--mat-sys-on-surface-variant));
+    @include status-chip-colors(
+      var(--mat-sys-surface-container-highest),
+      var(--mat-sys-on-surface-variant)
+    );
   }
 
   &--surveyed,
   &--in-progress {
-    @include status-chip-colors(var(--mat-sys-tertiary-container), var(--mat-sys-on-tertiary-container));
+    @include status-chip-colors(
+      var(--mat-sys-tertiary-container),
+      var(--mat-sys-on-tertiary-container)
+    );
   }
 
   &--scheduled {
-    @include status-chip-colors(var(--mat-sys-secondary-container), var(--mat-sys-on-secondary-container));
+    @include status-chip-colors(
+      var(--mat-sys-secondary-container),
+      var(--mat-sys-on-secondary-container)
+    );
   }
 
   &--confirmed,
   &--ready {
-    @include status-chip-colors(var(--mat-sys-primary-container), var(--mat-sys-on-primary-container));
+    @include status-chip-colors(
+      var(--mat-sys-primary-container),
+      var(--mat-sys-on-primary-container)
+    );
   }
 
   &--recalled,

@@ -16,19 +16,50 @@ describe('period sales report', () => {
   });
 
   it('exports separate cohort conversions and purchases', () => {
-    const rows = salesRows({
-      from: '2026-12-01', to: '2026-12-31', issuedCount: 4, issuedValue: 400,
-      cohortConfirmedCount: 1, cohortConfirmedValue: 100, purchaseCount: 2, purchaseValue: 600,
-      purchaseUnitsValue: 450, purchaseInstallationValue: 150,
-      weeks: [{ monday: '2026-11-30', issuedCount: 4, purchaseCount: 2 }],
-      months: [{ year: 2026, month: 12, issuedCount: 4, issuedValue: 400, confirmedCount: 1, confirmedValue: 100 }],
-      cycle: {
-        closedCount: 0, medianDays: null, closedWithin7Days: 0, closedWithin30Days: 0, averageRemakes: null,
-        recalledCount: 2, recalledConfirmedCount: 1,
-        open: [{ fromDays: 0, toDays: 7, count: 3, value: 300 }, { fromDays: 91, toDays: null, count: 1, value: 50 }],
+    const rows = salesRows(
+      {
+        from: '2026-12-01',
+        to: '2026-12-31',
+        issuedCount: 4,
+        issuedValue: 400,
+        cohortConfirmedCount: 1,
+        cohortConfirmedValue: 100,
+        purchaseCount: 2,
+        purchaseValue: 600,
+        purchaseUnitsValue: 450,
+        purchaseInstallationValue: 150,
+        weeks: [{ monday: '2026-11-30', issuedCount: 4, purchaseCount: 2 }],
+        months: [
+          {
+            year: 2026,
+            month: 12,
+            issuedCount: 4,
+            issuedValue: 400,
+            confirmedCount: 1,
+            confirmedValue: 100,
+          },
+        ],
+        cycle: {
+          closedCount: 0,
+          medianDays: null,
+          closedWithin7Days: 0,
+          closedWithin30Days: 0,
+          averageRemakes: null,
+          recalledCount: 2,
+          recalledConfirmedCount: 1,
+          open: [
+            { fromDays: 0, toDays: 7, count: 3, value: 300 },
+            { fromDays: 91, toDays: null, count: 1, value: 50 },
+          ],
+        },
       },
-    }, key => key);
-    expect(rows).toContainEqual(['statistics.countConversionPercent', '2026-12-01 – 2026-12-31', 25]);
+      (key) => key,
+    );
+    expect(rows).toContainEqual([
+      'statistics.countConversionPercent',
+      '2026-12-01 – 2026-12-31',
+      25,
+    ]);
     expect(rows).toContainEqual(['statistics.purchases', '2026-12-01 – 2026-12-31', 2]);
     expect(rows).toContainEqual(['statistics.averageOrder', '2026-12-01 – 2026-12-31', 300]);
     expect(rows).toContainEqual(['statistics.weeks.purchases', '2026-11-30', 2]);

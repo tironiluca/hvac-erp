@@ -8,7 +8,11 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { DaySlot } from '../../../core/models/installation.model';
-import { RepairDetail, RepairScheduleEntry, SaveRepairScheduleEntryRequest } from '../../../core/models/repair.model';
+import {
+  RepairDetail,
+  RepairScheduleEntry,
+  SaveRepairScheduleEntryRequest,
+} from '../../../core/models/repair.model';
 import { Appointment } from '../../../core/models/appointment.model';
 import { ClientsService } from '../../../core/services/clients.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
@@ -20,29 +24,61 @@ import { AppointmentStatusMenuComponent } from '../../../shared/appointment-stat
 import { RepairFormComponent } from './repair-form.component';
 
 const visit = (
-  id: number, date: string, installerId: number | null, notes: string | null = null, slot: DaySlot | null = null,
+  id: number,
+  date: string,
+  installerId: number | null,
+  notes: string | null = null,
+  slot: DaySlot | null = null,
 ): RepairScheduleEntry => ({
-  id, date, slot, installerId, installerName: installerId === null ? null : `Installer ${installerId}`, notes,
-  rowVersion: 'v1', status: 'Planned', statusReason: null, statusAt: null,
+  id,
+  date,
+  slot,
+  installerId,
+  installerName: installerId === null ? null : `Installer ${installerId}`,
+  notes,
+  rowVersion: 'v1',
+  status: 'Planned',
+  statusReason: null,
+  statusAt: null,
 });
 
 const REPAIR = {
-  id: 7, storeId: 1, clientId: 3, clientName: 'Rossi', type: 'Repair', status: 'New', description: 'Leak',
-  serviceItems: [{ id: 1, serviceItemId: 4, name: 'Labour', quantity: 1 }], history: [], unitCount: 1, splitCount: 0, rounding: 0,
+  id: 7,
+  storeId: 1,
+  clientId: 3,
+  clientName: 'Rossi',
+  type: 'Repair',
+  status: 'New',
+  description: 'Leak',
+  serviceItems: [{ id: 1, serviceItemId: 4, name: 'Labour', quantity: 1 }],
+  history: [],
+  unitCount: 1,
+  splitCount: 0,
+  rounding: 0,
   rowVersion: 'v1',
-  scheduleEntries: [visit(1, '2026-12-28T00:00:00Z', 1, 'Ring first', 'Morning'), visit(2, '2026-12-30T00:00:00Z', null)],
+  scheduleEntries: [
+    visit(1, '2026-12-28T00:00:00Z', 1, 'Ring first', 'Morning'),
+    visit(2, '2026-12-30T00:00:00Z', null),
+  ],
 } as unknown as RepairDetail;
 
 describe('RepairFormComponent appointments', () => {
   function setup(accept: unknown = true) {
-    const saved = (id: number, r: SaveRepairScheduleEntryRequest) => visit(id, r.date, r.installerId ?? null, r.notes ?? null, r.slot);
+    const saved = (id: number, r: SaveRepairScheduleEntryRequest) =>
+      visit(id, r.date, r.installerId ?? null, r.notes ?? null, r.slot);
     const service = {
       getById: vi.fn(() => of(structuredClone(REPAIR))),
       update: vi.fn(),
       addScheduleEntry: vi.fn((_: number, r: SaveRepairScheduleEntryRequest) => of(saved(3, r))),
       updateScheduleEntry: vi.fn((_: number, id: number, r: SaveRepairScheduleEntryRequest) =>
         r.installerId === 2 && !r.acceptConflicts
-          ? throwError(() => new HttpErrorResponse({ status: 409, error: { conflicts: [{ installerName: 'Installer 2' }] } }))
+          ? throwError(
+              () =>
+                new HttpErrorResponse({
+                  status: 409,
+                  error: { conflicts: [{ installerName: 'Installer 2' }] },
+                }),
+            )
           : of(saved(id, r)),
       ),
       deleteScheduleEntry: vi.fn(() => of(undefined)),
@@ -50,20 +86,41 @@ describe('RepairFormComponent appointments', () => {
     TestBed.configureTestingModule({
       imports: [
         RepairFormComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '7' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
         { provide: RepairsService, useValue: service },
-        { provide: ClientsService, useValue: { getById: () => of({ id: 3, fullName: 'Rossi' }), list: () => of({ items: [] }) } },
+        {
+          provide: ClientsService,
+          useValue: {
+            getById: () => of({ id: 3, fullName: 'Rossi' }),
+            list: () => of({ items: [] }),
+          },
+        },
         {
           provide: LookupsService,
           useValue: {
             getRepairStatuses: () => of([]),
             getServiceItems: () => of([]),
             getDaySlots: () => of([]),
-            getInstallers: () => of([anInstaller({ id: 1, name: 'Installer 1' }), anInstaller({ id: 2, name: 'Installer 2' })]),
+            getInstallers: () =>
+              of([
+                anInstaller({ id: 1, name: 'Installer 1' }),
+                anInstaller({ id: 2, name: 'Installer 2' }),
+              ]),
           },
         },
         { provide: CurrentUserService, useValue: { moduleOn: () => false, role: signal('Sales') } },
@@ -87,7 +144,10 @@ describe('RepairFormComponent appointments', () => {
       buttons[at].click();
       fixture.detectChanges();
     };
-    const days = () => [...el.querySelectorAll('.schedule-list__date')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim());
+    const days = () =>
+      [...el.querySelectorAll('.schedule-list__date')].map((d) =>
+        d.textContent!.replace(/\s+/g, ' ').trim(),
+      );
     return { fixture, service, component, click, days };
   }
 
@@ -104,7 +164,11 @@ describe('RepairFormComponent appointments', () => {
     click('repairs.saveSchedule');
 
     expect(service.updateScheduleEntry).toHaveBeenCalledExactlyOnceWith(7, 1, {
-      installerId: 1, date: '2026-12-31T00:00:00', slot: 'Afternoon', notes: 'Ring first', acceptConflicts: false,
+      installerId: 1,
+      date: '2026-12-31T00:00:00',
+      slot: 'Afternoon',
+      notes: 'Ring first',
+      acceptConflicts: false,
     });
     expect(days()).toEqual(['30/12/2026', '31/12/2026 · installations.slots.Afternoon']);
     expect(component.scheduleSlot.value).toBeNull();
@@ -134,11 +198,18 @@ describe('RepairFormComponent appointments', () => {
     click('repairs.addSchedule');
     expect(service.addScheduleEntry).toHaveBeenCalledTimes(1);
     expect(service.updateScheduleEntry).not.toHaveBeenCalled();
-    expect(days()).toEqual(['28/12/2026 · installations.slots.Morning', '29/12/2026', '30/12/2026']);
+    expect(days()).toEqual([
+      '28/12/2026 · installations.slots.Morning',
+      '29/12/2026',
+      '30/12/2026',
+    ]);
   });
 
   it('removes an appointment once confirmed', () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
     const { service, click, days } = setup();
     click('repairs.deleteSchedule', 1);
     expect(service.deleteScheduleEntry).not.toHaveBeenCalled();
@@ -155,7 +226,13 @@ describe('RepairFormComponent appointments', () => {
     click('repairs.editSchedule');
     expect(edits()).toBe(2);
     const [first] = fixture.debugElement.queryAll(By.directive(AppointmentStatusMenuComponent));
-    const saved = { id: 1, status: 'NotDone', statusReason: 'Nobody home', statusAt: '2026-12-28T10:00:00Z', rowVersion: 'v2' };
+    const saved = {
+      id: 1,
+      status: 'NotDone',
+      statusReason: 'Nobody home',
+      statusAt: '2026-12-28T10:00:00Z',
+      rowVersion: 'v2',
+    };
     (first.componentInstance as AppointmentStatusMenuComponent).changed.emit(saved as Appointment);
     fixture.detectChanges();
     expect(edits()).toBe(1);
@@ -165,13 +242,25 @@ describe('RepairFormComponent appointments', () => {
 
   it('loads the repair as someone else saved it meanwhile, in place of what was typed', async () => {
     const { fixture, service } = setup('reload');
-    const { form } = fixture.componentInstance as unknown as { form: { controls: Record<string, { value: unknown; setValue(v: unknown): void }> } };
+    const { form } = fixture.componentInstance as unknown as {
+      form: { controls: Record<string, { value: unknown; setValue(v: unknown): void }> };
+    };
     const component = fixture.componentInstance as unknown as { submit(): void | Promise<void> };
     form.controls['description'].setValue('Leak, urgent');
     service.update.mockReturnValueOnce(
-      throwError(() => new HttpErrorResponse({ status: 409, error: { changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion: 'v2' } } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion: 'v2' } },
+          }),
+      ),
     );
-    const theirs = { ...structuredClone(REPAIR), description: 'Leak in the attic', rowVersion: 'v2' };
+    const theirs = {
+      ...structuredClone(REPAIR),
+      description: 'Leak in the attic',
+      rowVersion: 'v2',
+    };
     service.getById.mockReturnValue(of(theirs));
     await component.submit();
     expect(form.controls['description'].value).toBe('Leak in the attic');

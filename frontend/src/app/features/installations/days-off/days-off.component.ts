@@ -19,19 +19,32 @@ import {
   DataTableSummaryCellDirective,
 } from '../../../shared/data-table/data-table-cell.directive';
 import { DataTableComponent } from '../../../shared/data-table/data-table.component';
-import { DataTableColumn, DataTableSummary, sortFields } from '../../../shared/data-table/data-table.model';
+import {
+  DataTableColumn,
+  DataTableSummary,
+  sortFields,
+} from '../../../shared/data-table/data-table.model';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
 import { DayOffData, DayOffDialogComponent } from './day-off-dialog.component';
 
 /** "25/12 · Every year", "10/02/2027 – 12/02/2027" or "10/02/2027 · Morning". */
 function when({ firstDay, lastDay, slot, everyYear }: DayOff, t: (key: string) => string): string {
-  const day = (value: string) => formatDate(value.slice(0, 10), everyYear ? 'dd/MM' : 'dd/MM/yyyy', 'en');
-  const days = firstDay.slice(0, 10) === lastDay.slice(0, 10) ? day(firstDay) : `${day(firstDay)} – ${day(lastDay)}`;
-  return joinDetails(days, slot && t('installations.slots.' + slot), everyYear ? t('daysOff.everyYear') : null);
+  const day = (value: string) =>
+    formatDate(value.slice(0, 10), everyYear ? 'dd/MM' : 'dd/MM/yyyy', 'en');
+  const days =
+    firstDay.slice(0, 10) === lastDay.slice(0, 10)
+      ? day(firstDay)
+      : `${day(firstDay)} – ${day(lastDay)}`;
+  return joinDetails(
+    days,
+    slot && t('installations.slots.' + slot),
+    everyYear ? t('daysOff.everyYear') : null,
+  );
 }
 
-const kindKey = (entry: DayOff) => `daysOff.kinds.${entry.installerId === null ? 'Closure' : 'Leave'}`;
+const kindKey = (entry: DayOff) =>
+  `daysOff.kinds.${entry.installerId === null ? 'Closure' : 'Leave'}`;
 
 const COLUMNS: DataTableColumn<DayOff>[] = [
   { key: 'when', header: 'daysOff.when', sort: 'firstDay', exportValue: when },
@@ -68,7 +81,9 @@ export class DaysOffComponent {
 
   /** Entering them follows the API's SalesOrAdmin policy; everyone else reads. */
   protected readonly canPlan = computed(() => ['Admin', 'Sales'].includes(this.role() ?? ''));
-  protected readonly installers = toSignal(inject(LookupsService).getInstallers(), { initialValue: [] });
+  protected readonly installers = toSignal(inject(LookupsService).getInstallers(), {
+    initialValue: [],
+  });
   protected readonly columns = COLUMNS;
   protected readonly summary = SUMMARY;
   protected readonly kindKey = kindKey;

@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -79,10 +87,13 @@ export class UntilFieldComponent implements OnInit {
     const length = this.halfDays().value;
     if (length === null || slot === before) return;
     const kept =
-      slot === 'Afternoon' && before === 'FullDay' ? length - 1
-      : slot === 'FullDay' && before === 'Afternoon' ? Math.min(length + 1, MAX_HALF_DAYS)
-      : slot === 'FullDay' ? length
-      : null;
+      slot === 'Afternoon' && before === 'FullDay'
+        ? length - 1
+        : slot === 'FullDay' && before === 'Afternoon'
+          ? Math.min(length + 1, MAX_HALF_DAYS)
+          : slot === 'FullDay'
+            ? length
+            : null;
     if (kept !== length) this.halfDays().setValue(kept);
   }
 

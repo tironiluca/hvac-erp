@@ -1424,7 +1424,7 @@ Not features; they keep the features above cheap to build and safe to run.
   in every file, file set = `UI_LANGUAGES`, `PDF_LANGUAGES` = `PdfLabels`' registry);
   `PdfLanguageTests` (every caption and every default heading English has, per supported
   language).
-- [ ] `prettier --check` in CI once the existing files are tidied (from §21). ([#29](https://github.com/tironiluca/hvac-erp/issues/29))
+- [x] `prettier --check` in CI once the existing files are tidied (from §21). ([#29](https://github.com/tironiluca/hvac-erp/issues/29))
 - [x] **Angular 22 upgrade**, with TypeScript 6.0: `frontend/audit-allowlist.json` is empty again. A
   component without `changeDetection` is `OnPush` from this version on; ours all were already, and test
   hosts keep what changes in signals. HttpClient stays on XHR (`withXhr`), as before.
@@ -1493,7 +1493,7 @@ Not code — settings each deployment should have. See [deployment.md](deploymen
   connection: EF takes a session lock while it migrates, which the transaction pooler (6543)
   cannot hold.
 - [ ] Database backups and a tested restore (§20).
-- [ ] Tidy the frontend files that fail `prettier --check`, then add the check to CI.
+- [x] Tidy the frontend files that fail `prettier --check`, then add the check to CI.
 
 ## 22. Open product questions
 

@@ -11,7 +11,10 @@
       <mat-label>{{ 'clients.source' | transloco }}</mat-label>
       <mat-select formControlName="sourceId">
         <mat-option [value]="null"></mat-option>
-        @for (source of clientSources() | selectable: form.controls.sourceId.value; track source.id) {
+        @for (
+          source of clientSources() | selectable: form.controls.sourceId.value;
+          track source.id
+        ) {
           <mat-option [value]="source.id">{{ source.description }}</mat-option>
         }
       </mat-select>
@@ -62,7 +65,9 @@
             @for (match of matches(); track match.id) {
               <li>
                 <a [routerLink]="['/clients', match.id]" target="_blank"
-                  >{{ match.fullName }} ({{ match.code }}){{ match.city ? ', ' + match.city : '' }}</a
+                  >{{ match.fullName }} ({{ match.code }}){{
+                    match.city ? ', ' + match.city : ''
+                  }}</a
                 >
                 <span>
                   @for (field of match.same; track field) {
@@ -95,11 +100,21 @@
         [placeholder]="'clients.referredByHint' | transloco"
       />
       @if (referralControl.value) {
-        <button matSuffix mat-icon-button type="button" (click)="clearReferral()" [attr.aria-label]="'common.clear' | transloco">
+        <button
+          matSuffix
+          mat-icon-button
+          type="button"
+          (click)="clearReferral()"
+          [attr.aria-label]="'common.clear' | transloco"
+        >
           <mat-icon>close</mat-icon>
         </button>
       }
-      <mat-autocomplete #referralAuto="matAutocomplete" [displayWith]="displayReferral" (optionSelected)="onReferralSelected($event)">
+      <mat-autocomplete
+        #referralAuto="matAutocomplete"
+        [displayWith]="displayReferral"
+        (optionSelected)="onReferralSelected($event)"
+      >
         @for (option of referralOptions(); track option.id) {
           <mat-option [value]="option">{{ option.fullName }} ({{ option.code }})</mat-option>
         }
@@ -124,7 +139,14 @@
         }
         {{ 'clients.export' | transloco }}
       </button>
-      <button mat-button color="warn" type="button" class="client-dialog__delete" [disabled]="submitting()" (click)="deleteClient()">
+      <button
+        mat-button
+        color="warn"
+        type="button"
+        class="client-dialog__delete"
+        [disabled]="submitting()"
+        (click)="deleteClient()"
+      >
         <mat-icon>delete</mat-icon>
         {{ 'common.delete' | transloco }}
       </button>
@@ -132,7 +154,11 @@
     <button mat-button type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
     <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || submitting()">
       @if (submitting()) {
-        <mat-spinner [attr.aria-label]="'common.loading' | transloco" [attr.tabindex]="null" diameter="20" />
+        <mat-spinner
+          [attr.aria-label]="'common.loading' | transloco"
+          [attr.tabindex]="null"
+          diameter="20"
+        />
       } @else {
         {{ 'common.save' | transloco }}
       }

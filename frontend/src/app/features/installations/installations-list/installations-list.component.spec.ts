@@ -22,10 +22,12 @@ const installation = (
   clientName: 'Verdi',
   city: null,
   date: '2026-12-10T00:00:00Z',
-  slot: 'Morning', halfDays: null,
+  slot: 'Morning',
+  halfDays: null,
   hasReportPdf: false,
   installers: [],
-  status: 'Planned', statusReason: null,
+  status: 'Planned',
+  statusReason: null,
   ...extra,
 });
 
@@ -95,8 +97,18 @@ describe('InstallationsListComponent', () => {
           .querySelectorAll('tr.mat-mdc-row')
           [row].querySelectorAll('td:not(.data-table__select)'),
       ].map((td) => td.textContent!.trim());
-    expect(cells(0).slice(2)).toEqual(['Verdi', '4/1', 'Anna, Bruno', 'schedule appointments.status.Planned', 'installations.pdfReady']);
-    expect(cells(1).slice(4)).toEqual(['-', 'cancel appointments.status.NotDone', 'installations.pdfMissing']);
+    expect(cells(0).slice(2)).toEqual([
+      'Verdi',
+      '4/1',
+      'Anna, Bruno',
+      'schedule appointments.status.Planned',
+      'installations.pdfReady',
+    ]);
+    expect(cells(1).slice(4)).toEqual([
+      '-',
+      'cancel appointments.status.NotDone',
+      'installations.pdfMissing',
+    ]);
   });
 
   it('asks for the days and the work order state the URL describes', () => {
@@ -136,7 +148,14 @@ describe('InstallationsListComponent', () => {
   it('narrows to what the dashboard says needs attention, as of today', () => {
     const { el } = setup({ attention: 'LateInstallations' });
 
-    expect(list).toHaveBeenCalledWith(expect.objectContaining({ attention: 'LateInstallations', today: toLocalDateIso(new Date()) }));
-    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain('attention.kinds.LateInstallations');
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attention: 'LateInstallations',
+        today: toLocalDateIso(new Date()),
+      }),
+    );
+    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain(
+      'attention.kinds.LateInstallations',
+    );
   });
 });

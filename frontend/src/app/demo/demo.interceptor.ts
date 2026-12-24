@@ -1,4 +1,11 @@
-import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpParams, HttpRequest, HttpResponse } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpInterceptorFn,
+  HttpParams,
+  HttpRequest,
+  HttpResponse,
+} from '@angular/common/http';
 import { from, Observable, switchMap, timer } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DemoApi } from './demo-api';
@@ -36,15 +43,29 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 function answer(demo: DemoApi, req: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
   return new Observable<HttpEvent<unknown>>((subscriber) => {
     const url = new URL(req.urlWithParams, 'https://demo.invalid');
-    const path = url.pathname.replace(new URL(environment.apiUrl).pathname, '').replace(/\/$/, '') || '/';
+    const path =
+      url.pathname.replace(new URL(environment.apiUrl).pathname, '').replace(/\/$/, '') || '/';
     const params = new URLSearchParams(url.search);
     mergeParams(params, req.params);
-    const { status, body } = demo.handle({ method: req.method, path, params, body: req.body instanceof FormData ? null : req.body });
+    const { status, body } = demo.handle({
+      method: req.method,
+      path,
+      params,
+      body: req.body instanceof FormData ? null : req.body,
+    });
     if (status >= 400) {
-      subscriber.error(new HttpErrorResponse({ status, statusText: 'Demo', url: req.url, error: body }));
+      subscriber.error(
+        new HttpErrorResponse({ status, statusText: 'Demo', url: req.url, error: body }),
+      );
       return;
     }
-    subscriber.next(new HttpResponse({ status, body: req.responseType === 'blob' ? new Blob([JSON.stringify(body)]) : body, url: req.url }));
+    subscriber.next(
+      new HttpResponse({
+        status,
+        body: req.responseType === 'blob' ? new Blob([JSON.stringify(body)]) : body,
+        url: req.url,
+      }),
+    );
     subscriber.complete();
   });
 }

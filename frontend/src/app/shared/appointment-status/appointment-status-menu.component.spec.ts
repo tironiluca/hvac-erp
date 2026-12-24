@@ -32,14 +32,22 @@ describe('AppointmentStatusMenuComponent', () => {
       providers: [
         { provide: AppointmentsService, useValue: { setStatus } },
         { provide: CurrentUserService, useValue: { role: signal(role) } },
-        { provide: ScheduleConflictsService, useValue: { confirming: (save: (accept: boolean) => unknown) => save(false) } },
+        {
+          provide: ScheduleConflictsService,
+          useValue: { confirming: (save: (accept: boolean) => unknown) => save(false) },
+        },
         { provide: SnackbarService, useValue: { error } },
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(reason) }) } },
       ],
     });
     const fixture = TestBed.createComponent(AppointmentStatusMenuComponent);
     fixture.componentRef.setInput('appointment', {
-      id: 5, date: inDays(0), status: 'Planned', statusReason: null, rowVersion: 'v1', ...values,
+      id: 5,
+      date: inDays(0),
+      status: 'Planned',
+      statusReason: null,
+      rowVersion: 'v1',
+      ...values,
     });
     const changed = vi.fn();
     const outdated = vi.fn();
@@ -52,7 +60,10 @@ describe('AppointmentStatusMenuComponent', () => {
       el.querySelector('button')!.click();
       fixture.detectChanges();
       return new Map(
-        [...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item')].map((b) => [b.textContent!.trim().split('.').at(-1), b]),
+        [...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item')].map((b) => [
+          b.textContent!.trim().split('.').at(-1),
+          b,
+        ]),
       );
     };
     return { el, entries, changed, outdated };
@@ -63,12 +74,21 @@ describe('AppointmentStatusMenuComponent', () => {
     const menu = entries();
     expect([...menu.keys()]).toEqual(['EnRoute', 'InProgress', 'Done', 'NotDone']);
     menu.get('Done')!.click();
-    expect(setStatus).toHaveBeenCalledExactlyOnceWith(5, { status: 'Done', reason: null, rowVersion: 'v1', acceptConflicts: false });
+    expect(setStatus).toHaveBeenCalledExactlyOnceWith(5, {
+      status: 'Done',
+      reason: null,
+      rowVersion: 'v1',
+      acceptConflicts: false,
+    });
     expect(changed).toHaveBeenCalledWith({ id: 5 });
   });
 
   it('offers only to call off what is on a later day', () => {
-    expect([...setup({ date: inDays(2) }).entries().keys()]).toEqual(['NotDone']);
+    expect([
+      ...setup({ date: inDays(2) })
+        .entries()
+        .keys(),
+    ]).toEqual(['NotDone']);
   });
 
   it.each([
@@ -83,7 +103,9 @@ describe('AppointmentStatusMenuComponent', () => {
   it('says when someone else changed it first, and why it was refused', () => {
     const { entries, changed, outdated } = setup();
     const refuse = (status: number, detail: string) =>
-      setStatus.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status, error: { detail } })));
+      setStatus.mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status, error: { detail } })),
+      );
     const menu = entries();
     refuse(400, 'Not before its day');
     menu.get('Done')!.click();
@@ -106,11 +128,15 @@ describe('AppointmentStatusMenuComponent', () => {
 describe('NotDoneDialogComponent', () => {
   it('stays open until a reason is given', async () => {
     TestBed.configureTestingModule({ imports: [NotDoneDialogComponent, translations] });
-    const ref = TestBed.inject(MatDialog).open<NotDoneDialogComponent, void, string>(NotDoneDialogComponent);
+    const ref = TestBed.inject(MatDialog).open<NotDoneDialogComponent, void, string>(
+      NotDoneDialogComponent,
+    );
     const closed = vi.fn();
     ref.afterClosed().subscribe(closed);
     const save = () => {
-      document.querySelector<HTMLButtonElement>('hvac-not-done-dialog button[type=submit]')!.click();
+      document
+        .querySelector<HTMLButtonElement>('hvac-not-done-dialog button[type=submit]')!
+        .click();
       ref.componentRef!.changeDetectorRef.detectChanges();
     };
     const text = document.querySelector<HTMLTextAreaElement>('hvac-not-done-dialog textarea')!;

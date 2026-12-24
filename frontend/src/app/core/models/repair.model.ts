@@ -37,7 +37,11 @@ export type RepairScheduleEntry = Narrow<
 
 export type RepairDetail = Narrow<
   ApiSchemas['RepairDetailDto'],
-  { status: RepairStatus; floorPlanSketch: FloorPlanSketch | null; scheduleEntries: RepairScheduleEntry[] }
+  {
+    status: RepairStatus;
+    floorPlanSketch: FloorPlanSketch | null;
+    scheduleEntries: RepairScheduleEntry[];
+  }
 >;
 
 export type RepairServiceItemInput = ApiSchemas['RepairServiceItemInput'];

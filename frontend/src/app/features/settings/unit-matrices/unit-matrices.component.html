@@ -6,7 +6,12 @@
     </div>
     <div class="hvac-page__actions">
       @if (matrices.hasValue() && matrices.value().length > 0) {
-        <button mat-stroked-button type="button" [disabled]="downloading()" (click)="download(matrices.value())">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="downloading()"
+          (click)="download(matrices.value())"
+        >
           <mat-icon>download</mat-icon>
           {{ 'admin.unitMatrices.download' | transloco }}
         </button>
@@ -18,7 +23,12 @@
     </div>
   </header>
 
-  <hvac-product-picker class="matrix__choose" category="Outdoor" [label]="'admin.unitMatrices.choose' | transloco" (picked)="open($event)" />
+  <hvac-product-picker
+    class="matrix__choose"
+    category="Outdoor"
+    [label]="'admin.unitMatrices.choose' | transloco"
+    (picked)="open($event)"
+  />
 
   @if (matrices.isLoading()) {
     <div class="hvac-loading">
@@ -48,8 +58,12 @@
         <td mat-cell *matCellDef="let m">{{ m.indoorUnits }}</td>
       </ng-container>
       <ng-container matColumnDef="combinations">
-        <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.combinations' | transloco }}</th>
-        <td mat-cell *matCellDef="let m">{{ m.combinations || ('admin.unitMatrices.anyCombination' | transloco) }}</td>
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'admin.unitMatrices.combinations' | transloco }}
+        </th>
+        <td mat-cell *matCellDef="let m">
+          {{ m.combinations || ('admin.unitMatrices.anyCombination' | transloco) }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="source">
         <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.source' | transloco }}</th>
@@ -57,7 +71,9 @@
       </ng-container>
       <ng-container matColumnDef="changed">
         <th mat-header-cell *matHeaderCellDef>{{ 'admin.unitMatrices.changed' | transloco }}</th>
-        <td mat-cell *matCellDef="let m">{{ m.updatedAt | date: 'dd/MM/yyyy' }} {{ m.updatedBy }}</td>
+        <td mat-cell *matCellDef="let m">
+          {{ m.updatedAt | date: 'dd/MM/yyyy' }} {{ m.updatedBy }}
+        </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns()"></tr>

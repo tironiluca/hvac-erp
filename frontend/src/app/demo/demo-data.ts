@@ -58,7 +58,9 @@ export function shiftDates<T>(value: T, days: number): T {
         return d.toISOString().slice(0, 10);
       }
       // Keep the original's shape (time zone suffix or none); only the calendar day moves.
-      const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + days * DAY).toISOString().slice(0, 10);
+      const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + days * DAY)
+        .toISOString()
+        .slice(0, 10);
       return date + node.slice(10);
     }
     if (Array.isArray(node)) return node.map(shift);

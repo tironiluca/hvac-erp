@@ -17,13 +17,16 @@ export function ageRange(age: OpenQuotesAge): string {
  * The weeks in rows of a month, five places each, null for a week that is not in the report. A week goes with the month
  * of its Thursday, where most of it falls.
  */
-export function weeksByMonth(weeks: StatisticsWeek[]): { year: number; month: number; weeks: (StatisticsWeek | null)[] }[] {
+export function weeksByMonth(
+  weeks: StatisticsWeek[],
+): { year: number; month: number; weeks: (StatisticsWeek | null)[] }[] {
   const months: ReturnType<typeof weeksByMonth> = [];
   for (const week of weeks) {
     const thursday = new Date(Date.parse(week.monday) + 3 * 86_400_000);
     const [year, month] = [thursday.getUTCFullYear(), thursday.getUTCMonth() + 1];
     let row = months.at(-1);
-    if (row?.year !== year || row.month !== month) months.push((row = { year, month, weeks: Array(5).fill(null) }));
+    if (row?.year !== year || row.month !== month)
+      months.push((row = { year, month, weeks: Array(5).fill(null) }));
     row.weeks[Math.floor((thursday.getUTCDate() - 1) / 7)] = week;
   }
   return months;
@@ -33,14 +36,26 @@ export function weeksByMonth(weeks: StatisticsWeek[]): { year: number; month: nu
 export function validSalesRange(from: string, to: string): boolean {
   const validDay = (day: string) => {
     const parsed = new Date(day + 'T00:00:00Z');
-    return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === day && !day.startsWith('0000-') && day !== '9999-12-31';
+    return (
+      /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === day &&
+      !day.startsWith('0000-') &&
+      day !== '9999-12-31'
+    );
   };
-  return validDay(from) && validDay(to) && from <= to &&
-    (Date.parse(to) - Date.parse(from)) / 86_400_000 < 366;
+  return (
+    validDay(from) &&
+    validDay(to) &&
+    from <= to &&
+    (Date.parse(to) - Date.parse(from)) / 86_400_000 < 366
+  );
 }
 
-export function salesRows(report: Statistics, translate: (key: string) => string): (string | number)[][] {
+export function salesRows(
+  report: Statistics,
+  translate: (key: string) => string,
+): (string | number)[][] {
   const period = report.from + ' – ' + report.to;
   const percentage = (n: number, d: number) => {
     const result = rate(n, d);
@@ -53,11 +68,22 @@ export function salesRows(report: Statistics, translate: (key: string) => string
     row('statistics.issuedValue', report.issuedValue),
     row('statistics.cohortConfirmed', report.cohortConfirmedCount),
     row('statistics.cohortConfirmedValue', report.cohortConfirmedValue),
-    row('statistics.countConversionPercent', percentage(report.cohortConfirmedCount, report.issuedCount)),
-    row('statistics.valueConversionPercent', percentage(report.cohortConfirmedValue, report.issuedValue)),
+    row(
+      'statistics.countConversionPercent',
+      percentage(report.cohortConfirmedCount, report.issuedCount),
+    ),
+    row(
+      'statistics.valueConversionPercent',
+      percentage(report.cohortConfirmedValue, report.issuedValue),
+    ),
     row('statistics.purchases', report.purchaseCount),
     row('statistics.purchaseValue', report.purchaseValue),
-    row('statistics.averageOrder', report.purchaseCount ? Math.round((100 * report.purchaseValue) / report.purchaseCount) / 100 : ''),
+    row(
+      'statistics.averageOrder',
+      report.purchaseCount
+        ? Math.round((100 * report.purchaseValue) / report.purchaseCount) / 100
+        : '',
+    ),
     row('statistics.purchaseUnitsValue', report.purchaseUnitsValue),
     row('statistics.purchaseInstallationValue', report.purchaseInstallationValue),
     row('statistics.cycle.won', report.cycle.closedCount),

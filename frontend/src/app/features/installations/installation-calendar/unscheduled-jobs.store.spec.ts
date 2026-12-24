@@ -10,10 +10,18 @@ describe('UnscheduledJobsStore', () => {
 
   function setup(total: number) {
     const unscheduled = vi.fn((query: { size: number }) =>
-      of({ items: Array.from({ length: Math.min(total, query.size) }, (_, i) => job(i + 1)), total, page: 1, size: query.size }),
+      of({
+        items: Array.from({ length: Math.min(total, query.size) }, (_, i) => job(i + 1)),
+        total,
+        page: 1,
+        size: query.size,
+      }),
     );
     TestBed.configureTestingModule({
-      providers: [UnscheduledJobsStore, { provide: AppointmentsService, useValue: { unscheduled } }],
+      providers: [
+        UnscheduledJobsStore,
+        { provide: AppointmentsService, useValue: { unscheduled } },
+      ],
     });
     const store = TestBed.inject(UnscheduledJobsStore);
     store.load();
@@ -51,12 +59,19 @@ describe('UnscheduledJobsStore', () => {
     store.order('city');
     const shown = () => store.groups().map((g) => [g.city, g.jobs.length, g.more]);
     expect(store.byCity()).toBe(true);
-    expect(shown()).toEqual([['Como', 2, false], ['Monza', 2, false], [null, 1, false]]);
+    expect(shown()).toEqual([
+      ['Como', 2, false],
+      ['Monza', 2, false],
+      [null, 1, false],
+    ]);
 
     // The list stops here: the last city may have more.
     unscheduled.mockReturnValue(of({ items: items.slice(0, 3), total: 30, page: 1, size: 25 }));
     store.load();
-    expect(shown()).toEqual([['Como', 2, false], ['Monza', 1, true]]);
+    expect(shown()).toEqual([
+      ['Como', 2, false],
+      ['Monza', 1, true],
+    ]);
   });
 
   it('keeps the list and says so when it cannot be loaded', () => {

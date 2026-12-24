@@ -279,6 +279,8 @@ same pull request as the change; cutting a release moves those lines under the d
   The demo seed's client e-mails now use reserved example domains instead of real providers'.
 
 ### Changed
+- **Frontend formatting**: the SPA's sources are formatted with Prettier, and CI now checks it (`npm run format:check`).
+  No change in behaviour ([#29](https://github.com/tironiluca/hvac-erp/issues/29)).
 - **Fonts come with the app**: Roboto and the icons are served by the app itself instead of Google Fonts, so a visitor's
   browser no longer contacts Google, and the build needs no network for them. Nothing to do for a deployment; a content
   security policy may drop `fonts.googleapis.com` and `fonts.gstatic.com`.

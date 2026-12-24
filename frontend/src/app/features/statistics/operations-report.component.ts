@@ -24,7 +24,9 @@ export class OperationsReportComponent {
     params: () => ({ from: this.query().from, to: this.query().to, storeId: this.query().storeId }),
     stream: ({ params }) => this.api.operations(params),
   });
-  protected readonly report = computed(() => (this.found.hasValue() ? this.found.value() : undefined));
+  protected readonly report = computed(() =>
+    this.found.hasValue() ? this.found.value() : undefined,
+  );
   /** Of the jobs somebody gave a result. */
   protected readonly doneRate = computed(() => {
     const jobs = this.report()?.jobs;
@@ -32,7 +34,10 @@ export class OperationsReportComponent {
   });
 
   protected readonly crews = computed(() =>
-    (this.report()?.crews ?? []).map((crew) => ({ ...crew, rate: rate(crew.bookedHalfDays, crew.availableHalfDays) })),
+    (this.report()?.crews ?? []).map((crew) => ({
+      ...crew,
+      rate: rate(crew.bookedHalfDays, crew.availableHalfDays),
+    })),
   );
 
   /** The same figures, for the report's CSV. */
@@ -40,7 +45,11 @@ export class OperationsReportComponent {
     const r = this.report();
     if (!r) return [];
     const period = `${r.from} – ${r.to}`;
-    const row = (key: string, value: number | null, when = period) => [translate('statistics.work.' + key), when, value ?? ''];
+    const row = (key: string, value: number | null, when = period) => [
+      translate('statistics.work.' + key),
+      when,
+      value ?? '',
+    ];
     return [
       row('leadTime', r.installations.medianDays),
       row('leadTimeCount', r.installations.count),
@@ -58,7 +67,10 @@ export class OperationsReportComponent {
       row('jobsNotDone', r.jobs.notDone),
       row('jobsOpen', r.jobs.open),
       ...this.crews().flatMap((crew) => {
-        const number = crew.crew === null ? translate('statistics.work.noCrew') : `${translate('installations.crew')} ${crew.crew}`;
+        const number =
+          crew.crew === null
+            ? translate('statistics.work.noCrew')
+            : `${translate('installations.crew')} ${crew.crew}`;
         const name = [number, crew.storeName].filter(Boolean).join(' · ');
         return [
           row('crewAvailable', crew.availableHalfDays, name),

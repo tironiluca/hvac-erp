@@ -55,7 +55,9 @@ export class ReferenceOptionsLoader {
       case 'stores':
         return this.admin
           .getStores()
-          .pipe(map((stores) => stores.map((s) => ({ id: s.id, name: s.name, active: s.isActive }))));
+          .pipe(
+            map((stores) => stores.map((s) => ({ id: s.id, name: s.name, active: s.isActive }))),
+          );
     }
   }
 }

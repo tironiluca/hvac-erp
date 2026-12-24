@@ -52,12 +52,18 @@ export class ClientsService {
 
   /** Pairs of clients who may be the same, the surest first (Admin only). */
   duplicates(query: PageQuery): Observable<PagedResult<ClientDuplicate>> {
-    return this.http.get<PagedResult<ClientDuplicate>>(`${this.baseUrl}/duplicates`, { params: pageParams(query) });
+    return this.http.get<PagedResult<ClientDuplicate>>(`${this.baseUrl}/duplicates`, {
+      params: pageParams(query),
+    });
   }
 
   /** Remembers that two clients are different people, or forgets it (Admin only). */
   setDistinct(firstId: number, secondId: number, distinct: boolean): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/duplicates/distinct`, { firstId, secondId, distinct });
+    return this.http.put<void>(`${this.baseUrl}/duplicates/distinct`, {
+      firstId,
+      secondId,
+      distinct,
+    });
   }
 
   /** What merging a client into another would do; like the merge itself, asked for every store (Admin only). */

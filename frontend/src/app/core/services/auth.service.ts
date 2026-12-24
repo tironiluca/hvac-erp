@@ -190,7 +190,9 @@ export class AuthService {
    */
   async enrolTotp(name: string): Promise<{ enrolment?: TotpEnrolment; error?: AuthError }> {
     const { data: factors } = await this.supabase.auth.mfa.listFactors();
-    for (const stale of factors?.all.filter((f) => f.factor_type === 'totp' && f.status === 'unverified') ?? []) {
+    for (const stale of factors?.all.filter(
+      (f) => f.factor_type === 'totp' && f.status === 'unverified',
+    ) ?? []) {
       await this.supabase.auth.mfa.unenroll({ factorId: stale.id });
     }
 
@@ -201,7 +203,9 @@ export class AuthService {
     if (error) {
       return { error };
     }
-    return { enrolment: { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret } };
+    return {
+      enrolment: { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret },
+    };
   }
 
   /** Checks a 6-digit code; on success the session is raised to the second-factor level. */

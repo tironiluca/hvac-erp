@@ -1,7 +1,13 @@
 import { AppointmentStatus } from '../../core/models/appointment.model';
 
 /** Every status, in the order an appointment goes through them. */
-export const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ['Planned', 'EnRoute', 'InProgress', 'Done', 'NotDone'];
+export const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = [
+  'Planned',
+  'EnRoute',
+  'InProgress',
+  'Done',
+  'NotDone',
+];
 
 export const APPOINTMENT_STATUS_ICONS: Readonly<Record<AppointmentStatus, string>> = {
   Planned: 'schedule',

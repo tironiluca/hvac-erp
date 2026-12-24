@@ -20,8 +20,16 @@ function showBanner(): void {
   note.setAttribute('role', 'note');
   note.setAttribute('aria-label', 'About this demo');
   note.style.cssText = [
-    'position:fixed', 'left:12px', 'bottom:12px', 'z-index:10000', 'max-width:min(420px,calc(100vw - 24px))',
-    'padding:8px 12px', 'border-radius:8px', 'background:#1d1b20', 'color:#fff', 'font:13px/1.4 system-ui,sans-serif',
+    'position:fixed',
+    'left:12px',
+    'bottom:12px',
+    'z-index:10000',
+    'max-width:min(420px,calc(100vw - 24px))',
+    'padding:8px 12px',
+    'border-radius:8px',
+    'background:#1d1b20',
+    'color:#fff',
+    'font:13px/1.4 system-ui,sans-serif',
     'box-shadow:0 2px 8px rgba(0,0,0,.3)',
   ].join(';');
   note.innerHTML =

@@ -1,9 +1,22 @@
 import { CurrencyPipe, PercentPipe, formatCurrency } from '@angular/common';
-import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input, linkedSignal, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  LOCALE_ID,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  model,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
-import type { SalesBreakdown, SalesDimension, StatisticsQuery } from '../../core/models/statistics.model';
+import type {
+  SalesBreakdown,
+  SalesDimension,
+  StatisticsQuery,
+} from '../../core/models/statistics.model';
 import { StatisticsService } from '../../core/services/statistics.service';
 import { rate } from './sales-report';
 
@@ -45,8 +58,14 @@ export class SalesBreakdownComponent {
     stream: ({ params }) => this.api.breakdown(params),
   });
   /** The last answer, so that the table does not blink while the next one loads. */
-  protected readonly shown = linkedSignal<{ value?: SalesBreakdown; loading: boolean }, SalesBreakdown | undefined>({
-    source: () => ({ value: this.found.hasValue() ? this.found.value() : undefined, loading: this.found.isLoading() }),
+  protected readonly shown = linkedSignal<
+    { value?: SalesBreakdown; loading: boolean },
+    SalesBreakdown | undefined
+  >({
+    source: () => ({
+      value: this.found.hasValue() ? this.found.value() : undefined,
+      loading: this.found.isLoading(),
+    }),
     computation: ({ value, loading }, before) => value ?? (loading ? before?.value : undefined),
   });
   protected readonly rows = computed(() =>
@@ -62,7 +81,9 @@ export class SalesBreakdownComponent {
     const by = this.shown()?.by;
     if (by === 'Department') return this.departments().find((d) => d.code === name)?.label ?? name;
     if (by !== 'PriceRange' || !name) return name;
-    const [from, to] = name.split('-').map((euro) => euro && formatCurrency(+euro, this.locale, '€', 'EUR', '1.0-0'));
+    const [from, to] = name
+      .split('-')
+      .map((euro) => euro && formatCurrency(+euro, this.locale, '€', 'EUR', '1.0-0'));
     return to ? `${from} – ${to}` : `${from} +`;
   }
 

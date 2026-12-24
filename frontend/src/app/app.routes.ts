@@ -11,7 +11,8 @@ export const routes: Routes = [
   {
     // Signed in, but not a member of any company yet.
     path: 'no-access',
-    loadComponent: () => import('./core/pages/no-access/no-access.component').then((m) => m.NoAccessComponent),
+    loadComponent: () =>
+      import('./core/pages/no-access/no-access.component').then((m) => m.NoAccessComponent),
     canActivate: [authGuard],
   },
   {
@@ -22,15 +23,18 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () => import('./core/pages/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        loadComponent: () =>
+          import('./core/pages/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
         path: 'statistics',
-        loadComponent: () => import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
+        loadComponent: () =>
+          import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
       },
       {
         path: 'clients',
-        loadChildren: () => import('./features/clients/clients.routes').then((m) => m.CLIENTS_ROUTES),
+        loadChildren: () =>
+          import('./features/clients/clients.routes').then((m) => m.CLIENTS_ROUTES),
       },
       {
         path: 'quotes',
@@ -38,11 +42,15 @@ export const routes: Routes = [
       },
       {
         path: 'repairs',
-        loadChildren: () => import('./features/repairs/repairs.routes').then((m) => m.REPAIRS_ROUTES),
+        loadChildren: () =>
+          import('./features/repairs/repairs.routes').then((m) => m.REPAIRS_ROUTES),
       },
       {
         path: 'installations',
-        loadChildren: () => import('./features/installations/installations.routes').then((m) => m.INSTALLATIONS_ROUTES),
+        loadChildren: () =>
+          import('./features/installations/installations.routes').then(
+            (m) => m.INSTALLATIONS_ROUTES,
+          ),
       },
       {
         path: 'fgas',
@@ -51,11 +59,13 @@ export const routes: Routes = [
       },
       {
         path: 'account',
-        loadChildren: () => import('./features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
+        loadChildren: () =>
+          import('./features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
       },
       {
         path: 'settings',
-        loadChildren: () => import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
     ],
   },

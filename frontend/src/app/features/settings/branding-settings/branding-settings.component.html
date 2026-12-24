@@ -1,9 +1,13 @@
 <div class="hvac-page branding">
   <header class="hvac-page__header">
     <div>
-      <h1>{{ (isCompany ? 'settings.companyBrandingTitle' : 'settings.brandingTitle') | transloco }}</h1>
+      <h1>
+        {{ (isCompany ? 'settings.companyBrandingTitle' : 'settings.brandingTitle') | transloco }}
+      </h1>
       <p class="hvac-page__subtitle">
-        {{ (isCompany ? 'settings.companyBrandingSubtitle' : 'settings.brandingSubtitle') | transloco }}
+        {{
+          (isCompany ? 'settings.companyBrandingSubtitle' : 'settings.brandingSubtitle') | transloco
+        }}
       </p>
     </div>
     <div class="hvac-page__actions">
@@ -74,7 +78,14 @@
             [attr.aria-label]="'settings.primarySeed' | transloco"
           />
           <mat-form-field appearance="outline" class="seed-row__hex" subscriptSizing="dynamic">
-            <input matInput formControlName="primarySeed" [attr.aria-label]="('settings.primarySeed' | transloco) + ' (hex)'" maxlength="7" autocomplete="off" spellcheck="false" />
+            <input
+              matInput
+              formControlName="primarySeed"
+              [attr.aria-label]="('settings.primarySeed' | transloco) + ' (hex)'"
+              maxlength="7"
+              autocomplete="off"
+              spellcheck="false"
+            />
             @if (form.controls.primarySeed.invalid && form.controls.primarySeed.touched) {
               <mat-error>{{ 'settings.hexError' | transloco }}</mat-error>
             }
@@ -91,7 +102,14 @@
             [attr.aria-label]="'settings.tertiarySeed' | transloco"
           />
           <mat-form-field appearance="outline" class="seed-row__hex" subscriptSizing="dynamic">
-            <input matInput formControlName="tertiarySeed" [attr.aria-label]="('settings.tertiarySeed' | transloco) + ' (hex)'" maxlength="7" autocomplete="off" spellcheck="false" />
+            <input
+              matInput
+              formControlName="tertiarySeed"
+              [attr.aria-label]="('settings.tertiarySeed' | transloco) + ' (hex)'"
+              maxlength="7"
+              autocomplete="off"
+              spellcheck="false"
+            />
             @if (form.controls.tertiarySeed.invalid && form.controls.tertiarySeed.touched) {
               <mat-error>{{ 'settings.hexError' | transloco }}</mat-error>
             }
@@ -108,7 +126,14 @@
             [attr.aria-label]="'settings.neutralSeed' | transloco"
           />
           <mat-form-field appearance="outline" class="seed-row__hex" subscriptSizing="dynamic">
-            <input matInput formControlName="neutralSeed" [attr.aria-label]="('settings.neutralSeed' | transloco) + ' (hex)'" maxlength="7" autocomplete="off" spellcheck="false" />
+            <input
+              matInput
+              formControlName="neutralSeed"
+              [attr.aria-label]="('settings.neutralSeed' | transloco) + ' (hex)'"
+              maxlength="7"
+              autocomplete="off"
+              spellcheck="false"
+            />
             @if (form.controls.neutralSeed.invalid && form.controls.neutralSeed.touched) {
               <mat-error>{{ 'settings.hexError' | transloco }}</mat-error>
             }
@@ -183,17 +208,33 @@
         <p class="hvac-card__hint">{{ 'settings.previewHint' | transloco }}</p>
 
         <div class="sampler__row">
-          <button mat-flat-button color="primary" type="button">{{ 'settings.samplePrimary' | transloco }}</button>
-          <button mat-stroked-button color="primary" type="button">{{ 'settings.sampleOutlined' | transloco }}</button>
-          <mat-slide-toggle [checked]="true">{{ 'settings.sampleToggle' | transloco }}</mat-slide-toggle>
+          <button mat-flat-button color="primary" type="button">
+            {{ 'settings.samplePrimary' | transloco }}
+          </button>
+          <button mat-stroked-button color="primary" type="button">
+            {{ 'settings.sampleOutlined' | transloco }}
+          </button>
+          <mat-slide-toggle [checked]="true">{{
+            'settings.sampleToggle' | transloco
+          }}</mat-slide-toggle>
         </div>
 
         <div class="sampler__surfaces">
-          <span class="sampler__surface sampler__surface--low">{{ 'settings.surfaceLow' | transloco }}</span>
-          <span class="sampler__surface sampler__surface--mid">{{ 'settings.surfaceMid' | transloco }}</span>
-          <span class="sampler__surface sampler__surface--high">{{ 'settings.surfaceHigh' | transloco }}</span>
-          <span class="sampler__surface sampler__surface--primary">{{ 'settings.primarySeed' | transloco }}</span>
-          <span class="sampler__surface sampler__surface--tertiary">{{ 'settings.tertiarySeed' | transloco }}</span>
+          <span class="sampler__surface sampler__surface--low">{{
+            'settings.surfaceLow' | transloco
+          }}</span>
+          <span class="sampler__surface sampler__surface--mid">{{
+            'settings.surfaceMid' | transloco
+          }}</span>
+          <span class="sampler__surface sampler__surface--high">{{
+            'settings.surfaceHigh' | transloco
+          }}</span>
+          <span class="sampler__surface sampler__surface--primary">{{
+            'settings.primarySeed' | transloco
+          }}</span>
+          <span class="sampler__surface sampler__surface--tertiary">{{
+            'settings.tertiarySeed' | transloco
+          }}</span>
         </div>
       </mat-card>
 
@@ -212,9 +253,15 @@
             (change)="setWeekStart($event.value)"
             [attr.aria-label]="'settings.weekStart' | transloco"
           >
-            <mat-button-toggle [value]="1">{{ 'settings.weekStartMon' | transloco }}</mat-button-toggle>
-            <mat-button-toggle [value]="0">{{ 'settings.weekStartSun' | transloco }}</mat-button-toggle>
-            <mat-button-toggle [value]="6">{{ 'settings.weekStartSat' | transloco }}</mat-button-toggle>
+            <mat-button-toggle [value]="1">{{
+              'settings.weekStartMon' | transloco
+            }}</mat-button-toggle>
+            <mat-button-toggle [value]="0">{{
+              'settings.weekStartSun' | transloco
+            }}</mat-button-toggle>
+            <mat-button-toggle [value]="6">{{
+              'settings.weekStartSat' | transloco
+            }}</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
       </mat-card>

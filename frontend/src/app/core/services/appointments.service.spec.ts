@@ -8,8 +8,13 @@ describe('AppointmentsService', () => {
   const base = `${environment.apiUrl}/appointments`;
 
   function setup() {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    return { service: TestBed.inject(AppointmentsService), http: TestBed.inject(HttpTestingController) };
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    return {
+      service: TestBed.inject(AppointmentsService),
+      http: TestBed.inject(HttpTestingController),
+    };
   }
 
   it('loads the window the calendar shows', () => {
@@ -17,7 +22,10 @@ describe('AppointmentsService', () => {
     service.calendar('2026-11-30T00:00:00', '2027-01-03T00:00:00').subscribe();
 
     const params = http.expectOne((r) => r.url === base).request.params;
-    expect([params.get('from'), params.get('to')]).toEqual(['2026-11-30T00:00:00', '2027-01-03T00:00:00']);
+    expect([params.get('from'), params.get('to')]).toEqual([
+      '2026-11-30T00:00:00',
+      '2027-01-03T00:00:00',
+    ]);
   });
 
   it('lists the jobs to plan, leaving out what was not asked', () => {
@@ -30,7 +38,14 @@ describe('AppointmentsService', () => {
 
   it('plans a job', () => {
     const { service, http } = setup();
-    const request = { type: 'Repair' as const, jobId: 45, date: '2026-12-29T00:00:00', slot: null, installerIds: [3], notes: null };
+    const request = {
+      type: 'Repair' as const,
+      jobId: 45,
+      date: '2026-12-29T00:00:00',
+      slot: null,
+      installerIds: [3],
+      notes: null,
+    };
     service.schedule(request).subscribe();
 
     const sent = http.expectOne(base).request;

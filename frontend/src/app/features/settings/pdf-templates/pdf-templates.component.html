@@ -31,7 +31,9 @@
     hideSingleSelectionIndicator
   >
     @for (type of documentTypes; track type) {
-      <mat-button-toggle [value]="type">{{ 'pdfTemplates.docType.' + type | transloco }}</mat-button-toggle>
+      <mat-button-toggle [value]="type">{{
+        'pdfTemplates.docType.' + type | transloco
+      }}</mat-button-toggle>
     }
   </mat-button-toggle-group>
 
@@ -39,18 +41,33 @@
     <div class="pdf-tpl__editor">
       <mat-card class="hvac-card">
         <div class="pdf-tpl__picker">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pdf-tpl__picker-select">
+          <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            class="pdf-tpl__picker-select"
+          >
             <mat-label>{{ 'pdfTemplates.template' | transloco }}</mat-label>
-            <mat-select [value]="selectedId()" (selectionChange)="selectTemplate($event.value)" [disabled]="busy()">
+            <mat-select
+              [value]="selectedId()"
+              (selectionChange)="selectTemplate($event.value)"
+              [disabled]="busy()"
+            >
               @for (tpl of templates(); track tpl.id) {
                 <mat-option [value]="tpl.id">
-                  {{ tpl.name }}@if (tpl.isActive) { <span class="pdf-tpl__badge">{{ 'pdfTemplates.active' | transloco }}</span> }
+                  {{ tpl.name }}
+                  @if (tpl.isActive) {
+                    <span class="pdf-tpl__badge">{{ 'pdfTemplates.active' | transloco }}</span>
+                  }
                 </mat-option>
               }
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pdf-tpl__picker-name">
+          <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            class="pdf-tpl__picker-name"
+          >
             <mat-label>{{ 'pdfTemplates.name' | transloco }}</mat-label>
             <input matInput [formControl]="nameControl" maxlength="120" />
           </mat-form-field>
@@ -60,7 +77,12 @@
           <button mat-stroked-button type="button" (click)="newFromDefault()" [disabled]="busy()">
             <mat-icon>add</mat-icon>{{ 'pdfTemplates.new' | transloco }}
           </button>
-          <button mat-stroked-button type="button" (click)="duplicate()" [disabled]="busy() || !selected()">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="duplicate()"
+            [disabled]="busy() || !selected()"
+          >
             <mat-icon>content_copy</mat-icon>{{ 'pdfTemplates.duplicate' | transloco }}
           </button>
           <button
@@ -71,8 +93,13 @@
           >
             <mat-icon>check_circle</mat-icon>{{ 'pdfTemplates.activate' | transloco }}
           </button>
-          <button mat-icon-button type="button" [matMenuTriggerFor]="moreMenu"
-          [attr.aria-label]="'common.more' | transloco" [disabled]="busy() || !selected()">
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="moreMenu"
+            [attr.aria-label]="'common.more' | transloco"
+            [disabled]="busy() || !selected()"
+          >
             <mat-icon>more_vert</mat-icon>
           </button>
           <mat-menu #moreMenu="matMenu">
@@ -109,7 +136,9 @@
               <mat-label>{{ 'pdfTemplates.language' | transloco }}</mat-label>
               <mat-select [value]="def.page.language" (selectionChange)="setLanguage($event.value)">
                 @for (lang of pdfLanguages; track lang) {
-                  <mat-option [value]="lang">{{ 'pdfTemplates.languages.' + lang | transloco }}</mat-option>
+                  <mat-option [value]="lang">{{
+                    'pdfTemplates.languages.' + lang | transloco
+                  }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -125,12 +154,26 @@
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'pdfTemplates.margin' | transloco }}</mat-label>
-              <input matInput type="number" min="8" max="72" [value]="def.page.margin" (change)="setMargin($any($event.target).value)" />
+              <input
+                matInput
+                type="number"
+                min="8"
+                max="72"
+                [value]="def.page.margin"
+                (change)="setMargin($any($event.target).value)"
+              />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'pdfTemplates.baseFontSize' | transloco }}</mat-label>
-              <input matInput type="number" min="7" max="14" [value]="def.page.baseFontSize" (change)="setBaseFontSize($any($event.target).value)" />
+              <input
+                matInput
+                type="number"
+                min="7"
+                max="14"
+                [value]="def.page.baseFontSize"
+                (change)="setBaseFontSize($any($event.target).value)"
+              />
             </mat-form-field>
 
             <div class="pdf-tpl__accent">
@@ -151,21 +194,36 @@
           <h2 class="hvac-card__title">{{ 'pdfTemplates.header' | transloco }}</h2>
 
           <div class="pdf-tpl__toggles">
-            <mat-slide-toggle [checked]="def.header.showLogo" (change)="setHeaderFlag('showLogo', $event.checked)">
+            <mat-slide-toggle
+              [checked]="def.header.showLogo"
+              (change)="setHeaderFlag('showLogo', $event.checked)"
+            >
               {{ 'pdfTemplates.headerFields.showLogo' | transloco }}
             </mat-slide-toggle>
-            <mat-slide-toggle [checked]="def.header.showTitle" (change)="setHeaderFlag('showTitle', $event.checked)">
+            <mat-slide-toggle
+              [checked]="def.header.showTitle"
+              (change)="setHeaderFlag('showTitle', $event.checked)"
+            >
               {{ 'pdfTemplates.headerFields.showTitle' | transloco }}
             </mat-slide-toggle>
-            <mat-slide-toggle [checked]="def.header.showDocumentMeta" (change)="setHeaderFlag('showDocumentMeta', $event.checked)">
+            <mat-slide-toggle
+              [checked]="def.header.showDocumentMeta"
+              (change)="setHeaderFlag('showDocumentMeta', $event.checked)"
+            >
               {{ 'pdfTemplates.headerFields.showDocumentMeta' | transloco }}
             </mat-slide-toggle>
             @if (docType() === 'Quote') {
-              <mat-slide-toggle [checked]="def.header.showAgent" (change)="setHeaderFlag('showAgent', $event.checked)">
+              <mat-slide-toggle
+                [checked]="def.header.showAgent"
+                (change)="setHeaderFlag('showAgent', $event.checked)"
+              >
                 {{ 'pdfTemplates.headerFields.showAgent' | transloco }}
               </mat-slide-toggle>
             }
-            <mat-slide-toggle [checked]="def.header.showClientBlock" (change)="setHeaderFlag('showClientBlock', $event.checked)">
+            <mat-slide-toggle
+              [checked]="def.header.showClientBlock"
+              (change)="setHeaderFlag('showClientBlock', $event.checked)"
+            >
               {{ 'pdfTemplates.headerFields.showClientBlock' | transloco }}
             </mat-slide-toggle>
           </div>
@@ -219,9 +277,15 @@
 
           <div cdkDropList (cdkDropListDropped)="onSectionDrop($event)" class="pdf-tpl__droplist">
             @for (row of sectionRows(); track row.index) {
-              <div cdkDrag class="pdf-tpl__section" [class.pdf-tpl__section--off]="!row.section.enabled">
+              <div
+                cdkDrag
+                class="pdf-tpl__section"
+                [class.pdf-tpl__section--off]="!row.section.enabled"
+              >
                 <div class="pdf-tpl__section-bar">
-                  <mat-icon cdkDragHandle class="pdf-tpl__drag" aria-hidden="true">drag_indicator</mat-icon>
+                  <mat-icon cdkDragHandle class="pdf-tpl__drag" aria-hidden="true"
+                    >drag_indicator</mat-icon
+                  >
                   <mat-slide-toggle
                     [checked]="row.section.enabled"
                     (change)="setSectionEnabled(row.index, $event.checked)"
@@ -242,7 +306,11 @@
 
                 @if (row.section.enabled) {
                   <div class="pdf-tpl__section-body">
-                    <mat-form-field appearance="outline" class="pdf-tpl__full" subscriptSizing="dynamic">
+                    <mat-form-field
+                      appearance="outline"
+                      class="pdf-tpl__full"
+                      subscriptSizing="dynamic"
+                    >
                       <mat-label>{{ 'pdfTemplates.sectionTitle' | transloco }}</mat-label>
                       <input
                         matInput
@@ -253,7 +321,11 @@
                     </mat-form-field>
 
                     @if (row.entry.supportsBody) {
-                      <mat-form-field appearance="outline" class="pdf-tpl__full" subscriptSizing="dynamic">
+                      <mat-form-field
+                        appearance="outline"
+                        class="pdf-tpl__full"
+                        subscriptSizing="dynamic"
+                      >
                         <mat-label>{{ 'pdfTemplates.sectionBody' | transloco }}</mat-label>
                         <textarea
                           matInput
@@ -273,7 +345,14 @@
                             <input
                               type="checkbox"
                               [checked]="row.section.columns.includes(col.key)"
-                              (change)="toggleColumn(row.index, row.entry, col.key, $any($event.target).checked)"
+                              (change)="
+                                toggleColumn(
+                                  row.index,
+                                  row.entry,
+                                  col.key,
+                                  $any($event.target).checked
+                                )
+                              "
                             />
                             {{ col.labelKey | transloco }}
                           </label>
@@ -287,7 +366,8 @@
                           <mat-slide-toggle
                             [checked]="optionChecked(row.section, opt.key, opt.defaultOn)"
                             (change)="setSectionOption(row.index, opt.key, $event.checked)"
-                          >{{ opt.labelKey | transloco }}</mat-slide-toggle>
+                            >{{ opt.labelKey | transloco }}</mat-slide-toggle
+                          >
                         }
                       </div>
                     }
@@ -303,12 +383,18 @@
           <h2 class="hvac-card__title">{{ 'pdfTemplates.footer' | transloco }}</h2>
           <mat-form-field appearance="outline" class="pdf-tpl__full" subscriptSizing="dynamic">
             <mat-label>{{ 'pdfTemplates.footerLines' | transloco }}</mat-label>
-            <textarea matInput rows="3" [value]="footerText()" (change)="setFooterText($any($event.target).value)"></textarea>
+            <textarea
+              matInput
+              rows="3"
+              [value]="footerText()"
+              (change)="setFooterText($any($event.target).value)"
+            ></textarea>
           </mat-form-field>
           <mat-slide-toggle
             [checked]="def.footer.showPageNumbers"
             (change)="setFooterPageNumbers($event.checked)"
-          >{{ 'pdfTemplates.showPageNumbers' | transloco }}</mat-slide-toggle>
+            >{{ 'pdfTemplates.showPageNumbers' | transloco }}</mat-slide-toggle
+          >
         </mat-card>
       }
     </div>
@@ -323,7 +409,9 @@
       @if (previewUrl(); as url) {
         <iframe [src]="url" title="PDF preview" class="pdf-tpl__frame"></iframe>
       } @else {
-        <div class="pdf-tpl__frame pdf-tpl__frame--empty">{{ 'pdfTemplates.previewEmpty' | transloco }}</div>
+        <div class="pdf-tpl__frame pdf-tpl__frame--empty">
+          {{ 'pdfTemplates.previewEmpty' | transloco }}
+        </div>
       }
     </aside>
   </div>

@@ -48,7 +48,12 @@ describe('FollowUpDialogComponent', () => {
 
   beforeEach(() => {
     followUpOwners.mockReset();
-    followUpOwners.mockReturnValue(of([{ id: 'me', name: 'Me' }, { id: 'other', name: 'Other' }]));
+    followUpOwners.mockReturnValue(
+      of([
+        { id: 'me', name: 'Me' },
+        { id: 'other', name: 'Other' },
+      ]),
+    );
   });
 
   it("needs a day, and is the user's own unless given to somebody else", () => {

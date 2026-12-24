@@ -12,16 +12,22 @@
   <hvac-sales-report />
 
   <div class="report__controls">
-    <button mat-stroked-button type="button" (click)="moveWeek(-1)">{{ 'statistics.previousWeek' | transloco }}</button>
+    <button mat-stroked-button type="button" (click)="moveWeek(-1)">
+      {{ 'statistics.previousWeek' | transloco }}
+    </button>
     <span>{{ week() | date: 'dd/MM/yyyy' }} – {{ weekEnd() | date: 'dd/MM/yyyy' }}</span>
-    <button mat-stroked-button type="button" (click)="moveWeek(1)">{{ 'statistics.nextWeek' | transloco }}</button>
+    <button mat-stroked-button type="button" (click)="moveWeek(1)">
+      {{ 'statistics.nextWeek' | transloco }}
+    </button>
   </div>
 
   @if (loading()) {
     <p role="status">{{ 'common.loading' | transloco }}</p>
   } @else if (failed()) {
     <p role="alert">{{ 'statistics.loadError' | transloco }}</p>
-    <button mat-stroked-button type="button" (click)="load()">{{ 'statistics.retry' | transloco }}</button>
+    <button mat-stroked-button type="button" (click)="load()">
+      {{ 'statistics.retry' | transloco }}
+    </button>
   } @else if (report(); as r) {
     <div class="report__tiles">
       <section class="hvac-card">
@@ -50,9 +56,9 @@
       <div class="report__bars">
         @for (day of r.days; track day.date) {
           <div class="report__bar-row">
-            <span>{{ (day.date + 'T00:00:00Z') | date: 'EEE dd/MM' : 'UTC' }}</span>
+            <span>{{ day.date + 'T00:00:00Z' | date: 'EEE dd/MM' : 'UTC' }}</span>
             <div class="report__track" aria-hidden="true">
-              <div class="report__bar" [style.width.%]="100 * day.count / r.maxDaily"></div>
+              <div class="report__bar" [style.width.%]="(100 * day.count) / r.maxDaily"></div>
             </div>
             <strong>{{ day.count }}</strong>
           </div>
@@ -65,7 +71,10 @@
         <p>{{ 'statistics.snapshot' | transloco }}</p>
         <dl>
           @for (row of r.quoteMetrics; track row.label) {
-            <div><dt>{{ row.label | transloco }}</dt><dd>{{ row.count }}</dd></div>
+            <div>
+              <dt>{{ row.label | transloco }}</dt>
+              <dd>{{ row.count }}</dd>
+            </div>
           }
         </dl>
       </section>
@@ -74,7 +83,10 @@
         <p>{{ 'statistics.snapshot' | transloco }}</p>
         <dl>
           @for (row of r.repairMetrics; track row.label) {
-            <div><dt>{{ row.label | transloco }}</dt><dd>{{ row.count }}</dd></div>
+            <div>
+              <dt>{{ row.label | transloco }}</dt>
+              <dd>{{ row.count }}</dd>
+            </div>
           }
         </dl>
       </section>

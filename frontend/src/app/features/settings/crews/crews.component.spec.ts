@@ -103,8 +103,12 @@ describe('CrewsComponent', () => {
   });
 
   it("keeps each store's crews apart, with their own free number", () => {
-    const at = (id: number, crew: number | null, storeId: number | null, storeName: string | null) =>
-      anInstaller({ id, name: `I${id}`, crew, storeId, storeName });
+    const at = (
+      id: number,
+      crew: number | null,
+      storeId: number | null,
+      storeName: string | null,
+    ) => anInstaller({ id, name: `I${id}`, crew, storeId, storeName });
     const { fixture, columns } = setup([
       at(1, 1, 5, 'Centre'),
       at(2, 1, 4, 'Airport'),
@@ -116,7 +120,9 @@ describe('CrewsComponent', () => {
 
     expect(names).toEqual(['referenceLists.everyStore', 'Airport', 'Centre']);
     expect(columns()).toEqual([['I4'], [], ['I2'], ['I3'], [], ['I1']]);
-    const boards = (fixture.componentInstance as unknown as { boards(): { nextCrew: number }[] }).boards();
+    const boards = (
+      fixture.componentInstance as unknown as { boards(): { nextCrew: number }[] }
+    ).boards();
     expect(boards.map((b) => b.nextCrew)).toEqual([1, 3, 2]);
   });
 

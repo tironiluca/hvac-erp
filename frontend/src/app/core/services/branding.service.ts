@@ -10,7 +10,12 @@ import {
   PortalBranding,
   UpdatePortalBrandingRequest,
 } from '../models/branding.model';
-import { BrandSeeds, buildSysColorVars, DEFAULT_BRAND_SEEDS, primaryTone } from '../utils/m3-theme.util';
+import {
+  BrandSeeds,
+  buildSysColorVars,
+  DEFAULT_BRAND_SEEDS,
+  primaryTone,
+} from '../utils/m3-theme.util';
 import { AuthService } from './auth.service';
 import { ThemeService } from './theme.service';
 

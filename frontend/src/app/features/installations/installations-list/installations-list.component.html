@@ -63,7 +63,9 @@
       >
         <mat-option [value]="null">{{ 'table.any' | transloco }}</mat-option>
         @for (status of statuses; track status) {
-          <mat-option [value]="status">{{ 'appointments.status.' + status | transloco }}</mat-option>
+          <mat-option [value]="status">{{
+            'appointments.status.' + status | transloco
+          }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -93,11 +95,15 @@
     </ng-template>
 
     <ng-template hvacCell="slot" let-installation>
-      {{ 'installations.slots.' + installation.slot | transloco }} <hvac-until [time]="installation" />
+      {{ 'installations.slots.' + installation.slot | transloco }}
+      <hvac-until [time]="installation" />
     </ng-template>
 
     <ng-template hvacCell="status" let-installation>
-      <hvac-appointment-status [status]="installation.status" [reason]="installation.statusReason" />
+      <hvac-appointment-status
+        [status]="installation.status"
+        [reason]="installation.statusReason"
+      />
     </ng-template>
 
     <ng-template hvacCell="pdf" let-installation>
@@ -124,7 +130,10 @@
       <span class="hvac-table__primary">{{ installation.clientName }}</span>
       <span class="hvac-table__secondary">
         {{ installation.date | date: 'dd/MM/yyyy' }} ·
-        {{ 'installations.slots.' + installation.slot | transloco }} <hvac-until [time]="installation" />{{ installation.installers.length ? ' · ' + crewLabel(installation) : '' }}
+        {{ 'installations.slots.' + installation.slot | transloco }}
+        <hvac-until [time]="installation" />{{
+          installation.installers.length ? ' · ' + crewLabel(installation) : ''
+        }}
       </span>
     </ng-template>
   </hvac-data-table>

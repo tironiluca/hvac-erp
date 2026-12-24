@@ -110,7 +110,9 @@ export class QuotesService {
 
   /** Confirms the quote, locking it (Sales/Admin only). */
   confirm(id: number, rowVersion?: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/${id}/confirm`, { rowVersion } satisfies ConfirmQuoteRequest);
+    return this.http.post<void>(`${this.baseUrl}/${id}/confirm`, {
+      rowVersion,
+    } satisfies ConfirmQuoteRequest);
   }
 
   /** The quote's export to the main ERP; null when it has none (204). */

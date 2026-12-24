@@ -3,7 +3,10 @@
 <mat-dialog-content>
   <p>
     @if (data.change.by && data.change.at) {
-      {{ 'staleRecord.by' | transloco: { who: data.change.by, at: (data.change.at | date: 'd MMM y, HH:mm') } }}
+      {{
+        'staleRecord.by'
+          | transloco: { who: data.change.by, at: (data.change.at | date: 'd MMM y, HH:mm') }
+      }}
     } @else {
       {{ 'staleRecord.bySomeone' | transloco }}
     }
@@ -16,9 +19,13 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button type="button" [mat-dialog-close]="'reload'">{{ 'staleRecord.reload' | transloco }}</button>
+  <button mat-button type="button" [mat-dialog-close]="'reload'">
+    {{ 'staleRecord.reload' | transloco }}
+  </button>
   @if (data.canReplace) {
-    <button mat-button type="button" [mat-dialog-close]="'replace'">{{ 'staleRecord.replace' | transloco }}</button>
+    <button mat-button type="button" [mat-dialog-close]="'replace'">
+      {{ 'staleRecord.replace' | transloco }}
+    </button>
   }
   <button mat-flat-button type="button" mat-dialog-close cdkFocusInitial>
     {{ (data.canReplace ? 'staleRecord.keep' : 'common.close') | transloco }}

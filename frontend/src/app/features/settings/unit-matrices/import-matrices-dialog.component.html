@@ -2,7 +2,9 @@
 <mat-dialog-content>
   <p>{{ 'admin.unitMatrices.import.what' | transloco }}</p>
   <p>{{ 'admin.unitMatrices.import.columns' | transloco }}</p>
-  <button mat-button type="button" (click)="example()">{{ 'admin.unitMatrices.import.example' | transloco }}</button>
+  <button mat-button type="button" (click)="example()">
+    {{ 'admin.unitMatrices.import.example' | transloco }}
+  </button>
 
   @if (busy()) {
     <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
@@ -12,17 +14,32 @@
     @if (report(); as report) {
       <h3>{{ file()?.name }}</h3>
       @if (report.ignoredColumns.length) {
-        <p>{{ 'admin.unitMatrices.import.ignored' | transloco: { columns: report.ignoredColumns.join(', ') } }}</p>
+        <p>
+          {{
+            'admin.unitMatrices.import.ignored'
+              | transloco: { columns: report.ignoredColumns.join(', ') }
+          }}
+        </p>
       }
       @if (report.problemCount) {
-        <p class="import__refused">{{ 'admin.unitMatrices.import.refused' | transloco: { count: report.problemCount } }}</p>
+        <p class="import__refused">
+          {{ 'admin.unitMatrices.import.refused' | transloco: { count: report.problemCount } }}
+        </p>
         <ul>
           @for (problem of report.problems; track $index) {
-            <li>{{ 'admin.unitMatrices.import.line' | transloco: { line: problem.line } }} {{ problem.message }}</li>
+            <li>
+              {{ 'admin.unitMatrices.import.line' | transloco: { line: problem.line } }}
+              {{ problem.message }}
+            </li>
           }
         </ul>
         @if (report.problemCount > report.problems.length) {
-          <p>{{ 'admin.unitMatrices.import.more' | transloco: { count: report.problemCount - report.problems.length } }}</p>
+          <p>
+            {{
+              'admin.unitMatrices.import.more'
+                | transloco: { count: report.problemCount - report.problems.length }
+            }}
+          </p>
         }
       } @else {
         <p>{{ 'admin.unitMatrices.import.' + (toSave() ? 'would' : 'same') | transloco }}</p>
@@ -36,7 +53,12 @@
                 ({{ 'admin.unitMatrices.import.new' | transloco }})
               }
               @for (change of unit.changes; track $index) {
-                <div>{{ 'admin.unitMatrices.import.' + change.of + '.' + change.change | transloco: { count: change.count } }}</div>
+                <div>
+                  {{
+                    'admin.unitMatrices.import.' + change.of + '.' + change.change
+                      | transloco: { count: change.count }
+                  }}
+                </div>
               }
               @if (unit.detailsChanged) {
                 <div>{{ 'admin.unitMatrices.import.details' | transloco }}</div>
@@ -56,5 +78,7 @@
   <button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()">
     {{ 'admin.unitMatrices.import.' + (file() ? 'another' : 'choose') | transloco }}
   </button>
-  <button mat-flat-button type="button" [disabled]="busy() || !toSave()" (click)="save()">{{ 'common.save' | transloco }}</button>
+  <button mat-flat-button type="button" [disabled]="busy() || !toSave()" (click)="save()">
+    {{ 'common.save' | transloco }}
+  </button>
 </mat-dialog-actions>

@@ -122,13 +122,20 @@ describe('SetPasswordComponent', () => {
   });
 
   it('asks for the authenticator code first when the account has one', async () => {
-    const page = setup({ emailLink: invite, pending: 'recovery', signedIn: true, setPasswordError: { code: 'insufficient_aal' } });
+    const page = setup({
+      emailLink: invite,
+      pending: 'recovery',
+      signedIn: true,
+      setPasswordError: { code: 'insufficient_aal' },
+    });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     page.form.setValue({ password: 'correct-horse', confirm: 'correct-horse' });
 
     await page.submit();
 
-    expect(navigate).toHaveBeenCalledWith(['/auth/mfa'], { queryParams: { returnUrl: '/auth/set-password' } });
+    expect(navigate).toHaveBeenCalledWith(['/auth/mfa'], {
+      queryParams: { returnUrl: '/auth/set-password' },
+    });
     expect(snackbar.error).not.toHaveBeenCalled();
   });
 });

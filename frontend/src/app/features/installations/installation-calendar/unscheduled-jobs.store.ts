@@ -34,7 +34,9 @@ export class UnscheduledJobsStore {
   /** Whether the jobs shown go city by city: the order asked for, once they arrive in it. */
   readonly byCity = signal(false);
   readonly groups = computed((): JobGroup[] =>
-    this.byCity() ? groupByCity(this.jobs(), this.total()) : [{ city: null, jobs: this.jobs(), more: false }],
+    this.byCity()
+      ? groupByCity(this.jobs(), this.total())
+      : [{ city: null, jobs: this.jobs(), more: false }],
   );
   readonly loading = signal(false);
   readonly failed = signal(false);
@@ -55,7 +57,12 @@ export class UnscheduledJobsStore {
         switchMap(() => {
           this.loading.set(true);
           return this.appointments
-            .unscheduled({ type: this.type, search: this.search(), sort: this.sort(), size: this.size })
+            .unscheduled({
+              type: this.type,
+              search: this.search(),
+              sort: this.sort(),
+              size: this.size,
+            })
             .pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(inject(DestroyRef)),
@@ -107,7 +114,9 @@ export class UnscheduledJobsStore {
   /** Takes the job of an appointment off the list, if it is there; one that was not done leaves its job to plan. */
   planned(appointment: Pick<Appointment, 'type' | 'jobId' | 'status'>): void {
     if (appointment.status === 'NotDone') return;
-    const left = this.jobs().filter((j) => j.type !== appointment.type || j.jobId !== appointment.jobId);
+    const left = this.jobs().filter(
+      (j) => j.type !== appointment.type || j.jobId !== appointment.jobId,
+    );
     if (left.length === this.jobs().length) return;
     this.jobs.set(left);
     this.total.update((n) => n - 1);

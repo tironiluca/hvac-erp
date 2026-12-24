@@ -6,7 +6,13 @@ import { App } from './app.component';
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App, TranslocoTestingModule.forRoot({ langs: { it: {}, en: {} }, translocoConfig: { availableLangs: ['it', 'en'], defaultLang: 'it' } })],
+      imports: [
+        App,
+        TranslocoTestingModule.forRoot({
+          langs: { it: {}, en: {} },
+          translocoConfig: { availableLangs: ['it', 'en'], defaultLang: 'it' },
+        }),
+      ],
       providers: [provideRouter([])],
     }).compileComponents();
   });

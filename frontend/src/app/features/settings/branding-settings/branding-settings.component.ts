@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -46,16 +55,41 @@ const RASTER = 'image/png,image/jpeg,image/webp';
 const ICON = 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico';
 
 const DEPLOYMENT_SLOTS: AssetSlot[] = [
-  { kind: 'logo', labelKey: 'settings.logo', hintKey: 'settings.logoHint', accept: `${RASTER},image/svg+xml` },
-  { kind: 'logo-dark', labelKey: 'settings.logoDark', hintKey: 'settings.logoDarkHint', accept: `${RASTER},image/svg+xml` },
+  {
+    kind: 'logo',
+    labelKey: 'settings.logo',
+    hintKey: 'settings.logoHint',
+    accept: `${RASTER},image/svg+xml`,
+  },
+  {
+    kind: 'logo-dark',
+    labelKey: 'settings.logoDark',
+    hintKey: 'settings.logoDarkHint',
+    accept: `${RASTER},image/svg+xml`,
+  },
   { kind: 'favicon', labelKey: 'settings.favicon', hintKey: 'settings.faviconHint', accept: ICON },
-  { kind: 'login-background', labelKey: 'settings.loginBackground', hintKey: 'settings.loginBackgroundHint', accept: RASTER },
+  {
+    kind: 'login-background',
+    labelKey: 'settings.loginBackground',
+    hintKey: 'settings.loginBackgroundHint',
+    accept: RASTER,
+  },
 ];
 
 const COMPANY_SLOTS: AssetSlot[] = [
   { kind: 'logo', labelKey: 'settings.logo', hintKey: 'settings.companyLogoHint', accept: RASTER },
-  { kind: 'logo-dark', labelKey: 'settings.logoDark', hintKey: 'settings.logoDarkHint', accept: RASTER },
-  { kind: 'favicon', labelKey: 'settings.favicon', hintKey: 'settings.companyFaviconHint', accept: `${RASTER},${ICON}` },
+  {
+    kind: 'logo-dark',
+    labelKey: 'settings.logoDark',
+    hintKey: 'settings.logoDarkHint',
+    accept: RASTER,
+  },
+  {
+    kind: 'favicon',
+    labelKey: 'settings.favicon',
+    hintKey: 'settings.companyFaviconHint',
+    accept: `${RASTER},${ICON}`,
+  },
 ];
 
 /**
@@ -117,10 +151,22 @@ export class BrandingSettingsComponent {
   );
 
   protected form = new FormGroup({
-    primarySeed: new FormControl(DEFAULT_BRAND_SEEDS.primary, { nonNullable: true, validators: [Validators.required, Validators.pattern(HEX)] }),
-    tertiarySeed: new FormControl(DEFAULT_BRAND_SEEDS.tertiary, { nonNullable: true, validators: [Validators.required, Validators.pattern(HEX)] }),
-    neutralSeed: new FormControl(DEFAULT_BRAND_SEEDS.neutral, { nonNullable: true, validators: [Validators.required, Validators.pattern(HEX)] }),
-    portalTitle: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
+    primarySeed: new FormControl(DEFAULT_BRAND_SEEDS.primary, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(HEX)],
+    }),
+    tertiarySeed: new FormControl(DEFAULT_BRAND_SEEDS.tertiary, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(HEX)],
+    }),
+    neutralSeed: new FormControl(DEFAULT_BRAND_SEEDS.neutral, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(HEX)],
+    }),
+    portalTitle: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(200)],
+    }),
   });
 
   private formValue = signal(this.form.getRawValue());
@@ -167,10 +213,12 @@ export class BrandingSettingsComponent {
       });
     }
 
-    this.form.valueChanges.pipe(debounceTime(120), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.formValue.set(this.form.getRawValue());
-      this.pushPreview();
-    });
+    this.form.valueChanges
+      .pipe(debounceTime(120), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.formValue.set(this.form.getRawValue());
+        this.pushPreview();
+      });
 
     // Drop the live preview if the admin leaves without saving.
     this.destroyRef.onDestroy(() => this.branding.preview(null));
@@ -291,7 +339,11 @@ export class BrandingSettingsComponent {
 
   /** Company scope: drops the company's own look, colours and images, for the deployment's. */
   protected useStandardLook(): void {
-    if (!this.isCompany || this.saving() || !confirm(this.transloco.translate('settings.standardLookConfirm'))) {
+    if (
+      !this.isCompany ||
+      this.saving() ||
+      !confirm(this.transloco.translate('settings.standardLookConfirm'))
+    ) {
       return;
     }
     this.saving.set(true);

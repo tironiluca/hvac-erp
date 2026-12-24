@@ -7,14 +7,29 @@
   <div class="work__tiles">
     <div class="work__tile">
       <span>{{ 'statistics.work.leadTime' | transloco }}</span>
-      <strong>{{ r.installations.medianDays === null ? '—' : (r.installations.medianDays | number: '1.0-1') }}</strong>
-      <span>{{ 'statistics.work.leadTimeWithin' | transloco: { count: r.installations.count, month: r.installations.within30Days } }}</span>
+      <strong>{{
+        r.installations.medianDays === null ? '—' : (r.installations.medianDays | number: '1.0-1')
+      }}</strong>
+      <span>{{
+        'statistics.work.leadTimeWithin'
+          | transloco: { count: r.installations.count, month: r.installations.within30Days }
+      }}</span>
     </div>
     @for (repairs of r.repairs; track repairs.type) {
       <div class="work__tile">
         <span>{{ 'statistics.work.days.' + repairs.type | transloco }}</span>
-        <strong>{{ repairs.medianDays === null ? '—' : (repairs.medianDays | number: '1.0-1') }}</strong>
-        <span>{{ 'statistics.work.closed' | transloco: { opened: repairs.openedCount, closed: repairs.closedCount, week: repairs.within7Days } }}</span>
+        <strong>{{
+          repairs.medianDays === null ? '—' : (repairs.medianDays | number: '1.0-1')
+        }}</strong>
+        <span>{{
+          'statistics.work.closed'
+            | transloco
+              : {
+                  opened: repairs.openedCount,
+                  closed: repairs.closedCount,
+                  week: repairs.within7Days,
+                }
+        }}</span>
       </div>
     }
     <div class="work__tile">
@@ -29,9 +44,20 @@
     <ul class="work__crews" aria-labelledby="crews-heading">
       @for (crew of crews(); track $index) {
         <li>
-          <span>{{ (crew.crew === null ? 'statistics.work.noCrew' : 'statistics.work.crew') | transloco: { n: crew.crew } }}{{ crew.storeName ? ' · ' + crew.storeName : '' }}</span>
+          <span
+            >{{
+              (crew.crew === null ? 'statistics.work.noCrew' : 'statistics.work.crew')
+                | transloco: { n: crew.crew }
+            }}{{ crew.storeName ? ' · ' + crew.storeName : '' }}</span
+          >
           <span class="work__track"><span [style.width.%]="100 * (crew.rate ?? 0)"></span></span>
-          <span>{{ crew.rate === null ? '—' : (crew.rate | percent) }} · {{ crew.bookedHalfDays }} / {{ crew.availableHalfDays }}@if (crew.extraHalfDays) { + {{ crew.extraHalfDays }}}</span>
+          <span
+            >{{ crew.rate === null ? '—' : (crew.rate | percent) }} · {{ crew.bookedHalfDays }} /
+            {{ crew.availableHalfDays }}
+            @if (crew.extraHalfDays) {
+              + {{ crew.extraHalfDays }}
+            }
+          </span>
         </li>
       }
     </ul>

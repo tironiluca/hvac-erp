@@ -12,7 +12,8 @@
     "generate:api": "openapi-typescript ../backend/openapi.json -o src/app/core/api/schema.ts",
     "check:api": "openapi-typescript ../backend/openapi.json -o src/app/core/api/schema.ts --check",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check:a11y": "node scripts/check-a11y.mjs"
+    "check:a11y": "node scripts/check-a11y.mjs",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
   },
   "private": true,
   "packageManager": "npm@10.8.2",

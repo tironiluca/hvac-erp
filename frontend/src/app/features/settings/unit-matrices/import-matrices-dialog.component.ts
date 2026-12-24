@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -23,8 +30,15 @@ interface Change {
 }
 
 const changesOf = ({ indoorUnits, combinations }: UnitMatrixImportItem): Change[] =>
-  ([['units', indoorUnits], ['combinations', combinations]] as const).flatMap(([of, counts]) =>
-    (['added', 'changed', 'removed'] as const).map((change) => ({ of, change, count: counts[change] })).filter((c) => c.count > 0),
+  (
+    [
+      ['units', indoorUnits],
+      ['combinations', combinations],
+    ] as const
+  ).flatMap(([of, counts]) =>
+    (['added', 'changed', 'removed'] as const)
+      .map((change) => ({ of, change, count: counts[change] }))
+      .filter((c) => c.count > 0),
   );
 
 /** Reads what outdoor units take from a file: it is tried first, and saved once the changes it would make are seen. */
@@ -39,7 +53,8 @@ export class ImportMatricesDialogComponent {
   private readonly service = inject(UnitMatricesService);
   private readonly snackbar = inject(SnackbarService);
   private readonly transloco = inject(TranslocoService);
-  private readonly dialog = inject<MatDialogRef<ImportMatricesDialogComponent, boolean>>(MatDialogRef);
+  private readonly dialog =
+    inject<MatDialogRef<ImportMatricesDialogComponent, boolean>>(MatDialogRef);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly file = signal<File | null>(null);
@@ -50,7 +65,9 @@ export class ImportMatricesDialogComponent {
   );
   /** How many outdoor units it changes; null while it cannot be saved. */
   protected readonly toSave = computed(() => {
-    const changed = this.units().filter((u) => u.isNew || u.detailsChanged || u.changes.length).length;
+    const changed = this.units().filter(
+      (u) => u.isNew || u.detailsChanged || u.changes.length,
+    ).length;
     return this.report()?.problemCount === 0 && changed ? changed : null;
   });
 
@@ -79,20 +96,26 @@ export class ImportMatricesDialogComponent {
   private send(file: File, apply: boolean): void {
     this.busy.set(true);
     if (!apply) this.report.set(null);
-    this.service.import(file, apply).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (report) => {
-        this.busy.set(false);
-        this.report.set(report);
-        if (report.applied) {
-          this.snackbar.success(this.transloco.translate('admin.unitMatrices.saved'));
-          this.dialog.close(true);
-        }
-      },
-      error: (err: unknown) => {
-        this.busy.set(false);
-        const message = apiErrorMessage(err, this.transloco.translate('admin.unitMatrices.import.failed'));
-        if (message) this.snackbar.error(message);
-      },
-    });
+    this.service
+      .import(file, apply)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (report) => {
+          this.busy.set(false);
+          this.report.set(report);
+          if (report.applied) {
+            this.snackbar.success(this.transloco.translate('admin.unitMatrices.saved'));
+            this.dialog.close(true);
+          }
+        },
+        error: (err: unknown) => {
+          this.busy.set(false);
+          const message = apiErrorMessage(
+            err,
+            this.transloco.translate('admin.unitMatrices.import.failed'),
+          );
+          if (message) this.snackbar.error(message);
+        },
+      });
   }
 }

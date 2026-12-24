@@ -53,7 +53,9 @@ export class UnscheduledJobsComponent {
     this.search.valueChanges
       .pipe(debounceTime(300), takeUntilDestroyed(destroyRef))
       .subscribe((term) => this.store.find(term.trim()));
-    this.sort.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((sort) => this.store.order(sort));
+    this.sort.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe((sort) => this.store.order(sort));
   }
 
   /** Nothing is dropped here: an appointment is cancelled on its own job. */

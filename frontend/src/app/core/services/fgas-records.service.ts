@@ -18,22 +18,30 @@ export class FGasRecordsService {
 
   /** F-Gas records attached to a quote. */
   getForQuote(quoteId: number): Observable<FGasRecord[]> {
-    return this.http.get<FGasRecord[]>(this.baseUrl, { params: new HttpParams().set('quoteId', quoteId) });
+    return this.http.get<FGasRecord[]>(this.baseUrl, {
+      params: new HttpParams().set('quoteId', quoteId),
+    });
   }
 
   /** F-Gas records attached to a repair. */
   getForRepair(repairId: number): Observable<FGasRecord[]> {
-    return this.http.get<FGasRecord[]>(this.baseUrl, { params: new HttpParams().set('repairId', repairId) });
+    return this.http.get<FGasRecord[]>(this.baseUrl, {
+      params: new HttpParams().set('repairId', repairId),
+    });
   }
 
   /** One page of the register: the records of every quote and repair, searched, filtered and sorted on the server. */
   register(query: FGasRegisterQuery = {}): Observable<PagedResult<FGasRegisterItem>> {
-    return this.http.get<PagedResult<FGasRegisterItem>>(`${this.baseUrl}/register`, { params: pageParams(query) });
+    return this.http.get<PagedResult<FGasRegisterItem>>(`${this.baseUrl}/register`, {
+      params: pageParams(query),
+    });
   }
 
   /** The register's kilograms per gas over the same search and filters, except the gas. */
   registerTotals(query: FGasRegisterQuery = {}): Observable<FGasTotal[]> {
-    return this.http.get<FGasTotal[]>(`${this.baseUrl}/register/totals`, { params: pageParams(query) });
+    return this.http.get<FGasTotal[]>(`${this.baseUrl}/register/totals`, {
+      params: pageParams(query),
+    });
   }
 
   /** Appends an F-Gas record to exactly one quote or repair. */

@@ -279,7 +279,12 @@ export class PdfTemplatesComponent {
     this.patch((def) => moveItemInArray(def.sections, event.previousIndex, event.currentIndex));
   }
 
-  protected toggleColumn(index: number, entry: PdfSectionCatalogEntry, key: string, on: boolean): void {
+  protected toggleColumn(
+    index: number,
+    entry: PdfSectionCatalogEntry,
+    key: string,
+    on: boolean,
+  ): void {
     this.patch((def) => {
       const set = new Set(def.sections[index].columns);
       if (on) set.add(key);
@@ -300,7 +305,14 @@ export class PdfTemplatesComponent {
 
   protected addSection(type: string): void {
     this.patch((def) =>
-      def.sections.push({ type, enabled: true, titleOverride: '', columns: [], options: {}, body: '' }),
+      def.sections.push({
+        type,
+        enabled: true,
+        titleOverride: '',
+        columns: [],
+        options: {},
+        body: '',
+      }),
     );
   }
 
@@ -325,11 +337,16 @@ export class PdfTemplatesComponent {
   protected save(): void {
     const working = this.working();
     const id = this.selectedId();
-    if (!working || id === null || this.nameControl.invalid || this.saving() || !this.dirty()) return;
+    if (!working || id === null || this.nameControl.invalid || this.saving() || !this.dirty())
+      return;
 
     this.saving.set(true);
     this.api
-      .update(id, { documentType: this.docType(), name: this.nameControl.value.trim(), definition: working })
+      .update(id, {
+        documentType: this.docType(),
+        name: this.nameControl.value.trim(),
+        definition: working,
+      })
       .subscribe({
         next: (template) => {
           this.saving.set(false);
@@ -338,7 +355,9 @@ export class PdfTemplatesComponent {
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.snackbar.error(err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'));
+          this.snackbar.error(
+            err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'),
+          );
         },
       });
   }
@@ -355,7 +374,10 @@ export class PdfTemplatesComponent {
     const system = this.templates().find((t) => t.isSystemDefault);
     if (!system) return;
     this.runMutation(
-      this.api.duplicate(system.id, this.uniqueName(this.transloco.translate('pdfTemplates.newName'))),
+      this.api.duplicate(
+        system.id,
+        this.uniqueName(this.transloco.translate('pdfTemplates.newName')),
+      ),
     );
   }
 
@@ -384,7 +406,9 @@ export class PdfTemplatesComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        this.snackbar.error(err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'));
+        this.snackbar.error(
+          err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'),
+        );
       },
     });
   }
@@ -393,7 +417,8 @@ export class PdfTemplatesComponent {
     const id = this.selectedId();
     const current = this.selected();
     if (id === null || !current || current.isSystemDefault || current.isActive) return;
-    if (!confirm(this.transloco.translate('pdfTemplates.deleteConfirm', { name: current.name }))) return;
+    if (!confirm(this.transloco.translate('pdfTemplates.deleteConfirm', { name: current.name })))
+      return;
 
     this.busy.set(true);
     this.api.remove(id).subscribe({
@@ -404,7 +429,9 @@ export class PdfTemplatesComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
-        this.snackbar.error(err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'));
+        this.snackbar.error(
+          err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'),
+        );
       },
     });
   }
@@ -418,7 +445,9 @@ export class PdfTemplatesComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
-        this.snackbar.error(err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'));
+        this.snackbar.error(
+          err.error?.detail ?? this.transloco.translate('pdfTemplates.saveError'),
+        );
       },
     });
   }
@@ -451,7 +480,9 @@ export class PdfTemplatesComponent {
   private showPreview(blob: Blob): void {
     this.revokeObjectUrl();
     this.lastObjectUrl = URL.createObjectURL(blob);
-    this.previewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(`${this.lastObjectUrl}#toolbar=0`));
+    this.previewUrl.set(
+      this.sanitizer.bypassSecurityTrustResourceUrl(`${this.lastObjectUrl}#toolbar=0`),
+    );
     this.previewLoading.set(false);
   }
 

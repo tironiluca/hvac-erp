@@ -6,7 +6,10 @@
         <span
           class="cal__live"
           [class.cal__live--on]="connected()"
-          [matTooltip]="(connected() ? 'installations.calendar.live' : 'installations.calendar.offline') | transloco"
+          [matTooltip]="
+            (connected() ? 'installations.calendar.live' : 'installations.calendar.offline')
+              | transloco
+          "
         ></span>
         {{ 'installations.calendar.count' | transloco: { count: totalVisible() } }}
       </p>
@@ -14,10 +17,17 @@
     </div>
     <div class="hvac-page__actions">
       @if (canPlan()) {
-        <button mat-stroked-button type="button" [attr.aria-expanded]="planning()" (click)="togglePlanning()">
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.aria-expanded]="planning()"
+          (click)="togglePlanning()"
+        >
           <mat-icon>assignment</mat-icon>
           {{ 'installations.calendar.jobs.title' | transloco }}
-          @if (toPlan.total()) { <span class="cal__to-plan">{{ toPlan.total() }}</span> }
+          @if (toPlan.total()) {
+            <span class="cal__to-plan">{{ toPlan.total() }}</span>
+          }
         </button>
       }
       @if (canPlan()) {
@@ -49,15 +59,31 @@
         [value]="viewMode()"
         (change)="setView($event.value)"
       >
-        <mat-button-toggle value="week">{{ 'installations.calendar.viewWeek' | transloco }}</mat-button-toggle>
-        <mat-button-toggle value="month">{{ 'installations.calendar.viewMonth' | transloco }}</mat-button-toggle>
+        <mat-button-toggle value="week">{{
+          'installations.calendar.viewWeek' | transloco
+        }}</mat-button-toggle>
+        <mat-button-toggle value="month">{{
+          'installations.calendar.viewMonth' | transloco
+        }}</mat-button-toggle>
       </mat-button-toggle-group>
 
-      <button mat-icon-button (click)="shift(-1)" [matTooltip]="'installations.calendar.prevPeriod' | transloco" [attr.aria-label]="'installations.calendar.prevPeriod' | transloco">
+      <button
+        mat-icon-button
+        (click)="shift(-1)"
+        [matTooltip]="'installations.calendar.prevPeriod' | transloco"
+        [attr.aria-label]="'installations.calendar.prevPeriod' | transloco"
+      >
         <mat-icon>chevron_left</mat-icon>
       </button>
-      <button mat-stroked-button (click)="goToday()">{{ 'installations.calendar.today' | transloco }}</button>
-      <button mat-icon-button (click)="shift(1)" [matTooltip]="'installations.calendar.nextPeriod' | transloco" [attr.aria-label]="'installations.calendar.nextPeriod' | transloco">
+      <button mat-stroked-button (click)="goToday()">
+        {{ 'installations.calendar.today' | transloco }}
+      </button>
+      <button
+        mat-icon-button
+        (click)="shift(1)"
+        [matTooltip]="'installations.calendar.nextPeriod' | transloco"
+        [attr.aria-label]="'installations.calendar.nextPeriod' | transloco"
+      >
         <mat-icon>chevron_right</mat-icon>
       </button>
       <span class="cal__range">
@@ -73,9 +99,13 @@
       <mat-form-field class="cal__type" appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'installations.calendar.filterType' | transloco }}</mat-label>
         <mat-select [formControl]="typeFilter">
-          <mat-option [value]="null">{{ 'installations.calendar.allTypes' | transloco }}</mat-option>
+          <mat-option [value]="null">{{
+            'installations.calendar.allTypes' | transloco
+          }}</mat-option>
           @for (type of types; track type) {
-            <mat-option [value]="type">{{ 'installations.calendar.types.' + type | transloco }}</mat-option>
+            <mat-option [value]="type">{{
+              'installations.calendar.types.' + type | transloco
+            }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -83,7 +113,10 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'installations.calendar.filterInstaller' | transloco }}</mat-label>
         <mat-select [formControl]="installerFilter" multiple>
-          @for (installer of installersInView() | selectable: installerFilter.value; track installer.id) {
+          @for (
+            installer of installersInView() | selectable: installerFilter.value;
+            track installer.id
+          ) {
             <mat-option [value]="installer.id">{{ installer.name }}</mat-option>
           }
         </mat-select>
@@ -92,7 +125,9 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'installations.calendar.filterCrew' | transloco }}</mat-label>
         <mat-select [formControl]="crewFilter">
-          <mat-option [value]="null">{{ 'installations.calendar.allCrews' | transloco }}</mat-option>
+          <mat-option [value]="null">{{
+            'installations.calendar.allCrews' | transloco
+          }}</mat-option>
           @for (crew of crews(); track crew.id) {
             <mat-option [value]="crew.id">
               {{ 'installations.calendar.crew' | transloco: { n: crew.crew } }}
@@ -105,7 +140,12 @@
       </mat-form-field>
 
       @if (typeFilter.value || installerFilter.value.length || crewFilter.value != null) {
-        <button mat-icon-button (click)="clearFilters()" [matTooltip]="'installations.calendar.clearFilters' | transloco" [attr.aria-label]="'installations.calendar.clearFilters' | transloco">
+        <button
+          mat-icon-button
+          (click)="clearFilters()"
+          [matTooltip]="'installations.calendar.clearFilters' | transloco"
+          [attr.aria-label]="'installations.calendar.clearFilters' | transloco"
+        >
           <mat-icon>filter_alt_off</mat-icon>
         </button>
       }
@@ -117,7 +157,9 @@
       <hvac-unscheduled-jobs class="cal__jobs" (schedule)="askSchedule($event)" />
     }
     @if (loading()) {
-      <div class="hvac-loading"><mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" /></div>
+      <div class="hvac-loading">
+        <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+      </div>
     } @else if (viewMode() === 'week') {
       <div
         class="cal__week"
@@ -167,8 +209,10 @@
                 >
                   <span class="cal__band-label">
                     {{
-                      (row.slot === null ? 'installations.anyTime' : 'installations.slots.' + row.slot)
-                        | transloco
+                      (row.slot === null
+                        ? 'installations.anyTime'
+                        : 'installations.slots.' + row.slot
+                      ) | transloco
                     }}
                   </span>
                   @for (piece of row.items; track piece.item.id) {
@@ -196,14 +240,23 @@
                         />
                       }
                       <div class="cal__card-meta">
-                        @if (icons[item.type]; as icon) { <mat-icon class="cal__kind">{{ icon }}</mat-icon> }
-                        <span>{{ item.reference ?? ('installations.calendar.reserved.title' | transloco) }}</span>
-                        @if (item.city) { <span>· {{ item.city }}</span> }
+                        @if (icons[item.type]; as icon) {
+                          <mat-icon class="cal__kind">{{ icon }}</mat-icon>
+                        }
+                        <span>{{
+                          item.reference ?? ('installations.calendar.reserved.title' | transloco)
+                        }}</span>
+                        @if (item.city) {
+                          <span>· {{ item.city }}</span>
+                        }
                       </div>
                       @if (piece.days > 1 || (piece.slot && piece.slot !== row.slot)) {
                         <div class="cal__card-meta">
                           @if (piece.days > 1) {
-                            <span>{{ 'installations.calendar.dayOf' | transloco: { n: piece.day, count: piece.days } }}</span>
+                            <span>{{
+                              'installations.calendar.dayOf'
+                                | transloco: { n: piece.day, count: piece.days }
+                            }}</span>
                           }
                           @if (piece.slot && piece.slot !== row.slot) {
                             <span>{{ 'installations.slots.' + piece.slot | transloco }}</span>
@@ -277,7 +330,12 @@
                     }
                     <button type="button" class="cal__chip-title">{{ titleOf(item) }}</button>
                     @if (item.status !== 'Planned') {
-                      <hvac-appointment-status class="cal__chip-status" [status]="item.status" [reason]="item.statusReason" iconOnly />
+                      <hvac-appointment-status
+                        class="cal__chip-status"
+                        [status]="item.status"
+                        [reason]="item.statusReason"
+                        iconOnly
+                      />
                     }
                     <span class="cal__chip-reference">{{ item.reference }}</span>
                   </article>

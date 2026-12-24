@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -8,7 +15,11 @@ import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { StatisticsService } from '../../core/services/statistics.service';
 import { CurrentUserService } from '../../core/services/current-user.service';
 import { LookupsService } from '../../core/services/lookups.service';
-import type { SalesDimension, Statistics, StatisticsQuery } from '../../core/models/statistics.model';
+import type {
+  SalesDimension,
+  Statistics,
+  StatisticsQuery,
+} from '../../core/models/statistics.model';
 import { exportFile } from '../../shared/data-table/table-export';
 import { FunFactsComponent } from './fun-facts.component';
 import { OperationsReportComponent } from './operations-report.component';
@@ -18,7 +29,18 @@ import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-re
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, FunFactsComponent, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, SalesWeeksComponent, TranslocoModule],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    PercentPipe,
+    FormsModule,
+    FunFactsComponent,
+    MatButtonModule,
+    OperationsReportComponent,
+    SalesBreakdownComponent,
+    SalesWeeksComponent,
+    TranslocoModule,
+  ],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,14 +55,19 @@ export class SalesReportComponent {
 
   protected stores = inject(CurrentUserService).listStores;
   protected lookupsFailed = signal(false);
-  protected options = toSignal(forkJoin({
-    operators: this.lookups.getOperators(),
-    sources: this.lookups.getClientSources(),
-    departments: this.lookups.getQuoteDepartments(),
-  }).pipe(catchError(() => {
-    this.lookupsFailed.set(true);
-    return of({ operators: [], sources: [], departments: [] });
-  })), { initialValue: { operators: [], sources: [], departments: [] } });
+  protected options = toSignal(
+    forkJoin({
+      operators: this.lookups.getOperators(),
+      sources: this.lookups.getClientSources(),
+      departments: this.lookups.getQuoteDepartments(),
+    }).pipe(
+      catchError(() => {
+        this.lookupsFailed.set(true);
+        return of({ operators: [], sources: [], departments: [] });
+      }),
+    ),
+    { initialValue: { operators: [], sources: [], departments: [] } },
+  );
   protected to = new Date().toISOString().slice(0, 10);
   protected from = this.to.slice(0, 7) + '-01';
   protected storeId: number | null = null;
@@ -67,7 +94,9 @@ export class SalesReportComponent {
   /** The units' part of what was bought; the rest is work. */
   protected readonly unitsRate = computed(() => {
     const r = this.report();
-    return r ? rate(r.purchaseUnitsValue, r.purchaseUnitsValue + r.purchaseInstallationValue) : null;
+    return r
+      ? rate(r.purchaseUnitsValue, r.purchaseUnitsValue + r.purchaseInstallationValue)
+      : null;
   });
   protected readonly recalledRate = computed(() => {
     const cycle = this.report()?.cycle;
@@ -76,21 +105,37 @@ export class SalesReportComponent {
   /** The quotes of the same period nobody was called back about. */
   protected readonly notRecalledRate = computed(() => {
     const r = this.report();
-    return r ? rate(r.cohortConfirmedCount - r.cycle.recalledConfirmedCount, r.issuedCount - r.cycle.recalledCount) : null;
+    return r
+      ? rate(
+          r.cohortConfirmedCount - r.cycle.recalledConfirmedCount,
+          r.issuedCount - r.cycle.recalledCount,
+        )
+      : null;
   });
-  protected readonly maxOpen = computed(() => Math.max(1, ...(this.report()?.cycle.open ?? []).map(a => a.count)));
-  protected readonly maxIssued = computed(() => Math.max(1, ...(this.report()?.months ?? []).map(m => m.issuedCount)));
+  protected readonly maxOpen = computed(() =>
+    Math.max(1, ...(this.report()?.cycle.open ?? []).map((a) => a.count)),
+  );
+  protected readonly maxIssued = computed(() =>
+    Math.max(1, ...(this.report()?.months ?? []).map((m) => m.issuedCount)),
+  );
 
   constructor() {
-    this.requests.pipe(switchMap(query => this.api.get(query).pipe(
-      map(report => ({ report, query })),
-      catchError(() => of(null)),
-    )), takeUntilDestroyed()).subscribe(result => {
-      this.report.set(result?.report ?? null);
-      this.applied.set(result?.query ?? null);
-      this.failed.set(result === null);
-      this.loading.set(false);
-    });
+    this.requests
+      .pipe(
+        switchMap((query) =>
+          this.api.get(query).pipe(
+            map((report) => ({ report, query })),
+            catchError(() => of(null)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.report.set(result?.report ?? null);
+        this.applied.set(result?.query ?? null);
+        this.failed.set(result === null);
+        this.loading.set(false);
+      });
     this.load();
   }
 
@@ -122,7 +167,9 @@ export class SalesReportComponent {
       ...(this.operations()?.exportRows(translate) ?? []),
     ];
     // Capture the applied scope, not unsubmitted changes to the filter form.
-    rows.splice(1, 0,
+    rows.splice(
+      1,
+      0,
       [translate('workspace.store'), '', query.storeId ?? all],
       [translate('statistics.operator'), '', query.operatorId ?? all],
       [translate('statistics.department'), '', query.department ?? all],

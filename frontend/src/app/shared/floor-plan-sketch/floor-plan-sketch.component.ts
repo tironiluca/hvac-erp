@@ -39,9 +39,27 @@ const HIGHLIGHTER_OPACITY = 0.35;
 const ERASE_RADIUS = 12;
 
 // The legacy `disPlan` palette (MSINKAUT named colours), in draw order.
-const PALETTE = ['#1a1c1d', '#c0392b', '#e67e22', '#f1c40f', '#7dcea0', '#27ae60', '#5dade2', '#2471a3'];
+const PALETTE = [
+  '#1a1c1d',
+  '#c0392b',
+  '#e67e22',
+  '#f1c40f',
+  '#7dcea0',
+  '#27ae60',
+  '#5dade2',
+  '#2471a3',
+];
 /** The colours' names for screen readers (`floorPlanSketch.colours.*`), in palette order. */
-const PALETTE_NAMES = ['black', 'red', 'orange', 'yellow', 'lightGreen', 'green', 'lightBlue', 'blue'];
+const PALETTE_NAMES = [
+  'black',
+  'red',
+  'orange',
+  'yellow',
+  'lightGreen',
+  'green',
+  'lightBlue',
+  'blue',
+];
 
 interface Snapshot {
   sheets: FloorPlanStroke[][];
@@ -50,12 +68,22 @@ interface Snapshot {
 
 @Component({
   selector: 'hvac-floor-plan-sketch',
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, MatTooltipModule, TranslocoModule],
+  imports: [
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatIconModule,
+    MatTooltipModule,
+    TranslocoModule,
+  ],
   templateUrl: './floor-plan-sketch.component.html',
   styleUrl: './floor-plan-sketch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
-    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FloorPlanSketchComponent), multi: true },
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => FloorPlanSketchComponent),
+      multi: true,
+    },
   ],
 })
 export class FloorPlanSketchComponent implements ControlValueAccessor {
@@ -317,7 +345,12 @@ export class FloorPlanSketchComponent implements ControlValueAccessor {
 
     if (this.mode() === 'pan') {
       this.panning = true;
-      this.panStart = { clientX: event.clientX, clientY: event.clientY, panX: this.panX, panY: this.panY };
+      this.panStart = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        panX: this.panX,
+        panY: this.panY,
+      };
       return;
     }
 
@@ -436,7 +469,11 @@ export class FloorPlanSketchComponent implements ControlValueAccessor {
     let hit = -1;
     for (let i = strokes.length - 1; i >= 0; i--) {
       const s = strokes[i];
-      if (s.points.some((p) => Math.hypot(p[0] - point[0], p[1] - point[1]) <= ERASE_RADIUS + s.width / 2)) {
+      if (
+        s.points.some(
+          (p) => Math.hypot(p[0] - point[0], p[1] - point[1]) <= ERASE_RADIUS + s.width / 2,
+        )
+      ) {
         hit = i;
         break;
       }

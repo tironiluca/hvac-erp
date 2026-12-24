@@ -13,9 +13,21 @@ import { anInstaller } from '../../../testing/api-fixtures';
 import { TimeBlockDialogComponent } from './time-block-dialog.component';
 
 const COURSE: Appointment = {
-  id: 7, type: 'Block', storeId: 1, jobId: null, reference: null, clientName: null, city: null,
-  date: '2027-01-08T00:00:00Z', slot: 'FullDay', halfDays: 4, notes: 'Course', rowVersion: 'v1',
-  status: 'Planned', statusReason: null, statusAt: null,
+  id: 7,
+  type: 'Block',
+  storeId: 1,
+  jobId: null,
+  reference: null,
+  clientName: null,
+  city: null,
+  date: '2027-01-08T00:00:00Z',
+  slot: 'FullDay',
+  halfDays: 4,
+  notes: 'Course',
+  rowVersion: 'v1',
+  status: 'Planned',
+  statusReason: null,
+  statusAt: null,
   installers: [{ id: 4, name: 'Dario' }],
 };
 
@@ -33,10 +45,16 @@ describe('TimeBlockDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         TimeBlockDialogComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: { block, storeId: 1, installers: [anInstaller({ id: 3 })], editable } },
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: { block, storeId: 1, installers: [anInstaller({ id: 3 })], editable },
+        },
         { provide: MatDialogRef, useValue: { close } },
         { provide: MatDialog, useValue: { open } },
         { provide: LookupsService, useValue: { getDaySlots: () => of([]) } },
@@ -47,10 +65,20 @@ describe('TimeBlockDialogComponent', () => {
     const fixture = TestBed.createComponent(TimeBlockDialogComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const dialog = fixture.componentInstance as unknown as { form: FormGroup; submit(): void; remove(b: Appointment): void };
-    return { el, form: dialog.form, submit: () => dialog.submit(), remove: (b: Appointment) => dialog.remove(b) };
+    const dialog = fixture.componentInstance as unknown as {
+      form: FormGroup;
+      submit(): void;
+      remove(b: Appointment): void;
+    };
+    return {
+      el,
+      form: dialog.form,
+      submit: () => dialog.submit(),
+      remove: (b: Appointment) => dialog.remove(b),
+    };
   }
-  const refused = (status: number, body: object = {}) => throwError(() => new HttpErrorResponse({ status, error: body }));
+  const refused = (status: number, body: object = {}) =>
+    throwError(() => new HttpErrorResponse({ status, error: body }));
 
   it('reserves time once it is said what for, when and whose', () => {
     const { form, submit } = setup(null);
@@ -64,7 +92,13 @@ describe('TimeBlockDialogComponent', () => {
     form.patchValue({ installerIds: [3], slot: 'Afternoon' });
     submit();
     expect(saveBlock).toHaveBeenCalledExactlyOnceWith(null, {
-      notes: 'Van service', date: '2027-01-08T00:00:00', slot: 'Afternoon', halfDays: null, installerIds: [3], rowVersion: null, acceptConflicts: false,
+      notes: 'Van service',
+      date: '2027-01-08T00:00:00',
+      slot: 'Afternoon',
+      halfDays: null,
+      installerIds: [3],
+      rowVersion: null,
+      acceptConflicts: false,
     });
     expect(close).toHaveBeenCalledExactlyOnceWith({ saved: COURSE });
   });
@@ -73,9 +107,17 @@ describe('TimeBlockDialogComponent', () => {
     const { form, submit } = setup(COURSE);
     form.patchValue({ notes: 'Course, day two' });
     submit();
-    expect(saveBlock).toHaveBeenCalledWith(7, expect.objectContaining({
-      notes: 'Course, day two', date: '2027-01-08T00:00:00', slot: 'FullDay', halfDays: 4, installerIds: [4], rowVersion: 'v1',
-    }));
+    expect(saveBlock).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        notes: 'Course, day two',
+        date: '2027-01-08T00:00:00',
+        slot: 'FullDay',
+        halfDays: 4,
+        installerIds: [4],
+        rowVersion: 'v1',
+      }),
+    );
   });
 
   it('stays open, with what was typed, when the planner leaves a double booking or saving fails', () => {
@@ -110,7 +152,10 @@ describe('TimeBlockDialogComponent', () => {
 
   it('is removed once confirmed', () => {
     const { remove } = setup(COURSE);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
     remove(COURSE);
     expect(deleteBlock).not.toHaveBeenCalled();
     remove(COURSE);
@@ -122,6 +167,8 @@ describe('TimeBlockDialogComponent', () => {
   it('only shows it to who cannot plan', () => {
     const { el, form } = setup(COURSE, false);
     expect(form.disabled).toBe(true);
-    expect([...el.querySelectorAll('mat-dialog-actions button')].map((b) => b.textContent!.trim())).toEqual(['common.close']);
+    expect(
+      [...el.querySelectorAll('mat-dialog-actions button')].map((b) => b.textContent!.trim()),
+    ).toEqual(['common.close']);
   });
 });

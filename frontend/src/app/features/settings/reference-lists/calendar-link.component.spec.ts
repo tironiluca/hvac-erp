@@ -24,7 +24,10 @@ describe('CalendarLinkComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         CalendarLinkComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
         { provide: ReferenceListsService, useValue: lists },
@@ -38,10 +41,13 @@ describe('CalendarLinkComponent', () => {
     fixture.componentInstance.changed.subscribe(changed);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const buttons = () => [...el.querySelectorAll<HTMLButtonElement>('.calendar-link__actions button')];
+    const buttons = () => [
+      ...el.querySelectorAll<HTMLButtonElement>('.calendar-link__actions button'),
+    ];
     return {
       el,
-      labels: () => buttons().map((b) => b.textContent!.trim().replace('referenceLists.calendar.', '')),
+      labels: () =>
+        buttons().map((b) => b.textContent!.trim().replace('referenceLists.calendar.', '')),
       press: (index: number) => {
         buttons()[index].click();
         fixture.detectChanges();
@@ -85,7 +91,9 @@ describe('CalendarLinkComponent', () => {
 
   it('says why it could not', () => {
     const { press, labels } = setup();
-    lists.createCalendarLink.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Retired.' } })));
+    lists.createCalendarLink.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Retired.' } })),
+    );
     press(0);
     expect(snackbar.error).toHaveBeenCalledWith('Retired.');
     expect(labels()).toEqual(['make']);

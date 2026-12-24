@@ -8,7 +8,10 @@ import { MatrixCombination, UnitMatrix } from '../../../core/models/catalogue.mo
   selector: 'hvac-unit-matrix-note',
   imports: [DecimalPipe, TranslocoModule],
   template: `
-    {{ 'quotes.unitMatrix.' + (matrix().maxIndoorUnits ? 'upTo' : 'listed') | transloco: { max: matrix().maxIndoorUnits } }}
+    {{
+      'quotes.unitMatrix.' + (matrix().maxIndoorUnits ? 'upTo' : 'listed')
+        | transloco: { max: matrix().maxIndoorUnits }
+    }}
     @if (matrix().source) {
       {{ 'quotes.unitMatrix.source' | transloco: { source: matrix().source } }}
     }
@@ -16,10 +19,14 @@ import { MatrixCombination, UnitMatrix } from '../../../core/models/catalogue.mo
       <div>
         {{ made.sizes }}:
         @if (made.coolingKw != null) {
-          <span>{{ 'quotes.unitMatrix.cooling' | transloco: { kw: (made.coolingKw | number: '1.0-2') } }}</span>
+          <span>{{
+            'quotes.unitMatrix.cooling' | transloco: { kw: (made.coolingKw | number: '1.0-2') }
+          }}</span>
         }
         @if (made.heatingKw != null) {
-          <span>{{ 'quotes.unitMatrix.heating' | transloco: { kw: (made.heatingKw | number: '1.0-2') } }}</span>
+          <span>{{
+            'quotes.unitMatrix.heating' | transloco: { kw: (made.heatingKw | number: '1.0-2') }
+          }}</span>
         }
       </div>
     }

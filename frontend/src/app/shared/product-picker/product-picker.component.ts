@@ -69,10 +69,13 @@ export class ProductPickerComponent implements ControlValueAccessor {
   /** Offer only these units, such as those the outdoor unit chosen still takes; null offers any. */
   readonly within = input<ReadonlySet<number> | null>(null);
   /** The same units in the same order, so that an equal set is not searched again; null for any. */
-  private readonly ids = computed(() => {
-    const within = this.within();
-    return within && [...within].sort((a, b) => a - b);
-  }, { equal: (a, b) => a?.join() === b?.join() });
+  private readonly ids = computed(
+    () => {
+      const within = this.within();
+      return within && [...within].sort((a, b) => a - b);
+    },
+    { equal: (a, b) => a?.join() === b?.join() },
+  );
   protected readonly nothingFits = computed(() => this.ids()?.length === 0);
   /** A unit was picked from the options; the control already has its id. */
   readonly picked = output<Product>();
@@ -134,7 +137,12 @@ export class ProductPickerComponent implements ControlValueAccessor {
           this.loading.set(true);
           this.failed.set(false);
           return this.lookups
-            .getProducts({ category: this.category(), search, limit: PICKER_PAGE + 1, ...(within && { within }) })
+            .getProducts({
+              category: this.category(),
+              search,
+              limit: PICKER_PAGE + 1,
+              ...(within && { within }),
+            })
             .pipe(
               catchError(() => {
                 this.failed.set(true);

@@ -8,7 +8,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -127,7 +130,9 @@ export class RepairFormComponent {
   protected installers = signal<Installer[]>([]);
 
   protected clientControl = new FormControl<Client | string | null>(null, {
-    validators: [(control) => (control.value && typeof control.value === 'object' ? null : { required: true })],
+    validators: [
+      (control) => (control.value && typeof control.value === 'object' ? null : { required: true }),
+    ],
   });
   protected clientOptions = signal<Client[]>([]);
 
@@ -135,7 +140,9 @@ export class RepairFormComponent {
   protected scheduleDate = new FormControl<Date | null>(null);
   protected scheduleSlot = new FormControl<DaySlot | null>(null);
   protected scheduleNotes = new FormControl('');
-  protected readonly daySlots = toSignal(inject(LookupsService).getDaySlots(), { initialValue: [] });
+  protected readonly daySlots = toSignal(inject(LookupsService).getDaySlots(), {
+    initialValue: [],
+  });
   /** The time band of the appointment being changed, offered although retired since. */
   protected readonly editedSlot = computed(
     () => this.repair()?.scheduleEntries.find((v) => v.id === this.editedVisitId())?.slot,
@@ -143,7 +150,10 @@ export class RepairFormComponent {
   protected readonly offered = offered;
 
   protected form = new FormGroup({
-    type: new FormControl<RepairType>('Repair', { nonNullable: true, validators: [Validators.required] }),
+    type: new FormControl<RepairType>('Repair', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     quoteId: new FormControl<number | null>(null),
     brand: new FormControl(''),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -176,9 +186,7 @@ export class RepairFormComponent {
   constructor() {
     this.lookupsService.getServiceItems().subscribe((items) => this.serviceItemsList.set(items));
     this.lookupsService.getInstallers().subscribe((installers) => this.installers.set(installers));
-    this.lookupsService
-      .getRepairStatuses()
-      .subscribe((rows) => this.statusRows.set(rows));
+    this.lookupsService.getRepairStatuses().subscribe((rows) => this.statusRows.set(rows));
 
     this.clientControl.valueChanges
       .pipe(
@@ -213,7 +221,9 @@ export class RepairFormComponent {
       // "New repair" on a client's page.
       const clientId = Number(this.route.snapshot.queryParamMap.get('clientId'));
       if (clientId) {
-        this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
+        this.clientsService
+          .getById(clientId)
+          .subscribe((client) => this.clientControl.setValue(client));
       }
     }
   }
@@ -283,10 +293,14 @@ export class RepairFormComponent {
 
     const id = this.repairId();
     const save$: Observable<RepairDetail | null> = id
-      ? this.staleRecord.saving((rowVersion) => this.repairsService.update(id, { ...request, rowVersion }), this.openedVersion, {
-          link: ['/repairs', id],
-          reload: () => this.openRepair(id),
-        })
+      ? this.staleRecord.saving(
+          (rowVersion) => this.repairsService.update(id, { ...request, rowVersion }),
+          this.openedVersion,
+          {
+            link: ['/repairs', id],
+            reload: () => this.openRepair(id),
+          },
+        )
       : this.repairsService.create(request);
     save$.subscribe({
       next: (detail) => {
@@ -302,7 +316,10 @@ export class RepairFormComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        const message = err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate('repairs.saveError');
+        const message =
+          err.status === 400 && err.error?.detail
+            ? err.error.detail
+            : this.transloco.translate('repairs.saveError');
         this.snackbar.error(message);
       },
     });
@@ -373,13 +390,17 @@ export class RepairFormComponent {
   protected readonly isOver = isOver;
 
   protected onVisitStatus({ id, status, statusReason, statusAt, rowVersion }: Appointment): void {
-    this.setVisits((visits) => visits.map((v) => (v.id === id ? { ...v, status, statusReason, statusAt, rowVersion } : v)));
+    this.setVisits((visits) =>
+      visits.map((v) => (v.id === id ? { ...v, status, statusReason, statusAt, rowVersion } : v)),
+    );
     if (this.editedVisitId() === id && isOver({ status })) this.resetVisitForm();
   }
 
   /** Reads the appointments again after someone else changed one; the rest of the form keeps what was typed. */
   protected refreshVisits(): void {
-    this.repairsService.getById(this.repairId()!).subscribe((repair) => this.setVisits(() => repair.scheduleEntries));
+    this.repairsService
+      .getById(this.repairId()!)
+      .subscribe((repair) => this.setVisits(() => repair.scheduleEntries));
   }
 
   protected deleteVisit(visit: RepairScheduleEntry): void {
@@ -391,7 +412,10 @@ export class RepairFormComponent {
         if (this.editedVisitId() === visit.id) this.resetVisitForm();
       },
       error: (err: unknown) => {
-        const message = apiErrorMessage(err, this.transloco.translate('repairs.deleteScheduleError'));
+        const message = apiErrorMessage(
+          err,
+          this.transloco.translate('repairs.deleteScheduleError'),
+        );
         if (message) this.snackbar.error(message);
       },
     });
@@ -401,7 +425,12 @@ export class RepairFormComponent {
   private setVisits(change: (visits: RepairScheduleEntry[]) => RepairScheduleEntry[]): void {
     this.repair.update((r) =>
       r
-        ? { ...r, scheduleEntries: change(r.scheduleEntries).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id) }
+        ? {
+            ...r,
+            scheduleEntries: change(r.scheduleEntries).sort(
+              (a, b) => a.date.localeCompare(b.date) || a.id - b.id,
+            ),
+          }
         : r,
     );
   }
@@ -450,7 +479,9 @@ export class RepairFormComponent {
   private populateForm(detail: RepairDetail): void {
     this.openedVersion = detail.rowVersion;
     this.form.controls.serviceItems.clear();
-    this.clientsService.getById(detail.clientId).subscribe((client) => this.clientControl.setValue(client));
+    this.clientsService
+      .getById(detail.clientId)
+      .subscribe((client) => this.clientControl.setValue(client));
 
     this.form.patchValue({
       type: detail.type,
@@ -468,14 +499,24 @@ export class RepairFormComponent {
     });
 
     for (const item of detail.serviceItems) {
-      this.form.controls.serviceItems.push(this.createServiceItemGroup(item.serviceItemId, item.quantity));
+      this.form.controls.serviceItems.push(
+        this.createServiceItemGroup(item.serviceItemId, item.quantity),
+      );
     }
   }
 
-  private createServiceItemGroup(serviceItemId: number | null = null, quantity = 1): ServiceItemGroup {
+  private createServiceItemGroup(
+    serviceItemId: number | null = null,
+    quantity = 1,
+  ): ServiceItemGroup {
     return new FormGroup({
-      serviceItemId: new FormControl<number | null>(serviceItemId, { validators: [Validators.required] }),
-      quantity: new FormControl(quantity, { nonNullable: true, validators: [Validators.required, Validators.min(0.01)] }),
+      serviceItemId: new FormControl<number | null>(serviceItemId, {
+        validators: [Validators.required],
+      }),
+      quantity: new FormControl(quantity, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(0.01)],
+      }),
     });
   }
 }

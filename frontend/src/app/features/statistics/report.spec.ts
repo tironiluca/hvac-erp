@@ -3,12 +3,43 @@ import { reportRows, reportSnapshot } from './report';
 
 const data: Dashboard = {
   weekStart: '2026-12-28T00:00:00Z',
-  quotes: { awaitingSurvey: 2, awaitingRecall: 3, awaitingConfirmation: 4, confirmedLast30Days: 5, oldestOpen: [] },
-  openRepairsByStatus: [{ status: 'New', count: 6 }, { status: 'Waiting', count: 2 }],
+  quotes: {
+    awaitingSurvey: 2,
+    awaitingRecall: 3,
+    awaitingConfirmation: 4,
+    confirmedLast30Days: 5,
+    oldestOpen: [],
+  },
+  openRepairsByStatus: [
+    { status: 'New', count: 6 },
+    { status: 'Waiting', count: 2 },
+  ],
   urgentOpenRepairs: 1,
   weekInstallations: [
-    { id: 1, quoteId: 1, quoteNumber: '1/1', clientName: 'Sample client', city: null, date: '2026-12-28T00:00:00Z', slot: 'Morning', halfDays: null, installers: [], status: 'Planned' },
-    { id: 2, quoteId: 2, quoteNumber: '2/1', clientName: 'Another client', city: null, date: '2027-01-03T00:00:00Z', slot: 'Afternoon', halfDays: null, installers: [], status: 'Planned' },
+    {
+      id: 1,
+      quoteId: 1,
+      quoteNumber: '1/1',
+      clientName: 'Sample client',
+      city: null,
+      date: '2026-12-28T00:00:00Z',
+      slot: 'Morning',
+      halfDays: null,
+      installers: [],
+      status: 'Planned',
+    },
+    {
+      id: 2,
+      quoteId: 2,
+      quoteNumber: '2/1',
+      clientName: 'Another client',
+      city: null,
+      date: '2027-01-03T00:00:00Z',
+      slot: 'Afternoon',
+      halfDays: null,
+      installers: [],
+      status: 'Planned',
+    },
   ],
   recentActivity: [],
   erpExportsFailed: 0,
@@ -37,7 +68,13 @@ describe('statistics report', () => {
 
   it('leaves out what was not done: it is planned again', () => {
     const [first, second] = data.weekInstallations;
-    const report = reportSnapshot({ ...data, weekInstallations: [{ ...first, status: 'NotDone' }, { ...second, status: 'Done' }] });
+    const report = reportSnapshot({
+      ...data,
+      weekInstallations: [
+        { ...first, status: 'NotDone' },
+        { ...second, status: 'Done' },
+      ],
+    });
     expect([report.installations, report.days[0].count, report.days[6].count]).toEqual([1, 0, 1]);
   });
 

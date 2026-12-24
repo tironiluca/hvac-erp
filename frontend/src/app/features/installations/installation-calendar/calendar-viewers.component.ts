@@ -80,10 +80,17 @@ export class CalendarViewersComponent {
     return this.realtime
       .presence()
       .filter((v) => v.id !== me)
-      .map((v) => ({ id: v.id, name: v.name.includes('@') ? v.name.slice(0, v.name.indexOf('@')) : v.name }));
+      .map((v) => ({
+        id: v.id,
+        name: v.name.includes('@') ? v.name.slice(0, v.name.indexOf('@')) : v.name,
+      }));
   });
 
-  protected readonly names = computed(() => this.viewers().map((v) => v.name).join(', '));
+  protected readonly names = computed(() =>
+    this.viewers()
+      .map((v) => v.name)
+      .join(', '),
+  );
 
   protected initials(name: string): string {
     const parts = name.split(/[\s.]+/).filter(Boolean);

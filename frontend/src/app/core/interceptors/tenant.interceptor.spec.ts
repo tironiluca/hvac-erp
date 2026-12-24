@@ -1,10 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  HttpClient,
-  HttpContext,
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../environments/environment';
 import { TenantSelectionService } from '../services/tenant-selection.service';

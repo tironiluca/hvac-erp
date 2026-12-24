@@ -9,7 +9,9 @@ import { ScheduleConflictDialogComponent } from './schedule-conflict-dialog.comp
 export function scheduleConflicts(error: unknown): ScheduleConflict[] | null {
   if (!(error instanceof HttpErrorResponse) || error.status !== 409) return null;
   const conflicts = (error.error as { conflicts?: unknown } | null)?.conflicts;
-  return Array.isArray(conflicts) && conflicts.length > 0 ? (conflicts as ScheduleConflict[]) : null;
+  return Array.isArray(conflicts) && conflicts.length > 0
+    ? (conflicts as ScheduleConflict[])
+    : null;
 }
 
 /** Plans, and asks the planner when the server answers that someone is not free, or the company closed. */
@@ -27,10 +29,13 @@ export class ScheduleConflictsService {
         const conflicts = scheduleConflicts(error);
         if (!conflicts) return throwError(() => error);
         return this.dialog
-          .open<ScheduleConflictDialogComponent, ScheduleConflict[], boolean>(ScheduleConflictDialogComponent, {
-            data: conflicts,
-            width: '480px',
-          })
+          .open<ScheduleConflictDialogComponent, ScheduleConflict[], boolean>(
+            ScheduleConflictDialogComponent,
+            {
+              data: conflicts,
+              width: '480px',
+            },
+          )
           .afterClosed()
           .pipe(switchMap((accepted) => (accepted ? save(true) : of(null))));
       }),

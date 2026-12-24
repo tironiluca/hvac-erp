@@ -1,4 +1,13 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -11,7 +20,10 @@ import { CurrentUserService } from '../../core/services/current-user.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { toLocalDateIso } from '../../core/utils/date.util';
-import { ScheduleConflictsService, scheduleConflicts } from '../schedule-conflicts/schedule-conflicts.service';
+import {
+  ScheduleConflictsService,
+  scheduleConflicts,
+} from '../schedule-conflicts/schedule-conflicts.service';
 import { APPOINTMENT_STATUSES, APPOINTMENT_STATUS_ICONS, WithStatus } from './appointment-status';
 import { AppointmentStatusComponent } from './appointment-status.component';
 import { NotDoneDialogComponent } from './not-done-dialog.component';
@@ -22,7 +34,13 @@ import { NotDoneDialogComponent } from './not-done-dialog.component';
  */
 @Component({
   selector: 'hvac-appointment-status-menu',
-  imports: [AppointmentStatusComponent, MatIconModule, MatMenuModule, MatTooltipModule, TranslocoModule],
+  imports: [
+    AppointmentStatusComponent,
+    MatIconModule,
+    MatMenuModule,
+    MatTooltipModule,
+    TranslocoModule,
+  ],
   template: `
     @let a = appointment();
     @let name = 'appointments.status.' + a.status | transloco;
@@ -53,7 +71,11 @@ import { NotDoneDialogComponent } from './not-done-dialog.component';
         }
       </mat-menu>
     } @else {
-      <hvac-appointment-status [status]="a.status" [reason]="a.statusReason" [iconOnly]="iconOnly()" />
+      <hvac-appointment-status
+        [status]="a.status"
+        [reason]="a.statusReason"
+        [iconOnly]="iconOnly()"
+      />
     }
   `,
   styleUrl: './appointment-status.scss',
@@ -77,14 +99,18 @@ export class AppointmentStatusMenuComponent {
   protected readonly icons = APPOINTMENT_STATUS_ICONS;
   protected readonly saving = signal(false);
   /** The API's SalesOrAdmin policy. */
-  protected readonly canSet = computed(() => ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''));
+  protected readonly canSet = computed(() =>
+    ['Admin', 'Sales'].includes(this.currentUser.role() ?? ''),
+  );
   protected readonly known = computed(() => this.appointment().status as AppointmentStatus);
 
   /** The other statuses; before its day an appointment can only be called off. */
   protected readonly choices = computed(() => {
     const { status, date } = this.appointment();
     const early = date.slice(0, 10) > toLocalDateIso(new Date());
-    return APPOINTMENT_STATUSES.filter((s) => s !== status && (!early || s === 'Planned' || s === 'NotDone'));
+    return APPOINTMENT_STATUSES.filter(
+      (s) => s !== status && (!early || s === 'Planned' || s === 'NotDone'),
+    );
   });
 
   protected choose(status: AppointmentStatus): void {
@@ -118,7 +144,10 @@ export class AppointmentStatusMenuComponent {
             this.outdated.emit();
             return;
           }
-          const message = apiErrorMessage(error, this.transloco.translate('appointments.status.saveError'));
+          const message = apiErrorMessage(
+            error,
+            this.transloco.translate('appointments.status.saveError'),
+          );
           if (message) this.snackbar.error(message);
         },
       });

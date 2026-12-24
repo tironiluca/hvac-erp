@@ -10,7 +10,10 @@ describe('correlationInterceptor', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([correlationInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([correlationInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpClient);
     controller = TestBed.inject(HttpTestingController);
@@ -21,7 +24,9 @@ describe('correlationInterceptor', () => {
   it('tags each API call with a fresh id the server accepts', () => {
     http.get(`${environment.apiUrl}/quotes`).subscribe();
     http.get(`${environment.apiUrl}/quotes`).subscribe();
-    const [a, b] = controller.match(`${environment.apiUrl}/quotes`).map((r) => r.request.headers.get(CORRELATION_HEADER));
+    const [a, b] = controller
+      .match(`${environment.apiUrl}/quotes`)
+      .map((r) => r.request.headers.get(CORRELATION_HEADER));
 
     expect(a).toMatch(/^spa-[0-9a-f]{32}$/);
     expect(b).not.toBe(a);
@@ -29,6 +34,8 @@ describe('correlationInterceptor', () => {
 
   it('leaves third-party calls untouched', () => {
     http.get('https://example.com/x').subscribe();
-    expect(controller.expectOne('https://example.com/x').request.headers.has(CORRELATION_HEADER)).toBe(false);
+    expect(
+      controller.expectOne('https://example.com/x').request.headers.has(CORRELATION_HEADER),
+    ).toBe(false);
   });
 });

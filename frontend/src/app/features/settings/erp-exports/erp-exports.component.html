@@ -46,9 +46,11 @@
       <mat-button-toggle [value]="f">
         {{ 'erpExports.filters.' + f | transloco: { hours: list()?.stalledAfterHours ?? '…' } }}
         @if (count(f); as n) {
-          <span class="erp-exports__count" [class.erp-exports__count--alert]="f === 'Failed' || f === 'Stalled'">{{
-            n
-          }}</span>
+          <span
+            class="erp-exports__count"
+            [class.erp-exports__count--alert]="f === 'Failed' || f === 'Stalled'"
+            >{{ n }}</span
+          >
         }
       </mat-button-toggle>
     }

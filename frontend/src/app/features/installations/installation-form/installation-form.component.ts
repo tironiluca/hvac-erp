@@ -1,6 +1,13 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,14 +15,27 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Observable, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  forkJoin,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { InstallationsService } from '../../../core/services/installations.service';
 import { ClientsService } from '../../../core/services/clients.service';
 import { QuotesService } from '../../../core/services/quotes.service';
@@ -106,11 +126,16 @@ export class InstallationFormComponent {
   protected clientControl = new FormControl<Client | string | null>(null);
   protected clientOptions = signal<Client[]>([]);
   protected quoteOptions = signal<QuoteListItem[]>([]);
-  protected quoteIdControl = new FormControl<number | null>(null, { validators: [Validators.required] });
+  protected quoteIdControl = new FormControl<number | null>(null, {
+    validators: [Validators.required],
+  });
 
   protected form = new FormGroup({
     date: new FormControl<Date | null>(null, { validators: [Validators.required] }),
-    slot: new FormControl<DaySlot>('Morning', { nonNullable: true, validators: [Validators.required] }),
+    slot: new FormControl<DaySlot>('Morning', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     halfDays: new FormControl<number | null>(null),
     notes: new FormControl(''),
     installerIds: new FormControl<number[]>([], { nonNullable: true }),
@@ -168,7 +193,9 @@ export class InstallationFormComponent {
       .pipe(
         // Not the last quote's while this one's are on their way.
         switchMap((id) =>
-          id ? forkJoin([this.ofQuote(id), this.estimateOf(id)]).pipe(startWith(NOTHING_KNOWN)) : of(NOTHING_KNOWN),
+          id
+            ? forkJoin([this.ofQuote(id), this.estimateOf(id)]).pipe(startWith(NOTHING_KNOWN))
+            : of(NOTHING_KNOWN),
         ),
         takeUntilDestroyed(),
       )
@@ -266,7 +293,11 @@ export class InstallationFormComponent {
     return `${this.quoteNumber(quote)} — ${quote.finalPrice.toFixed(2)} €`;
   }
 
-  protected quoteNumber({ number, version, revision }: Pick<QuoteListItem, 'number' | 'version' | 'revision'>): string {
+  protected quoteNumber({
+    number,
+    version,
+    revision,
+  }: Pick<QuoteListItem, 'number' | 'version' | 'revision'>): string {
     return revision > 0 ? `${number}/${version}.${revision}` : `${number}/${version}`;
   }
 
@@ -300,13 +331,19 @@ export class InstallationFormComponent {
     const save$ = this.scheduleConflicts.confirming((acceptConflicts) =>
       id
         ? this.installationsService.update(id, { ...request, acceptConflicts })
-        : this.installationsService.create({ ...request, another: this.sameQuote().length > 0, acceptConflicts }),
+        : this.installationsService.create({
+            ...request,
+            another: this.sameQuote().length > 0,
+            acceptConflicts,
+          }),
     );
     save$.subscribe({
       next: (detail) => {
         this.saving.set(false);
         if (!detail) return;
-        this.snackbar.success(this.transloco.translate(id ? 'installations.updated' : 'installations.created'));
+        this.snackbar.success(
+          this.transloco.translate(id ? 'installations.updated' : 'installations.created'),
+        );
         if (id) {
           this.installation.set(detail);
         } else {
@@ -315,7 +352,10 @@ export class InstallationFormComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        const message = err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate('installations.saveError');
+        const message =
+          err.status === 400 && err.error?.detail
+            ? err.error.detail
+            : this.transloco.translate('installations.saveError');
         this.snackbar.error(message);
       },
     });
@@ -357,7 +397,12 @@ export class InstallationFormComponent {
   }
 
   /** Puts in the form when it is and who goes. */
-  private showPlan({ date, slot, halfDays, installers }: Appointment | ScheduledInstallation): void {
+  private showPlan({
+    date,
+    slot,
+    halfDays,
+    installers,
+  }: Appointment | ScheduledInstallation): void {
     this.form.patchValue({
       date: fromLocalDateIso(date.slice(0, 10)),
       slot: slot ?? undefined,

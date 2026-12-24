@@ -15,7 +15,9 @@ import { InstallerSummary } from '../../../core/models/installation.model';
       <p>{{ data.visit.clientName }} · {{ data.visit.reference }}</p>
       <div class="people">
         @for (installer of data.installers; track installer.id) {
-          <button mat-stroked-button type="button" [mat-dialog-close]="[installer.id]">{{ installer.name }}</button>
+          <button mat-stroked-button type="button" [mat-dialog-close]="[installer.id]">
+            {{ installer.name }}
+          </button>
         }
       </div>
     </mat-dialog-content>

@@ -97,7 +97,10 @@ export class ReferenceListsService {
 
   /** Gives an installer a new address for their calendar; its key is in this answer only. The one they had stops working. */
   createCalendarLink(installerId: number): Observable<CalendarFeedKey> {
-    return this.http.post<CalendarFeedKey>(`${this.url('installers')}/${installerId}/calendar-feed`, null);
+    return this.http.post<CalendarFeedKey>(
+      `${this.url('installers')}/${installerId}/calendar-feed`,
+      null,
+    );
   }
 
   removeCalendarLink(installerId: number): Observable<void> {

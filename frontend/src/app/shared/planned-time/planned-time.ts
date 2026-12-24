@@ -59,7 +59,16 @@ export function lasting(slot: DaySlot, halfDays: number | null | undefined): Pla
 export function lengthInWords(halfDays: number): { key: string; params: { days: number } } {
   const days = Math.floor(halfDays / 2);
   const half = halfDays % 2 === 1;
-  const word = days === 0 ? 'half' : days === 1 ? (half ? 'oneAndHalf' : 'one') : half ? 'manyAndHalf' : 'many';
+  const word =
+    days === 0
+      ? 'half'
+      : days === 1
+        ? half
+          ? 'oneAndHalf'
+          : 'one'
+        : half
+          ? 'manyAndHalf'
+          : 'many';
   return { key: `installations.length.${word}`, params: { days } };
 }
 

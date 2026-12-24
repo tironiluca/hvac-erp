@@ -21,7 +21,13 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.installations', icon: 'event', route: '/installations' },
   { labelKey: 'nav.fgas', icon: 'eco', route: '/fgas', module: 'FGas' },
   // Every setting, drilled down from the deployment to a company to one of its stores.
-  { labelKey: 'nav.settings', icon: 'settings', route: '/settings', settings: true, withoutTenant: true },
+  {
+    labelKey: 'nav.settings',
+    icon: 'settings',
+    route: '/settings',
+    settings: true,
+    withoutTenant: true,
+  },
 ];
 
 /**
@@ -51,7 +57,11 @@ export const DEPLOYMENT_SETTINGS = '/settings/deployment';
  * settings overview, which then shows the deployment level alone, and everything under it.
  */
 export function openWithoutTenant(path: string): boolean {
-  return path === '/settings' || path === DEPLOYMENT_SETTINGS || path.startsWith(`${DEPLOYMENT_SETTINGS}/`);
+  return (
+    path === '/settings' ||
+    path === DEPLOYMENT_SETTINGS ||
+    path.startsWith(`${DEPLOYMENT_SETTINGS}/`)
+  );
 }
 
 /** Where a platform administrator outside every company lands: the companies list. */

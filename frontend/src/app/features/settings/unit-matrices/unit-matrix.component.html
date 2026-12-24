@@ -29,7 +29,14 @@
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'admin.unitMatrices.maxLabel' | transloco }}</mat-label>
-          <input matInput type="number" inputmode="numeric" min="1" [max]="maxAtOnce" formControlName="maxIndoorUnits" />
+          <input
+            matInput
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="maxAtOnce"
+            formControlName="maxIndoorUnits"
+          />
           <mat-hint>{{ 'admin.unitMatrices.maxHint' | transloco }}</mat-hint>
           <mat-error>{{ 'admin.unitMatrices.number' | transloco: { max: maxAtOnce } }}</mat-error>
         </mat-form-field>
@@ -58,30 +65,46 @@
                   type="text"
                   autocomplete="off"
                   formControlName="size"
-                  [attr.aria-label]="('admin.unitMatrices.size' | transloco) + ' ' + unit.value.name"
+                  [attr.aria-label]="
+                    ('admin.unitMatrices.size' | transloco) + ' ' + unit.value.name
+                  "
                 />
                 <mat-error>{{ 'admin.unitMatrices.sizeInvalid' | transloco }}</mat-error>
               </mat-form-field>
               <button
                 mat-icon-button
                 type="button"
-                [attr.aria-label]="'admin.unitMatrices.remove' | transloco: { name: unit.value.name }"
+                [attr.aria-label]="
+                  'admin.unitMatrices.remove' | transloco: { name: unit.value.name }
+                "
                 (click)="remove(i)"
               >
                 <mat-icon>delete</mat-icon>
               </button>
             </div>
           }
-          <hvac-product-picker category="Indoor" [formControl]="toAdd" [label]="'admin.unitMatrices.add' | transloco" (picked)="add($event)" />
+          <hvac-product-picker
+            category="Indoor"
+            [formControl]="toAdd"
+            [label]="'admin.unitMatrices.add' | transloco"
+            (picked)="add($event)"
+          />
         </section>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'admin.unitMatrices.combinationsLabel' | transloco }}</mat-label>
-          <textarea matInput rows="10" spellcheck="false" class="matrix__combinations" formControlName="combinations"></textarea>
+          <textarea
+            matInput
+            rows="10"
+            spellcheck="false"
+            class="matrix__combinations"
+            formControlName="combinations"
+          ></textarea>
           <mat-hint>{{ 'admin.unitMatrices.combinationsHint' | transloco }}</mat-hint>
           @if (form.controls.combinations.errors; as wrong) {
             <mat-error>{{
-              'admin.unitMatrices.' + (wrong['twice'] ? 'twice' : 'unreadable') | transloco: wrong['twice'] ?? wrong['unreadable']
+              'admin.unitMatrices.' + (wrong['twice'] ? 'twice' : 'unreadable')
+                | transloco: wrong['twice'] ?? wrong['unreadable']
             }}</mat-error>
           }
         </mat-form-field>
@@ -96,14 +119,30 @@
 
         <div class="matrix__actions">
           @if (stored()!.indoorUnits.length > 0) {
-            <button mat-button type="button" color="warn" class="matrix__delete" (click)="delete()" [disabled]="saving()">
+            <button
+              mat-button
+              type="button"
+              color="warn"
+              class="matrix__delete"
+              (click)="delete()"
+              [disabled]="saving()"
+            >
               {{ 'admin.unitMatrices.delete' | transloco }}
             </button>
           }
-          <button mat-stroked-button type="button" (click)="revert()" [disabled]="saving() || form.pristine">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="revert()"
+            [disabled]="saving() || form.pristine"
+          >
             {{ 'settings.reset' | transloco }}
           </button>
-          <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving() || !!note()?.blocks">
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="form.invalid || form.pristine || saving() || !!note()?.blocks"
+          >
             @if (saving()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
             } @else {
@@ -113,6 +152,10 @@
         </div>
       </mat-card>
     </form>
-    <p><a class="matrix__link" routerLink="/settings/company/unit-matrices">{{ 'admin.unitMatrices.back' | transloco }}</a></p>
+    <p>
+      <a class="matrix__link" routerLink="/settings/company/unit-matrices">{{
+        'admin.unitMatrices.back' | transloco
+      }}</a>
+    </p>
   }
 </div>

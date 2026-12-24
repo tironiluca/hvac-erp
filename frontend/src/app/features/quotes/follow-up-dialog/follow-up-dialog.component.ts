@@ -73,7 +73,9 @@ export class FollowUpDialogComponent {
       validators: [Validators.maxLength(2000)],
     }),
     // A new one is the user's own unless given to somebody else.
-    ownerId: new FormControl<string | null>(this.followUp ? (this.followUp.ownerId ?? null) : this.me),
+    ownerId: new FormControl<string | null>(
+      this.followUp ? (this.followUp.ownerId ?? null) : this.me,
+    ),
   });
 
   private readonly offered = toSignal(

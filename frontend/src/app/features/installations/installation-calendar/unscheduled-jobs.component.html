@@ -13,12 +13,19 @@
     <mat-label>{{ 'installations.calendar.jobs.sort' | transloco }}</mat-label>
     <mat-select [formControl]="sort">
       @for (option of sorts; track option) {
-        <mat-option [value]="option">{{ 'installations.calendar.jobs.sorts.' + option.split(':')[0] | transloco }}</mat-option>
+        <mat-option [value]="option">{{
+          'installations.calendar.jobs.sorts.' + option.split(':')[0] | transloco
+        }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
 
-  <div class="jobs__list" cdkDropList cdkDropListSortingDisabled [cdkDropListEnterPredicate]="takesNothing">
+  <div
+    class="jobs__list"
+    cdkDropList
+    cdkDropListSortingDisabled
+    [cdkDropListEnterPredicate]="takesNothing"
+  >
     @for (group of store.groups(); track group.city) {
       @if (store.byCity()) {
         <h3 class="jobs__city">
@@ -36,26 +43,48 @@
         >
           <a class="job__client" [routerLink]="link(job)" draggable="false">{{ job.clientName }}</a>
           <div class="job__meta">
-            @if (job.type === 'Repair') { <mat-icon class="job__kind" aria-hidden="true">build</mat-icon> }
+            @if (job.type === 'Repair') {
+              <mat-icon class="job__kind" aria-hidden="true">build</mat-icon>
+            }
             <span>{{ job.reference }}</span>
-            @if (job.city) { <span>· {{ job.city }}</span> }
-            @if (storeName(job); as store) { <span>· {{ store }}</span> }
+            @if (job.city) {
+              <span>· {{ job.city }}</span>
+            }
+            @if (storeName(job); as store) {
+              <span>· {{ store }}</span>
+            }
           </div>
-          @if (job.description) { <p class="job__description">{{ job.description }}</p> }
+          @if (job.description) {
+            <p class="job__description">{{ job.description }}</p>
+          }
           <div class="job__foot">
             <span>
-              @if (job.urgent) { <strong class="job__urgent">{{ 'installations.calendar.jobs.urgent' | transloco }}</strong> · }
-              {{ 'installations.calendar.jobs.since' | transloco: { date: (job.since | date: 'd MMM y') } }}
+              @if (job.urgent) {
+                <strong class="job__urgent">{{
+                  'installations.calendar.jobs.urgent' | transloco
+                }}</strong>
+                ·
+              }
+              {{
+                'installations.calendar.jobs.since'
+                  | transloco: { date: (job.since | date: 'd MMM y') }
+              }}
               @if (job.estimatedHalfDays; as halfDays) {
                 @let length = lengthInWords(halfDays);
-                <br />{{ 'installations.calendar.jobs.estimate' | transloco: { length: (length.key | transloco: length.params) } }}
+                <br />{{
+                  'installations.calendar.jobs.estimate'
+                    | transloco: { length: (length.key | transloco: length.params) }
+                }}
               }
             </span>
             <button
               mat-button
               type="button"
               class="job__schedule"
-              [attr.aria-label]="'installations.calendar.jobs.scheduleJob' | transloco: { reference: job.reference, client: job.clientName }"
+              [attr.aria-label]="
+                'installations.calendar.jobs.scheduleJob'
+                  | transloco: { reference: job.reference, client: job.clientName }
+              "
               (click)="schedule.emit(job)"
             >
               {{ 'installations.calendar.jobs.schedule' | transloco }}
@@ -67,8 +96,8 @@
     @if (!store.jobs().length && !store.loading()) {
       <p class="jobs__note">
         {{
-          'installations.calendar.jobs.' + (store.failed() ? 'loadError' : store.search() ? 'noMatch' : 'none')
-            | transloco
+          'installations.calendar.jobs.' +
+            (store.failed() ? 'loadError' : store.search() ? 'noMatch' : 'none') | transloco
         }}
       </p>
     }
@@ -78,7 +107,10 @@
       </button>
     } @else if (store.jobs().length < store.total()) {
       <p class="jobs__note">
-        {{ 'installations.calendar.jobs.first' | transloco: { count: store.jobs().length, total: store.total() } }}
+        {{
+          'installations.calendar.jobs.first'
+            | transloco: { count: store.jobs().length, total: store.total() }
+        }}
       </p>
     }
   </div>

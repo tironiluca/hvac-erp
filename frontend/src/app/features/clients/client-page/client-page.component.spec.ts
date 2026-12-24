@@ -26,10 +26,12 @@ const appointment = (date: string, extra: Partial<ClientAppointment> = {}): Clie
   recordId: 1,
   reference: '12/1',
   date: `${date}T00:00:00Z`,
-  slot: 'Morning', halfDays: null,
+  slot: 'Morning',
+  halfDays: null,
   installers: [],
   notes: null,
-  status: 'Planned', statusReason: null,
+  status: 'Planned',
+  statusReason: null,
   ...extra,
 });
 
@@ -91,7 +93,9 @@ describe('orderAppointments', () => {
 
   it('has work of several days still to come until its last day is over', () => {
     const job = appointment('2026-06-09', { slot: 'FullDay', halfDays: 3 });
-    expect(['2026-06-10', '2026-06-11'].map((today) => orderAppointments([job], today)[0].upcoming)).toEqual([true, false]);
+    expect(
+      ['2026-06-10', '2026-06-11'].map((today) => orderAppointments([job], today)[0].upcoming),
+    ).toEqual([true, false]);
   });
 });
 

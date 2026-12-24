@@ -91,7 +91,9 @@ export class ErpExportsComponent {
   count(filter: ErpExportFilter): number | null {
     const list = this.list();
     if (!list || filter === 'All') return null;
-    return { Failed: list.failed, Pending: list.pending, Stalled: list.stalled, Sent: list.sent }[filter];
+    return { Failed: list.failed, Pending: list.pending, Stalled: list.stalled, Sent: list.sent }[
+      filter
+    ];
   }
 
   setFilter(filter: ErpExportFilter): void {
