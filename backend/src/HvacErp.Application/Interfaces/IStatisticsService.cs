@@ -12,4 +12,8 @@ public interface IStatisticsService
     /// <summary>The same cohort and filters, by one dimension.</summary>
     Task<SalesBreakdownDto> GetBreakdownAsync(SalesDimension by, DateOnly? from, DateOnly? to, int? storeId = null,
         int? operatorId = null, string? department = null, int? sourceId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Records and curiosities of the same period and filters.</summary>
+    Task<FunFactsDto> GetFunFactsAsync(DateOnly? from, DateOnly? to, int? storeId = null, int? operatorId = null,
+        string? department = null, int? sourceId = null, CancellationToken cancellationToken = default);
 }

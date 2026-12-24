@@ -7414,6 +7414,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/statistics/fun-facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Records and curiosities of the same period and filters: the fastest yes, the best day, the power installed. */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    storeId?: number;
+                    operatorId?: number;
+                    department?: string;
+                    sourceId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FunFactsDto"];
+                        "application/json": components["schemas"]["FunFactsDto"];
+                        "text/json": components["schemas"]["FunFactsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/statistics/operations": {
         parameters: {
             query?: never;
@@ -8733,6 +8778,8 @@ export interface components {
             /** @description The first of them and of the reserved time (up to 12): what is still to do first, by time of day, then what is over. */
             items: components["schemas"]["AppointmentDto"][];
         };
+        /** @enum {string} */
+        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
         /** @description Days on which nobody should be booked: a holiday or closure of the company, or an installer's leave. */
         DayOffDto: {
             /** Format: int32 */
@@ -9241,11 +9288,58 @@ export interface components {
             /** @description What was wrong with it. */
             reason: string;
         };
+        /** @description The yes that came soonest after the first quote of its number. */
+        FastestYesDto: {
+            /** Format: int32 */
+            quoteId: number;
+            /** @description The quote that got it, as `12/1`. */
+            reference: string;
+            /** Format: double */
+            hours: number;
+        };
+        /** @description The day of the week with the most yeses. */
+        FavouriteWeekdayDto: {
+            day: components["schemas"]["DayOfWeek"];
+            /**
+             * Format: int32
+             * @description Those on that day, of Total.
+             */
+            count: number;
+            /** Format: int32 */
+            total: number;
+        };
         /** @description Someone a quote's follow-up can be given to. */
         FollowUpOwnerDto: {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        /**
+         * @description The light-hearted side of a period: null for what there is nothing to tell about. A yes is the first confirmation of a
+         *     quote number, whichever of its versions and revisions got it.
+         */
+        FunFactsDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description Null without a unit whose power is known. */
+            installed: components["schemas"]["InstalledPowerDto"] | null;
+            /** @description Null with fewer than five yeses, which say nothing of a habit. */
+            favouriteWeekday: components["schemas"]["FavouriteWeekdayDto"] | null;
+            /** @description The day whose yeses are worth the most, at their final price. */
+            recordDay: components["schemas"]["RecordDayDto"] | null;
+            /** @description Null when no two working days in a row had a yes. */
+            longestStreak: components["schemas"]["WinningStreakDto"] | null;
+            /** @description The yes that came soonest after the first quote of its number. */
+            fastestYes: components["schemas"]["FastestYesDto"] | null;
+            /** @description Null when no quote was made over more than once. */
+            mostRemade: components["schemas"]["MostRemadeQuoteDto"] | null;
+            /**
+             * Format: double
+             * @description Of the outdoor units sold with a known gas, those under a GWP of 750, from 0 to 1.
+             */
+            lowGwpShare: number | null;
         };
         /** @description What the toolbar search found, by kind; each group is empty when the term cannot match it. */
         GlobalSearchDto: {
@@ -9466,6 +9560,16 @@ export interface components {
              */
             hoursPerDay: number;
         };
+        /** @description The outdoor units of the quotes first installed in the period, up to today. */
+        InstalledPowerDto: {
+            /**
+             * Format: double
+             * @description Their rated power together, in BTU/h.
+             */
+            btu: number;
+            /** Format: int32 */
+            units: number;
+        };
         /** @description An installer and their crew; `Active` false once retired (kept for the records naming them). */
         InstallerDto: {
             /** Format: int32 */
@@ -9665,6 +9769,15 @@ export interface components {
             removeVersion: string;
             /** @description The fields whose value comes from the one that goes; every other keeps the value it has, empty or not. */
             take?: components["schemas"]["ClientField"][] | null;
+        };
+        /** @description The quote with the most versions and revisions between the first one and its yes. */
+        MostRemadeQuoteDto: {
+            /** Format: int32 */
+            quoteId: number;
+            /** @description The quote that got it, as `12/2.1`. */
+            reference: string;
+            /** Format: int32 */
+            remakes: number;
         };
         /** @description Open quotes created between two ages in days, both included; the oldest have no ToDays. */
         OpenQuotesAgeDto: {
@@ -10489,6 +10602,15 @@ export interface components {
             at: string | null;
             /** @description The version it left: sent with a save, it says that this edit was seen and is replaced. */
             rowVersion: string;
+        };
+        /** @description The day whose yeses are worth the most, at their final price. */
+        RecordDayDto: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            value: number;
         };
         /** @description A refrigerant. */
         RefrigerantDto: {
@@ -11955,6 +12077,15 @@ export interface components {
         VoidFGasRecordRequest: {
             /** @description What was wrong with it (required, 500 characters at most). */
             reason: string;
+        };
+        /** @description Days in a row with a yes. A weekend without one does not end it, and only days with one count. */
+        WinningStreakDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            days: number;
         };
     };
     responses: never;

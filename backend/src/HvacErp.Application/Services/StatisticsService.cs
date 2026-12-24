@@ -168,28 +168,40 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
         return quotes;
     }
 
-    private async Task<SalesCycleDto> GetCycleAsync(IQueryable<Quote> quotes, IQueryable<Quote> cohort, DateTime start,
-        DateTime end, CancellationToken cancellationToken)
+    /// <summary>The yes of a quote number.</summary>
+    /// <param name="Days">Since its first quote.</param>
+    /// <param name="Remakes">Versions and revisions made in between.</param>
+    private sealed record Yes(int QuoteId, string Reference, DateTime At, decimal Value, double Days, int Remakes);
+
+    /// <summary>
+    /// A client says yes to a number once: a confirmed quote reopened as a revision is not won again.
+    /// One row per yes, with nothing of the client; medians and records are worked out from them in memory.
+    /// </summary>
+    private async Task<List<Yes>> GetYesesAsync(IQueryable<Quote> quotes, DateTime start, DateTime end, CancellationToken cancellationToken)
     {
-        // A client says yes to a number once: a confirmed quote reopened as a revision is not won again.
-        // One row per yes, with nothing of the client: the days, the median and the average are worked out here.
         var yeses = await quotes
             .Where(q => q.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt >= start && e.OccurredAt < end)
                 && !context.Quotes.Any(o => o.StoreId == q.StoreId && o.Number == q.Number
                     && o.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt < start)))
             .Select(q => new
             {
-                q.StoreId,
-                q.Number,
+                q.Id, q.StoreId, q.Number, q.Version, q.Revision, q.FinalPrice,
                 At = q.StatusEvents.Where(e => e.Status == QuoteStatusCodes.Confirmed).Min(e => e.OccurredAt),
                 Made = context.Quotes.Where(o => o.StoreId == q.StoreId && o.Number == q.Number).Select(o => o.CreatedAt).ToList(),
             })
             .ToListAsync(cancellationToken);
-        var won = yeses
+        return yeses
             .GroupBy(y => (y.StoreId, y.Number))
             .Select(g => g.MinBy(y => y.At)!)
-            .Select(y => (Days: Math.Max(0, (y.At - y.Made.Min()).TotalDays), Remakes: Math.Max(0, y.Made.Count(made => made <= y.At) - 1)))
+            .Select(y => new Yes(y.Id, QuoteMappingExtensions.DisplayNumber(y.Number, y.Version, y.Revision), y.At, y.FinalPrice,
+                Math.Max(0, (y.At - y.Made.Min()).TotalDays), Math.Max(0, y.Made.Count(made => made <= y.At) - 1)))
             .ToList();
+    }
+
+    private async Task<SalesCycleDto> GetCycleAsync(IQueryable<Quote> quotes, IQueryable<Quote> cohort, DateTime start,
+        DateTime end, CancellationToken cancellationToken)
+    {
+        var won = await GetYesesAsync(quotes, start, end, cancellationToken);
 
         var recalled = cohort.Where(q => q.StatusEvents.Any(r => r.Status == QuoteStatusCodes.Recalled && r.OccurredAt < end
             && !q.StatusEvents.Any(c => c.Status == QuoteStatusCodes.Confirmed && c.OccurredAt < r.OccurredAt)));
@@ -213,5 +225,83 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             won.Count(y => y.Days <= 7), won.Count(y => y.Days <= 30),
             won.Count == 0 ? null : Math.Round(won.Average(y => y.Remakes), 1),
             recalledCount, recalledConfirmed, open);
+    }
+
+    /// <inheritdoc />
+    public async Task<FunFactsDto> GetFunFactsAsync(DateOnly? from, DateOnly? to, int? storeId = null, int? operatorId = null,
+        string? department = null, int? sourceId = null, CancellationToken cancellationToken = default)
+    {
+        var period = ReportPeriod.Of(from, to, clock);
+        var quotes = Filtered(storeId, operatorId, department, sourceId);
+        var yeses = await GetYesesAsync(quotes, period.Start, period.End, cancellationToken);
+
+        var days = yeses.GroupBy(y => DateOnly.FromDateTime(y.At))
+            .Select(g => new RecordDayDto(g.Key, g.Count(), g.Sum(y => y.Value)))
+            .OrderBy(d => d.Date)
+            .ToList();
+        var weekday = days.GroupBy(d => d.Date.DayOfWeek)
+            .Select(g => new FavouriteWeekdayDto(g.Key, g.Sum(d => d.Count), yeses.Count))
+            .MaxBy(d => d.Count);
+        // Quotes brought in from elsewhere may have been made and confirmed in one go, which is no record.
+        var fastest = yeses.Where(y => y.Days > 0).MinBy(y => y.Days);
+        var remade = yeses.MaxBy(y => y.Remakes);
+
+        return new FunFactsDto(period.First, period.Last,
+            await GetInstalledPowerAsync(quotes, period, cancellationToken),
+            yeses.Count < 5 ? null : weekday,
+            days.MaxBy(d => d.Value),
+            LongestStreak(days.ConvertAll(d => d.Date)),
+            fastest is null ? null : new FastestYesDto(fastest.QuoteId, fastest.Reference, Math.Round(fastest.Days * 24, 1)),
+            remade is not { Remakes: > 1 } ? null : new MostRemadeQuoteDto(remade.QuoteId, remade.Reference, remade.Remakes),
+            await GetLowGwpShareAsync(quotes, yeses.ConvertAll(y => y.QuoteId), cancellationToken));
+    }
+
+    private async Task<InstalledPowerDto?> GetInstalledPowerAsync(IQueryable<Quote> quotes, ReportPeriod period, CancellationToken cancellationToken)
+    {
+        var start = period.Start;
+        var tomorrow = clock.GetUtcNow().UtcDateTime.Date.AddDays(1);
+        var end = period.End < tomorrow ? period.End : tomorrow;
+        var units = await quotes
+            .Where(q => q.ScheduledInstallations.Any(i => i.Status != AppointmentStatusCodes.NotDone && i.Date >= start && i.Date < end)
+                && !q.ScheduledInstallations.Any(i => i.Status != AppointmentStatusCodes.NotDone && i.Date < start))
+            .SelectMany(q => q.Products.Where(p => p.Role == ProductRole.ExternalUnit && p.Product.MaxBtu > 0))
+            .GroupBy(_ => 1)
+            .Select(g => new { Btu = g.Sum(p => p.Product.MaxBtu!.Value * p.Quantity), Units = g.Sum(p => p.Quantity) })
+            .FirstOrDefaultAsync(cancellationToken);
+        return units is null ? null : new InstalledPowerDto(units.Btu, units.Units);
+    }
+
+    private static WinningStreakDto? LongestStreak(List<DateOnly> days)
+    {
+        WinningStreakDto? longest = null;
+        for (var i = 0; i < days.Count; i++)
+        {
+            var first = i;
+            while (i + 1 < days.Count && FollowsOn(days[i], days[i + 1])) i++;
+            if (i > first && i - first + 1 > (longest?.Days ?? 0)) longest = new WinningStreakDto(days[first], days[i], i - first + 1);
+        }
+
+        return longest;
+
+        static bool FollowsOn(DateOnly day, DateOnly next)
+        {
+            do day = day.AddDays(1); while (day < next && day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+            return day == next;
+        }
+    }
+
+    private async Task<double?> GetLowGwpShareAsync(IQueryable<Quote> quotes, List<int> sold, CancellationToken cancellationToken)
+    {
+        // The limit of the EU for new single split systems since 2025.
+        const decimal lowGwp = 750m;
+        var gwp = await context.Refrigerants.ToDictionaryAsync(r => r.Code.ToUpperInvariant(), r => r.Gwp, cancellationToken);
+        var units = (await quotes.Where(q => sold.Contains(q.Id))
+                .SelectMany(q => q.Products.Where(p => p.Role == ProductRole.ExternalUnit && p.Product.RefrigerantGas != null))
+                .GroupBy(p => p.Product.RefrigerantGas!)
+                .Select(g => new { Gas = g.Key, Count = g.Sum(p => p.Quantity) })
+                .ToListAsync(cancellationToken))
+            .FindAll(u => gwp.ContainsKey(u.Gas.Trim().ToUpperInvariant()));
+        var all = units.Sum(u => u.Count);
+        return all == 0 ? null : (double)units.Where(u => gwp[u.Gas.Trim().ToUpperInvariant()] < lowGwp).Sum(u => u.Count) / all;
     }
 }

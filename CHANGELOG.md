@@ -13,6 +13,9 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Fun facts** at the end of the statistics: the fastest yes, the record day, the longest streak, the most-haggled quote,
+  the power installed and more ([#69](https://github.com/tironiluca/hvac-erp/issues/69),
+  [features.md](docs/features.md#statistics-and-reports)). Nothing to do for a deployment.
 - **Crew use**, **Week by week** and the average order on the statistics page: the half-days each crew spends on jobs, and
   the quotes created and confirmed in every week, also in the CSV
   ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).

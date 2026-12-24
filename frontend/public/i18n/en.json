@@ -140,6 +140,29 @@
       "crewAvailable": "Half-days available",
       "crewBooked": "Half-days on jobs",
       "crewExtra": "Half-days on jobs beside those"
+    },
+    "fun": {
+      "title": "Fun facts",
+      "loadError": "Could not load the fun facts.",
+      "quote": "Quote {{number}}",
+      "units": {
+        "hours": "h",
+        "days": "days",
+        "btu": "BTU/h",
+        "remakes": "new versions"
+      },
+      "fastestYes": "Fastest yes",
+      "recordDay": "Record day",
+      "recordDayDetail": "On {{date}}, quotes confirmed: {{count}}",
+      "streak": "Longest streak of yeses",
+      "streakDetail": "{{from}} – {{to}}, without counting free weekends",
+      "weekday": "Day of the most yeses",
+      "weekdayDetail": "Yeses: {{count}} of {{total}}",
+      "remade": "Most-haggled quote",
+      "installed": "Power installed",
+      "installedDetail": "Outdoor units: {{count}}",
+      "lowGwp": "Low-impact gas",
+      "lowGwpDetail": "Of the outdoor units sold, with a GWP under 750"
     }
   },
   "common": {

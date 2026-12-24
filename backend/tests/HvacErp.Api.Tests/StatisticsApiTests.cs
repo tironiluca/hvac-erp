@@ -26,6 +26,12 @@ public class StatisticsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await member.GetAsync(breakdown)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await member.GetAsync(breakdown.Replace("Agent", "Weather"))).StatusCode);
 
+        const string facts = "/api/statistics/fun-facts?from=2026-12-01&to=2026-12-31";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.ClientAs(null).GetAsync(facts)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.ClientAs(ApiFactory.NoMembership).GetAsync(facts)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await member.GetAsync("/api/statistics/fun-facts?from=2026-12-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await member.GetAsync(facts + "&storeId=987654")).StatusCode);
+
         const string operations = "/api/statistics/operations?from=2026-12-01&to=2026-12-31";
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.ClientAs(null).GetAsync(operations)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await factory.ClientAs(ApiFactory.NoMembership).GetAsync(operations)).StatusCode);

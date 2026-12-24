@@ -148,6 +148,7 @@
     @if (applied(); as query) {
       <hvac-sales-breakdown [(by)]="by" [query]="query" [stores]="stores().length > 1" [departments]="options().departments" />
       <hvac-operations-report [query]="query" />
+      <hvac-fun-facts [query]="query" />
     }
   }
 </section>

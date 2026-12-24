@@ -140,6 +140,29 @@
       "crewAvailable": "Mezze giornate disponibili",
       "crewBooked": "Mezze giornate sui lavori",
       "crewExtra": "Mezze giornate sui lavori, in più"
+    },
+    "fun": {
+      "title": "Curiosità",
+      "loadError": "Impossibile caricare le curiosità.",
+      "quote": "Preventivo {{number}}",
+      "units": {
+        "hours": "h",
+        "days": "giorni",
+        "btu": "BTU/h",
+        "remakes": "nuove versioni"
+      },
+      "fastestYes": "Il sì più veloce",
+      "recordDay": "Giornata record",
+      "recordDayDetail": "Il {{date}}, preventivi confermati: {{count}}",
+      "streak": "Serie di sì più lunga",
+      "streakDetail": "{{from}} – {{to}}, senza contare i fine settimana liberi",
+      "weekday": "Il giorno con più sì",
+      "weekdayDetail": "Sì: {{count}} su {{total}}",
+      "remade": "Il preventivo più contrattato",
+      "installed": "Potenza installata",
+      "installedDetail": "Unità esterne: {{count}}",
+      "lowGwp": "Gas a basso impatto",
+      "lowGwpDetail": "Delle unità esterne vendute, con GWP sotto 750"
     }
   },
   "common": {

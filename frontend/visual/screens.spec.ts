@@ -132,7 +132,21 @@ const SCREENS: Screen[] = [
       await page.locator('.sales__filters button[type=submit]').click();
       await page.locator('hvac-sales-breakdown table[aria-busy=false]').waitFor();
       await page.locator('hvac-operations-report strong').first().waitFor();
+      await page.locator('hvac-fun-facts li').first().waitFor();
       await page.locator('hvac-operations-report').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
+  {
+    name: 'statistics-fun',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.locator('input[name=from]').fill('2026-01-01');
+      await page.locator('.sales__filters button[type=submit]').click();
+      await page.locator('hvac-sales-breakdown table[aria-busy=false]').waitFor();
+      await page.locator('hvac-operations-report strong').first().waitFor();
+      await page.locator('hvac-fun-facts li').first().waitFor();
+      await page.locator('hvac-fun-facts').evaluate((section) => section.scrollIntoView({ block: 'start' }));
     },
   },
   { name: 'fgas', route: '/fgas', looks: [desktop] },
