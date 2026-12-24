@@ -1,4 +1,5 @@
 using HvacErp.Application.Common;
+using HvacErp.Application.Dtos;
 using HvacErp.Application.Services;
 using HvacErp.Application.Tests.Support;
 using HvacErp.Domain.Entities;
@@ -106,6 +107,53 @@ public class StatisticsServiceTests
 
         var none = (await new StatisticsService(db, new FixedClock(today)).GetAsync(From, To, storeId: 999)).Cycle;
         Assert.Equal((0, null, null, 0), (none.ClosedCount, none.MedianDays, none.AverageRemakes, none.Open.Sum(o => o.Count)));
+    }
+
+    [Fact]
+    public async Task A_breakdown_counts_quotes_by_who_and_where_and_units_by_what()
+    {
+        using var db = TestDb.Create();
+        var client = TestDb.AddClient(db);
+        client.Source = new ClientSource { Description = "Web" };
+        var walkIn = TestDb.AddClient(db);
+        var agent = new Operator { Code = "A", Name = "Agent" };
+        var list = new ProductPriceList { Description = "List" };
+        var other = new ProductPriceList { Description = "Other list" };
+        Product Unit(ProductPriceList of, string brand, string model, string? gas) => new() { PriceList = of, Brand = brand, Model = model, RefrigerantGas = gas };
+        var outdoor = Unit(list, "Acme", "Out", "R32");
+        var same = Unit(other, "Acme", "Out", "R32");
+        var indoor = Unit(list, "Acme", "In", "R32");
+        var old = Unit(list, "Old", "Out", "");
+        var day = From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        void Quote(int number, Client of, Operator? by, decimal value, DateTime? yes, params (Product Product, ProductRole Role, int Quantity, decimal Net)[] units)
+        {
+            var quote = new Quote { Client = of, Number = number, Operator = by, CreatedAt = day, FinalPrice = value };
+            if (yes is { } at) quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = at });
+            foreach (var (product, role, quantity, net) in units)
+            {
+                quote.Products.Add(new QuoteProduct { Product = product, Role = role, Quantity = quantity, DiscountedPrice = net });
+            }
+            db.Quotes.Add(quote);
+        }
+
+        const ProductRole outside = ProductRole.ExternalUnit, inside = ProductRole.InternalUnit;
+        Quote(1, client, agent, 1000m, day.AddDays(1), (outdoor, outside, 1, 300m), (indoor, inside, 2, 100m));
+        Quote(2, client, agent, 500m, null, (same, outside, 1, 290m));
+        Quote(3, walkIn, null, 800m, To.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddDays(1), (old, outside, 1, 200m)); // yes after the period
+        await db.SaveChangesAsync();
+
+        var sut = new StatisticsService(db, TimeProvider.System);
+        async Task<IEnumerable<(string?, int, decimal, int, decimal)>> By(SalesDimension by) =>
+            (await sut.GetBreakdownAsync(by, From, To)).Rows.Select(r => (r.Name, r.IssuedCount, r.IssuedValue, r.ConfirmedCount, r.ConfirmedValue));
+
+        Assert.Equal([("Agent", 2, 1500m, 1, 1000m), (null, 1, 800m, 0, 0m)], await By(SalesDimension.Agent));
+        Assert.Equal([("Web", 2, 1500m, 1, 1000m), (null, 1, 800m, 0, 0m)], await By(SalesDimension.Source));
+        Assert.Equal([(QuoteDepartmentCodes.Store, 3, 2300m, 1, 1000m)], await By(SalesDimension.Department));
+        Assert.Equal([("Acme", 4, 790m, 3, 500m), ("Old", 1, 200m, 0, 0m)], await By(SalesDimension.Brand));
+        Assert.Equal([("Acme Out", 2, 590m, 1, 300m), ("Acme In", 2, 200m, 2, 200m), ("Old Out", 1, 200m, 0, 0m)], await By(SalesDimension.Unit));
+        Assert.Equal([("R32", 2, 590m, 1, 300m), (null, 1, 200m, 0, 0m)], await By(SalesDimension.Refrigerant));
+        Assert.Empty((await sut.GetBreakdownAsync(SalesDimension.Brand, From, To, storeId: 999)).Rows);
     }
 
     private sealed class FixedClock(DateTime now) : TimeProvider

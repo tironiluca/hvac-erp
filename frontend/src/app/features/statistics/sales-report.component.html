@@ -135,5 +135,9 @@
         </div>
       }
     </div>
+
+    @if (applied(); as query) {
+      <hvac-sales-breakdown [(by)]="by" [query]="query" [stores]="stores().length > 1" [departments]="options().departments" />
+    }
   }
 </section>

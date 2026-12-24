@@ -20,4 +20,14 @@ public class StatisticsController(IStatisticsService statistics) : ControllerBas
         [FromQuery] int? storeId, [FromQuery] int? operatorId, [FromQuery] string? department,
         [FromQuery] int? sourceId, CancellationToken cancellationToken) =>
         Ok(await statistics.GetAsync(from, to, storeId, operatorId, department, sourceId, cancellationToken));
+
+    /// <summary>
+    /// The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit
+    /// or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
+    /// </summary>
+    [HttpGet("breakdown")]
+    public async Task<ActionResult<SalesBreakdownDto>> GetBreakdown([FromQuery] SalesDimension by, [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to, [FromQuery] int? storeId, [FromQuery] int? operatorId, [FromQuery] string? department,
+        [FromQuery] int? sourceId, CancellationToken cancellationToken) =>
+        Ok(await statistics.GetBreakdownAsync(by, from, to, storeId, operatorId, department, sourceId, cancellationToken));
 }

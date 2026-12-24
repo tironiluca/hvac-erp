@@ -73,6 +73,14 @@ filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roa
 | Won after calling the client back | Of the quotes created in the period with a recall before any yes, the share confirmed by its end, next to the share of those without one. It compares, it does not prove: who says yes at once is never called |
 | Open quotes by age | Quotes a client can still say yes to, by days since they were created, with their value: as of today (UTC) whatever the period. Not one replaced by a later revision, nor one whose number is won; two open versions of a number both count. The *Open quotes* tile of the snapshot counts every quote not confirmed, so it can be higher |
 
+**Who and what sells** breaks the same quotes down (`GET /api/statistics/breakdown?by=…`, with the report's period and
+filters): created in the period, and confirmed by its end, with the value of the confirmed ones, the most sold first, at most 50 rows.
+
+- By **agent**, **store** (with more than one), **department** or **client source** it counts quotes, at their final price: the rows add up to the report.
+- By **brand**, **unit** or **refrigerant** it counts the units on those quotes, at their net list price, before the
+  quote's own discounts, work and rounding. The same model in two price lists is one row. The refrigerant is that of the outdoor units.
+- What is not set (a quote without an agent, a client without a source) has its own row. The sales CSV carries the breakdown on screen.
+
 ## Installable app
 
 On an HTTPS deployment, a supported browser can install HVAC ERP from its browser menu (on

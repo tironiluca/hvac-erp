@@ -7364,6 +7364,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/statistics/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit
+         *     or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description What the sales report can be broken down by. */
+                    by?: components["schemas"]["SalesDimension"];
+                    from?: string;
+                    to?: string;
+                    storeId?: number;
+                    operatorId?: number;
+                    department?: string;
+                    sourceId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SalesBreakdownDto"];
+                        "application/json": components["schemas"]["SalesBreakdownDto"];
+                        "text/json": components["schemas"]["SalesBreakdownDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/company": {
         parameters: {
             query?: never;
@@ -10550,6 +10600,29 @@ export interface components {
              */
             requeued: number;
         };
+        /** @description The quotes created in the period by one dimension, the most sold first. */
+        SalesBreakdownDto: {
+            /** @description What the sales report can be broken down by. */
+            by: components["schemas"]["SalesDimension"];
+            /** @description True where the counts are units on the quotes (brand, unit, refrigerant), at their net list price; otherwise they are quotes, at their final price. */
+            countsUnits: boolean;
+            rows: components["schemas"]["SalesBreakdownRowDto"][];
+            /** @description Whether rows beyond the first 50 were left out. */
+            hasMore: boolean;
+        };
+        /** @description One agent, store, brand… and how much of what was quoted got a yes by the period's end. */
+        SalesBreakdownRowDto: {
+            /** @description Its name, or the department's code; null for the quotes without one. */
+            name: string | null;
+            /** Format: int32 */
+            issuedCount: number;
+            /** Format: double */
+            issuedValue: number;
+            /** Format: int32 */
+            confirmedCount: number;
+            /** Format: double */
+            confirmedValue: number;
+        };
         /** @description How quotes are won, with the report's filters. */
         SalesCycleDto: {
             /**
@@ -10590,6 +10663,11 @@ export interface components {
             /** @description Quotes a client can still say yes to, by age today (UTC) whatever the period: always the four ages, youngest first. */
             open: components["schemas"]["OpenQuotesAgeDto"][];
         };
+        /**
+         * @description What the sales report can be broken down by.
+         * @enum {string}
+         */
+        SalesDimension: "Agent" | "Store" | "Department" | "Source" | "Brand" | "Unit" | "Refrigerant";
         /** @description Enters or changes days off. */
         SaveDayOffRequest: {
             /**

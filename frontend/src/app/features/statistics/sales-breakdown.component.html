@@ -1,0 +1,45 @@
+<div class="breakdown__header">
+  <h3 id="breakdown-heading">{{ 'statistics.by.title' | transloco }}</h3>
+  <label>{{ 'statistics.by.label' | transloco }}
+    <select name="by" [ngModel]="by()" (ngModelChange)="by.set($event)">
+      @for (d of dimensions(); track d) {
+        <option [value]="d">{{ 'statistics.by.' + d | transloco }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (found.error()) {
+  <p role="alert">{{ 'statistics.by.loadError' | transloco }}</p>
+} @else if (shown(); as s) {
+  <p>{{ (s.countsUnits ? 'statistics.by.units.hint' : 'statistics.by.quotes.hint') | transloco }}</p>
+  @if (rows().length === 0) {
+    <p>{{ 'statistics.by.empty' | transloco }}</p>
+  } @else {
+    <table aria-labelledby="breakdown-heading" [attr.aria-busy]="found.isLoading()">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'statistics.by.' + s.by | transloco }}</th>
+          <th scope="col">{{ 'statistics.by.counts' | transloco }}</th>
+          <th scope="col">{{ 'statistics.by.rate' | transloco }}</th>
+          <th scope="col">{{ 'statistics.by.value' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.name) {
+          <tr>
+            <th scope="row">{{ r.name ?? ('statistics.by.none' | transloco) }}</th>
+            <td>{{ r.confirmedCount }} / {{ r.issuedCount }}</td>
+            <td>{{ r.rate === null ? '—' : (r.rate | percent) }}</td>
+            <td>{{ r.confirmedValue | currency: 'EUR' : 'symbol' : '1.0-0' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (s.hasMore) {
+      <p>{{ 'statistics.by.more' | transloco: { shown: rows().length } }}</p>
+    }
+  }
+} @else {
+  <p role="status">{{ 'common.loading' | transloco }}</p>
+}

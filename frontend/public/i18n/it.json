@@ -66,6 +66,38 @@
       "openCount": "Preventivi aperti, per età in giorni",
       "openValue": "Valore dei preventivi aperti (EUR), per età in giorni",
       "days": "{{days}} giorni"
+    },
+    "by": {
+      "title": "Chi e che cosa vende",
+      "label": "Per",
+      "Agent": "Agente",
+      "Store": "Negozio",
+      "Department": "Reparto",
+      "Source": "Provenienza cliente",
+      "Brand": "Marca",
+      "Unit": "Unità",
+      "Refrigerant": "Refrigerante",
+      "none": "Non indicato",
+      "counts": "Confermati / preventivati",
+      "rate": "Quota",
+      "value": "Valore confermato",
+      "empty": "Nessun preventivo in questo periodo.",
+      "more": "I primi {{shown}}, per valore confermato.",
+      "loadError": "Impossibile caricare questa suddivisione.",
+      "quotes": {
+        "hint": "Preventivi creati nel periodo e quelli confermati entro la sua fine.",
+        "issued": "Preventivi creati",
+        "confirmed": "Preventivi confermati",
+        "issuedValue": "Valore dei preventivi creati (EUR)",
+        "confirmedValue": "Valore dei preventivi confermati (EUR)"
+      },
+      "units": {
+        "hint": "Unità nei preventivi creati nel periodo e in quelli confermati entro la sua fine, al prezzo netto di listino.",
+        "issued": "Unità preventivate",
+        "confirmed": "Unità confermate",
+        "issuedValue": "Valore delle unità preventivate (EUR)",
+        "confirmedValue": "Valore delle unità confermate (EUR)"
+      }
     }
   },
   "common": {
@@ -929,7 +961,7 @@
     },
     "entities": {
       "Tenant": "Azienda",
-      "Store": "Punto vendita",
+      "Store": "Negozio",
       "TenantMembership": "Membro",
       "StoreAccess": "Accesso al punto vendita",
       "TenantBranding": "Aspetto",

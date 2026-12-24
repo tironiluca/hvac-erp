@@ -98,6 +98,20 @@ const SCREENS: Screen[] = [
     looks: [desktop, { phone: true, dark: true, italian: true }],
     open: async (page) => page.locator('.sales__age').last().scrollIntoViewIfNeeded(),
   },
+  {
+    name: 'statistics-by',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.locator('input[name=from]').fill('2026-07-01');
+      await page.locator('.sales__filters button[type=submit]').click();
+      await page.locator('hvac-sales-breakdown select').selectOption('Brand');
+      // Not the table of the agents, which stays until this one is there.
+      await page.locator('hvac-sales-breakdown table[aria-busy=false] th', { hasText: 'Daikin' }).waitFor();
+      // To the top, whatever was scrolled before: "if needed" ended a pixel off now and then.
+      await page.locator('hvac-sales-breakdown').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
   { name: 'fgas', route: '/fgas', looks: [desktop] },
   { name: 'settings', route: '/settings', looks: [desktop, phone] },
 ];

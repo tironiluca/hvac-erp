@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Who and what sells** on the statistics page: quotes by agent, store, department and client source, and units by
+  brand, model and refrigerant, quoted and confirmed, also in the CSV
+  ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).
+  Nothing to do for a deployment.
 - **How quotes are won** on the statistics page: days to a yes, versions and revisions before it, whether calling the
   client back helps, and the open quotes by age, also in the CSV
   ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).

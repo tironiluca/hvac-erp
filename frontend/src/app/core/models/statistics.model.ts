@@ -4,4 +4,7 @@ export type Statistics = ApiSchemas['StatisticsDto'];
 export type StatisticsMonth = ApiSchemas['StatisticsMonthDto'];
 export type SalesCycle = ApiSchemas['SalesCycleDto'];
 export type OpenQuotesAge = ApiSchemas['OpenQuotesAgeDto'];
+export type SalesDimension = ApiSchemas['SalesDimension'];
+export type SalesBreakdown = ApiSchemas['SalesBreakdownDto'];
+export type SalesBreakdownQuery = ApiQuery<'/api/statistics/breakdown'>;
 export type StatisticsQuery = ApiQuery<'/api/statistics'>;

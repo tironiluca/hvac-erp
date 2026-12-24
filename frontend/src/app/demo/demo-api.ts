@@ -18,7 +18,7 @@ import {
   MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
-import type { SalesCycle, Statistics, StatisticsMonth } from '../core/models/statistics.model';
+import type { SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
@@ -228,6 +228,7 @@ export class DemoApi {
     this.on('GET', '/me', () => ok(this.me()));
     this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'), r.params.get('today'))));
     this.on('GET', '/dashboard/attention', (_, r) => ok(this.attention(day(r.params.get('today')))));
+    this.on('GET', '/statistics/breakdown', (_, r) => this.salesBreakdown(r.params));
     this.on('GET', '/statistics', (_, r) => this.statistics(r.params));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
@@ -1012,16 +1013,65 @@ export class DemoApi {
   }
 
   /** Mirrors `DashboardService`. */
-  private statistics(params: URLSearchParams): DemoResponse {
+  /** The period and the quotes a sales report is about; null when the dates are not a period. */
+  private salesScope(params: URLSearchParams) {
     const now = this.now().toISOString().slice(0, 10);
     const from = params.get('from') ?? (params.has('to') ? '' : addDays(now, -29));
     const to = params.get('to') ?? (params.has('from') ? '' : now);
-    if (!validSalesRange(from, to)) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
-    const start = Date.parse(from);
-    const end = Date.parse(to) + 86_400_000;
+    if (!validSalesRange(from, to)) return null;
     const matches = (key: string, value: unknown) => !params.has(key) || params.get(key) === String(value);
     const quotes = this.quotes.filter(q => matches('storeId', q.storeId) && matches('operatorId', q.operatorId) &&
       matches('department', q.department) && matches('sourceId', this.clients.find(c => c.id === q.clientId)?.sourceId));
+    return { from, to, start: Date.parse(from), end: Date.parse(to) + 86_400_000, quotes };
+  }
+
+  /** The sales report by one dimension; the rules are `StatisticsService` in the API. */
+  private salesBreakdown(params: URLSearchParams): DemoResponse {
+    const scope = this.salesScope(params);
+    if (!scope) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
+    const by = (params.get('by') ?? 'Agent') as SalesDimension;
+    const countsUnits = by === 'Brand' || by === 'Unit' || by === 'Refrigerant';
+    const quoteName = (q: QuoteDetail) => ({
+      Agent: q.operatorName,
+      Store: this.storeOf(q.storeId).storeName,
+      Department: q.department,
+      Source: this.clients.find((c) => c.id === q.clientId)?.sourceDescription,
+    })[by as string];
+    const unitName = (p: QuoteDetail['products'][number]) => ({
+      Brand: p.brand,
+      Unit: `${p.brand} ${p.model}`,
+      Refrigerant: this.products.find((x) => x.id === p.productId)?.refrigerantGas,
+    })[by as string];
+
+    const rows = new Map<string | null, SalesBreakdown['rows'][number]>();
+    for (const q of scope.quotes) {
+      const created = Date.parse(q.createdAt);
+      if (created < scope.start || created >= scope.end) continue;
+      const won = q.statusEvents.some((e) => e.status === 'Confirmed' && Date.parse(e.occurredAt) < scope.end);
+      const lines = countsUnits
+        ? q.products
+            .filter((p) => by !== 'Refrigerant' || p.role === 'ExternalUnit')
+            .map((p) => ({ name: unitName(p), count: p.quantity, value: p.discountedPrice * p.quantity }))
+        : [{ name: quoteName(q), count: 1, value: q.finalPrice }];
+      for (const line of lines) {
+        const name = line.name || null;
+        const row = rows.get(name) ?? { name, issuedCount: 0, issuedValue: 0, confirmedCount: 0, confirmedValue: 0 };
+        rows.set(name, row);
+        row.issuedCount += line.count;
+        row.issuedValue += line.value;
+        row.confirmedCount += won ? line.count : 0;
+        row.confirmedValue += won ? line.value : 0;
+      }
+    }
+    const sorted = [...rows.values()].sort((a, b) =>
+      b.confirmedValue - a.confirmedValue || b.issuedValue - a.issuedValue || lower(a.name).localeCompare(lower(b.name)));
+    return ok({ by, countsUnits, rows: sorted.slice(0, 50), hasMore: sorted.length > 50 } satisfies SalesBreakdown);
+  }
+
+  private statistics(params: URLSearchParams): DemoResponse {
+    const scope = this.salesScope(params);
+    if (!scope) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
+    const { from, to, start, end, quotes } = scope;
     const months: StatisticsMonth[] = [];
     let cursor = new Date(from.slice(0, 7) + '-01T00:00:00Z');
     while (cursor.getTime() < end) {
