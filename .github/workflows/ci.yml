@@ -116,6 +116,9 @@ jobs:
         # that file to the API itself.
         run: npm run check:api
 
+      - name: Formatting
+        run: npm run format:check
+      
       - name: Build (production)
         run: npx ng build
 
