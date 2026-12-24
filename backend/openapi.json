@@ -10246,7 +10246,7 @@
         "tags": [
           "Statistics"
         ],
-        "summary": "The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit\nor refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.",
+        "summary": "The quotes created in the same period, with the same filters, by agent, store, department, client source,\nincentive, price range, brand, unit or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.",
         "parameters": [
           {
             "name": "by",
@@ -10326,6 +10326,62 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SalesBreakdownDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/statistics/operations": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "How the work goes in an inclusive UTC date range of at most 366 days: days from a yes to the installation, repairs\nopened and closed with the days they took, and the jobs done and not done.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsDto"
                 }
               }
             }
@@ -14525,6 +14581,31 @@
         "additionalProperties": false,
         "description": "Installer id + name on a scheduled installation."
       },
+      "JobResultsDto": {
+        "required": [
+          "done",
+          "notDone",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notDone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "description": "Those nobody gave a result, still to come ones included.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Installations and repair visits whose last day falls in the period, by how they went."
+      },
       "JobStatusDto": {
         "required": [
           "name",
@@ -14577,6 +14658,33 @@
         },
         "additionalProperties": false,
         "description": "A background job and how its last run ended."
+      },
+      "LeadTimeDto": {
+        "required": [
+          "count",
+          "medianDays",
+          "within30Days"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "medianDays": {
+            "type": "number",
+            "description": "Half of them waited at most this many days from the first confirmation; null without any.",
+            "format": "double",
+            "nullable": true
+          },
+          "within30Days": {
+            "type": "integer",
+            "description": "Those that waited at most 30 days.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "From the client's yes to the installation, for the quotes whose first installation day falls in the period."
       },
       "LookupItemDto": {
         "required": [
@@ -14820,6 +14928,51 @@
         },
         "additionalProperties": false,
         "description": "Open quotes created between two ages in days, both included; the oldest have no ToDays."
+      },
+      "OperationsDto": {
+        "required": [
+          "from",
+          "to",
+          "installations",
+          "repairs",
+          "jobs"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "installations": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadTimeDto"
+              }
+            ],
+            "description": "From the client's yes to the installation, for the quotes whose first installation day falls in the period."
+          },
+          "repairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepairTurnaroundDto"
+            },
+            "description": "One row for each type, always."
+          },
+          "jobs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobResultsDto"
+              }
+            ],
+            "description": "Installations and repair visits whose last day falls in the period, by how they went."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How the work goes in a period."
       },
       "OperatorDto": {
         "required": [
@@ -17401,6 +17554,49 @@
         "additionalProperties": false,
         "description": "One entry of a repair's status history."
       },
+      "RepairTurnaroundDto": {
+        "required": [
+          "type",
+          "openedCount",
+          "closedCount",
+          "medianDays",
+          "within7Days"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepairType"
+              }
+            ],
+            "description": "A corrective repair or a periodic revision."
+          },
+          "openedCount": {
+            "type": "integer",
+            "description": "Those entered in it, closed or not.",
+            "format": "int32"
+          },
+          "closedCount": {
+            "type": "integer",
+            "description": "Those closed in it and not reopened since, whenever they were entered.",
+            "format": "int32"
+          },
+          "medianDays": {
+            "type": "number",
+            "description": "Half of the closed ones took at most this many days from being entered; null without any.",
+            "format": "double",
+            "nullable": true
+          },
+          "within7Days": {
+            "type": "integer",
+            "description": "Closed ones that took at most 7 days.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Repairs or revisions opened and closed in the period."
+      },
       "RepairType": {
         "enum": [
           "Repair",
@@ -17560,7 +17756,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Its name, or the department's code; null for the quotes without one.",
+            "description": "Its name, the department's code or the price range (`1000-2000`, from the first and below the second, `10000-` for the rest); null for the quotes without one.",
             "nullable": true
           },
           "issuedCount": {
@@ -17650,6 +17846,8 @@
           "Store",
           "Department",
           "Source",
+          "Incentive",
+          "PriceRange",
           "Brand",
           "Unit",
           "Refrigerant"

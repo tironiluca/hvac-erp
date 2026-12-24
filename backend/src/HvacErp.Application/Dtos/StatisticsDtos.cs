@@ -51,6 +51,8 @@ public enum SalesDimension
     Store,
     Department,
     Source,
+    Incentive,
+    PriceRange,
     Brand,
     Unit,
     Refrigerant
@@ -62,5 +64,5 @@ public enum SalesDimension
 public record SalesBreakdownDto(SalesDimension By, bool CountsUnits, List<SalesBreakdownRowDto> Rows, bool HasMore);
 
 /// <summary>One agent, store, brand… and how much of what was quoted got a yes by the period's end.</summary>
-/// <param name="Name">Its name, or the department's code; null for the quotes without one.</param>
+/// <param name="Name">Its name, the department's code or the price range (<c>1000-2000</c>, from the first and below the second, <c>10000-</c> for the rest); null for the quotes without one.</param>
 public record SalesBreakdownRowDto(string? Name, int IssuedCount, decimal IssuedValue, int ConfirmedCount, decimal ConfirmedValue);

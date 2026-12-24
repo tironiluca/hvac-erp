@@ -52,6 +52,13 @@ describe('SalesBreakdownComponent', () => {
     expect(rows[3]).toEqual(['statistics.by.quotes.confirmedValue', 'statistics.by.Department: In the field', 200]);
   });
 
+  it('writes price ranges as amounts', async () => {
+    const row = { issuedCount: 1, issuedValue: 1, confirmedCount: 0, confirmedValue: 0 };
+    breakdown.mockReturnValue(of({ ...byDepartment, by: 'PriceRange', rows: [{ ...row, name: '1000-2000' }, { ...row, name: '10000-' }] }));
+    const { el } = await show({ by: 'PriceRange' });
+    expect([...el.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual(['€1,000 – €2,000', '€10,000 +']);
+  });
+
   it('keeps the table while the next one loads, and says when it cannot', async () => {
     breakdown.mockReturnValue(of(byDepartment));
     const { el, ref, fixture } = await show();

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Services;
@@ -154,6 +155,17 @@ public class StatisticsServiceTests
         Assert.Equal([("Acme Out", 2, 590m, 1, 300m), ("Acme In", 2, 200m, 2, 200m), ("Old Out", 1, 200m, 0, 0m)], await By(SalesDimension.Unit));
         Assert.Equal([("R32", 2, 590m, 1, 300m), (null, 1, 200m, 0, 0m)], await By(SalesDimension.Refrigerant));
         Assert.Empty((await sut.GetBreakdownAsync(SalesDimension.Brand, From, To, storeId: 999)).Rows);
+
+        // Under each incentive it has, or under none; price ranges from the lowest up, each without its upper end.
+        var bonus = new IncentiveScheme { Code = "BONUS", Label = "Bonus" };
+        var heat = new IncentiveScheme { Code = "HEAT", Label = "Heat account" };
+        var quotes = await db.Quotes.OrderBy(q => q.Number).ToListAsync();
+        quotes[0].Incentives.Add(new QuoteIncentive { IncentiveScheme = bonus });
+        quotes[0].Incentives.Add(new QuoteIncentive { IncentiveScheme = heat });
+        quotes[1].Incentives.Add(new QuoteIncentive { IncentiveScheme = bonus });
+        await db.SaveChangesAsync();
+        Assert.Equal([("Bonus", 2, 1500m, 1, 1000m), ("Heat account", 1, 1000m, 1, 1000m), (null, 1, 800m, 0, 0m)], await By(SalesDimension.Incentive));
+        Assert.Equal([("0-1000", 2, 1300m, 0, 0m), ("1000-2000", 1, 1000m, 1, 1000m)], await By(SalesDimension.PriceRange));
     }
 
     private sealed class FixedClock(DateTime now) : TimeProvider

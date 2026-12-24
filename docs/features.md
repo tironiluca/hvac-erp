@@ -76,10 +76,19 @@ filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roa
 **Who and what sells** breaks the same quotes down (`GET /api/statistics/breakdown?by=…`, with the report's period and
 filters): created in the period, and confirmed by its end, with the value of the confirmed ones, the most sold first, at most 50 rows.
 
-- By **agent**, **store** (with more than one), **department** or **client source** it counts quotes, at their final price: the rows add up to the report.
+- By **agent**, **store** (with more than one), **department**, **client source** or **price range** it counts quotes, at their final price: the rows add up to the report.
+- By **incentive** it does the same, but a quote with two incentives is under both, and one without any under *Not set*.
 - By **brand**, **unit** or **refrigerant** it counts the units on those quotes, at their net list price, before the
   quote's own discounts, work and rounding. The same model in two price lists is one row. The refrigerant is that of the outdoor units.
 - What is not set (a quote without an agent, a client without a source) has its own row. The sales CSV carries the breakdown on screen.
+
+**How the work goes** (`GET /api/statistics/operations`, and in the CSV) follows the period and the store only:
+
+| Shown | How it is counted |
+|---|---|
+| Days from a yes to the installation | The median, and how many took at most 30 days, over the quotes whose first installation day falls in the period: calendar days from the first confirmation. A day marked *not done* is no installation; one still planned counts |
+| Days to close a repair, or a revision | The median, and how many took at most 7 days, over those closed in the period and not reopened since, from the day they were entered. Closed by the installers is closed: the office's own closing later adds nothing. *Opened* counts those entered in the period |
+| Jobs done | Of the installations and repair visits whose last day falls in the period, the share done among those done and not done. The ones without a result are counted beside it; reserved time is not a job |
 
 ## Installable app
 

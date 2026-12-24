@@ -112,6 +112,18 @@ const SCREENS: Screen[] = [
       await page.locator('hvac-sales-breakdown').evaluate((section) => section.scrollIntoView({ block: 'start' }));
     },
   },
+  {
+    name: 'statistics-work',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.locator('input[name=from]').fill('2026-07-01');
+      await page.locator('.sales__filters button[type=submit]').click();
+      await page.locator('hvac-sales-breakdown table[aria-busy=false]').waitFor();
+      await page.locator('hvac-operations-report strong').first().waitFor();
+      await page.locator('hvac-operations-report').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
   { name: 'fgas', route: '/fgas', looks: [desktop] },
   { name: 'settings', route: '/settings', looks: [desktop, phone] },
 ];

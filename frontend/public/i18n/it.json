@@ -74,6 +74,8 @@
       "Store": "Negozio",
       "Department": "Reparto",
       "Source": "Provenienza cliente",
+      "Incentive": "Incentivo",
+      "PriceRange": "Fascia di prezzo",
       "Brand": "Marca",
       "Unit": "Unità",
       "Refrigerant": "Refrigerante",
@@ -98,6 +100,29 @@
         "issuedValue": "Valore delle unità preventivate (EUR)",
         "confirmedValue": "Valore delle unità confermate (EUR)"
       }
+    },
+    "work": {
+      "title": "Come va il lavoro",
+      "hint": "Nel periodo e nel negozio scelti; gli altri filtri non valgono qui.",
+      "loadError": "Impossibile caricare l'andamento del lavoro.",
+      "leadTime": "Giorni dal sì all'installazione (mediana)",
+      "leadTimeWithin": "{{count}} installati: {{month}} entro 30 giorni",
+      "leadTimeCount": "Preventivi installati",
+      "leadTimeWithin30": "Installati entro 30 giorni dal sì",
+      "days": {
+        "Repair": "Giorni per chiudere una riparazione (mediana)",
+        "Revision": "Giorni per chiudere una revisione (mediana)"
+      },
+      "closed": "{{opened}} aperte, {{closed}} chiuse: {{week}} entro 7 giorni",
+      "openedCount": "Aperte",
+      "closedCount": "Chiuse",
+      "closedDays": "Giorni per chiudere (mediana)",
+      "closedWithin7": "Chiuse entro 7 giorni",
+      "done": "Lavori eseguiti",
+      "results": "{{done}} eseguiti, {{notDone}} non eseguiti, {{open}} senza esito",
+      "jobsDone": "Lavori eseguiti",
+      "jobsNotDone": "Lavori non eseguiti",
+      "jobsOpen": "Lavori senza esito"
     }
   },
   "common": {

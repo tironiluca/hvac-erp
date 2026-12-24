@@ -1,5 +1,5 @@
-import { CurrencyPipe, PercentPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, model } from '@angular/core';
+import { CurrencyPipe, PercentPipe, formatCurrency } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input, linkedSignal, model } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -17,6 +17,7 @@ import { rate } from './sales-report';
 })
 export class SalesBreakdownComponent {
   private readonly api = inject(StatisticsService);
+  private readonly locale = inject(LOCALE_ID);
 
   /** The period and filters the report shows. */
   readonly query = input.required<StatisticsQuery>();
@@ -32,6 +33,8 @@ export class SalesBreakdownComponent {
     ...(this.stores() ? (['Store'] as const) : []),
     'Department',
     'Source',
+    'Incentive',
+    'PriceRange',
     'Brand',
     'Unit',
     'Refrigerant',
@@ -49,10 +52,19 @@ export class SalesBreakdownComponent {
   protected readonly rows = computed(() =>
     (this.shown()?.rows ?? []).map((r) => ({
       ...r,
-      name: this.shown()?.by === 'Department' ? (this.departments().find((d) => d.code === r.name)?.label ?? r.name) : r.name,
+      name: this.nameOf(r.name),
       rate: rate(r.confirmedCount, r.issuedCount),
     })),
   );
+
+  /** Departments come as codes and price ranges as `1000-2000`, or `10000-` for all above. */
+  private nameOf(name: string | null): string | null {
+    const by = this.shown()?.by;
+    if (by === 'Department') return this.departments().find((d) => d.code === name)?.label ?? name;
+    if (by !== 'PriceRange' || !name) return name;
+    const [from, to] = name.split('-').map((euro) => euro && formatCurrency(+euro, this.locale, '€', 'EUR', '1.0-0'));
+    return to ? `${from} – ${to}` : `${from} +`;
+  }
 
   /** What the table shows, for the report's CSV. */
   exportRows(translate: (key: string) => string): (string | number)[][] {

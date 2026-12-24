@@ -1,0 +1,28 @@
+<h3>{{ 'statistics.work.title' | transloco }}</h3>
+<p>{{ 'statistics.work.hint' | transloco }}</p>
+
+@if (found.error()) {
+  <p role="alert">{{ 'statistics.work.loadError' | transloco }}</p>
+} @else if (report(); as r) {
+  <div class="work__tiles">
+    <div class="work__tile">
+      <span>{{ 'statistics.work.leadTime' | transloco }}</span>
+      <strong>{{ r.installations.medianDays === null ? '—' : (r.installations.medianDays | number: '1.0-1') }}</strong>
+      <span>{{ 'statistics.work.leadTimeWithin' | transloco: { count: r.installations.count, month: r.installations.within30Days } }}</span>
+    </div>
+    @for (repairs of r.repairs; track repairs.type) {
+      <div class="work__tile">
+        <span>{{ 'statistics.work.days.' + repairs.type | transloco }}</span>
+        <strong>{{ repairs.medianDays === null ? '—' : (repairs.medianDays | number: '1.0-1') }}</strong>
+        <span>{{ 'statistics.work.closed' | transloco: { opened: repairs.openedCount, closed: repairs.closedCount, week: repairs.within7Days } }}</span>
+      </div>
+    }
+    <div class="work__tile">
+      <span>{{ 'statistics.work.done' | transloco }}</span>
+      <strong>{{ doneRate() === null ? '—' : (doneRate() | percent) }}</strong>
+      <span>{{ 'statistics.work.results' | transloco: r.jobs }}</span>
+    </div>
+  </div>
+} @else {
+  <p role="status">{{ 'common.loading' | transloco }}</p>
+}

@@ -10,12 +10,13 @@ import { CurrentUserService } from '../../core/services/current-user.service';
 import { LookupsService } from '../../core/services/lookups.service';
 import type { SalesDimension, Statistics, StatisticsQuery } from '../../core/models/statistics.model';
 import { exportFile } from '../../shared/data-table/table-export';
+import { OperationsReportComponent } from './operations-report.component';
 import { SalesBreakdownComponent } from './sales-breakdown.component';
 import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-report';
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, SalesBreakdownComponent, TranslocoModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, TranslocoModule],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +26,7 @@ export class SalesReportComponent {
   private lookups = inject(LookupsService);
   private transloco = inject(TranslocoService);
   private breakdown = viewChild(SalesBreakdownComponent);
+  private operations = viewChild(OperationsReportComponent);
   private requests = new Subject<StatisticsQuery>();
 
   protected stores = inject(CurrentUserService).listStores;
@@ -107,7 +109,11 @@ export class SalesReportComponent {
     if (!report || !query) return;
     const translate = (key: string) => this.transloco.translate(key);
     const all = translate('table.any');
-    const rows = [...salesRows(report, translate), ...(this.breakdown()?.exportRows(translate) ?? [])];
+    const rows = [
+      ...salesRows(report, translate),
+      ...(this.breakdown()?.exportRows(translate) ?? []),
+      ...(this.operations()?.exportRows(translate) ?? []),
+    ];
     // Capture the applied scope, not unsubmitted changes to the filter form.
     rows.splice(1, 0,
       [translate('workspace.store'), '', query.storeId ?? all],

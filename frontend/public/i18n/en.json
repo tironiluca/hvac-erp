@@ -74,6 +74,8 @@
       "Store": "Store",
       "Department": "Department",
       "Source": "Client source",
+      "Incentive": "Incentive",
+      "PriceRange": "Price range",
       "Brand": "Brand",
       "Unit": "Unit",
       "Refrigerant": "Refrigerant",
@@ -98,6 +100,29 @@
         "issuedValue": "Value of the units quoted (EUR)",
         "confirmedValue": "Value of the units confirmed (EUR)"
       }
+    },
+    "work": {
+      "title": "How the work goes",
+      "hint": "In the chosen period and store; the other filters do not apply.",
+      "loadError": "Could not load how the work goes.",
+      "leadTime": "Days from a yes to the installation (median)",
+      "leadTimeWithin": "{{count}} installed: {{month}} within 30 days",
+      "leadTimeCount": "Quotes installed",
+      "leadTimeWithin30": "Installed within 30 days of the yes",
+      "days": {
+        "Repair": "Days to close a repair (median)",
+        "Revision": "Days to close a revision (median)"
+      },
+      "closed": "{{opened}} opened, {{closed}} closed: {{week}} within 7 days",
+      "openedCount": "Opened",
+      "closedCount": "Closed",
+      "closedDays": "Days to close (median)",
+      "closedWithin7": "Closed within 7 days",
+      "done": "Jobs done",
+      "results": "{{done}} done, {{notDone}} not done, {{open}} without a result",
+      "jobsDone": "Jobs done",
+      "jobsNotDone": "Jobs not done",
+      "jobsOpen": "Jobs without a result"
     }
   },
   "common": {

@@ -7372,8 +7372,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit
-         *     or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
+         * The quotes created in the same period, with the same filters, by agent, store, department, client source,
+         *     incentive, price range, brand, unit or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
          */
         get: {
             parameters: {
@@ -7402,6 +7402,51 @@ export interface paths {
                         "text/plain": components["schemas"]["SalesBreakdownDto"];
                         "application/json": components["schemas"]["SalesBreakdownDto"];
                         "text/json": components["schemas"]["SalesBreakdownDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statistics/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the work goes in an inclusive UTC date range of at most 366 days: days from a yes to the installation, repairs
+         *     opened and closed with the days they took, and the jobs done and not done.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    storeId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperationsDto"];
+                        "application/json": components["schemas"]["OperationsDto"];
+                        "text/json": components["schemas"]["OperationsDto"];
                     };
                 };
             };
@@ -9440,6 +9485,18 @@ export interface components {
             id: number;
             name: string;
         };
+        /** @description Installations and repair visits whose last day falls in the period, by how they went. */
+        JobResultsDto: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            notDone: number;
+            /**
+             * Format: int32
+             * @description Those nobody gave a result, still to come ones included.
+             */
+            open: number;
+        };
         /** @description A background job and how its last run ended. */
         JobStatusDto: {
             /** @description Its name in the code, e.g. `erp-export`. */
@@ -9468,6 +9525,21 @@ export interface components {
              * @description When it is due again (UTC); null until the runner has met it.
              */
             nextRunAt: string | null;
+        };
+        /** @description From the client's yes to the installation, for the quotes whose first installation day falls in the period. */
+        LeadTimeDto: {
+            /** Format: int32 */
+            count: number;
+            /**
+             * Format: double
+             * @description Half of them waited at most this many days from the first confirmation; null without any.
+             */
+            medianDays: number | null;
+            /**
+             * Format: int32
+             * @description Those that waited at most 30 days.
+             */
+            within30Days: number;
         };
         /**
          * @description A row from one of the Phase 8c enum-replacement lookup tables. A retired row (Active false) is
@@ -9570,6 +9642,19 @@ export interface components {
             count: number;
             /** Format: double */
             value: number;
+        };
+        /** @description How the work goes in a period. */
+        OperationsDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description From the client's yes to the installation, for the quotes whose first installation day falls in the period. */
+            installations: components["schemas"]["LeadTimeDto"];
+            /** @description One row for each type, always. */
+            repairs: components["schemas"]["RepairTurnaroundDto"][];
+            /** @description Installations and repair visits whose last day falls in the period, by how they went. */
+            jobs: components["schemas"]["JobResultsDto"];
         };
         /** @description A sales operator / agent; `Active` false once retired. */
         OperatorDto: {
@@ -10555,6 +10640,31 @@ export interface components {
             notes: string | null;
             changedBy: string | null;
         };
+        /** @description Repairs or revisions opened and closed in the period. */
+        RepairTurnaroundDto: {
+            /** @description A corrective repair or a periodic revision. */
+            type: components["schemas"]["RepairType"];
+            /**
+             * Format: int32
+             * @description Those entered in it, closed or not.
+             */
+            openedCount: number;
+            /**
+             * Format: int32
+             * @description Those closed in it and not reopened since, whenever they were entered.
+             */
+            closedCount: number;
+            /**
+             * Format: double
+             * @description Half of the closed ones took at most this many days from being entered; null without any.
+             */
+            medianDays: number | null;
+            /**
+             * Format: int32
+             * @description Closed ones that took at most 7 days.
+             */
+            within7Days: number;
+        };
         /**
          * @description A corrective repair or a periodic revision.
          * @enum {string}
@@ -10612,7 +10722,7 @@ export interface components {
         };
         /** @description One agent, store, brand… and how much of what was quoted got a yes by the period's end. */
         SalesBreakdownRowDto: {
-            /** @description Its name, or the department's code; null for the quotes without one. */
+            /** @description Its name, the department's code or the price range (`1000-2000`, from the first and below the second, `10000-` for the rest); null for the quotes without one. */
             name: string | null;
             /** Format: int32 */
             issuedCount: number;
@@ -10667,7 +10777,7 @@ export interface components {
          * @description What the sales report can be broken down by.
          * @enum {string}
          */
-        SalesDimension: "Agent" | "Store" | "Department" | "Source" | "Brand" | "Unit" | "Refrigerant";
+        SalesDimension: "Agent" | "Store" | "Department" | "Source" | "Incentive" | "PriceRange" | "Brand" | "Unit" | "Refrigerant";
         /** @description Enters or changes days off. */
         SaveDayOffRequest: {
             /**

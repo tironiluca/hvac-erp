@@ -243,7 +243,8 @@ public class ListsPostgresTests
             foreach (var by in Enum.GetValues<SalesDimension>())
             {
                 var breakdown = await statistics.GetBreakdownAsync(by, from, to);
-                if (breakdown.CountsUnits) continue;
+                // Units are not quotes, and a quote with two incentives is under both.
+                if (breakdown.CountsUnits || by == SalesDimension.Incentive) continue;
                 Assert.Equal((sales.IssuedCount, sales.IssuedValue, sales.CohortConfirmedCount, sales.CohortConfirmedValue),
                     (breakdown.Rows.Sum(r => r.IssuedCount), breakdown.Rows.Sum(r => r.IssuedValue),
                         breakdown.Rows.Sum(r => r.ConfirmedCount), breakdown.Rows.Sum(r => r.ConfirmedValue)));
