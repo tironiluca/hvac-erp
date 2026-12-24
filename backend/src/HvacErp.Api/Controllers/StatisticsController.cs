@@ -9,7 +9,7 @@ namespace HvacErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/statistics")]
-public class StatisticsController(IStatisticsService statistics) : ControllerBase
+public class StatisticsController(IStatisticsService statistics, IOperationsStatisticsService operations) : ControllerBase
 {
     /// <summary>
     /// Sales cohort, first-confirmation purchases and how quotes are won in an inclusive UTC date range of at most 366
@@ -22,12 +22,21 @@ public class StatisticsController(IStatisticsService statistics) : ControllerBas
         Ok(await statistics.GetAsync(from, to, storeId, operatorId, department, sourceId, cancellationToken));
 
     /// <summary>
-    /// The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit
-    /// or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
+    /// The quotes created in the same period, with the same filters, by agent, store, department, client source,
+    /// incentive, price range, brand, unit or refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.
     /// </summary>
     [HttpGet("breakdown")]
     public async Task<ActionResult<SalesBreakdownDto>> GetBreakdown([FromQuery] SalesDimension by, [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to, [FromQuery] int? storeId, [FromQuery] int? operatorId, [FromQuery] string? department,
         [FromQuery] int? sourceId, CancellationToken cancellationToken) =>
         Ok(await statistics.GetBreakdownAsync(by, from, to, storeId, operatorId, department, sourceId, cancellationToken));
+
+    /// <summary>
+    /// How the work goes in an inclusive UTC date range of at most 366 days: days from a yes to the installation, repairs
+    /// opened and closed with the days they took, and the jobs done and not done.
+    /// </summary>
+    [HttpGet("operations")]
+    public async Task<ActionResult<OperationsDto>> GetOperations([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] int? storeId, CancellationToken cancellationToken) =>
+        Ok(await operations.GetAsync(from, to, storeId, cancellationToken));
 }

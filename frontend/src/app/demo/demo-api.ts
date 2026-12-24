@@ -18,7 +18,7 @@ import {
   MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
-import type { SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth } from '../core/models/statistics.model';
+import type { Operations, SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
@@ -129,6 +129,15 @@ const pairKey = (a: number, b: number) => `${Math.min(a, b)}-${Math.max(a, b)}`;
 
 const OVER = 'This appointment is over. To change when or who, set it back to planned, or plan another one.';
 /** The status of what was just planned. */
+/** Up to the next one, the last without an end; as `SalesDimension.PriceRange` in the API. */
+const PRICE_RANGES = ['0-1000', '1000-2000', '2000-3000', '3000-5000', '5000-10000', '10000-'];
+
+/** The middle of some durations, to one decimal; null without any. */
+function median(values: number[]): number | null {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length ? Math.round((sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) * 5) / 10 : null;
+}
+
 const PLANNED = { status: 'Planned', statusReason: null, statusAt: null } as const;
 /** Moved to another time, nobody is on the way or at work any more. */
 const startsAnew = (before: PlannedTime, after: PlannedTime) =>
@@ -229,6 +238,7 @@ export class DemoApi {
     this.on('GET', '/dashboard', (_, r) => ok(this.dashboard(r.params.get('weekStart'), r.params.get('today'))));
     this.on('GET', '/dashboard/attention', (_, r) => ok(this.attention(day(r.params.get('today')))));
     this.on('GET', '/statistics/breakdown', (_, r) => this.salesBreakdown(r.params));
+    this.on('GET', '/statistics/operations', (_, r) => this.operations(r.params));
     this.on('GET', '/statistics', (_, r) => this.statistics(r.params));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
@@ -1036,6 +1046,7 @@ export class DemoApi {
       Store: this.storeOf(q.storeId).storeName,
       Department: q.department,
       Source: this.clients.find((c) => c.id === q.clientId)?.sourceDescription,
+      PriceRange: PRICE_RANGES.filter((range) => q.finalPrice >= parseInt(range, 10)).at(-1) ?? PRICE_RANGES[0],
     })[by as string];
     const unitName = (p: QuoteDetail['products'][number]) => ({
       Brand: p.brand,
@@ -1052,7 +1063,8 @@ export class DemoApi {
         ? q.products
             .filter((p) => by !== 'Refrigerant' || p.role === 'ExternalUnit')
             .map((p) => ({ name: unitName(p), count: p.quantity, value: p.discountedPrice * p.quantity }))
-        : [{ name: quoteName(q), count: 1, value: q.finalPrice }];
+        : (by === 'Incentive' && q.incentives.length ? q.incentives.map((i) => i.label) : [quoteName(q)])
+            .map((name) => ({ name, count: 1, value: q.finalPrice }));
       for (const line of lines) {
         const name = line.name || null;
         const row = rows.get(name) ?? { name, issuedCount: 0, issuedValue: 0, confirmedCount: 0, confirmedValue: 0 };
@@ -1064,8 +1076,48 @@ export class DemoApi {
       }
     }
     const sorted = [...rows.values()].sort((a, b) =>
+      (by === 'PriceRange' ? parseInt(a.name!, 10) - parseInt(b.name!, 10) : 0) ||
       b.confirmedValue - a.confirmedValue || b.issuedValue - a.issuedValue || lower(a.name).localeCompare(lower(b.name)));
     return ok({ by, countsUnits, rows: sorted.slice(0, 50), hasMore: sorted.length > 50 } satisfies SalesBreakdown);
+  }
+
+  /** How the work goes; the rules are `OperationsStatisticsService` in the API. */
+  private operations(params: URLSearchParams): DemoResponse {
+    const scope = this.salesScope(new URLSearchParams([...params].filter(([key]) => ['from', 'to', 'storeId'].includes(key))));
+    if (!scope) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
+    const { from, to, start, end } = scope;
+    const within = (at: number) => at >= start && at < end;
+    const inStore = (x: { storeId?: number }) => !params.has('storeId') || params.get('storeId') === String(x.storeId);
+    const day = (iso: string) => Date.parse(iso.slice(0, 10));
+
+    const waits = scope.quotes.flatMap((q) => {
+      const first = this.installations.filter((i) => i.quoteId === q.id && i.status !== 'NotDone').map((i) => day(i.date)).sort((a, b) => a - b)[0];
+      const yes = q.statusEvents.filter((e) => e.status === 'Confirmed').map((e) => day(e.occurredAt)).sort((a, b) => a - b)[0];
+      return first === undefined || yes === undefined || !within(first) ? [] : [Math.max(0, (first - yes) / 86_400_000)];
+    });
+
+    const over = this.closedRepairStatuses();
+    const repairs = (['Repair', 'Revision'] as const).map((type) => {
+      const all = this.repairs.filter((r) => r.type === type && inStore(r));
+      const days = all.filter((r) => over.includes(r.status)).flatMap((r) => {
+        const events = [...r.statusEvents].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+        const closed = events[events.map((e) => over.includes(e.status)).lastIndexOf(false) + 1];
+        return closed && within(Date.parse(closed.occurredAt))
+          ? [Math.max(0, (Date.parse(closed.occurredAt) - Date.parse(r.insertedAt)) / 86_400_000)] : [];
+      });
+      return {
+        type, openedCount: all.filter((r) => within(Date.parse(r.insertedAt))).length, closedCount: days.length,
+        medianDays: median(days), within7Days: days.filter((d) => d <= 7).length,
+      };
+    });
+
+    const jobs = this.appointments().filter((a) => a.type !== 'Block' && inStore(a) && within(day([...daysOf(a)].at(-1)!.day)));
+    const count = (status: string) => jobs.filter((a) => a.status === status).length;
+    return ok({
+      from, to, repairs,
+      installations: { count: waits.length, medianDays: median(waits), within30Days: waits.filter((d) => d <= 30).length },
+      jobs: { done: count('Done'), notDone: count('NotDone'), open: jobs.length - count('Done') - count('NotDone') },
+    } satisfies Operations);
   }
 
   private statistics(params: URLSearchParams): DemoResponse {
@@ -1121,7 +1173,7 @@ export class DemoApi {
       if (Math.min(...same.map(firstYes)) < start) return [];
       const made = same.map(created);
       return [{ days: Math.max(0, (yes - Math.min(...made)) / 86_400_000), remakes: Math.max(0, made.filter((m) => m <= yes).length - 1) }];
-    }).sort((a, b) => a.days - b.days);
+    });
     const round = (value: number) => Math.round(value * 10) / 10;
 
     const recalled = quotes.filter((q) => within(created(q)) && at(q, 'Recalled').some((r) => r < end && firstYes(q) >= r));
@@ -1131,7 +1183,7 @@ export class DemoApi {
     const ageOf = (q: QuoteDetail) => ages.findIndex(([, to]) => to === null || created(q) >= today - to * 86_400_000);
     return {
       closedCount: won.length,
-      medianDays: won.length ? round((won[(won.length - 1) >> 1].days + won[won.length >> 1].days) / 2) : null,
+      medianDays: median(won.map((w) => w.days)),
       closedWithin7Days: won.filter((w) => w.days <= 7).length,
       closedWithin30Days: won.filter((w) => w.days <= 30).length,
       averageRemakes: won.length ? round(won.reduce((sum, w) => sum + w.remakes, 0) / won.length) : null,

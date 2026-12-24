@@ -1,0 +1,7 @@
+:host { display: grid; gap: 12px; }
+h3, p { margin: 0; }
+h3 { font: var(--mat-sys-title-medium); }
+p { color: var(--mat-sys-on-surface-variant); }
+.work__tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.work__tile { display: grid; gap: 8px; align-content: start; padding: 14px; background: var(--mat-sys-surface-container); border-radius: 10px; }
+.work__tile strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }

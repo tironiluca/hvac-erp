@@ -11,7 +11,7 @@ import { Client, ClientDuplicate, ClientMergePreview, ClientOverview } from '../
 import { DayOff } from '../core/models/day-off.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
-import type { SalesBreakdown, SalesDimension, Statistics } from '../core/models/statistics.model';
+import type { Operations, SalesBreakdown, SalesDimension, Statistics } from '../core/models/statistics.model';
 import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
@@ -94,7 +94,7 @@ describe('DemoApi statistics', () => {
     expect(call(api(), 'GET', '/statistics?from=2026-01-01').status).toBe(400);
 
     // By any dimension the quotes add up to the report; units count what is on them.
-    for (const by of ['Agent', 'Store', 'Department', 'Source'] satisfies SalesDimension[]) {
+    for (const by of ['Agent', 'Store', 'Department', 'Source', 'PriceRange'] satisfies SalesDimension[]) {
       const { rows, countsUnits } = get<SalesBreakdown>(api(), `/statistics/breakdown?by=${by}&from=${from}&to=${to}`);
       const sum = (key: 'issuedCount' | 'confirmedCount') => rows.reduce((total, row) => total + row[key], 0);
       expect([by, countsUnits, sum('issuedCount'), sum('confirmedCount')]).toEqual([by, false, report.issuedCount, report.cohortConfirmedCount]);
@@ -102,6 +102,12 @@ describe('DemoApi statistics', () => {
     const units = get<SalesBreakdown>(api(), `/statistics/breakdown?by=Brand&from=${from}&to=${to}`);
     expect(units.countsUnits).toBe(true);
     expect(units.rows[0].issuedCount).toBeGreaterThanOrEqual(units.rows[0].confirmedCount);
+    const ranges = get<SalesBreakdown>(api(), `/statistics/breakdown?by=PriceRange&from=${from}&to=${to}`).rows;
+    expect(ranges.map((r) => parseInt(r.name!, 10))).toEqual(ranges.map((r) => parseInt(r.name!, 10)).sort((a, b) => a - b));
+    // A quote with two incentives is under both, one without any under none.
+    const incentives = get<SalesBreakdown>(api(), `/statistics/breakdown?by=Incentive&from=${from}&to=${to}`).rows;
+    expect(incentives.map((r) => r.name)).toContain(null);
+    expect(incentives.reduce((sum, r) => sum + r.issuedCount, 0)).toBeGreaterThanOrEqual(report.issuedCount);
     expect(call(api(), 'GET', '/statistics/breakdown?by=Brand&from=2026-01-01').status).toBe(400);
 
     const { cycle } = report;
@@ -112,6 +118,23 @@ describe('DemoApi statistics', () => {
     expect(cycle.open.map((age) => age.fromDays)).toEqual([0, 8, 31, 91]);
     // The same whatever the period, and nothing without a quote.
     expect(get<Statistics>(api(), '/statistics?from=2020-01-01&to=2020-01-31').cycle).toMatchObject({ closedCount: 0, medianDays: null, open: cycle.open });
+  });
+});
+
+describe('DemoApi operations', () => {
+  it('tells how the work goes', () => {
+    const [from, to] = ['2026-01-01', '2026-12-31'];
+    const { installations, repairs, jobs } = get<Operations>(api(), `/statistics/operations?from=${from}&to=${to}&operatorId=404`);
+    expect(installations.count).toBeGreaterThan(0);
+    expect(installations.within30Days).toBeLessThanOrEqual(installations.count);
+    expect(repairs.map((r) => r.type)).toEqual(['Repair', 'Revision']);
+    expect(repairs[0].closedCount).toBeGreaterThan(0);
+    expect(repairs[0].medianDays).toBeGreaterThan(0);
+    expect(Math.min(jobs.done, jobs.notDone, jobs.open)).toBeGreaterThan(0);
+
+    const nowhere = get<Operations>(api(), `/statistics/operations?from=${from}&to=${to}&storeId=404`);
+    expect(nowhere).toMatchObject({ installations: { count: 0, medianDays: null }, jobs: { done: 0, notDone: 0, open: 0 } });
+    expect(call(api(), 'GET', '/statistics/operations?from=2026-01-01').status).toBe(400);
   });
 });
 

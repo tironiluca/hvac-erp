@@ -419,7 +419,8 @@ the tenant / store context of §6. "Purchase" = confirmed quote; external ERP ac
 - [ ] Additional metrics: time to close, recall and revision effectiveness, ageing, incentives, product and operations breakdowns, and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
   *In place: [How quotes are won](features.md#statistics-and-reports), with time to close, versions and revisions
   before a yes, conversion with and without a recall, and open quotes by age; *Who and what sells*, by agent, store,
-  department, source, brand, unit and refrigerant. Open: incentives, operations, seasonality and the fun facts.*
+  department, source, incentive, price range, brand, unit and refrigerant; *How the work goes*, with the wait for an
+  installation, the days to close a repair and the jobs done. Open: crew use, seasonality and the fun facts.*
 - [ ] Once their data exists: lost reasons and win rate by reason (§13), margin and discount depth
   (§13), cash collected vs. outstanding (§13), first-time-fix rate and time on site (§15),
   maintenance renewal rate and contract revenue (§16), stock turns (§19). ([#70](https://github.com/tironiluca/hvac-erp/issues/70))

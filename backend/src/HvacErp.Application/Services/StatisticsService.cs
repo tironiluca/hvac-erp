@@ -1,3 +1,4 @@
+using System.Globalization;
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
@@ -13,7 +14,8 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
     public async Task<StatisticsDto> GetAsync(DateOnly? from, DateOnly? to, int? storeId = null, int? operatorId = null,
         string? department = null, int? sourceId = null, CancellationToken cancellationToken = default)
     {
-        var (first, last, start, end) = Period(from, to);
+        var period = ReportPeriod.Of(from, to, clock);
+        var (first, last, start, end) = (period.First, period.Last, period.Start, period.End);
         var quotes = Filtered(storeId, operatorId, department, sourceId);
 
         // A cohort is quote records created in the selected period. A quote counts once,
@@ -61,7 +63,8 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
     public async Task<SalesBreakdownDto> GetBreakdownAsync(SalesDimension by, DateOnly? from, DateOnly? to, int? storeId = null,
         int? operatorId = null, string? department = null, int? sourceId = null, CancellationToken cancellationToken = default)
     {
-        var (_, _, start, end) = Period(from, to);
+        var period = ReportPeriod.Of(from, to, clock);
+        var (start, end) = (period.Start, period.End);
         var cohort = Filtered(storeId, operatorId, department, sourceId).Where(q => q.CreatedAt >= start && q.CreatedAt < end);
         var countsUnits = by is SalesDimension.Brand or SalesDimension.Unit or SalesDimension.Refrigerant;
 
@@ -75,6 +78,17 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             }),
             SalesDimension.Department => cohort.Select(q => new Line { Quote = q, Name = q.Department, Count = 1, Value = q.FinalPrice }),
             SalesDimension.Source => cohort.Select(q => new Line { Quote = q, Name = q.Client.Source!.Description, Count = 1, Value = q.FinalPrice }),
+            // Once under each incentive it has, and once under none.
+            SalesDimension.Incentive => cohort.SelectMany(q => q.Incentives.DefaultIfEmpty(), (q, i) => new Line
+            {
+                Quote = q, Name = i!.IncentiveScheme.Label, Count = 1, Value = q.FinalPrice,
+            }),
+            SalesDimension.PriceRange => cohort.Select(q => new Line
+            {
+                Quote = q, Count = 1, Value = q.FinalPrice,
+                Name = q.FinalPrice < 1000 ? "0-1000" : q.FinalPrice < 2000 ? "1000-2000" : q.FinalPrice < 3000 ? "2000-3000"
+                    : q.FinalPrice < 5000 ? "3000-5000" : q.FinalPrice < 10000 ? "5000-10000" : "10000-",
+            }),
             SalesDimension.Brand => cohort.SelectMany(q => q.Products, (q, p) => new Line
             {
                 Quote = q, Name = p.Product.Brand, Count = p.Quantity, Value = p.DiscountedPrice * p.Quantity,
@@ -112,6 +126,9 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             .Take(BreakdownRows + 1)
             .ToListAsync(cancellationToken);
 
+        // Price ranges read from the lowest up.
+        if (by == SalesDimension.PriceRange) rows = rows.OrderBy(r => int.Parse(r.Name!.Split('-')[0], CultureInfo.InvariantCulture)).ToList();
+
         return new SalesBreakdownDto(by, countsUnits,
             rows.Take(BreakdownRows).Select(r => new SalesBreakdownRowDto(r.Name, r.IssuedCount, r.IssuedValue, r.ConfirmedCount, r.ConfirmedValue)).ToList(),
             rows.Count > BreakdownRows);
@@ -126,25 +143,6 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
         public string? Name { get; init; }
         public int Count { get; init; }
         public decimal Value { get; init; }
-    }
-
-    /// <summary>UTC calendar days, inclusive in the API, with an exclusive upper bound for the queries; the last 30 without dates.</summary>
-    private (DateOnly First, DateOnly Last, DateTime Start, DateTime End) Period(DateOnly? from, DateOnly? to)
-    {
-        if (from is null && to is null)
-        {
-            to = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-            from = to.Value.AddDays(-29);
-        }
-
-        if (from is not { } first || to is not { } last || last < first ||
-            last.DayNumber - first.DayNumber >= 366 || last == DateOnly.MaxValue)
-        {
-            throw new BusinessRuleException("Specify both dates, in order, for a period of at most 366 days.");
-        }
-
-        return (first, last, first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            last.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     }
 
     private IQueryable<Quote> Filtered(int? storeId, int? operatorId, string? department, int? sourceId)
@@ -178,7 +176,6 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             .GroupBy(y => (y.StoreId, y.Number))
             .Select(g => g.MinBy(y => y.At)!)
             .Select(y => (Days: Math.Max(0, (y.At - y.Made.Min()).TotalDays), Remakes: Math.Max(0, y.Made.Count(made => made <= y.At) - 1)))
-            .OrderBy(y => y.Days)
             .ToList();
 
         var recalled = cohort.Where(q => q.StatusEvents.Any(r => r.Status == QuoteStatusCodes.Recalled && r.OccurredAt < end
@@ -199,7 +196,7 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             .ToList();
 
         return new SalesCycleDto(won.Count,
-            won.Count == 0 ? null : Math.Round((won[(won.Count - 1) / 2].Days + won[won.Count / 2].Days) / 2, 1),
+            ReportPeriod.Median(won.Select(y => y.Days)),
             won.Count(y => y.Days <= 7), won.Count(y => y.Days <= 30),
             won.Count == 0 ? null : Math.Round(won.Average(y => y.Remakes), 1),
             recalledCount, recalledConfirmed, open);

@@ -661,7 +661,7 @@ public static class DemoDataSeeder
         if (status is QuoteStatusCodes.SurveyDone or QuoteStatusCodes.Confirmed
             || (status == QuoteStatusCodes.Recalled && Chance(0.6)))
         {
-            t = t.AddDays(Rng.Next(2, 16));
+            t = AtLatestNow(t.AddDays(Rng.Next(2, 16)));
             quote.StatusEvents.Add(new QuoteStatusEvent
             {
                 Status = QuoteStatusCodes.SurveyDone, OccurredAt = t, ChangedBy = changedBy,
@@ -670,7 +670,7 @@ public static class DemoDataSeeder
         }
         if (status is QuoteStatusCodes.Recalled or QuoteStatusCodes.Confirmed)
         {
-            var last = t.AddDays(Rng.Next(3, 30));
+            var last = AtLatestNow(t.AddDays(Rng.Next(3, 30)));
             if (status == QuoteStatusCodes.Confirmed && number % 3 == 0)
             {
                 // Called back half-way: some of the clients who say yes needed it.
@@ -757,7 +757,7 @@ public static class DemoDataSeeder
             child.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Draft, OccurredAt = createdAt, ChangedBy = changedBy, Notes = "Nuova versione dopo revisione prezzi." });
             if (child.CurrentStatus == QuoteStatusCodes.Confirmed)
             {
-                child.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = createdAt.AddDays(Rng.Next(2, 20)), ChangedBy = changedBy });
+                child.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = AtLatestNow(createdAt.AddDays(Rng.Next(2, 20))), ChangedBy = changedBy });
             }
             result.Add(child);
         }
@@ -887,12 +887,12 @@ public static class DemoDataSeeder
             {
                 repair.StatusEvents.Add(new RepairStatusEvent
                 {
-                    Status = RepairStatusCodes.InProgress, OccurredAt = insertedAt.AddDays(Rng.Next(1, 12)), ChangedBy = changedBy,
+                    Status = RepairStatusCodes.InProgress, OccurredAt = AtLatestNow(insertedAt.AddHours(8 * Rng.Next(1, 12))), ChangedBy = changedBy,
                 });
             }
             repair.StatusEvents.Add(new RepairStatusEvent
             {
-                Status = status, OccurredAt = insertedAt.AddDays(Rng.Next(13, 40)), ChangedBy = changedBy,
+                Status = status, OccurredAt = AtLatestNow(insertedAt.AddHours(8 * Rng.Next(13, 40))), ChangedBy = changedBy,
                 Notes = Chance(0.3) ? "Aggiornamento stato da app installatori." : null,
             });
         }
@@ -909,6 +909,9 @@ public static class DemoDataSeeder
         "Coordinarsi con l'elettricista per la linea dedicata.", null, null,
     };
 
+    private static DateTime YesOf(Quote quote) =>
+        quote.StatusEvents.Where(e => e.Status == QuoteStatusCodes.Confirmed).Select(e => e.OccurredAt).DefaultIfEmpty(quote.CreatedAt).Min();
+
     private static List<ScheduledInstallation> BuildInstallations(List<Quote> confirmed, List<Installer> installers)
     {
         var crews = CrewsOf(installers);
@@ -920,9 +923,10 @@ public static class DemoDataSeeder
                 continue;
             }
 
-            var inPast = Chance(0.6);
-            var date = inPast ? RecentUtc(2, 170) : DateTime.UtcNow.Date.AddDays(Rng.Next(1, 56));
-            date = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
+            // Some weeks after the client said yes, which for the recent ones is still to come.
+            var date = DateTime.SpecifyKind(YesOf(quote).Date.AddDays(Rng.Next(6, 46)), DateTimeKind.Utc);
+            if (date.DayOfWeek == DayOfWeek.Sunday) date = date.AddDays(1);
+            var inPast = date < DateTime.UtcNow.Date;
 
             var slot = Weighted((DaySlotCodes.Morning, 40), (DaySlotCodes.Afternoon, 35), (DaySlotCodes.FullDay, 25));
 
@@ -961,6 +965,9 @@ public static class DemoDataSeeder
             return list;
         }
 
+        // Nobody works on a quote before the client says yes to it.
+        Quote PickSold(DateTime day) => confirmed.Where(q => YesOf(q) < day).ToList() is { Count: > 0 } sold ? Pick(sold) : Pick(confirmed);
+
         var today = DateTime.UtcNow.Date;
         var away = new Dictionary<List<Installer>, DateTime>(); // a crew on a longer job, and its last day
         for (var offset = -CalendarFillRadiusDays; offset <= CalendarFillRadiusDays; offset++)
@@ -984,27 +991,27 @@ public static class DemoDataSeeder
                 // Not over a Sunday: longer work goes on without a break.
                 if (pattern < 0.12 && date.DayOfWeek <= DayOfWeek.Thursday)
                 {
-                    var job = NewFill(Pick(confirmed), date, DaySlotCodes.FullDay, crew);
+                    var job = NewFill(PickSold(date), date, DaySlotCodes.FullDay, crew);
                     job.HalfDays = Rng.Next(3, 6);
                     away[crew] = PlannedTime.Of(job).LastDay;
                     list.Add(job);
                 }
                 else if (pattern < 0.45)
                 {
-                    list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.FullDay, crew));
+                    list.Add(NewFill(PickSold(date), date, DaySlotCodes.FullDay, crew));
                 }
                 else if (pattern < 0.75)
                 {
-                    list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.Morning, crew));
+                    list.Add(NewFill(PickSold(date), date, DaySlotCodes.Morning, crew));
                 }
                 else if (pattern < 0.90)
                 {
-                    list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.Morning, crew));
-                    list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.Afternoon, crew));
+                    list.Add(NewFill(PickSold(date), date, DaySlotCodes.Morning, crew));
+                    list.Add(NewFill(PickSold(date), date, DaySlotCodes.Afternoon, crew));
                 }
                 else
                 {
-                    list.Add(NewFill(Pick(confirmed), date, DaySlotCodes.Afternoon, crew));
+                    list.Add(NewFill(PickSold(date), date, DaySlotCodes.Afternoon, crew));
                 }
             }
         }
@@ -1297,6 +1304,9 @@ public static class DemoDataSeeder
         }
         return options[^1].Value;
     }
+
+    /// <summary>Nothing that happened did so in the future.</summary>
+    private static DateTime AtLatestNow(DateTime at) => at < DateTime.UtcNow ? at : DateTime.UtcNow;
 
     private static DateTime RecentUtc(int minDaysAgo, int maxDaysAgo) =>
         DateTime.SpecifyKind(

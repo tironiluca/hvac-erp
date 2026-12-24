@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IPdfTemplateService, PdfTemplateService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IStatisticsService, StatisticsService>();
+        services.AddScoped<IOperationsStatisticsService, OperationsStatisticsService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IErpExportService, ErpExportService>();
         services.AddScoped<IErpConnections, ErpConnections>();
