@@ -8569,6 +8569,40 @@ export interface components {
             firstStoreName: string;
             adminEmail: string;
         };
+        /** @description How much of a crew's time went to jobs, in half-days of each of its installers. */
+        CrewUseDto: {
+            /**
+             * Format: int32
+             * @description Its number; null for the installers without a crew.
+             */
+            crew: number | null;
+            /**
+             * Format: int32
+             * @description The store it works for; null for every store.
+             */
+            storeId: number | null;
+            storeName: string | null;
+            /**
+             * Format: int32
+             * @description How many they are.
+             */
+            installers: number;
+            /**
+             * Format: int32
+             * @description Mondays to Fridays, without closed days, their leave and time reserved without a job.
+             */
+            availableHalfDays: number;
+            /**
+             * Format: int32
+             * @description Those of them with an installation or a repair visit, in any store, unless it was not done.
+             */
+            bookedHalfDays: number;
+            /**
+             * Format: int32
+             * @description Half-days worked beside the available ones: on a weekend, a closed day or leave.
+             */
+            extraHalfDays: number;
+        };
         /**
          * @description The signed-in caller: who they are, what this request works in, and what else they could switch
          *     to. HvacErp.Application.Dtos.CurrentUserDto.Role, HvacErp.Application.Dtos.CurrentUserDto.TenantId and HvacErp.Application.Dtos.CurrentUserDto.StoreId are null for someone who
@@ -9655,6 +9689,8 @@ export interface components {
             repairs: components["schemas"]["RepairTurnaroundDto"][];
             /** @description Installations and repair visits whose last day falls in the period, by how they went. */
             jobs: components["schemas"]["JobResultsDto"];
+            /** @description By number, the installers without one last. Only those still working. */
+            crews: components["schemas"]["CrewUseDto"][];
         };
         /** @description A sales operator / agent; `Active` false once retired. */
         OperatorDto: {
@@ -11109,7 +11145,19 @@ export interface components {
             purchaseCount: number;
             /** Format: double */
             purchaseValue: number;
+            /**
+             * Format: double
+             * @description The units on the quotes of PurchaseValue, before rounding.
+             */
+            purchaseUnitsValue: number;
+            /**
+             * Format: double
+             * @description The work on them, before rounding.
+             */
+            purchaseInstallationValue: number;
             months: components["schemas"]["StatisticsMonthDto"][];
+            /** @description Every week with a day in the period, the empty ones too. */
+            weeks: components["schemas"]["StatisticsWeekDto"][];
             /** @description How quotes are won, with the report's filters. */
             cycle: components["schemas"]["SalesCycleDto"];
         };
@@ -11127,6 +11175,24 @@ export interface components {
             confirmedCount: number;
             /** Format: double */
             confirmedValue: number;
+        };
+        /** @description What happened on the days of a week that are in the selected period. */
+        StatisticsWeekDto: {
+            /**
+             * Format: date
+             * @description Its first day, which may be before the period.
+             */
+            monday: string;
+            /**
+             * Format: int32
+             * @description Quotes created.
+             */
+            issuedCount: number;
+            /**
+             * Format: int32
+             * @description Quotes confirmed for the first time, whenever they were created.
+             */
+            purchaseCount: number;
         };
         /** @description A lookup status code with how many records currently sit in it. */
         StatusCountDto: {

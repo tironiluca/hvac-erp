@@ -4,7 +4,18 @@ namespace HvacErp.Application.Dtos;
 
 /// <summary>How the work goes in a period.</summary>
 /// <param name="Repairs">One row for each type, always.</param>
-public record OperationsDto(DateOnly From, DateOnly To, LeadTimeDto Installations, List<RepairTurnaroundDto> Repairs, JobResultsDto Jobs);
+/// <param name="Crews">By number, the installers without one last. Only those still working.</param>
+public record OperationsDto(DateOnly From, DateOnly To, LeadTimeDto Installations, List<RepairTurnaroundDto> Repairs, JobResultsDto Jobs,
+    List<CrewUseDto> Crews);
+
+/// <summary>How much of a crew's time went to jobs, in half-days of each of its installers.</summary>
+/// <param name="Crew">Its number; null for the installers without a crew.</param>
+/// <param name="StoreId">The store it works for; null for every store.</param>
+/// <param name="Installers">How many they are.</param>
+/// <param name="AvailableHalfDays">Mondays to Fridays, without closed days, their leave and time reserved without a job.</param>
+/// <param name="BookedHalfDays">Those of them with an installation or a repair visit, in any store, unless it was not done.</param>
+/// <param name="ExtraHalfDays">Half-days worked beside the available ones: on a weekend, a closed day or leave.</param>
+public record CrewUseDto(int? Crew, int? StoreId, string? StoreName, int Installers, int AvailableHalfDays, int BookedHalfDays, int ExtraHalfDays);
 
 /// <summary>From the client's yes to the installation, for the quotes whose first installation day falls in the period.</summary>
 /// <param name="MedianDays">Half of them waited at most this many days from the first confirmation; null without any.</param>

@@ -24,6 +24,10 @@
     "valueConversionPercent": "Conversione per valore (%)",
     "purchases": "Prime conferme / acquisti",
     "purchaseValue": "Valore acquisti confermati",
+    "averageOrder": "Ordine medio",
+    "unitsAndWork": "Unità {{units}}, installazione {{work}}",
+    "purchaseUnitsValue": "Unità nei preventivi confermati (EUR)",
+    "purchaseInstallationValue": "Installazione nei preventivi confermati (EUR)",
     "monthlyCohort": "Coorte mensile dei preventivi creati",
     "value": "Valore",
     "title": "Statistiche e report",
@@ -66,6 +70,12 @@
       "openCount": "Preventivi aperti, per età in giorni",
       "openValue": "Valore dei preventivi aperti (EUR), per età in giorni",
       "days": "{{days}} giorni"
+    },
+    "weeks": {
+      "title": "Settimana per settimana",
+      "hint": "Ogni casella è una settimana da lunedì, nel mese in cui cade per la maggior parte. Più il colore è intenso, più ce ne sono.",
+      "issued": "Preventivi creati nella settimana dal",
+      "purchases": "Preventivi confermati nella settimana dal"
     },
     "by": {
       "title": "Chi e che cosa vende",
@@ -122,7 +132,14 @@
       "results": "{{done}} eseguiti, {{notDone}} non eseguiti, {{open}} senza esito",
       "jobsDone": "Lavori eseguiti",
       "jobsNotDone": "Lavori non eseguiti",
-      "jobsOpen": "Lavori senza esito"
+      "jobsOpen": "Lavori senza esito",
+      "crews": "Impiego delle squadre",
+      "crewsHint": "Mezze giornate sui lavori rispetto a quelle dal lunedì al venerdì, senza chiusure, ferie e tempo riservato. Dopo il + ci sono le mezze giornate in più, come un sabato.",
+      "crew": "Squadra {{n}}",
+      "noCrew": "Senza squadra",
+      "crewAvailable": "Mezze giornate disponibili",
+      "crewBooked": "Mezze giornate sui lavori",
+      "crewExtra": "Mezze giornate sui lavori, in più"
     }
   },
   "common": {

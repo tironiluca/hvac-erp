@@ -7,7 +7,7 @@ p { color: var(--mat-sys-on-surface-variant); }
 .sales__filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
 label { display: grid; gap: 4px; min-width: 0; }
 input, select { font: inherit; color: var(--mat-sys-on-surface); background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-outline); border-radius: 6px; min-width: 0; width: 100%; padding: 9px; box-sizing: border-box; }
-.sales__tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.sales__tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
 .sales__tile { display: grid; gap: 8px; padding: 14px; background: var(--mat-sys-surface-container); border-radius: 10px; }
 .sales__tile strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }
 .sales__legend { display: flex; flex-wrap: wrap; gap: 12px; }

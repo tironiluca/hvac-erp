@@ -31,6 +31,10 @@ export class OperationsReportComponent {
     return jobs ? rate(jobs.done, jobs.done + jobs.notDone) : null;
   });
 
+  protected readonly crews = computed(() =>
+    (this.report()?.crews ?? []).map((crew) => ({ ...crew, rate: rate(crew.bookedHalfDays, crew.availableHalfDays) })),
+  );
+
   /** The same figures, for the report's CSV. */
   exportRows(translate: (key: string) => string): (string | number)[][] {
     const r = this.report();
@@ -53,6 +57,15 @@ export class OperationsReportComponent {
       row('jobsDone', r.jobs.done),
       row('jobsNotDone', r.jobs.notDone),
       row('jobsOpen', r.jobs.open),
+      ...this.crews().flatMap((crew) => {
+        const number = crew.crew === null ? translate('statistics.work.noCrew') : `${translate('installations.crew')} ${crew.crew}`;
+        const name = [number, crew.storeName].filter(Boolean).join(' · ');
+        return [
+          row('crewAvailable', crew.availableHalfDays, name),
+          row('crewBooked', crew.bookedHalfDays, name),
+          row('crewExtra', crew.extraHalfDays, name),
+        ];
+      }),
     ];
   }
 }

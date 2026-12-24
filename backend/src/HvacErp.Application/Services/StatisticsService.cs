@@ -36,11 +36,15 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
         var purchases = await quotes
             .Where(q => q.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt >= start && e.OccurredAt < end)
                 && !q.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt < start))
-            .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Count(), Value = g.Sum(q => q.FinalPrice) })
-            .FirstOrDefaultAsync(cancellationToken);
+            .Select(q => new
+            {
+                Yes = q.StatusEvents.Where(e => e.Status == QuoteStatusCodes.Confirmed).Min(e => e.OccurredAt),
+                q.FinalPrice, q.MachinesPrice, q.InstallationPrice,
+            })
+            .ToListAsync(cancellationToken);
+        var issuedByDay = await cohort.GroupBy(q => q.CreatedAt.Date).Select(g => new { Day = g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
 
-        // Only monthly aggregates, at most 13, are materialized. Fill empty months so the trend
+        // Fill empty months so the trend
         // does not imply missing data, including periods that cross a year boundary.
         var months = new List<StatisticsMonthDto>();
         var cursor = new DateOnly(first.Year, first.Month, 1);
@@ -54,9 +58,18 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             cursor = cursor.AddMonths(1);
         }
 
+        static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+        var createdIn = issuedByDay.ToLookup(d => MondayOf(DateOnly.FromDateTime(d.Day)), d => d.Count);
+        var confirmedIn = purchases.ToLookup(p => MondayOf(DateOnly.FromDateTime(p.Yes)));
+        var weeks = new List<StatisticsWeekDto>();
+        for (var monday = MondayOf(first); monday <= last; monday = monday.AddDays(7))
+        {
+            weeks.Add(new StatisticsWeekDto(monday, createdIn[monday].Sum(), confirmedIn[monday].Count()));
+        }
+
         return new StatisticsDto(first, last, months.Sum(m => m.IssuedCount), months.Sum(m => m.IssuedValue),
             months.Sum(m => m.ConfirmedCount), months.Sum(m => m.ConfirmedValue),
-            purchases?.Count ?? 0, purchases?.Value ?? 0m, months,
+            purchases.Count, purchases.Sum(p => p.FinalPrice), purchases.Sum(p => p.MachinesPrice), purchases.Sum(p => p.InstallationPrice), months, weeks,
             await GetCycleAsync(quotes, cohort, start, end, cancellationToken));
     }
 

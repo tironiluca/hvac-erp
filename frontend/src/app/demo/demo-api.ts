@@ -18,7 +18,7 @@ import {
   MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
-import type { Operations, SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth } from '../core/models/statistics.model';
+import type { CrewUse, Operations, SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth, StatisticsWeek } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
@@ -1117,7 +1117,56 @@ export class DemoApi {
       from, to, repairs,
       installations: { count: waits.length, medianDays: median(waits), within30Days: waits.filter((d) => d <= 30).length },
       jobs: { done: count('Done'), notDone: count('NotDone'), open: jobs.length - count('Done') - count('NotDone') },
+      crews: this.crewUse(from, to, params.get('storeId')),
     } satisfies Operations);
+  }
+
+  /** How much of the crews' time goes to jobs, in half-days numbered from 1970; `OperationsStatisticsService` in the API. */
+  private crewUse(from: string, to: string, storeId: string | null): CrewUse[] {
+    const dayOf = (iso: string) => Date.parse(iso.slice(0, 10)) / 86_400_000;
+    const halves = (time: PlannedTime) => daysOf(time).flatMap(({ day: date, slot }) => {
+      const morning = dayOf(date) * 2;
+      return [...(slot === 'Morning' || slot === 'FullDay' ? [morning] : []), ...(slot === 'Afternoon' || slot === 'FullDay' ? [morning + 1] : [])];
+    });
+    const [first, last] = [dayOf(from), dayOf(to)];
+    const working: number[] = [];
+    for (let date = first; date <= last; date++) {
+      if (![0, 6].includes(new Date(date * 86_400_000).getUTCDay())) working.push(date * 2, date * 2 + 1);
+    }
+    const off = this.offBetween(from, to);
+    const booked = this.appointments().filter((a) => a.status !== 'NotDone');
+
+    const crews = new Map<string, CrewUse>();
+    const installers = (this.reference['installers'] as unknown as Installer[]).filter((i) =>
+      i.active && (storeId === null || i.storeId === null || String(i.storeId) === storeId));
+    for (const { id, crew, storeId: store, storeName } of installers) {
+      const theirs = booked.filter((a) => a.installers.some((x) => x.id === id));
+      const taken = new Set([
+        ...off.filter((d) => d.installerId === null || d.installerId === id).flatMap((d) => halves(timeOff(d))),
+        ...theirs.filter((a) => a.type === 'Block').flatMap(halves),
+      ]);
+      const available = new Set(working.filter((half) => !taken.has(half)));
+      const jobs = theirs.filter((a) => a.type !== 'Block');
+      const work = new Set(jobs.flatMap(halves));
+      for (const visit of jobs.filter((a) => a.slot === null)) {
+        const morning = dayOf(visit.date) * 2;
+        const free = [morning, morning + 1].filter((half) => !work.has(half));
+        const half = free.find((x) => available.has(x)) ?? free[0];
+        if (half !== undefined) work.add(half);
+      }
+      const inPeriod = [...work].filter((half) => half >= first * 2 && half <= last * 2 + 1);
+      const onThem = inPeriod.filter((half) => available.has(half)).length;
+
+      const key = `${crew}@${store}`;
+      const row = crews.get(key) ?? { crew, storeId: store, storeName, installers: 0, availableHalfDays: 0, bookedHalfDays: 0, extraHalfDays: 0 };
+      crews.set(key, row);
+      row.installers++;
+      row.availableHalfDays += available.size;
+      row.bookedHalfDays += onThem;
+      row.extraHalfDays += inPeriod.length - onThem;
+    }
+    return [...crews.values()].sort((a, b) =>
+      (a.crew ?? Infinity) - (b.crew ?? Infinity) || lower(a.storeName).localeCompare(lower(b.storeName)));
   }
 
   private statistics(params: URLSearchParams): DemoResponse {
@@ -1133,19 +1182,30 @@ export class DemoApi {
       });
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
+    // From the Monday on or before the first day.
+    const weekOf = (time: number) => Math.floor((time / 86_400_000 + 3) / 7);
+    const weeks: StatisticsWeek[] = [];
+    for (let week = weekOf(start); week <= weekOf(end - 1); week++) {
+      weeks.push({ monday: new Date((week * 7 - 3) * 86_400_000).toISOString().slice(0, 10), issuedCount: 0, purchaseCount: 0 });
+    }
     const result: Statistics = { from, to, issuedCount: 0, issuedValue: 0, cohortConfirmedCount: 0,
-      cohortConfirmedValue: 0, purchaseCount: 0, purchaseValue: 0, months, cycle: this.salesCycle(quotes, start, end) };
+      cohortConfirmedValue: 0, purchaseCount: 0, purchaseValue: 0,
+      purchaseUnitsValue: 0, purchaseInstallationValue: 0, months, weeks, cycle: this.salesCycle(quotes, start, end) };
     for (const q of quotes) {
       const firstConfirm = Math.min(...q.statusEvents.filter(e => e.status === 'Confirmed').map(e => Date.parse(e.occurredAt)));
       if (firstConfirm >= start && firstConfirm < end) {
         result.purchaseCount++;
         result.purchaseValue += q.finalPrice;
+        result.purchaseUnitsValue += q.machinesPrice;
+        result.purchaseInstallationValue += q.installationPrice;
+        weeks[weekOf(firstConfirm) - weekOf(start)].purchaseCount++;
       }
       const created = new Date(q.createdAt);
       if (created.getTime() < start || created.getTime() >= end) continue;
       const month = months.find(m => m.year === created.getUTCFullYear() && m.month === created.getUTCMonth() + 1);
       if (!month) continue;
       month.issuedCount++;
+      weeks[weekOf(created.getTime()) - weekOf(start)].issuedCount++;
       month.issuedValue += q.finalPrice;
       result.issuedCount++;
       result.issuedValue += q.finalPrice;
@@ -1156,6 +1216,8 @@ export class DemoApi {
         result.cohortConfirmedValue += q.finalPrice;
       }
     }
+    result.purchaseUnitsValue = Math.round(result.purchaseUnitsValue * 100) / 100;
+    result.purchaseInstallationValue = Math.round(result.purchaseInstallationValue * 100) / 100;
     return ok(result);
   }
 

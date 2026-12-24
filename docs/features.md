@@ -64,6 +64,13 @@ the current stored final price in EUR, not historical issued amounts, payments o
 acceptance. A zero denominator has no conversion rate. Sales CSV includes the applied period and
 filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roadmap §7](ROADMAP.md#7-statistics).
 
+**Average order** is the value of the quotes confirmed in the period by their number; the parts of units and installation are
+those of the quotes, before rounding.
+
+**Week by week** counts, for every week from Monday, the quotes created and those confirmed for the first time (`weeks` in the
+same answer, and in the CSV). A week stands in the month of its Thursday. Only the days inside the period count, so its first
+and last week may be partial. The colour of a cell is its part of the busiest week, of quotes and of confirmations apart.
+
 **How quotes are won** follows the same filters (`cycle` in the same answer, and in the CSV):
 
 | Shown | How it is counted |
@@ -89,6 +96,10 @@ filters): created in the period, and confirmed by its end, with the value of the
 | Days from a yes to the installation | The median, and how many took at most 30 days, over the quotes whose first installation day falls in the period: calendar days from the first confirmation. A day marked *not done* is no installation; one still planned counts |
 | Days to close a repair, or a revision | The median, and how many took at most 7 days, over those closed in the period and not reopened since, from the day they were entered. Closed by the installers is closed: the office's own closing later adds nothing. *Opened* counts those entered in the period |
 | Jobs done | Of the installations and repair visits whose last day falls in the period, the share done among those done and not done. The ones without a result are counted beside it; reserved time is not a job |
+| Crew use | Half-days with an installation or a visit out of the available ones, added up over the installers of a crew who still work here. Available are the mornings and afternoons from Monday to Friday, without closed days, the installer's leave and reserved time. A visit without a time of day takes one half-day, and several in the same half take it once; what was *not done* takes none. Work on a weekend or a day off is counted apart, after the `+` |
+
+An installer who works for several stores counts with the work of all of them, also in a store the reader does not see: only the
+number of half-days is shown. The figures are by crew, never by person.
 
 ## Installable app
 

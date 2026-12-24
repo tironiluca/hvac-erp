@@ -93,6 +93,17 @@ const SCREENS: Screen[] = [
   { name: 'calendar-week', route: '/installations', looks: [desktop, dark, italian, phone] },
   { name: 'statistics', route: '/statistics', looks: [desktop, dark, phone] },
   {
+    name: 'statistics-weeks',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.locator('input[name=from]').fill('2026-01-01');
+      await page.locator('.sales__filters button[type=submit]').click();
+      await page.locator('hvac-sales-weeks tbody tr').nth(11).waitFor();
+      await page.locator('hvac-sales-weeks').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
+  {
     name: 'statistics-won',
     route: '/statistics',
     looks: [desktop, { phone: true, dark: true, italian: true }],
