@@ -10241,6 +10241,98 @@
         }
       }
     },
+    "/api/statistics/breakdown": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "The quotes created in the same period, with the same filters, by agent, store, department, client source, brand, unit\nor refrigerant: how many were quoted and how many got a yes by its end, the most sold first, at most 50 rows.",
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "description": "What the sales report can be broken down by.",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SalesDimension"
+                }
+              ],
+              "description": "What the sales report can be broken down by."
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "operatorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesBreakdownDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesBreakdownDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesBreakdownDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/company": {
       "get": {
         "tags": [
@@ -17421,6 +17513,76 @@
         "additionalProperties": false,
         "description": "How many failed exports went back in the queue."
       },
+      "SalesBreakdownDto": {
+        "required": [
+          "by",
+          "countsUnits",
+          "rows",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesDimension"
+              }
+            ],
+            "description": "What the sales report can be broken down by."
+          },
+          "countsUnits": {
+            "type": "boolean",
+            "description": "True where the counts are units on the quotes (brand, unit, refrigerant), at their net list price; otherwise they are quotes, at their final price."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesBreakdownRowDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether rows beyond the first 50 were left out."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The quotes created in the period by one dimension, the most sold first."
+      },
+      "SalesBreakdownRowDto": {
+        "required": [
+          "name",
+          "issuedCount",
+          "issuedValue",
+          "confirmedCount",
+          "confirmedValue"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name, or the department's code; null for the quotes without one.",
+            "nullable": true
+          },
+          "issuedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "issuedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmedValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One agent, store, brand… and how much of what was quoted got a yes by the period's end."
+      },
       "SalesCycleDto": {
         "required": [
           "closedCount",
@@ -17481,6 +17643,19 @@
         },
         "additionalProperties": false,
         "description": "How quotes are won, with the report's filters."
+      },
+      "SalesDimension": {
+        "enum": [
+          "Agent",
+          "Store",
+          "Department",
+          "Source",
+          "Brand",
+          "Unit",
+          "Refrigerant"
+        ],
+        "type": "string",
+        "description": "What the sales report can be broken down by."
       },
       "SaveDayOffRequest": {
         "required": [

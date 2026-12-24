@@ -43,3 +43,24 @@ public record StatisticsMonthDto(
     decimal IssuedValue,
     int ConfirmedCount,
     decimal ConfirmedValue);
+
+/// <summary>What the sales report can be broken down by.</summary>
+public enum SalesDimension
+{
+    Agent,
+    Store,
+    Department,
+    Source,
+    Brand,
+    Unit,
+    Refrigerant
+}
+
+/// <summary>The quotes created in the period by one dimension, the most sold first.</summary>
+/// <param name="CountsUnits">True where the counts are units on the quotes (brand, unit, refrigerant), at their net list price; otherwise they are quotes, at their final price.</param>
+/// <param name="HasMore">Whether rows beyond the first 50 were left out.</param>
+public record SalesBreakdownDto(SalesDimension By, bool CountsUnits, List<SalesBreakdownRowDto> Rows, bool HasMore);
+
+/// <summary>One agent, store, brand… and how much of what was quoted got a yes by the period's end.</summary>
+/// <param name="Name">Its name, or the department's code; null for the quotes without one.</param>
+public record SalesBreakdownRowDto(string? Name, int IssuedCount, decimal IssuedValue, int ConfirmedCount, decimal ConfirmedValue);

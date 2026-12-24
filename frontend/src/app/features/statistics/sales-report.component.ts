@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -8,13 +8,14 @@ import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { StatisticsService } from '../../core/services/statistics.service';
 import { CurrentUserService } from '../../core/services/current-user.service';
 import { LookupsService } from '../../core/services/lookups.service';
-import type { Statistics, StatisticsQuery } from '../../core/models/statistics.model';
+import type { SalesDimension, Statistics, StatisticsQuery } from '../../core/models/statistics.model';
 import { exportFile } from '../../shared/data-table/table-export';
+import { SalesBreakdownComponent } from './sales-breakdown.component';
 import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-report';
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, TranslocoModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, SalesBreakdownComponent, TranslocoModule],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +24,7 @@ export class SalesReportComponent {
   private api = inject(StatisticsService);
   private lookups = inject(LookupsService);
   private transloco = inject(TranslocoService);
+  private breakdown = viewChild(SalesBreakdownComponent);
   private requests = new Subject<StatisticsQuery>();
 
   protected stores = inject(CurrentUserService).listStores;
@@ -42,6 +44,7 @@ export class SalesReportComponent {
   protected department = '';
   protected sourceId: number | null = null;
 
+  protected by = signal<SalesDimension>('Agent');
   protected report = signal<Statistics | null>(null);
   protected applied = signal<StatisticsQuery | null>(null);
   protected loading = signal(false);
@@ -104,7 +107,7 @@ export class SalesReportComponent {
     if (!report || !query) return;
     const translate = (key: string) => this.transloco.translate(key);
     const all = translate('table.any');
-    const rows = salesRows(report, translate);
+    const rows = [...salesRows(report, translate), ...(this.breakdown()?.exportRows(translate) ?? [])];
     // Capture the applied scope, not unsubmitted changes to the filter form.
     rows.splice(1, 0,
       [translate('workspace.store'), '', query.storeId ?? all],

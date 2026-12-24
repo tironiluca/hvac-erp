@@ -240,6 +240,15 @@ public class ListsPostgresTests
             Assert.Equal(Rows / 4 + 1, sales.PurchaseCount);
             Assert.Equal((Rows / 4 + 1, 0), (sales.Cycle.ClosedCount, sales.Cycle.RecalledCount));
             Assert.NotNull(sales.Cycle.MedianDays);
+            foreach (var by in Enum.GetValues<SalesDimension>())
+            {
+                var breakdown = await statistics.GetBreakdownAsync(by, from, to);
+                if (breakdown.CountsUnits) continue;
+                Assert.Equal((sales.IssuedCount, sales.IssuedValue, sales.CohortConfirmedCount, sales.CohortConfirmedValue),
+                    (breakdown.Rows.Sum(r => r.IssuedCount), breakdown.Rows.Sum(r => r.IssuedValue),
+                        breakdown.Rows.Sum(r => r.ConfirmedCount), breakdown.Rows.Sum(r => r.ConfirmedValue)));
+            }
+            Assert.Equal(["Branch", "Main store"], (await statistics.GetBreakdownAsync(SalesDimension.Store, from, to)).Rows.Select(r => r.Name).Order());
             Assert.Equal(1m, (await statistics.GetAsync(from, to, storeId: BranchId)).PurchaseValue);
             Assert.Equal(0, (await statistics.GetAsync(from, to, storeId: OtherStoreId)).PurchaseCount);
             Assert.Equal(0, (await new StatisticsService(db, TimeProvider.System).GetAsync(from, to, storeId: BranchId)).IssuedCount);

@@ -11,7 +11,7 @@ import { Client, ClientDuplicate, ClientMergePreview, ClientOverview } from '../
 import { DayOff } from '../core/models/day-off.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
-import type { Statistics } from '../core/models/statistics.model';
+import type { SalesBreakdown, SalesDimension, Statistics } from '../core/models/statistics.model';
 import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
@@ -92,6 +92,17 @@ describe('DemoApi statistics', () => {
     expect(report.months.reduce((sum, month) => sum + month.issuedCount, 0)).toBe(created.length);
     expect(get<Statistics>(api(), `/statistics?from=${from}&to=${to}&storeId=987654`).issuedCount).toBe(0);
     expect(call(api(), 'GET', '/statistics?from=2026-01-01').status).toBe(400);
+
+    // By any dimension the quotes add up to the report; units count what is on them.
+    for (const by of ['Agent', 'Store', 'Department', 'Source'] satisfies SalesDimension[]) {
+      const { rows, countsUnits } = get<SalesBreakdown>(api(), `/statistics/breakdown?by=${by}&from=${from}&to=${to}`);
+      const sum = (key: 'issuedCount' | 'confirmedCount') => rows.reduce((total, row) => total + row[key], 0);
+      expect([by, countsUnits, sum('issuedCount'), sum('confirmedCount')]).toEqual([by, false, report.issuedCount, report.cohortConfirmedCount]);
+    }
+    const units = get<SalesBreakdown>(api(), `/statistics/breakdown?by=Brand&from=${from}&to=${to}`);
+    expect(units.countsUnits).toBe(true);
+    expect(units.rows[0].issuedCount).toBeGreaterThanOrEqual(units.rows[0].confirmedCount);
+    expect(call(api(), 'GET', '/statistics/breakdown?by=Brand&from=2026-01-01').status).toBe(400);
 
     const { cycle } = report;
     expect(cycle.closedCount).toBeGreaterThan(0);

@@ -13,26 +13,8 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
     public async Task<StatisticsDto> GetAsync(DateOnly? from, DateOnly? to, int? storeId = null, int? operatorId = null,
         string? department = null, int? sourceId = null, CancellationToken cancellationToken = default)
     {
-        if (from is null && to is null)
-        {
-            to = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-            from = to.Value.AddDays(-29);
-        }
-
-        if (from is not { } first || to is not { } last || last < first ||
-            last.DayNumber - first.DayNumber >= 366 || last == DateOnly.MaxValue)
-        {
-            throw new BusinessRuleException("Specify both dates, in order, for a period of at most 366 days.");
-        }
-
-        // UTC calendar days, inclusive in the API; exclusive upper bound in queries.
-        var start = first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var end = last.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var quotes = context.Quotes.AsNoTracking();
-        if (storeId is { } store) quotes = quotes.Where(q => q.StoreId == store);
-        if (operatorId is { } agent) quotes = quotes.Where(q => q.OperatorId == agent);
-        if (!string.IsNullOrWhiteSpace(department)) quotes = quotes.Where(q => q.Department == department);
-        if (sourceId is { } source) quotes = quotes.Where(q => q.Client.SourceId == source);
+        var (first, last, start, end) = Period(from, to);
+        var quotes = Filtered(storeId, operatorId, department, sourceId);
 
         // A cohort is quote records created in the selected period. A quote counts once,
         // even if it has several confirmation events; revisions/versions are distinct records.
@@ -74,6 +56,105 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
             months.Sum(m => m.ConfirmedCount), months.Sum(m => m.ConfirmedValue),
             purchases?.Count ?? 0, purchases?.Value ?? 0m, months,
             await GetCycleAsync(quotes, cohort, start, end, cancellationToken));
+    }
+
+    public async Task<SalesBreakdownDto> GetBreakdownAsync(SalesDimension by, DateOnly? from, DateOnly? to, int? storeId = null,
+        int? operatorId = null, string? department = null, int? sourceId = null, CancellationToken cancellationToken = default)
+    {
+        var (_, _, start, end) = Period(from, to);
+        var cohort = Filtered(storeId, operatorId, department, sourceId).Where(q => q.CreatedAt >= start && q.CreatedAt < end);
+        var countsUnits = by is SalesDimension.Brand or SalesDimension.Unit or SalesDimension.Refrigerant;
+
+        // By name, not by id: a unit is in every price list that has it, and is one row here.
+        var lines = by switch
+        {
+            SalesDimension.Agent => cohort.Select(q => new Line { Quote = q, Name = q.Operator!.Name, Count = 1, Value = q.FinalPrice }),
+            SalesDimension.Store => cohort.Select(q => new Line
+            {
+                Quote = q, Name = context.Stores.Where(s => s.Id == q.StoreId).Select(s => s.Name).FirstOrDefault(), Count = 1, Value = q.FinalPrice,
+            }),
+            SalesDimension.Department => cohort.Select(q => new Line { Quote = q, Name = q.Department, Count = 1, Value = q.FinalPrice }),
+            SalesDimension.Source => cohort.Select(q => new Line { Quote = q, Name = q.Client.Source!.Description, Count = 1, Value = q.FinalPrice }),
+            SalesDimension.Brand => cohort.SelectMany(q => q.Products, (q, p) => new Line
+            {
+                Quote = q, Name = p.Product.Brand, Count = p.Quantity, Value = p.DiscountedPrice * p.Quantity,
+            }),
+            SalesDimension.Unit => cohort.SelectMany(q => q.Products, (q, p) => new Line
+            {
+                Quote = q, Name = p.Product.Brand + " " + p.Product.Model, Count = p.Quantity, Value = p.DiscountedPrice * p.Quantity,
+            }),
+            // The gas is in the outdoor unit; its indoor units would only count it again.
+            SalesDimension.Refrigerant => cohort.SelectMany(q => q.Products.Where(p => p.Role == ProductRole.ExternalUnit), (q, p) => new Line
+            {
+                Quote = q, Name = p.Product.RefrigerantGas, Count = p.Quantity, Value = p.DiscountedPrice * p.Quantity,
+            }),
+            _ => throw new BusinessRuleException($"The sales report has no breakdown by '{by}'."),
+        };
+
+        var rows = await lines
+            .Select(l => new
+            {
+                Name = l.Name == "" ? null : l.Name,
+                l.Count,
+                l.Value,
+                Won = l.Quote.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt < end),
+            })
+            .GroupBy(l => l.Name)
+            .Select(g => new
+            {
+                Name = g.Key,
+                IssuedCount = g.Sum(l => l.Count),
+                IssuedValue = g.Sum(l => l.Value),
+                ConfirmedCount = g.Sum(l => l.Won ? l.Count : 0),
+                ConfirmedValue = g.Sum(l => l.Won ? l.Value : 0m),
+            })
+            .OrderByDescending(r => r.ConfirmedValue).ThenByDescending(r => r.IssuedValue).ThenBy(r => r.Name)
+            .Take(BreakdownRows + 1)
+            .ToListAsync(cancellationToken);
+
+        return new SalesBreakdownDto(by, countsUnits,
+            rows.Take(BreakdownRows).Select(r => new SalesBreakdownRowDto(r.Name, r.IssuedCount, r.IssuedValue, r.ConfirmedCount, r.ConfirmedValue)).ToList(),
+            rows.Count > BreakdownRows);
+    }
+
+    private const int BreakdownRows = 50;
+
+    /// <summary>A quote, or the units of one of its lines, under the name it is counted by.</summary>
+    private sealed class Line
+    {
+        public Quote Quote { get; init; } = null!;
+        public string? Name { get; init; }
+        public int Count { get; init; }
+        public decimal Value { get; init; }
+    }
+
+    /// <summary>UTC calendar days, inclusive in the API, with an exclusive upper bound for the queries; the last 30 without dates.</summary>
+    private (DateOnly First, DateOnly Last, DateTime Start, DateTime End) Period(DateOnly? from, DateOnly? to)
+    {
+        if (from is null && to is null)
+        {
+            to = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+            from = to.Value.AddDays(-29);
+        }
+
+        if (from is not { } first || to is not { } last || last < first ||
+            last.DayNumber - first.DayNumber >= 366 || last == DateOnly.MaxValue)
+        {
+            throw new BusinessRuleException("Specify both dates, in order, for a period of at most 366 days.");
+        }
+
+        return (first, last, first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            last.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    }
+
+    private IQueryable<Quote> Filtered(int? storeId, int? operatorId, string? department, int? sourceId)
+    {
+        var quotes = context.Quotes.AsNoTracking();
+        if (storeId is { } store) quotes = quotes.Where(q => q.StoreId == store);
+        if (operatorId is { } agent) quotes = quotes.Where(q => q.OperatorId == agent);
+        if (!string.IsNullOrWhiteSpace(department)) quotes = quotes.Where(q => q.Department == department);
+        if (sourceId is { } source) quotes = quotes.Where(q => q.Client.SourceId == source);
+        return quotes;
     }
 
     private async Task<SalesCycleDto> GetCycleAsync(IQueryable<Quote> quotes, IQueryable<Quote> cohort, DateTime start,

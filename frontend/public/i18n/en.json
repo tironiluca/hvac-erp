@@ -66,6 +66,38 @@
       "openCount": "Open quotes, by age in days",
       "openValue": "Open quotes value (EUR), by age in days",
       "days": "{{days}} days"
+    },
+    "by": {
+      "title": "Who and what sells",
+      "label": "By",
+      "Agent": "Agent",
+      "Store": "Store",
+      "Department": "Department",
+      "Source": "Client source",
+      "Brand": "Brand",
+      "Unit": "Unit",
+      "Refrigerant": "Refrigerant",
+      "none": "Not set",
+      "counts": "Confirmed / quoted",
+      "rate": "Share",
+      "value": "Confirmed value",
+      "empty": "No quotes in this period.",
+      "more": "The first {{shown}}, by confirmed value.",
+      "loadError": "Could not load this breakdown.",
+      "quotes": {
+        "hint": "Quotes created in the period, and those confirmed by its end.",
+        "issued": "Quotes created",
+        "confirmed": "Quotes confirmed",
+        "issuedValue": "Value of the quotes created (EUR)",
+        "confirmedValue": "Value of the quotes confirmed (EUR)"
+      },
+      "units": {
+        "hint": "Units on the quotes created in the period, and those on quotes confirmed by its end, at their net list price.",
+        "issued": "Units quoted",
+        "confirmed": "Units confirmed",
+        "issuedValue": "Value of the units quoted (EUR)",
+        "confirmedValue": "Value of the units confirmed (EUR)"
+      }
     }
   },
   "common": {
