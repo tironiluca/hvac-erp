@@ -35,7 +35,10 @@ const LISTS: Record<AttentionKind, { route: string; params: Params }> = {
           <li>
             <a [routerLink]="a.route" [queryParams]="a.params">
               <span class="attention__count">{{ a.count }}</span>
-              <span>{{ (a.limit === null ? 'attention.kinds.' : 'attention.after.') + a.kind | transloco: { limit: a.limit } }}</span>
+              <span>{{
+                (a.limit === null ? 'attention.kinds.' : 'attention.after.') + a.kind
+                  | transloco: { limit: a.limit }
+              }}</span>
               <mat-icon>chevron_right</mat-icon>
             </a>
           </li>

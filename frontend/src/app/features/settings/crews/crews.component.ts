@@ -87,7 +87,12 @@ export class CrewsComponent {
     return [...byStore]
       .map(([storeId, rows]) => {
         const columns = crewColumns(rows);
-        return { storeId, storeName: rows[0]?.storeName ?? null, columns, nextCrew: nextCrew(columns) };
+        return {
+          storeId,
+          storeName: rows[0]?.storeName ?? null,
+          columns,
+          nextCrew: nextCrew(columns),
+        };
       })
       .sort((a, b) => (a.storeName ?? '').localeCompare(b.storeName ?? ''));
   });

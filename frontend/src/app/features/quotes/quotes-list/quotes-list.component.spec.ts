@@ -103,7 +103,7 @@ describe('QuotesListComponent', () => {
     });
   });
 
-  it('asks for the quotes with a follow-up due by today, the user\'s own or anyone\'s', () => {
+  it("asks for the quotes with a follow-up due by today, the user's own or anyone's", () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 0, 30) });
     try {
       setup({ followUp: 'mine' });
@@ -117,7 +117,13 @@ describe('QuotesListComponent', () => {
       // What the dashboard says needs attention counts from today too, and can be left.
       TestBed.resetTestingModule();
       const { el } = setup({ attention: 'IdleQuotes' });
-      expect(list).toHaveBeenCalledWith({ page: 1, size: 25, sort: 'createdAt:desc', attention: 'IdleQuotes', today: '2026-12-22' });
+      expect(list).toHaveBeenCalledWith({
+        page: 1,
+        size: 25,
+        sort: 'createdAt:desc',
+        attention: 'IdleQuotes',
+        today: '2026-12-22',
+      });
       const chip = el.querySelector('hvac-attention-filter mat-chip')!;
       expect(chip.textContent).toContain('attention.kinds.IdleQuotes');
       chip.querySelector('button')!.click();

@@ -30,7 +30,9 @@ export class AppointmentsService {
 
   /** The jobs to plan: confirmed quotes without an installation, open repairs without a visit. */
   unscheduled(query: UnscheduledJobQuery = {}): Observable<PagedResult<UnscheduledJob>> {
-    return this.http.get<PagedResult<UnscheduledJob>>(`${this.baseUrl}/unscheduled`, { params: pageParams(query) });
+    return this.http.get<PagedResult<UnscheduledJob>>(`${this.baseUrl}/unscheduled`, {
+      params: pageParams(query),
+    });
   }
 
   /** Plans one of them. 409 with `conflicts` when someone is already booked. */

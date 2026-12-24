@@ -7,7 +7,8 @@ import { StatisticsService } from '../../core/services/statistics.service';
 import { OperationsReportComponent } from './operations-report.component';
 
 const report: Operations = {
-  from: '2026-12-01', to: '2026-12-31',
+  from: '2026-12-01',
+  to: '2026-12-31',
   installations: { count: 4, medianDays: 12.5, within30Days: 3 },
   repairs: [
     { type: 'Repair', openedCount: 9, closedCount: 5, medianDays: 6, within7Days: 3 },
@@ -15,8 +16,24 @@ const report: Operations = {
   ],
   jobs: { done: 19, notDone: 1, open: 7 },
   crews: [
-    { crew: 1, storeId: 2, storeName: 'Branch', installers: 2, availableHalfDays: 80, bookedHalfDays: 60, extraHalfDays: 4 },
-    { crew: null, storeId: null, storeName: null, installers: 1, availableHalfDays: 0, bookedHalfDays: 0, extraHalfDays: 0 },
+    {
+      crew: 1,
+      storeId: 2,
+      storeName: 'Branch',
+      installers: 2,
+      availableHalfDays: 80,
+      bookedHalfDays: 60,
+      extraHalfDays: 4,
+    },
+    {
+      crew: null,
+      storeId: null,
+      storeName: null,
+      installers: 1,
+      availableHalfDays: 0,
+      bookedHalfDays: 0,
+      extraHalfDays: 0,
+    },
   ],
 };
 
@@ -29,7 +46,13 @@ describe('OperationsReportComponent', () => {
       providers: [{ provide: StatisticsService, useValue: { operations } }],
     });
     const fixture = TestBed.createComponent(OperationsReportComponent);
-    fixture.componentRef.setInput('query', { from: '2026-12-01', to: '2026-12-31', storeId: 2, operatorId: 3, department: 'Field' });
+    fixture.componentRef.setInput('query', {
+      from: '2026-12-01',
+      to: '2026-12-31',
+      storeId: 2,
+      operatorId: 3,
+      department: 'Field',
+    });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -39,14 +62,29 @@ describe('OperationsReportComponent', () => {
   it('asks for the period and store only, and shows a dash for what has no figure', async () => {
     operations.mockReturnValue(of(report));
     const { component, el } = await show();
-    expect(operations).toHaveBeenCalledExactlyOnceWith({ from: '2026-12-01', to: '2026-12-31', storeId: 2 });
+    expect(operations).toHaveBeenCalledExactlyOnceWith({
+      from: '2026-12-01',
+      to: '2026-12-31',
+      storeId: 2,
+    });
     // 19 of the 20 with a result: the seven still open say nothing yet.
-    expect([...el.querySelectorAll('strong')].map((s) => s.textContent)).toEqual(['12.5', '6', '—', '95%']);
+    expect([...el.querySelectorAll('strong')].map((s) => s.textContent)).toEqual([
+      '12.5',
+      '6',
+      '—',
+      '95%',
+    ]);
 
     const rows = component.exportRows((key) => key);
     expect(rows).toHaveLength(20);
-    expect(rows).toContainEqual(['statistics.work.crewBooked', 'installations.crew 1 · Branch', 60]);
-    expect([...el.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+    expect(rows).toContainEqual([
+      'statistics.work.crewBooked',
+      'installations.crew 1 · Branch',
+      60,
+    ]);
+    expect(
+      [...el.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
       'en.statistics.work.crew · Branch75% · 60 / 80 + 4',
       'en.statistics.work.noCrew— · 0 / 0',
     ]);

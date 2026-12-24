@@ -1,6 +1,15 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +27,14 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
  */
 @Component({
   selector: 'hvac-calendar-link',
-  imports: [DatePipe, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoModule],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoModule,
+  ],
   templateUrl: './calendar-link.component.html',
   styleUrl: './calendar-link.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +57,10 @@ export class CalendarLinkComponent {
   /** The address just made, in the language it was made in. */
   protected readonly address = computed(() => {
     const key = this.key();
-    return key && `${environment.apiUrl}/calendar-feeds/${key}.ics?lang=${this.transloco.getActiveLang()}`;
+    return (
+      key &&
+      `${environment.apiUrl}/calendar-feeds/${key}.ics?lang=${this.transloco.getActiveLang()}`
+    );
   });
 
   protected make(): void {
@@ -80,7 +99,10 @@ export class CalendarLinkComponent {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        const text = apiErrorMessage(err, this.transloco.translate('referenceLists.calendar.error'));
+        const text = apiErrorMessage(
+          err,
+          this.transloco.translate('referenceLists.calendar.error'),
+        );
         if (text) this.snackbar.error(text);
       },
     });

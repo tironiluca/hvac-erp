@@ -12,7 +12,9 @@
     <mat-card-content>
       @switch (state()) {
         @case ('loading') {
-          <div class="auth-page__state"><mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" /></div>
+          <div class="auth-page__state">
+            <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="32" />
+          </div>
         }
         @case ('verify') {
           <h1 class="auth-page__title">{{ 'auth.mfa.verifyTitle' | transloco }}</h1>

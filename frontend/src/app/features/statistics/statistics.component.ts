@@ -35,17 +35,21 @@ export class StatisticsComponent {
   protected failed = signal(false);
 
   constructor() {
-    this.requests.pipe(
-      switchMap((week) => this.dashboard.get(week).pipe(
-        map(reportSnapshot),
-        catchError(() => of(null)),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe((report) => {
-      this.report.set(report);
-      this.failed.set(report === null);
-      this.loading.set(false);
-    });
+    this.requests
+      .pipe(
+        switchMap((week) =>
+          this.dashboard.get(week).pipe(
+            map(reportSnapshot),
+            catchError(() => of(null)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((report) => {
+        this.report.set(report);
+        this.failed.set(report === null);
+        this.loading.set(false);
+      });
     this.load();
   }
 
@@ -67,7 +71,10 @@ export class StatisticsComponent {
     const report = this.report();
     if (!report) return;
     const filename = 'statistics-' + toLocalDateIso(this.week()) + '.csv';
-    const blob = await exportFile(reportRows(report, (key) => this.transloco.translate(key)), 'csv');
+    const blob = await exportFile(
+      reportRows(report, (key) => this.transloco.translate(key)),
+      'csv',
+    );
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

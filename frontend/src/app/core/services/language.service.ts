@@ -53,8 +53,6 @@ export class LanguageService {
 
   private resolveInitial(): string {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored && this.available.includes(stored)
-      ? stored
-      : this.transloco.getDefaultLang();
+    return stored && this.available.includes(stored) ? stored : this.transloco.getDefaultLang();
   }
 }

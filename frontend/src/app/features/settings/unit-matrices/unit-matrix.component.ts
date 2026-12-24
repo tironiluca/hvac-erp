@@ -1,6 +1,20 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -78,7 +92,11 @@ export class UnitMatrixComponent {
   protected readonly others = signal<UnitMatrixListItem[]>([]);
 
   protected readonly form = new FormGroup({
-    maxIndoorUnits: new FormControl<number | null>(null, [Validators.min(1), Validators.max(MAX_AT_ONCE), Validators.pattern(/^\d+$/)]),
+    maxIndoorUnits: new FormControl<number | null>(null, [
+      Validators.min(1),
+      Validators.max(MAX_AT_ONCE),
+      Validators.pattern(/^\d+$/),
+    ]),
     source: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
     units: new FormArray<FormGroup<UnitRow>>([]),
     combinations: new FormControl('', { nonNullable: true, validators: [readable] }),
@@ -88,20 +106,28 @@ export class UnitMatrixComponent {
   private readonly typed = toSignal(this.form.valueChanges);
 
   /** Why the form as typed cannot be saved, or is likely wrong, as a key under `admin.unitMatrices`. */
-  protected readonly note = computed<{ key: string; params?: object; blocks: boolean } | null>(() => {
-    this.typed();
-    const { units, combinations: text, maxIndoorUnits } = this.form.getRawValue();
-    const read = readCombinations(text);
-    if ('line' in read) return null; // said under the field
-    if (!units.length) return { key: 'noUnits', blocks: true };
-    const { combinations } = read;
-    const tooLong = combinations.find((c) => maxIndoorUnits && c.sizes.split('+').length > maxIndoorUnits);
-    if (tooLong) return { key: 'tooLong', params: { sizes: tooLong.sizes }, blocks: true };
-    const sizes = new Set(units.map((u) => u.size.trim().toUpperCase()));
-    if (combinations.length && sizes.has('')) return { key: 'sizeMissing', blocks: true };
-    const unused = [...new Set(combinations.flatMap((c) => c.sizes.split('+')))].filter((size) => !sizes.has(size));
-    return unused.length ? { key: 'unusedSizes', params: { sizes: unused.join(', ') }, blocks: false } : null;
-  });
+  protected readonly note = computed<{ key: string; params?: object; blocks: boolean } | null>(
+    () => {
+      this.typed();
+      const { units, combinations: text, maxIndoorUnits } = this.form.getRawValue();
+      const read = readCombinations(text);
+      if ('line' in read) return null; // said under the field
+      if (!units.length) return { key: 'noUnits', blocks: true };
+      const { combinations } = read;
+      const tooLong = combinations.find(
+        (c) => maxIndoorUnits && c.sizes.split('+').length > maxIndoorUnits,
+      );
+      if (tooLong) return { key: 'tooLong', params: { sizes: tooLong.sizes }, blocks: true };
+      const sizes = new Set(units.map((u) => u.size.trim().toUpperCase()));
+      if (combinations.length && sizes.has('')) return { key: 'sizeMissing', blocks: true };
+      const unused = [...new Set(combinations.flatMap((c) => c.sizes.split('+')))].filter(
+        (size) => !sizes.has(size),
+      );
+      return unused.length
+        ? { key: 'unusedSizes', params: { sizes: unused.join(', ') }, blocks: false }
+        : null;
+    },
+  );
   protected readonly count = computed(() => {
     this.typed();
     const read = readCombinations(this.form.controls.combinations.value);
@@ -157,19 +183,29 @@ export class UnitMatrixComponent {
 
   /** Puts another outdoor unit's units and combinations in the form, to be changed and saved. */
   protected startFrom(productId: number): void {
-    this.service.get(productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (matrix) => {
-        this.show(matrix, this.stored());
-        this.form.markAsDirty();
-      },
-      error: (err: unknown) => this.fail(err, 'admin.loadError'),
-    });
+    this.service
+      .get(productId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (matrix) => {
+          this.show(matrix, this.stored());
+          this.form.markAsDirty();
+        },
+        error: (err: unknown) => this.fail(err, 'admin.loadError'),
+      });
   }
 
   protected save(): void {
     const { maxIndoorUnits, source, units, combinations: text } = this.form.getRawValue();
     const read = readCombinations(text);
-    if (this.form.invalid || this.form.pristine || this.saving() || this.note()?.blocks || 'line' in read) return;
+    if (
+      this.form.invalid ||
+      this.form.pristine ||
+      this.saving() ||
+      this.note()?.blocks ||
+      'line' in read
+    )
+      return;
     this.saving.set(true);
     this.service
       .update(this.outdoorId, {
@@ -197,7 +233,12 @@ export class UnitMatrixComponent {
   }
 
   protected delete(): void {
-    if (!window.confirm(this.transloco.translate('admin.unitMatrices.deletePrompt', { name: this.name() }))) return;
+    if (
+      !window.confirm(
+        this.transloco.translate('admin.unitMatrices.deletePrompt', { name: this.name() }),
+      )
+    )
+      return;
     this.saving.set(true);
     this.service.delete(this.outdoorId).subscribe({
       next: () => {
@@ -216,7 +257,9 @@ export class UnitMatrixComponent {
     const { units } = this.form.controls;
     units.clear({ emitEvent: false });
     for (const u of matrix.indoorUnits) {
-      units.push(this.row(u.productId, `${u.brand} ${u.model}`, u.active, u.size ?? ''), { emitEvent: false });
+      units.push(this.row(u.productId, `${u.brand} ${u.model}`, u.active, u.size ?? ''), {
+        emitEvent: false,
+      });
     }
     this.form.patchValue({
       maxIndoorUnits: matrix.maxIndoorUnits ?? null,
@@ -231,7 +274,10 @@ export class UnitMatrixComponent {
       productId: new FormControl(productId, { nonNullable: true }),
       name: new FormControl(name, { nonNullable: true }),
       active: new FormControl(active, { nonNullable: true }),
-      size: new FormControl(size, { nonNullable: true, validators: [Validators.pattern(/^\s*[A-Za-z0-9.]{0,10}\s*$/)] }),
+      size: new FormControl(size, {
+        nonNullable: true,
+        validators: [Validators.pattern(/^\s*[A-Za-z0-9.]{0,10}\s*$/)],
+      }),
     });
   }
 

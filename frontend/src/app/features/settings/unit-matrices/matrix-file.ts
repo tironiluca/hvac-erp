@@ -3,7 +3,18 @@ import { UnitMatrix } from '../../../core/models/catalogue.model';
 type Cell = string | number;
 
 /** The columns `POST /api/admin/unit-matrices/import` reads, in the order a file is written. */
-const COLUMNS = ['brand', 'outdoor', 'max_indoor_units', 'source', 'indoor_brand', 'indoor', 'size', 'combination', 'cooling_kw', 'heating_kw'];
+const COLUMNS = [
+  'brand',
+  'outdoor',
+  'max_indoor_units',
+  'source',
+  'indoor_brand',
+  'indoor',
+  'size',
+  'combination',
+  'cooling_kw',
+  'heating_kw',
+];
 
 /** An outdoor unit and what it takes. */
 export interface OutdoorMatrix {
@@ -23,7 +34,11 @@ export function matrixFile(outdoorUnits: readonly OutdoorMatrix[]): Cell[][] {
     const name = `${brand} ${model}`.toLowerCase();
     if (names.has(name)) continue;
     names.add(name);
-    const units = [...new Map(matrix.indoorUnits.map((u) => [`${u.brand} ${u.model}`.toLowerCase(), u])).values()];
+    const units = [
+      ...new Map(
+        matrix.indoorUnits.map((u) => [`${u.brand} ${u.model}`.toLowerCase(), u]),
+      ).values(),
+    ];
     for (let i = 0; i < Math.max(units.length, matrix.combinations.length); i++) {
       const [unit, combination] = [units[i], matrix.combinations[i]];
       rows.push([
@@ -43,7 +58,13 @@ export function matrixFile(outdoorUnits: readonly OutdoorMatrix[]): Cell[][] {
   return rows;
 }
 
-const unit = (model: string, size: string) => ({ productId: 0, brand: 'Acme', model, active: true, size });
+const unit = (model: string, size: string) => ({
+  productId: 0,
+  brand: 'Acme',
+  model,
+  active: true,
+  size,
+});
 
 /** What a file looks like, with invented units. */
 export const EXAMPLE: readonly OutdoorMatrix[] = [

@@ -24,7 +24,11 @@ describe('crew lanes', () => {
   });
 
   it('keeps apart the crews two stores give the same number', () => {
-    const installers = [installer(1, 1, CENTRE), installer(2, 1, AIRPORT), installer(3, 2, AIRPORT)];
+    const installers = [
+      installer(1, 1, CENTRE),
+      installer(2, 1, AIRPORT),
+      installer(3, 2, AIRPORT),
+    ];
     const lanes = crewLanes(installers, [CENTRE, AIRPORT]);
 
     expect(lanes.map((l) => l.id)).toEqual(['1@1', '1@2', '2@2']);
@@ -36,7 +40,11 @@ describe('crew lanes', () => {
   });
 
   it('joins those of every store to the crew a store has under that number', () => {
-    const installers = [installer(1, 1, CENTRE), installer(2, 1, null), installer(3, 1, CENTRE, false)];
+    const installers = [
+      installer(1, 1, CENTRE),
+      installer(2, 1, null),
+      installer(3, 1, CENTRE, false),
+    ];
     const lanes = crewLanes(installers, [CENTRE, AIRPORT]);
 
     expect(lanes.map((l) => l.id)).toEqual(['1@1', '1']);

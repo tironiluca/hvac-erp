@@ -103,12 +103,18 @@ describe('ClientFormDialogComponent', () => {
 
   it('tells an edit by someone else from a code in use, and can load it in place of what was typed', async () => {
     const changed = { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion: 'v2' };
-    const refused = (error: object) => throwError(() => new HttpErrorResponse({ status: 409, error }));
+    const refused = (error: object) =>
+      throwError(() => new HttpErrorResponse({ status: 409, error }));
     const theirs = aClient({ ...client, city: 'Como', rowVersion: 'v2' });
     const update = vi.fn((_: number, _r: { rowVersion?: string }) => refused({ changed }));
     const { fixture } = setup(false, { client }, { update, getById: () => of(theirs) });
-    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of('reload') } as never);
-    const component = fixture.componentInstance as unknown as { form: { value: { city: string | null }; patchValue(v: object): void }; submit(): Promise<void> };
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of('reload') } as never);
+    const component = fixture.componentInstance as unknown as {
+      form: { value: { city: string | null }; patchValue(v: object): void };
+      submit(): Promise<void>;
+    };
 
     component.form.patchValue({ city: 'Lecco' });
     await component.submit();
@@ -123,7 +129,14 @@ describe('ClientFormDialogComponent', () => {
   });
 
   describe('who the client may already be', () => {
-    const rossi: ClientMatch = { id: 3, code: 'C/03', fullName: 'Rossi', city: 'Como', same: ['Phone', 'Email'], strong: false };
+    const rossi: ClientMatch = {
+      id: 3,
+      code: 'C/03',
+      fullName: 'Rossi',
+      city: 'Como',
+      same: ['Phone', 'Email'],
+      strong: false,
+    };
     const type = (fixture: ReturnType<typeof setup>['fixture'], values: Record<string, string>) => {
       const form = (fixture.componentInstance as unknown as { form: FormGroup }).form;
       form.patchValue({ code: 'N/01', fullName: 'New', ...values });
@@ -145,11 +158,19 @@ describe('ClientFormDialogComponent', () => {
       fixture.detectChanges();
 
       expect(findMatches).toHaveBeenCalledOnce();
-      expect(findMatches).toHaveBeenCalledWith({ taxCode: '', phone: '031 555 010', mobile: '', email: 'info@example.com', exceptId: undefined });
+      expect(findMatches).toHaveBeenCalledWith({
+        taxCode: '',
+        phone: '031 555 010',
+        mobile: '',
+        email: 'info@example.com',
+        exceptId: undefined,
+      });
       const shown = fixture.nativeElement.querySelector('.client-matches') as HTMLElement;
       expect(shown.textContent).toContain('Rossi (C/03), Como');
       expect(shown.textContent).toContain('clients.matches.maybe');
-      expect(shown.textContent!.replace(/\s+/g, ' ')).toContain('clients.matches.same.Phone, clients.matches.same.Email');
+      expect(shown.textContent!.replace(/\s+/g, ' ')).toContain(
+        'clients.matches.same.Phone, clients.matches.same.Email',
+      );
       expect(shown.querySelector('a')!.getAttribute('href')).toBe('/clients/3');
     });
 
@@ -173,7 +194,10 @@ describe('ClientFormDialogComponent', () => {
 
     it('saves without asking when only a number is shared, or when it cannot be looked up', async () => {
       const confirm = vi.spyOn(window, 'confirm');
-      for (const findMatches of [() => of([rossi]), () => throwError(() => new HttpErrorResponse({ status: 500 }))]) {
+      for (const findMatches of [
+        () => of([rossi]),
+        () => throwError(() => new HttpErrorResponse({ status: 500 })),
+      ]) {
         TestBed.resetTestingModule();
         const create = vi.fn(() => of(client));
         const { fixture } = setup(false, {}, { findMatches, create });

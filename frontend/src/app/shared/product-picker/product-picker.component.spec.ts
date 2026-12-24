@@ -61,7 +61,9 @@ describe('ProductPickerComponent', () => {
     within.set(new Set([7, 3]));
     fixture.detectChanges();
     vi.advanceTimersByTime(250);
-    expect(getProducts.mock.calls).toEqual([[{ category: 'Indoor', search: '', limit: PICKER_PAGE + 1, within: [3, 7] }]]);
+    expect(getProducts.mock.calls).toEqual([
+      [{ category: 'Indoor', search: '', limit: PICKER_PAGE + 1, within: [3, 7] }],
+    ]);
 
     within.set(new Set([3, 7]));
     fixture.detectChanges();

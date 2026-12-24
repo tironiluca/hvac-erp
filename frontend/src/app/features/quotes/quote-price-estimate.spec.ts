@@ -1,4 +1,9 @@
-import { IncentiveScheme, Product, ServiceItem, VatOptionLookup } from '../../core/models/lookup.model';
+import {
+  IncentiveScheme,
+  Product,
+  ServiceItem,
+  VatOptionLookup,
+} from '../../core/models/lookup.model';
 import {
   applyDiscountLadder,
   baseSystemCode,
@@ -10,7 +15,13 @@ import {
   estimateQuotePrice,
   invoiceDiscountTotal,
 } from './quote-price-estimate';
-import { anExtraType, anIncentiveScheme, aProduct, aServiceItem, aVatOption } from '../../testing/api-fixtures';
+import {
+  anExtraType,
+  anIncentiveScheme,
+  aProduct,
+  aServiceItem,
+  aVatOption,
+} from '../../testing/api-fixtures';
 
 // Cases mirror backend QuotePricingServiceTests so the preview and the server engine stay aligned.
 
@@ -25,14 +36,40 @@ const serviceItems: ServiceItem[] = [
   aServiceItem({ id: 4, code: 'BASE_SYSTEM_4', name: 'Quad split', price: 1000 }),
   aServiceItem({ id: 5, code: 'BASE_SYSTEM_5', name: 'Penta split', price: 1200 }),
   aServiceItem({ id: 6, code: DUCTED_ACCESSORY_ITEMS.plenum, name: 'Ducted plenum', price: 120 }),
-  aServiceItem({ id: 7, code: DUCTED_ACCESSORY_ITEMS.flexibleHose, name: 'Flexible hose (m)', price: 22 }),
+  aServiceItem({
+    id: 7,
+    code: DUCTED_ACCESSORY_ITEMS.flexibleHose,
+    name: 'Flexible hose (m)',
+    price: 22,
+  }),
   aServiceItem({ id: 8, name: 'Wall bracket', price: 40 }),
 ];
 
 const vatOptions: VatOptionLookup[] = [
-  aVatOption({ code: 'Standard22', label: '22%', sortOrder: 1, blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2 }),
-  aVatOption({ code: 'Reduced10', label: '10%', sortOrder: 2, blendShape: 'Flat', machinesMultiplier: 1.1, installationMultiplier: 1 }),
-  aVatOption({ code: 'Exempt', label: 'Esente', sortOrder: 3, blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1 }),
+  aVatOption({
+    code: 'Standard22',
+    label: '22%',
+    sortOrder: 1,
+    blendShape: 'Split',
+    machinesMultiplier: 1.22,
+    installationMultiplier: 2.2,
+  }),
+  aVatOption({
+    code: 'Reduced10',
+    label: '10%',
+    sortOrder: 2,
+    blendShape: 'Flat',
+    machinesMultiplier: 1.1,
+    installationMultiplier: 1,
+  }),
+  aVatOption({
+    code: 'Exempt',
+    label: 'Esente',
+    sortOrder: 3,
+    blendShape: 'None',
+    machinesMultiplier: 1,
+    installationMultiplier: 1,
+  }),
 ];
 
 const external = product(1, 1000, { maxBtu: 10000 });
@@ -69,20 +106,32 @@ describe('estimateQuotePrice', () => {
   });
 
   it('applies the Split blend from the VAT lookup row', () => {
-    expect(estimateQuotePrice(form({ vat: 'Standard22' }), catalog()).finalPrice).toBeCloseTo(1978, 6);
+    expect(estimateQuotePrice(form({ vat: 'Standard22' }), catalog()).finalPrice).toBeCloseTo(
+      1978,
+      6,
+    );
   });
 
   it('applies the Flat blend from the VAT lookup row', () => {
-    expect(estimateQuotePrice(form({ vat: 'Reduced10' }), catalog()).finalPrice).toBeCloseTo(1870, 6);
+    expect(estimateQuotePrice(form({ vat: 'Reduced10' }), catalog()).finalPrice).toBeCloseTo(
+      1870,
+      6,
+    );
   });
 
   it('follows edited VAT multipliers rather than hard-coded rates', () => {
-    const edited = vatOptions.map((v) => (v.code === 'Reduced10' ? { ...v, machinesMultiplier: 1.05 } : v));
-    expect(estimateQuotePrice(form({ vat: 'Reduced10' }), catalog({ vatOptions: edited })).finalPrice).toBeCloseTo(1785, 6);
+    const edited = vatOptions.map((v) =>
+      v.code === 'Reduced10' ? { ...v, machinesMultiplier: 1.05 } : v,
+    );
+    expect(
+      estimateQuotePrice(form({ vat: 'Reduced10' }), catalog({ vatOptions: edited })).finalPrice,
+    ).toBeCloseTo(1785, 6);
   });
 
   it('falls back to the seeded rates before the VAT lookup has loaded', () => {
-    expect(estimateQuotePrice(form({ vat: 'Standard22' }), catalog({ vatOptions: [] })).finalPrice).toBeCloseTo(1978, 6);
+    expect(
+      estimateQuotePrice(form({ vat: 'Standard22' }), catalog({ vatOptions: [] })).finalPrice,
+    ).toBeCloseTo(1978, 6);
   });
 
   it('adds ducted outlets flat after the blend and accessories on the machines side', () => {
@@ -126,9 +175,33 @@ describe('estimateQuotePrice', () => {
       }),
       catalog({
         extraTypes: [
-          anExtraType({ id: 10, code: 'WIRING', label: 'Wiring', defaultPrice: 20, quantityBased: true, excludedFromVat: false, sortOrder: 1 }),
-          anExtraType({ id: 11, code: 'WIFI', label: 'WiFi', defaultPrice: 50, quantityBased: false, excludedFromVat: true, sortOrder: 2 }),
-          anExtraType({ id: 12, code: 'LADDER', label: 'Ladder', defaultPrice: 999, quantityBased: false, excludedFromVat: false, sortOrder: 3 }),
+          anExtraType({
+            id: 10,
+            code: 'WIRING',
+            label: 'Wiring',
+            defaultPrice: 20,
+            quantityBased: true,
+            excludedFromVat: false,
+            sortOrder: 1,
+          }),
+          anExtraType({
+            id: 11,
+            code: 'WIFI',
+            label: 'WiFi',
+            defaultPrice: 50,
+            quantityBased: false,
+            excludedFromVat: true,
+            sortOrder: 2,
+          }),
+          anExtraType({
+            id: 12,
+            code: 'LADDER',
+            label: 'Ladder',
+            defaultPrice: 999,
+            quantityBased: false,
+            excludedFromVat: false,
+            sortOrder: 3,
+          }),
         ],
       }),
     );
@@ -139,7 +212,14 @@ describe('estimateQuotePrice', () => {
 
   it('adds itemised service lines and the manual discount', () => {
     const result = estimateQuotePrice(
-      form({ internalUnits: [], manualDiscount: -100, serviceItems: [{ serviceItemId: 8, quantity: 2.5 }, { serviceItemId: null, quantity: 9 }] }),
+      form({
+        internalUnits: [],
+        manualDiscount: -100,
+        serviceItems: [
+          { serviceItemId: 8, quantity: 2.5 },
+          { serviceItemId: null, quantity: 9 },
+        ],
+      }),
       catalog(),
     );
 
@@ -151,18 +231,34 @@ describe('estimateQuotePrice', () => {
     const p = product(3, 999, { pricePrepared: 800, priceNotPrepared: 900 });
     const base = form({ externalUnit: { productId: 3, quantity: 1 }, internalUnits: [] });
 
-    expect(estimateQuotePrice({ ...base, predisposed: true }, catalog({ products: [p] })).machinesPrice).toBe(800);
-    expect(estimateQuotePrice({ ...base, predisposed: false }, catalog({ products: [p] })).machinesPrice).toBe(900);
+    expect(
+      estimateQuotePrice({ ...base, predisposed: true }, catalog({ products: [p] })).machinesPrice,
+    ).toBe(800);
+    expect(
+      estimateQuotePrice({ ...base, predisposed: false }, catalog({ products: [p] })).machinesPrice,
+    ).toBe(900);
   });
 
   it('warns on refrigerant mismatch and on exceeded capacity', () => {
     const otherGas = product(4, 300, { refrigerantGas: 'R410A' });
     const big = product(5, 300, { power: 9000 });
 
-    expect(estimateQuotePrice(form({ internalUnits: [{ productId: 4, quantity: 1 }] }), catalog({ products: [external, otherGas] })).warning).toBe('gasMismatch');
     expect(
-      estimateQuotePrice(form({ internalUnits: [{ productId: 5, quantity: 1 }, { productId: 2, quantity: 1 }] }), catalog({ products: [external, internal, big] }))
-        .warning,
+      estimateQuotePrice(
+        form({ internalUnits: [{ productId: 4, quantity: 1 }] }),
+        catalog({ products: [external, otherGas] }),
+      ).warning,
+    ).toBe('gasMismatch');
+    expect(
+      estimateQuotePrice(
+        form({
+          internalUnits: [
+            { productId: 5, quantity: 1 },
+            { productId: 2, quantity: 1 },
+          ],
+        }),
+        catalog({ products: [external, internal, big] }),
+      ).warning,
     ).toBe('powerExceeded');
   });
 
@@ -188,12 +284,24 @@ describe('estimateQuotePrice', () => {
     expect(warning(4, 1, [])).toEqual(['powerExceeded', undefined]);
     expect(warning(4, 2, ['35'])).toEqual(['sizesTogether', { sizes: '35+35' }]);
     expect(warning(4, 3, ['35'])).toEqual(['tooManyUnits', { max: 2, count: 3 }]);
-    expect(warning(internal.id, 1, ['35'])).toEqual(['notListed', { units: `${internal.brand} M2` }]);
+    expect(warning(internal.id, 1, ['35'])).toEqual([
+      'notListed',
+      { units: `${internal.brand} M2` },
+    ]);
   });
 
   it('never warns for hydronic external units', () => {
-    const hydronic = product(6, 5000, { brand: 'Acme Hydronic', isHydronic: true, hydronicPrice: 4000, refrigerantGas: 'Water', maxBtu: 1 });
-    const result = estimateQuotePrice(form({ externalUnit: { productId: 6, quantity: 1 } }), catalog({ products: [hydronic, internal] }));
+    const hydronic = product(6, 5000, {
+      brand: 'Acme Hydronic',
+      isHydronic: true,
+      hydronicPrice: 4000,
+      refrigerantGas: 'Water',
+      maxBtu: 1,
+    });
+    const result = estimateQuotePrice(
+      form({ externalUnit: { productId: 6, quantity: 1 } }),
+      catalog({ products: [hydronic, internal] }),
+    );
 
     expect(result.warning).toBeUndefined();
     expect(result.machinesPrice).toBe(4300);
@@ -202,13 +310,24 @@ describe('estimateQuotePrice', () => {
 
 describe('pricing helpers', () => {
   it('cascades discount tiers on the running balance in tier order', () => {
-    expect(applyDiscountLadder(1000, [{ tierOrder: 2, percentage: 5 }, { tierOrder: 1, percentage: 10 }])).toBeCloseTo(855, 6);
+    expect(
+      applyDiscountLadder(1000, [
+        { tierOrder: 2, percentage: 5 },
+        { tierOrder: 1, percentage: 10 },
+      ]),
+    ).toBeCloseTo(855, 6);
     expect(applyDiscountLadder(1000, undefined)).toBe(1000);
   });
 
   it('maps internal-unit count to the base system service-item code', () => {
     expect([0, 1, 2, 3, 4, 5, 9].map(baseSystemCode)).toEqual([
-      'BASE_SYSTEM_1', 'BASE_SYSTEM_1', 'BASE_SYSTEM_2', 'BASE_SYSTEM_3', 'BASE_SYSTEM_4', 'BASE_SYSTEM_5', 'BASE_SYSTEM_5',
+      'BASE_SYSTEM_1',
+      'BASE_SYSTEM_1',
+      'BASE_SYSTEM_2',
+      'BASE_SYSTEM_3',
+      'BASE_SYSTEM_4',
+      'BASE_SYSTEM_5',
+      'BASE_SYSTEM_5',
     ]);
   });
 
@@ -219,18 +338,59 @@ describe('pricing helpers', () => {
 
 // Mirrors the backend QuotePricingServiceTests incentive cases.
 describe('incentive schemes', () => {
-  const warranty = anIncentiveScheme({ id: 40, code: 'WARRANTY', label: 'Warranty', kind: 'QuoteAmount', percent: 8, defaultAmount: 100, addToPrice: true, chargeBeforeVat: true });
-  const deduction = anIncentiveScheme({ id: 10, code: 'DEDUCTION', label: 'Deduction', kind: 'QuoteAmount', includeInInvoiceDiscountBasis: true });
-  const fee = anIncentiveScheme({ id: 20, code: 'FEE', label: 'Fee', kind: 'QuoteAmount', defaultAmount: 80, addToPrice: true });
+  const warranty = anIncentiveScheme({
+    id: 40,
+    code: 'WARRANTY',
+    label: 'Warranty',
+    kind: 'QuoteAmount',
+    percent: 8,
+    defaultAmount: 100,
+    addToPrice: true,
+    chargeBeforeVat: true,
+  });
+  const deduction = anIncentiveScheme({
+    id: 10,
+    code: 'DEDUCTION',
+    label: 'Deduction',
+    kind: 'QuoteAmount',
+    includeInInvoiceDiscountBasis: true,
+  });
+  const fee = anIncentiveScheme({
+    id: 20,
+    code: 'FEE',
+    label: 'Fee',
+    kind: 'QuoteAmount',
+    defaultAmount: 80,
+    addToPrice: true,
+  });
   const discount = anIncentiveScheme({
-    id: 30, code: 'DISCOUNT', label: 'Invoice discount', kind: 'InvoiceDiscount', percent: 50,
-    threshold: 2000, rateBelowThreshold: 1.3, rateAboveThreshold: 1.2, roundingStep: 50, requiresVat: true, requiresConfirmation: true,
+    id: 30,
+    code: 'DISCOUNT',
+    label: 'Invoice discount',
+    kind: 'InvoiceDiscount',
+    percent: 50,
+    threshold: 2000,
+    rateBelowThreshold: 1.3,
+    rateAboveThreshold: 1.2,
+    roundingStep: 50,
+    requiresVat: true,
+    requiresConfirmation: true,
   });
   const schemes = catalog({ incentiveSchemes: [warranty, deduction, fee, discount] });
-  const pick = (id: number, value: number | null = null, mode: 'Fixed' | 'Percent' | null = null) => ({ incentiveSchemeId: id, selected: true, mode, value });
+  const pick = (
+    id: number,
+    value: number | null = null,
+    mode: 'Fixed' | 'Percent' | null = null,
+  ) => ({ incentiveSchemeId: id, selected: true, mode, value });
 
   it('takes a percentage warranty on the equipment list total, once per quote, before VAT', () => {
-    const result = estimateQuotePrice(form({ internalUnits: [{ productId: internal.id, quantity: 2 }], incentives: [pick(warranty.id)] }), schemes);
+    const result = estimateQuotePrice(
+      form({
+        internalUnits: [{ productId: internal.id, quantity: 2 }],
+        incentives: [pick(warranty.id)],
+      }),
+      schemes,
+    );
 
     // Equipment list 1000 + 2 × 300 = 1600 → default 8% = 128 on the machines side; base install 400.
     expect(result.incentiveAmounts).toEqual({ [warranty.id]: 128 });
@@ -240,7 +400,10 @@ describe('incentive schemes', () => {
 
   it('charges a fixed warranty once for the whole quote, whatever the quantity', () => {
     const result = estimateQuotePrice(
-      form({ internalUnits: [{ productId: internal.id, quantity: 2 }], incentives: [pick(warranty.id, 100, 'Fixed')] }),
+      form({
+        internalUnits: [{ productId: internal.id, quantity: 2 }],
+        incentives: [pick(warranty.id, 100, 'Fixed')],
+      }),
       schemes,
     );
 
@@ -253,7 +416,10 @@ describe('incentive schemes', () => {
   });
 
   it('charges a quote amount after VAT, defaulting to the scheme amount', () => {
-    const result = estimateQuotePrice(form({ vat: 'Reduced10', internalUnits: [], incentives: [pick(fee.id)] }), schemes);
+    const result = estimateQuotePrice(
+      form({ vat: 'Reduced10', internalUnits: [], incentives: [pick(fee.id)] }),
+      schemes,
+    );
 
     // 1000 × 1.1 = 1100, + 80 (no indoor unit, so no base installation).
     expect(result.finalPrice).toBeCloseTo(1180, 6);
@@ -268,13 +434,22 @@ describe('incentive schemes', () => {
 
   it('grosses the invoice discount from the basis, adding back the manual discount and flagged amounts', () => {
     const result = estimateQuotePrice(
-      form({ vat: 'Reduced10', internalUnits: [], manualDiscount: -200, incentives: [pick(discount.id), pick(deduction.id, 100, 'Fixed')] }),
+      form({
+        vat: 'Reduced10',
+        internalUnits: [],
+        manualDiscount: -200,
+        incentives: [pick(discount.id), pick(deduction.id, 100, 'Fixed')],
+      }),
       catalog({ products: [product(1, 2000)], incentiveSchemes: [deduction, discount] }),
     );
 
     // Final = 2200 − 200 = 2000; basis = 2000 + 200 + 100 = 2300 ≥ 2000 → × 1.2 = 2760 → 2800; customer pays 50%.
     expect(result.finalPrice).toBe(2000);
-    expect(result.invoiceDiscount).toEqual({ schemeId: discount.id, grossedTotal: 2800, customerAmount: 1400 });
+    expect(result.invoiceDiscount).toEqual({
+      schemeId: discount.id,
+      grossedTotal: 2800,
+      customerAmount: 1400,
+    });
   });
 
   it('adds a full rounding step on an exact multiple, like legacy', () => {
@@ -288,6 +463,8 @@ describe('incentive schemes', () => {
   });
 
   it('offers no invoice discount on a VAT-exempt quote when the scheme needs VAT', () => {
-    expect(estimateQuotePrice(form({ incentives: [pick(discount.id)] }), schemes).invoiceDiscount).toBeUndefined();
+    expect(
+      estimateQuotePrice(form({ incentives: [pick(discount.id)] }), schemes).invoiceDiscount,
+    ).toBeUndefined();
   });
 });

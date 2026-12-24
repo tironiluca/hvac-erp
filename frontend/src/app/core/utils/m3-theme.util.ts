@@ -102,7 +102,10 @@ function buildPalettes(seeds: BrandSeeds): Record<PaletteKey, TonalPalette> {
     secondary: TonalPalette.fromHueAndChroma(primaryHct.hue, 16),
     // Chrome ramp: keep it near-achromatic unless the admin deliberately picks a saturated neutral.
     neutral: TonalPalette.fromHueAndChroma(neutralHct.hue, Math.min(neutralHct.chroma, 4)),
-    neutralVariant: TonalPalette.fromHueAndChroma(neutralHct.hue, Math.min(neutralHct.chroma + 4, 8)),
+    neutralVariant: TonalPalette.fromHueAndChroma(
+      neutralHct.hue,
+      Math.min(neutralHct.chroma + 4, 8),
+    ),
     // Error stays a fixed M3 red — not brand-driven.
     error: TonalPalette.fromInt(argbFromHex('#B3261E')),
   };
@@ -113,7 +116,9 @@ export function buildSysColorVars(seeds: BrandSeeds, isDark: boolean): Record<st
   const palettes = buildPalettes(seeds);
   const vars: Record<string, string> = {};
   for (const [token, [paletteKey, lightTone, darkTone]] of Object.entries(TOKEN_TONES)) {
-    vars[`--mat-sys-${token}`] = hexFromArgb(palettes[paletteKey].tone(isDark ? darkTone : lightTone));
+    vars[`--mat-sys-${token}`] = hexFromArgb(
+      palettes[paletteKey].tone(isDark ? darkTone : lightTone),
+    );
   }
   return vars;
 }

@@ -5,7 +5,12 @@
     </div>
   } @else {
     <div class="quote-form__header">
-      <button mat-icon-button routerLink="/quotes" [matTooltip]="'common.cancel' | transloco" [attr.aria-label]="'common.cancel' | transloco">
+      <button
+        mat-icon-button
+        routerLink="/quotes"
+        [matTooltip]="'common.cancel' | transloco"
+        [attr.aria-label]="'common.cancel' | transloco"
+      >
         <mat-icon>arrow_back</mat-icon>
       </button>
       @if (quote(); as q) {
@@ -13,7 +18,12 @@
         <mat-chip [class]="'status-chip status-chip--' + statusKey(q.currentStatus)">
           {{ 'quotes.statuses.' + statusKey(q.currentStatus) | transloco }}
         </mat-chip>
-        <a mat-icon-button [routerLink]="['/clients', q.clientId]" [matTooltip]="'clients.page.open' | transloco: { name: q.clientName }" [attr.aria-label]="'clients.page.open' | transloco: { name: q.clientName }">
+        <a
+          mat-icon-button
+          [routerLink]="['/clients', q.clientId]"
+          [matTooltip]="'clients.page.open' | transloco: { name: q.clientName }"
+          [attr.aria-label]="'clients.page.open' | transloco: { name: q.clientName }"
+        >
           <mat-icon>person</mat-icon>
         </a>
       } @else {
@@ -47,9 +57,15 @@
                 [matAutocomplete]="clientAuto"
                 [placeholder]="'quotes.clientHint' | transloco"
               />
-              <mat-autocomplete #clientAuto="matAutocomplete" [displayWith]="displayClient" (optionSelected)="onClientSelected($event)">
+              <mat-autocomplete
+                #clientAuto="matAutocomplete"
+                [displayWith]="displayClient"
+                (optionSelected)="onClientSelected($event)"
+              >
                 @for (option of clientOptions(); track option.id) {
-                  <mat-option [value]="option">{{ option.fullName }} ({{ option.code }})</mat-option>
+                  <mat-option [value]="option"
+                    >{{ option.fullName }} ({{ option.code }})</mat-option
+                  >
                 }
               </mat-autocomplete>
               @if (clientControl.invalid && clientControl.touched) {
@@ -74,14 +90,20 @@
               <mat-label>{{ 'quotes.department' | transloco }}</mat-label>
               <mat-select formControlName="department">
                 @for (dept of departmentChoices(); track dept.code) {
-                  <mat-option [value]="dept.code">{{ 'quotes.departments.' + dept.code | transloco }}</mat-option>
+                  <mat-option [value]="dept.code">{{
+                    'quotes.departments.' + dept.code | transloco
+                  }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
 
-            <mat-checkbox formControlName="predisposed">{{ 'quotes.predisposed' | transloco }}</mat-checkbox>
+            <mat-checkbox formControlName="predisposed">{{
+              'quotes.predisposed' | transloco
+            }}</mat-checkbox>
 
-            <p class="quote-form__section-hint span-2">{{ 'quotes.installationSiteHint' | transloco }}</p>
+            <p class="quote-form__section-hint span-2">
+              {{ 'quotes.installationSiteHint' | transloco }}
+            </p>
             <mat-form-field appearance="outline">
               <mat-label>{{ 'quotes.installationAddress' | transloco }}</mat-label>
               <input matInput formControlName="installationAddress" />
@@ -98,7 +120,9 @@
           </div>
 
           <div class="step-actions">
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -117,12 +141,15 @@
               <mat-label>{{ 'quotes.quantity' | transloco }}</mat-label>
               <input matInput type="number" formControlName="quantity" />
             </mat-form-field>
-
           </div>
 
           <div class="step-actions">
-            <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-button matStepperPrevious type="button">
+              {{ 'common.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -153,7 +180,12 @@
                   <mat-label>{{ 'quotes.quantity' | transloco }}</mat-label>
                   <input matInput type="number" formControlName="quantity" />
                 </mat-form-field>
-                <button mat-icon-button type="button" (click)="removeInternalUnit(i)" [attr.aria-label]="'common.remove' | transloco">
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="removeInternalUnit(i)"
+                  [attr.aria-label]="'common.remove' | transloco"
+                >
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>
@@ -165,8 +197,12 @@
           </button>
 
           <div class="step-actions">
-            <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-button matStepperPrevious type="button">
+              {{ 'common.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -188,13 +224,17 @@
                     <input matInput type="number" formControlName="remoteQuantity" />
                   </mat-form-field>
 
-                  <mat-checkbox formControlName="hasFlexibleHose">{{ 'quotes.ducted.hasFlexibleHose' | transloco }}</mat-checkbox>
+                  <mat-checkbox formControlName="hasFlexibleHose">{{
+                    'quotes.ducted.hasFlexibleHose' | transloco
+                  }}</mat-checkbox>
                   <mat-form-field appearance="outline">
                     <mat-label>{{ 'quotes.ducted.flexibleHoseQuantity' | transloco }}</mat-label>
                     <input matInput type="number" formControlName="flexibleHoseQuantity" />
                   </mat-form-field>
 
-                  <mat-checkbox formControlName="hasRigidHose">{{ 'quotes.ducted.hasRigidHose' | transloco }}</mat-checkbox>
+                  <mat-checkbox formControlName="hasRigidHose">{{
+                    'quotes.ducted.hasRigidHose' | transloco
+                  }}</mat-checkbox>
                   <mat-form-field appearance="outline">
                     <mat-label>{{ 'quotes.ducted.rigidHoseQuantity' | transloco }}</mat-label>
                     <input matInput type="number" formControlName="rigidHoseQuantity" />
@@ -222,7 +262,8 @@
                       <button
                         mat-icon-button
                         type="button"
-                        (click)="removeOutlet(i, j)" [attr.aria-label]="'common.remove' | transloco"
+                        (click)="removeOutlet(i, j)"
+                        [attr.aria-label]="'common.remove' | transloco"
                         [disabled]="control.controls.outlets.length <= 1"
                       >
                         <mat-icon>delete</mat-icon>
@@ -235,7 +276,13 @@
                   {{ 'quotes.ducted.addOutlet' | transloco }}
                 </button>
 
-                <button mat-stroked-button color="warn" type="button" class="ducted-row__remove" (click)="removeDuctedUnit(i)">
+                <button
+                  mat-stroked-button
+                  color="warn"
+                  type="button"
+                  class="ducted-row__remove"
+                  (click)="removeDuctedUnit(i)"
+                >
                   <mat-icon>delete</mat-icon>
                   {{ 'quotes.ducted.remove' | transloco }}
                 </button>
@@ -248,8 +295,12 @@
           </button>
 
           <div class="step-actions">
-            <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-button matStepperPrevious type="button">
+              {{ 'common.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -258,10 +309,16 @@
             <mat-card class="hvac-card" appearance="outlined" formArrayName="extras">
               <h3 class="hvac-card__title">{{ 'quotes.extrasAccessories' | transloco }}</h3>
               <div class="checkbox-grid">
-                @for (extra of form.controls.extras.controls; track extra.controls.extraTypeId.value; let i = $index) {
+                @for (
+                  extra of form.controls.extras.controls;
+                  track extra.controls.extraTypeId.value;
+                  let i = $index
+                ) {
                   @if (!extra.controls.quantityBased.value) {
                     <div [formGroupName]="i">
-                      <mat-checkbox formControlName="selected">{{ extra.controls.label.value }}</mat-checkbox>
+                      <mat-checkbox formControlName="selected">{{
+                        extra.controls.label.value
+                      }}</mat-checkbox>
                     </div>
                   }
                 }
@@ -269,7 +326,11 @@
 
               <h3 class="hvac-card__title">{{ 'quotes.extrasQuantities' | transloco }}</h3>
               <div class="form-grid">
-                @for (extra of form.controls.extras.controls; track extra.controls.extraTypeId.value; let i = $index) {
+                @for (
+                  extra of form.controls.extras.controls;
+                  track extra.controls.extraTypeId.value;
+                  let i = $index
+                ) {
                   @if (extra.controls.quantityBased.value) {
                     <mat-form-field appearance="outline" [formGroupName]="i">
                       <mat-label>{{ extra.controls.label.value }}</mat-label>
@@ -287,7 +348,9 @@
                   <mat-label>{{ 'quotes.vat' | transloco }}</mat-label>
                   <mat-select formControlName="vat">
                     @for (option of vatChoices(); track option.code) {
-                      <mat-option [value]="option.code">{{ 'quotes.vatOptions.' + option.code | transloco }}</mat-option>
+                      <mat-option [value]="option.code">{{
+                        'quotes.vatOptions.' + option.code | transloco
+                      }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
@@ -295,7 +358,6 @@
                   <mat-label>{{ 'quotes.manualDiscount' | transloco }}</mat-label>
                   <input matInput type="number" formControlName="manualDiscount" />
                 </mat-form-field>
-
               </div>
             </mat-card>
 
@@ -303,21 +365,40 @@
               <mat-card class="hvac-card" appearance="outlined">
                 <h3 class="hvac-card__title">{{ 'quotes.incentives' | transloco }}</h3>
                 <div formArrayName="incentives" class="repeatable-list">
-                  @for (control of form.controls.incentives.controls; track control; let i = $index) {
+                  @for (
+                    control of form.controls.incentives.controls;
+                    track control;
+                    let i = $index
+                  ) {
                     @let scheme = quoteSchemes()[i];
                     <div [formGroupName]="i" class="repeatable-row">
-                      <mat-checkbox formControlName="selected" [matTooltip]="scheme.description ?? ''">{{ scheme.label }}</mat-checkbox>
+                      <mat-checkbox
+                        formControlName="selected"
+                        [matTooltip]="scheme.description ?? ''"
+                        >{{ scheme.label }}</mat-checkbox
+                      >
                       @if (scheme.kind === 'QuoteAmount' && control.value.selected) {
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="amount-mode">
+                        <mat-form-field
+                          appearance="outline"
+                          subscriptSizing="dynamic"
+                          class="amount-mode"
+                        >
                           <mat-label>{{ 'quotes.amountMode.label' | transloco }}</mat-label>
-                          <mat-select formControlName="mode" (selectionChange)="setAmountMode(control, scheme, $event.value)">
+                          <mat-select
+                            formControlName="mode"
+                            (selectionChange)="setAmountMode(control, scheme, $event.value)"
+                          >
                             @for (mode of amountModes; track mode) {
-                              <mat-option [value]="mode">{{ 'quotes.amountMode.' + mode | transloco }}</mat-option>
+                              <mat-option [value]="mode">{{
+                                'quotes.amountMode.' + mode | transloco
+                              }}</mat-option>
                             }
                           </mat-select>
                         </mat-form-field>
                         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                          <mat-label>{{ 'quotes.amountValue.' + control.value.mode | transloco }}</mat-label>
+                          <mat-label>{{
+                            'quotes.amountValue.' + control.value.mode | transloco
+                          }}</mat-label>
                           <input matInput type="number" min="0" formControlName="value" />
                         </mat-form-field>
                       }
@@ -325,7 +406,9 @@
                   }
                 </div>
                 @if (selectedInvoiceDiscount()?.requiresVat && formValue().vat === 'Exempt') {
-                  <p class="quote-form__section-hint">{{ 'quotes.invoiceDiscountNeedsVat' | transloco }}</p>
+                  <p class="quote-form__section-hint">
+                    {{ 'quotes.invoiceDiscountNeedsVat' | transloco }}
+                  </p>
                 }
               </mat-card>
             }
@@ -333,13 +416,22 @@
             <mat-card class="hvac-card" appearance="outlined">
               <h3 class="hvac-card__title">{{ 'quotes.serviceItems' | transloco }}</h3>
               <div formArrayName="serviceItems" class="repeatable-list">
-                @for (control of form.controls.serviceItems.controls; track control; let i = $index) {
+                @for (
+                  control of form.controls.serviceItems.controls;
+                  track control;
+                  let i = $index
+                ) {
                   <div [formGroupName]="i" class="repeatable-row">
                     <mat-form-field appearance="outline" class="grow">
                       <mat-label>{{ 'quotes.serviceItem' | transloco }}</mat-label>
                       <mat-select formControlName="serviceItemId">
-                        @for (s of serviceItemsList() | selectable: control.value.serviceItemId; track s.id) {
-                          <mat-option [value]="s.id">{{ s.name }} ({{ s.price | number: '1.2-2' }} €)</mat-option>
+                        @for (
+                          s of serviceItemsList() | selectable: control.value.serviceItemId;
+                          track s.id
+                        ) {
+                          <mat-option [value]="s.id"
+                            >{{ s.name }} ({{ s.price | number: '1.2-2' }} €)</mat-option
+                          >
                         }
                       </mat-select>
                     </mat-form-field>
@@ -347,7 +439,12 @@
                       <mat-label>{{ 'quotes.quantity' | transloco }}</mat-label>
                       <input matInput type="number" formControlName="quantity" />
                     </mat-form-field>
-                    <button mat-icon-button type="button" (click)="removeServiceItem(i)" [attr.aria-label]="'common.remove' | transloco">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="removeServiceItem(i)"
+                      [attr.aria-label]="'common.remove' | transloco"
+                    >
                       <mat-icon>delete</mat-icon>
                     </button>
                   </div>
@@ -361,8 +458,12 @@
           </div>
 
           <div class="step-actions">
-            <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-button matStepperPrevious type="button">
+              {{ 'common.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -370,8 +471,12 @@
           <hvac-floor-plan-sketch formControlName="floorPlanSketch" />
 
           <div class="step-actions">
-            <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
-            <button mat-flat-button color="primary" matStepperNext type="button">{{ 'common.next' | transloco }}</button>
+            <button mat-button matStepperPrevious type="button">
+              {{ 'common.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" matStepperNext type="button">
+              {{ 'common.next' | transloco }}
+            </button>
           </div>
         </mat-step>
 
@@ -383,15 +488,22 @@
             }
             <div class="summary-row">
               <span>{{ 'quotes.machinesPrice' | transloco }}</span>
-              <span>{{ (quote()?.machinesPrice ?? estimate().machinesPrice) | number: '1.2-2' }} €</span>
+              <span
+                >{{ quote()?.machinesPrice ?? estimate().machinesPrice | number: '1.2-2' }} €</span
+              >
             </div>
             <div class="summary-row">
               <span>{{ 'quotes.installationPrice' | transloco }}</span>
-              <span>{{ (quote()?.installationPrice ?? estimate().installationPrice) | number: '1.2-2' }} €</span>
+              <span
+                >{{
+                  quote()?.installationPrice ?? estimate().installationPrice | number: '1.2-2'
+                }}
+                €</span
+              >
             </div>
             <div class="summary-row summary-row--total">
               <span>{{ 'quotes.finalPrice' | transloco }}</span>
-              <span>{{ (quote()?.finalPrice ?? estimate().finalPrice) | number: '1.2-2' }} €</span>
+              <span>{{ quote()?.finalPrice ?? estimate().finalPrice | number: '1.2-2' }} €</span>
             </div>
 
             @for (row of summaryAmounts(); track row.label) {
@@ -403,8 +515,12 @@
 
             @if (summaryInvoiceDiscount(); as discount) {
               <div class="summary-row">
-                <span>{{ 'quotes.invoiceDiscountGrossTotal' | transloco: { label: discount.label } }}</span>
-                <span class="summary-row__strike">{{ discount.grossedTotal | number: '1.2-2' }} €</span>
+                <span>{{
+                  'quotes.invoiceDiscountGrossTotal' | transloco: { label: discount.label }
+                }}</span>
+                <span class="summary-row__strike"
+                  >{{ discount.grossedTotal | number: '1.2-2' }} €</span
+                >
               </div>
               <div class="summary-row summary-row--total">
                 <span>{{ 'quotes.invoiceDiscountToPay' | transloco }}</span>
@@ -412,7 +528,12 @@
               </div>
               @if (discount.confirmed !== null) {
                 <p class="summary-card__hint">
-                  {{ (discount.confirmed ? 'quotes.incentiveConfirmedYes' : 'quotes.incentiveConfirmedNo') | transloco }}
+                  {{
+                    (discount.confirmed
+                      ? 'quotes.incentiveConfirmedYes'
+                      : 'quotes.incentiveConfirmedNo'
+                    ) | transloco
+                  }}
                 </p>
               }
             }
@@ -420,7 +541,9 @@
 
           @if (!quote()?.confirmed) {
             <div class="step-actions">
-              <button mat-button matStepperPrevious type="button">{{ 'common.back' | transloco }}</button>
+              <button mat-button matStepperPrevious type="button">
+                {{ 'common.back' | transloco }}
+              </button>
               <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
                 @if (saving()) {
                   <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
@@ -438,7 +561,12 @@
       <div class="quote-form__workflow">
         <h2>{{ 'quotes.workflow' | transloco }}</h2>
         <div class="quote-form__actions">
-          <button mat-stroked-button type="button" [disabled]="q.surveyDone || q.confirmed" (click)="markSurveyDone()">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="q.surveyDone || q.confirmed"
+            (click)="markSurveyDone()"
+          >
             <mat-icon>fact_check</mat-icon>
             {{ 'quotes.markSurveyDone' | transloco }}
           </button>
@@ -446,7 +574,13 @@
             <mat-icon>phone_callback</mat-icon>
             {{ 'quotes.recall' | transloco }}
           </button>
-          <button mat-stroked-button color="primary" type="button" [disabled]="q.confirmed" (click)="confirmQuote()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [disabled]="q.confirmed"
+            (click)="confirmQuote()"
+          >
             <mat-icon>check_circle</mat-icon>
             {{ 'quotes.confirm' | transloco }}
           </button>
@@ -459,11 +593,21 @@
                 (click)="toggleIncentiveConfirmation(incentive.incentiveSchemeId)"
               >
                 <mat-icon>{{ incentive.confirmed ? 'undo' : 'verified' }}</mat-icon>
-                {{ (incentive.confirmed ? 'quotes.revokeIncentiveConfirmation' : 'quotes.confirmIncentive') | transloco: { label: incentive.label } }}
+                {{
+                  (incentive.confirmed
+                    ? 'quotes.revokeIncentiveConfirmation'
+                    : 'quotes.confirmIncentive'
+                  ) | transloco: { label: incentive.label }
+                }}
               </button>
             }
           }
-          <button mat-stroked-button type="button" (click)="generatePdf()" [disabled]="generatingPdf()">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="generatePdf()"
+            [disabled]="generatingPdf()"
+          >
             @if (generatingPdf()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
             } @else {
@@ -477,7 +621,12 @@
               {{ 'quotes.viewPdf' | transloco }}
             </button>
           }
-          <button mat-stroked-button type="button" [matMenuTriggerFor]="copyMenu" [disabled]="copying()">
+          <button
+            mat-stroked-button
+            type="button"
+            [matMenuTriggerFor]="copyMenu"
+            [disabled]="copying()"
+          >
             @if (copying()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
             } @else {
@@ -489,7 +638,9 @@
             <button mat-menu-item type="button" (click)="newRevision()">
               <mat-icon>edit_note</mat-icon>
               {{ 'quotes.copy.revision' | transloco }}
-              <span class="quote-copy-menu__hint">{{ 'quotes.copy.revisionHint' | transloco }}</span>
+              <span class="quote-copy-menu__hint">{{
+                'quotes.copy.revisionHint' | transloco
+              }}</span>
             </button>
             <button mat-menu-item type="button" (click)="newVersion()">
               <mat-icon>alt_route</mat-icon>
@@ -499,7 +650,9 @@
             <button mat-menu-item type="button" (click)="duplicate()">
               <mat-icon>content_copy</mat-icon>
               {{ 'quotes.copy.duplicate' | transloco }}
-              <span class="quote-copy-menu__hint">{{ 'quotes.copy.duplicateItemHint' | transloco }}</span>
+              <span class="quote-copy-menu__hint">{{
+                'quotes.copy.duplicateItemHint' | transloco
+              }}</span>
             </button>
           </mat-menu>
           <button mat-stroked-button color="warn" type="button" (click)="deleteQuote()">
@@ -512,9 +665,13 @@
           <div class="quote-form__erp">
             <span class="quote-form__erp-label">{{ 'quotes.erp.title' | transloco }}</span>
             @if (erpExport(); as exp) {
-              <mat-chip [class]="erpChipClass(exp.status)">{{ 'quotes.erp.status.' + exp.status | transloco }}</mat-chip>
+              <mat-chip [class]="erpChipClass(exp.status)">{{
+                'quotes.erp.status.' + exp.status | transloco
+              }}</mat-chip>
               @if (exp.erpOrderNumber) {
-                <span>{{ 'quotes.erp.orderNumber' | transloco: { number: exp.erpOrderNumber } }}</span>
+                <span>{{
+                  'quotes.erp.orderNumber' | transloco: { number: exp.erpOrderNumber }
+                }}</span>
               }
               @if (exp.status !== 'Sent' && exp.lastError) {
                 <span class="quote-form__erp-error">{{ exp.lastError }}</span>
@@ -541,12 +698,22 @@
                       }}</span>
                     }
                   } @else {
-                    <span class="quote-form__erp-muted">{{ 'quotes.erp.stateUnknown' | transloco }}</span>
+                    <span class="quote-form__erp-muted">{{
+                      'quotes.erp.stateUnknown' | transloco
+                    }}</span>
                   }
                   @if (!isFinalErpState(exp.erpState)) {
-                    <button mat-button type="button" [disabled]="checkingErp()" (click)="checkErpStatus()">
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="checkingErp()"
+                      (click)="checkErpStatus()"
+                    >
                       @if (checkingErp()) {
-                        <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
+                        <mat-spinner
+                          [attr.aria-label]="'common.loading' | transloco"
+                          diameter="18"
+                        />
                       } @else {
                         <mat-icon>sync</mat-icon>
                       }
@@ -559,23 +726,37 @@
               <span class="quote-form__erp-none">{{ 'quotes.erp.none' | transloco }}</span>
             }
             @if (erpExport()?.status !== 'Sent') {
-              <button mat-stroked-button type="button" [disabled]="sendingToErp()" (click)="sendToErp()">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="sendingToErp()"
+                (click)="sendToErp()"
+              >
                 @if (sendingToErp()) {
                   <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
                 } @else {
                   <mat-icon>send</mat-icon>
                 }
-                {{ (erpExport()?.status === 'Failed' ? 'quotes.erp.retry' : 'quotes.erp.send') | transloco }}
+                {{
+                  (erpExport()?.status === 'Failed' ? 'quotes.erp.retry' : 'quotes.erp.send')
+                    | transloco
+                }}
               </button>
             }
           </div>
         }
 
         @if (q.recallNotes) {
-          <p class="quote-form__recall-notes">{{ 'quotes.recallNotes' | transloco }}: {{ q.recallNotes }}</p>
+          <p class="quote-form__recall-notes">
+            {{ 'quotes.recallNotes' | transloco }}: {{ q.recallNotes }}
+          </p>
         }
 
-        <hvac-quote-follow-ups [quoteId]="q.id" [followUps]="q.followUps" (changed)="reloadQuote(q.id)" />
+        <hvac-quote-follow-ups
+          [quoteId]="q.id"
+          [followUps]="q.followUps"
+          (changed)="reloadQuote(q.id)"
+        />
 
         <h2>{{ 'quotes.attachments' | transloco }}</h2>
         <div class="attachments">
@@ -584,14 +765,32 @@
               <button type="button" class="attachments__link" (click)="viewAttachment(attachment)">
                 {{ attachment.fileName }}
               </button>
-              <span class="attachments__date">{{ attachment.uploadedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-              <button mat-icon-button type="button" (click)="removeAttachment(attachment)" [attr.aria-label]="'common.remove' | transloco">
+              <span class="attachments__date">{{
+                attachment.uploadedAt | date: 'dd/MM/yyyy HH:mm'
+              }}</span>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="removeAttachment(attachment)"
+                [attr.aria-label]="'common.remove' | transloco"
+              >
                 <mat-icon>delete</mat-icon>
               </button>
             </div>
           }
-          <input #fileInput type="file" hidden (change)="onFileSelected($event)" accept="image/*,.pdf" />
-          <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="uploadingAttachment()">
+          <input
+            #fileInput
+            type="file"
+            hidden
+            (change)="onFileSelected($event)"
+            accept="image/*,.pdf"
+          />
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="fileInput.click()"
+            [disabled]="uploadingAttachment()"
+          >
             @if (uploadingAttachment()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
             } @else {

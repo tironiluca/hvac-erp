@@ -59,7 +59,10 @@
               <li class="dashboard__row">
                 <a [routerLink]="appointmentLink(a)">
                   <span class="dashboard__when">
-                    {{ (a.slot ? 'installations.slots.' + slotToday(a) : 'installations.anyTime') | transloco }}
+                    {{
+                      (a.slot ? 'installations.slots.' + slotToday(a) : 'installations.anyTime')
+                        | transloco
+                    }}
                   </span>
                   <span class="dashboard__what">
                     {{ a.type === 'Block' ? a.notes : a.clientName }}
@@ -82,13 +85,19 @@
                   </span>
                 </a>
                 @if (a.type !== 'Block') {
-                  <hvac-appointment-status-menu [appointment]="a" (changed)="reload()" (outdated)="reload()" />
+                  <hvac-appointment-status-menu
+                    [appointment]="a"
+                    (changed)="reload()"
+                    (outdated)="reload()"
+                  />
                 }
               </li>
             }
           </ul>
           @if (moreToday()) {
-            <a class="dashboard__more" routerLink="/installations">{{ 'dashboard.todayAll' | transloco }}</a>
+            <a class="dashboard__more" routerLink="/installations">{{
+              'dashboard.todayAll' | transloco
+            }}</a>
           }
         }
       </section>
@@ -103,7 +112,10 @@
         <section class="hvac-card dashboard__panel">
           <h2 class="hvac-card__title">{{ 'dashboard.followUps' | transloco }}</h2>
           <p class="hvac-card__hint">
-            {{ 'dashboard.followUpsHint' | transloco: { today: d.followUps.today, overdue: d.followUps.overdue } }}
+            {{
+              'dashboard.followUpsHint'
+                | transloco: { today: d.followUps.today, overdue: d.followUps.overdue }
+            }}
           </p>
           <ul class="dashboard__list">
             @for (f of d.followUps.items; track f.id) {
@@ -160,7 +172,8 @@
               <li>
                 <a [routerLink]="['/installations', i.id]">
                   <span class="dashboard__when">
-                    {{ i.date | date: 'dd/MM' }} · {{ 'installations.slots.' + i.slot | transloco }} <hvac-until [time]="i" />
+                    {{ i.date | date: 'dd/MM' }} · {{ 'installations.slots.' + i.slot | transloco }}
+                    <hvac-until [time]="i" />
                   </span>
                   <span class="dashboard__what">
                     {{ i.clientName }}

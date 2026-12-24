@@ -9,7 +9,14 @@ import { TranslocoModule } from '@jsverse/transloco';
 /** Asks why an appointment was not done; closes with the reason. */
 @Component({
   selector: 'hvac-not-done-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, TranslocoModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoModule,
+  ],
   template: `
     <h2 mat-dialog-title>{{ 'appointments.notDone.title' | transloco }}</h2>
     <form (submit)="$event.preventDefault(); submit()">

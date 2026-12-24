@@ -192,7 +192,9 @@
   padding: 4px;
   border-radius: 6px;
   background: var(--mat-sys-surface-container);
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
   border: 1px solid transparent;
 
   &--full {
@@ -325,7 +327,9 @@
   border-radius: 8px;
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 
   // Days of the next or previous month: told apart by a plain background and a muted day number,
   // not by fading the whole cell (that took the number below the 4.5:1 contrast of WCAG AA).

@@ -179,7 +179,11 @@ describe('RepairsListComponent', () => {
   it('narrows to what the dashboard says needs attention, as of today', () => {
     const { el } = setup({ attention: 'LateVisits' });
 
-    expect(list).toHaveBeenCalledWith(expect.objectContaining({ attention: 'LateVisits', today: toLocalDateIso(new Date()) }));
-    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain('attention.kinds.LateVisits');
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ attention: 'LateVisits', today: toLocalDateIso(new Date()) }),
+    );
+    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain(
+      'attention.kinds.LateVisits',
+    );
   });
 });

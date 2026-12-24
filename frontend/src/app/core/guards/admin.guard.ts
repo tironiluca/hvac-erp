@@ -30,7 +30,9 @@ export const settingsGuard: CanActivateFn = async () => {
   const router = inject(Router);
 
   await currentUser.ensureLoaded();
-  return currentUser.isAdmin() || currentUser.isPlatformAdmin() ? true : router.createUrlTree(['/']);
+  return currentUser.isAdmin() || currentUser.isPlatformAdmin()
+    ? true
+    : router.createUrlTree(['/']);
 };
 
 /**

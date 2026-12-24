@@ -18,7 +18,14 @@
         @for (field of fields(); track field.key) {
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'admin.attentionLimits.' + field.key | transloco }}</mat-label>
-            <input matInput type="number" inputmode="numeric" min="1" [max]="field.max" [formControlName]="field.key" />
+            <input
+              matInput
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [max]="field.max"
+              [formControlName]="field.key"
+            />
             <span matTextSuffix>{{ 'admin.attentionLimits.units.' + field.unit | transloco }}</span>
             <mat-hint>{{ 'admin.attentionLimits.' + field.key + 'Hint' | transloco }}</mat-hint>
             <mat-error>
@@ -32,10 +39,19 @@
         }
 
         <div class="limits__actions">
-          <button mat-stroked-button type="button" (click)="revert()" [disabled]="saving() || form.pristine">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="revert()"
+            [disabled]="saving() || form.pristine"
+          >
             {{ 'settings.reset' | transloco }}
           </button>
-          <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving()">
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="form.invalid || form.pristine || saving()"
+          >
             @if (saving()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
             } @else {

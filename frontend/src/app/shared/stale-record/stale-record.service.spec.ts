@@ -8,8 +8,10 @@ import { vi } from 'vitest';
 import { StaleRecordDialogComponent, StaleRecordDialogData } from './stale-record-dialog.component';
 import { StaleRecordService } from './stale-record.service';
 
-const refused = (body: object) => throwError(() => new HttpErrorResponse({ status: 409, error: body }));
-const changedTo = (rowVersion: string) => refused({ changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion } });
+const refused = (body: object) =>
+  throwError(() => new HttpErrorResponse({ status: 409, error: body }));
+const changedTo = (rowVersion: string) =>
+  refused({ changed: { by: 'anna', at: '2026-03-02T09:00:00Z', rowVersion } });
 
 describe('StaleRecordService', () => {
   function setup(...answers: (string | undefined)[]) {
@@ -17,7 +19,9 @@ describe('StaleRecordService', () => {
     TestBed.configureTestingModule({ providers: [{ provide: MatDialog, useValue: { open } }] });
     const [next, error, reload] = [vi.fn(), vi.fn(), vi.fn()];
     const run = (save: (rowVersion: string | undefined) => Observable<string>) =>
-      TestBed.inject(StaleRecordService).saving(save, 'v1', { link: ['/quotes', 5], reload }).subscribe({ next, error });
+      TestBed.inject(StaleRecordService)
+        .saving(save, 'v1', { link: ['/quotes', 5], reload })
+        .subscribe({ next, error });
     return { run, open, next, error, reload };
   }
 
@@ -32,7 +36,9 @@ describe('StaleRecordService', () => {
 
   it('replaces the edit it told of, and asks again about one made while deciding', () => {
     const { run, open, next } = setup('replace', 'replace');
-    const save = vi.fn((v: string | undefined) => (v === 'v1' ? changedTo('v2') : v === 'v2' ? changedTo('v3') : of('saved')));
+    const save = vi.fn((v: string | undefined) =>
+      v === 'v1' ? changedTo('v2') : v === 'v2' ? changedTo('v3') : of('saved'),
+    );
     run(save);
     expect(save.mock.calls).toEqual([['v1'], ['v2'], ['v3']]);
     expect(open).toHaveBeenCalledTimes(2);
@@ -75,7 +81,12 @@ describe('StaleRecordDialogComponent', () => {
         provideRouter([]),
         {
           provide: MAT_DIALOG_DATA,
-          useValue: { change: { by: 'anna', at: '2026-03-02T09:00:00', rowVersion: 'v2' }, link: ['/quotes', 5], canReplace: true, ...data },
+          useValue: {
+            change: { by: 'anna', at: '2026-03-02T09:00:00', rowVersion: 'v2' },
+            link: ['/quotes', 5],
+            canReplace: true,
+            ...data,
+          },
         },
       ],
     });

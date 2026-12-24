@@ -3,7 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { RecordChange } from '../../core/models/stale-record.model';
-import { StaleRecordAnswer, StaleRecordDialogComponent, StaleRecordDialogData } from './stale-record-dialog.component';
+import {
+  StaleRecordAnswer,
+  StaleRecordDialogComponent,
+  StaleRecordDialogData,
+} from './stale-record-dialog.component';
 
 /** The edit a 409 says the caller had not seen; null for any other failure (a 409 for a taken code has none). */
 export function unseenChange(error: unknown): RecordChange | null {
@@ -40,11 +44,14 @@ export class StaleRecordService {
         const change = unseenChange(error);
         if (!change) return throwError(() => error);
         return this.dialog
-          .open<StaleRecordDialogComponent, StaleRecordDialogData, StaleRecordAnswer>(StaleRecordDialogComponent, {
-            data: { change, link: record.link, canReplace: record.canReplace ?? true },
-            role: 'alertdialog',
-            width: '580px',
-          })
+          .open<StaleRecordDialogComponent, StaleRecordDialogData, StaleRecordAnswer>(
+            StaleRecordDialogComponent,
+            {
+              data: { change, link: record.link, canReplace: record.canReplace ?? true },
+              role: 'alertdialog',
+              width: '580px',
+            },
+          )
           .afterClosed()
           .pipe(
             switchMap((answer) => {

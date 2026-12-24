@@ -7,7 +7,12 @@ import { LanguageService } from './language.service';
 describe('LanguageService', () => {
   function setup(defaultLang: string): LanguageService {
     TestBed.configureTestingModule({
-      imports: [TranslocoTestingModule.forRoot({ langs: { en: {}, it: {} }, translocoConfig: { availableLangs: ['en', 'it'], defaultLang } })],
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {}, it: {} },
+          translocoConfig: { availableLangs: ['en', 'it'], defaultLang },
+        }),
+      ],
     });
     return TestBed.inject(LanguageService);
   }

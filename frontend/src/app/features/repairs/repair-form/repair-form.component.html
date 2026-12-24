@@ -5,15 +5,25 @@
     </div>
   } @else {
     <div class="repair-form__header">
-      <button mat-icon-button routerLink="/repairs" [matTooltip]="'common.cancel' | transloco" [attr.aria-label]="'common.cancel' | transloco">
+      <button
+        mat-icon-button
+        routerLink="/repairs"
+        [matTooltip]="'common.cancel' | transloco"
+        [attr.aria-label]="'common.cancel' | transloco"
+      >
         <mat-icon>arrow_back</mat-icon>
       </button>
       @if (repair(); as r) {
         <h1>{{ 'repairs.detailTitle' | transloco }} — #{{ r.id }}</h1>
         <mat-chip [class]="'status-chip ' + statusClass(r.status)">
-          {{ ('repairs.statuses.' + r.status) | transloco }}
+          {{ 'repairs.statuses.' + r.status | transloco }}
         </mat-chip>
-        <a mat-icon-button [routerLink]="['/clients', r.clientId]" [matTooltip]="'clients.page.open' | transloco: { name: r.clientName }" [attr.aria-label]="'clients.page.open' | transloco: { name: r.clientName }">
+        <a
+          mat-icon-button
+          [routerLink]="['/clients', r.clientId]"
+          [matTooltip]="'clients.page.open' | transloco: { name: r.clientName }"
+          [attr.aria-label]="'clients.page.open' | transloco: { name: r.clientName }"
+        >
           <mat-icon>person</mat-icon>
         </a>
       } @else {
@@ -31,7 +41,11 @@
             [matAutocomplete]="clientAuto"
             [placeholder]="'repairs.clientHint' | transloco"
           />
-          <mat-autocomplete #clientAuto="matAutocomplete" [displayWith]="displayClient" (optionSelected)="onClientSelected($event)">
+          <mat-autocomplete
+            #clientAuto="matAutocomplete"
+            [displayWith]="displayClient"
+            (optionSelected)="onClientSelected($event)"
+          >
             @for (option of clientOptions(); track option.id) {
               <mat-option [value]="option">{{ option.fullName }} ({{ option.code }})</mat-option>
             }
@@ -56,7 +70,12 @@
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'repairs.quoteId' | transloco }}</mat-label>
-          <input matInput type="number" formControlName="quoteId" [placeholder]="'repairs.quoteIdHint' | transloco" />
+          <input
+            matInput
+            type="number"
+            formControlName="quoteId"
+            [placeholder]="'repairs.quoteIdHint' | transloco"
+          />
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="span-2">
@@ -65,8 +84,12 @@
         </mat-form-field>
 
         <mat-checkbox formControlName="urgent">{{ 'repairs.urgent' | transloco }}</mat-checkbox>
-        <mat-checkbox formControlName="predisposed">{{ 'repairs.predisposed' | transloco }}</mat-checkbox>
-        <mat-checkbox formControlName="allInclusive">{{ 'repairs.allInclusive' | transloco }}</mat-checkbox>
+        <mat-checkbox formControlName="predisposed">{{
+          'repairs.predisposed' | transloco
+        }}</mat-checkbox>
+        <mat-checkbox formControlName="allInclusive">{{
+          'repairs.allInclusive' | transloco
+        }}</mat-checkbox>
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'repairs.unitCount' | transloco }}</mat-label>
@@ -98,8 +121,13 @@
             <mat-form-field appearance="outline" class="grow">
               <mat-label>{{ 'repairs.serviceItem' | transloco }}</mat-label>
               <mat-select formControlName="serviceItemId">
-                @for (s of serviceItemsList() | selectable: control.value.serviceItemId; track s.id) {
-                  <mat-option [value]="s.id">{{ s.name }} ({{ s.price | number: '1.2-2' }} €)</mat-option>
+                @for (
+                  s of serviceItemsList() | selectable: control.value.serviceItemId;
+                  track s.id
+                ) {
+                  <mat-option [value]="s.id"
+                    >{{ s.name }} ({{ s.price | number: '1.2-2' }} €)</mat-option
+                  >
                 }
               </mat-select>
             </mat-form-field>
@@ -107,7 +135,12 @@
               <mat-label>{{ 'repairs.quantity' | transloco }}</mat-label>
               <input matInput type="number" formControlName="quantity" />
             </mat-form-field>
-            <button mat-icon-button type="button" (click)="removeServiceItem(i)" [attr.aria-label]="'common.remove' | transloco">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="removeServiceItem(i)"
+              [attr.aria-label]="'common.remove' | transloco"
+            >
               <mat-icon>delete</mat-icon>
             </button>
           </div>
@@ -123,7 +156,9 @@
 
       <div class="summary-card">
         <span>{{ 'repairs.total' | transloco }}</span>
-        <span class="summary-card__value">{{ (repair()?.total ?? estimatedTotal()) | number: '1.2-2' }} €</span>
+        <span class="summary-card__value"
+          >{{ repair()?.total ?? estimatedTotal() | number: '1.2-2' }} €</span
+        >
       </div>
 
       <div class="step-actions">
@@ -144,13 +179,20 @@
           <mat-label>{{ 'repairs.status' | transloco }}</mat-label>
           <mat-select [value]="r.status" (selectionChange)="changeStatus($event.value)">
             @for (status of statuses(); track status) {
-              <mat-option [value]="status">{{ ('repairs.statuses.' + status) | transloco }}</mat-option>
+              <mat-option [value]="status">{{
+                'repairs.statuses.' + status | transloco
+              }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
 
         <div class="repair-form__actions">
-          <button mat-stroked-button type="button" (click)="generatePdf()" [disabled]="generatingPdf()">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="generatePdf()"
+            [disabled]="generatingPdf()"
+          >
             @if (generatingPdf()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
             } @else {
@@ -173,7 +215,10 @@
         <h2>{{ 'repairs.schedule' | transloco }}</h2>
         <div class="schedule-list">
           @for (entry of r.scheduleEntries; track entry.id) {
-            <div class="schedule-list__item" [class.schedule-list__item--edited]="entry.id === editedVisitId()">
+            <div
+              class="schedule-list__item"
+              [class.schedule-list__item--edited]="entry.id === editedVisitId()"
+            >
               <span class="schedule-list__date">
                 {{ entry.date | date: 'dd/MM/yyyy' }}
                 @if (entry.slot) {
@@ -188,7 +233,11 @@
                 <span class="schedule-list__notes">{{ entry.statusReason }}</span>
               }
               <span class="schedule-list__actions">
-                <hvac-appointment-status-menu [appointment]="entry" (changed)="onVisitStatus($event)" (outdated)="refreshVisits()" />
+                <hvac-appointment-status-menu
+                  [appointment]="entry"
+                  (changed)="onVisitStatus($event)"
+                  (outdated)="refreshVisits()"
+                />
                 <!-- What is over keeps its time and installer. -->
                 @if (!isOver(entry)) {
                   <button
@@ -220,7 +269,11 @@
             <mat-label>{{ 'repairs.installer' | transloco }}</mat-label>
             <mat-select [formControl]="scheduleInstallerId">
               <mat-option [value]="null"></mat-option>
-              @for (installer of installers() | selectable: scheduleInstallerId.value : repair()?.storeId; track installer.id) {
+              @for (
+                installer of installers()
+                  | selectable: scheduleInstallerId.value : repair()?.storeId;
+                track installer.id
+              ) {
                 <mat-option [value]="installer.id">{{ installer.name }}</mat-option>
               }
             </mat-select>
@@ -236,7 +289,9 @@
             <mat-select [formControl]="scheduleSlot" canSelectNullableOptions>
               <mat-option [value]="null">{{ 'installations.anyTime' | transloco }}</mat-option>
               @for (slot of offered(daySlots(), editedSlot()); track slot.code) {
-                <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
+                <mat-option [value]="slot.code">{{
+                  'installations.slots.' + slot.code | transloco
+                }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -245,16 +300,26 @@
             <input matInput [formControl]="scheduleNotes" />
           </mat-form-field>
           <div class="schedule-form__actions">
-            <button mat-stroked-button type="button" [disabled]="!scheduleDate.value || savingVisit()" (click)="saveVisit()">
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!scheduleDate.value || savingVisit()"
+              (click)="saveVisit()"
+            >
               @if (savingVisit()) {
                 <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="18" />
               } @else {
                 <mat-icon>event</mat-icon>
               }
-              {{ (editedVisitId() === null ? 'repairs.addSchedule' : 'repairs.saveSchedule') | transloco }}
+              {{
+                (editedVisitId() === null ? 'repairs.addSchedule' : 'repairs.saveSchedule')
+                  | transloco
+              }}
             </button>
             @if (editedVisitId() !== null) {
-              <button mat-button type="button" (click)="resetVisitForm()">{{ 'common.cancel' | transloco }}</button>
+              <button mat-button type="button" (click)="resetVisitForm()">
+                {{ 'common.cancel' | transloco }}
+              </button>
             }
           </div>
         </div>

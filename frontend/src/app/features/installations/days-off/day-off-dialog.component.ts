@@ -58,8 +58,12 @@ type Kind = 'Closure' | 'Leave';
           hideSingleSelectionIndicator
           [attr.aria-label]="'daysOff.kind' | transloco"
         >
-          <mat-button-toggle value="Closure">{{ 'daysOff.kinds.Closure' | transloco }}</mat-button-toggle>
-          <mat-button-toggle value="Leave">{{ 'daysOff.kinds.Leave' | transloco }}</mat-button-toggle>
+          <mat-button-toggle value="Closure">{{
+            'daysOff.kinds.Closure' | transloco
+          }}</mat-button-toggle>
+          <mat-button-toggle value="Leave">{{
+            'daysOff.kinds.Leave' | transloco
+          }}</mat-button-toggle>
         </mat-button-toggle-group>
 
         @if (values().kind === 'Closure') {
@@ -72,7 +76,10 @@ type Kind = 'Closure' | 'Leave';
           <mat-form-field appearance="outline">
             <mat-label>{{ 'installations.calendar.jobs.installer' | transloco }}</mat-label>
             <mat-select formControlName="installerId">
-              @for (person of data.installers | selectable: data.entry?.installerId; track person.id) {
+              @for (
+                person of data.installers | selectable: data.entry?.installerId;
+                track person.id
+              ) {
                 <mat-option [value]="person.id">{{ person.name }}</mat-option>
               }
             </mat-select>
@@ -90,7 +97,12 @@ type Kind = 'Closure' | 'Leave';
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'daysOff.lastDay' | transloco }}</mat-label>
-          <input matInput [matDatepicker]="lastPicker" [min]="values().firstDay" formControlName="lastDay" />
+          <input
+            matInput
+            [matDatepicker]="lastPicker"
+            [min]="values().firstDay"
+            formControlName="lastDay"
+          />
           <mat-datepicker-toggle matSuffix [for]="lastPicker" />
           <mat-datepicker #lastPicker />
           <mat-hint>{{ 'daysOff.lastDayHint' | transloco }}</mat-hint>
@@ -102,18 +114,28 @@ type Kind = 'Closure' | 'Leave';
             <mat-label>{{ 'installations.slot' | transloco }}</mat-label>
             <mat-select formControlName="slot">
               @for (slot of slots; track slot) {
-                <mat-option [value]="slot">{{ 'installations.slots.' + slot | transloco }}</mat-option>
+                <mat-option [value]="slot">{{
+                  'installations.slots.' + slot | transloco
+                }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
         }
         @if (values().kind === 'Closure') {
-          <mat-checkbox formControlName="everyYear">{{ 'daysOff.everyYear' | transloco }}</mat-checkbox>
+          <mat-checkbox formControlName="everyYear">{{
+            'daysOff.everyYear' | transloco
+          }}</mat-checkbox>
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (data.entry && data.editable) {
-          <button mat-button type="button" class="off__remove" [disabled]="saving()" (click)="remove(data.entry)">
+          <button
+            mat-button
+            type="button"
+            class="off__remove"
+            [disabled]="saving()"
+            (click)="remove(data.entry)"
+          >
             {{ 'daysOff.remove' | transloco }}
           </button>
         }
@@ -121,7 +143,9 @@ type Kind = 'Closure' | 'Leave';
           {{ (data.editable ? 'common.cancel' : 'common.close') | transloco }}
         </button>
         @if (data.editable) {
-          <button mat-flat-button type="submit" [disabled]="saving()">{{ 'common.save' | transloco }}</button>
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            {{ 'common.save' | transloco }}
+          </button>
         }
       </mat-dialog-actions>
     </form>
@@ -160,15 +184,24 @@ export class DayOffDialogComponent {
   private readonly lastDay = fromLocalDateIso(this.data.entry?.lastDay.slice(0, 10));
 
   protected readonly form = new FormGroup({
-    kind: new FormControl<Kind>(this.data.entry && this.data.entry.installerId !== null ? 'Leave' : 'Closure', { nonNullable: true }),
+    kind: new FormControl<Kind>(
+      this.data.entry && this.data.entry.installerId !== null ? 'Leave' : 'Closure',
+      { nonNullable: true },
+    ),
     name: new FormControl(this.data.entry?.name ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/\S/)],
     }),
-    installerId: new FormControl<number | null>(this.data.entry?.installerId ?? null, [Validators.required]),
+    installerId: new FormControl<number | null>(this.data.entry?.installerId ?? null, [
+      Validators.required,
+    ]),
     firstDay: new FormControl<Date | null>(this.firstDay, [Validators.required]),
-    lastDay: new FormControl<Date | null>(this.lastDay?.getTime() === this.firstDay?.getTime() ? null : this.lastDay),
-    slot: new FormControl<HalfDay | 'FullDay'>(this.data.entry?.slot ?? 'FullDay', { nonNullable: true }),
+    lastDay: new FormControl<Date | null>(
+      this.lastDay?.getTime() === this.firstDay?.getTime() ? null : this.lastDay,
+    ),
+    slot: new FormControl<HalfDay | 'FullDay'>(this.data.entry?.slot ?? 'FullDay', {
+      nonNullable: true,
+    }),
     everyYear: new FormControl(this.data.entry?.everyYear ?? false, { nonNullable: true }),
   });
   protected readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
@@ -186,7 +219,12 @@ export class DayOffDialogComponent {
     const { kind, name, installerId, firstDay, lastDay, slot, everyYear } = this.form.getRawValue();
     const closure = kind === 'Closure';
     // The field of the other kind is not on screen: what it holds is neither checked nor sent.
-    const { name: nameField, installerId: installerField, firstDay: firstField, lastDay: lastField } = this.form.controls;
+    const {
+      name: nameField,
+      installerId: installerField,
+      firstDay: firstField,
+      lastDay: lastField,
+    } = this.form.controls;
     const fields = [closure ? nameField : installerField, firstField, lastField];
     if (fields.some((field) => field.invalid) || !firstDay || this.saving()) {
       fields.forEach((field) => field.markAsTouched());

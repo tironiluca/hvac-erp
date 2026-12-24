@@ -1,4 +1,10 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -33,5 +39,7 @@ export class AppointmentStatusComponent {
   /** Why it was not done, shown as a tooltip. */
   readonly reason = input<string | null>();
   readonly iconOnly = input(false, { transform: booleanAttribute });
-  protected readonly icon = computed(() => APPOINTMENT_STATUS_ICONS[this.status() as AppointmentStatus]);
+  protected readonly icon = computed(
+    () => APPOINTMENT_STATUS_ICONS[this.status() as AppointmentStatus],
+  );
 }

@@ -14,7 +14,13 @@ import { UnitMatricesComponent } from './unit-matrices.component';
 import { UnitMatrixComponent } from './unit-matrix.component';
 
 const outdoor = aProduct({ id: 1, brand: 'Acme', model: 'OUT-3' });
-const indoor = (productId: number, size: string | null) => ({ productId, brand: 'Acme', model: `IN-${productId}`, active: true, size });
+const indoor = (productId: number, size: string | null) => ({
+  productId,
+  brand: 'Acme',
+  model: `IN-${productId}`,
+  active: true,
+  size,
+});
 const NONE: UnitMatrix = { maxIndoorUnits: null, source: null, indoorUnits: [], combinations: [] };
 const OTHERS: UnitMatrix = {
   maxIndoorUnits: 2,
@@ -23,14 +29,26 @@ const OTHERS: UnitMatrix = {
   combinations: [{ sizes: '20+35', coolingKw: 5.2, heatingKw: null }],
 };
 const listed = (productId: number, model: string) => ({
-  productId, brand: 'Acme', model, active: true, maxIndoorUnits: 2, indoorUnits: 2, combinations: 1, source: null,
-  updatedAt: '2026-12-01T10:00:00Z', updatedBy: 'admin@example.com',
+  productId,
+  brand: 'Acme',
+  model,
+  active: true,
+  maxIndoorUnits: 2,
+  indoorUnits: 2,
+  combinations: 1,
+  source: null,
+  updatedAt: '2026-12-01T10:00:00Z',
+  updatedBy: 'admin@example.com',
 });
 
 describe('compatible units settings', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  function configure(stored: UnitMatrix, update = (_: number, r: UpdateUnitMatrixRequest) => of({ ...stored, ...r } as unknown as UnitMatrix)) {
+  function configure(
+    stored: UnitMatrix,
+    update = (_: number, r: UpdateUnitMatrixRequest) =>
+      of({ ...stored, ...r } as unknown as UnitMatrix),
+  ) {
     const service = {
       list: vi.fn(() => of([listed(1, 'OUT-3'), listed(2, 'OUT-2')])),
       get: vi.fn((id: number) => of(id === 1 ? stored : OTHERS)),
@@ -42,11 +60,17 @@ describe('compatible units settings', () => {
       imports: [
         UnitMatrixComponent,
         UnitMatricesComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ productId: '1' }) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ productId: '1' }) } },
+        },
         { provide: UnitMatricesService, useValue: service },
         { provide: LookupsService, useValue: { getProducts: () => of([outdoor]) } },
         { provide: SnackbarService, useValue: snackbar },
@@ -67,7 +91,10 @@ describe('compatible units settings', () => {
       component['form'].markAsDirty();
       fixture.detectChanges();
     };
-    const submit = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const submit = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'button[type=submit]',
+      )!;
     return { ...mocks, fixture, component, controls, change, submit };
   }
 
@@ -90,7 +117,10 @@ describe('compatible units settings', () => {
       maxIndoorUnits: 3,
       source: null,
       indoorUnits: [{ productId: 5, size: '25' }],
-      combinations: [{ sizes: '25+25', coolingKw: 5.2, heatingKw: 6 }, { sizes: '25', coolingKw: null, heatingKw: null }],
+      combinations: [
+        { sizes: '25+25', coolingKw: 5.2, heatingKw: 6 },
+        { sizes: '25', coolingKw: null, heatingKw: null },
+      ],
     });
     expect(snackbar.success).toHaveBeenCalled();
   });
@@ -103,12 +133,18 @@ describe('compatible units settings', () => {
     };
 
     expect(typed(() => undefined)).toEqual([undefined, false]);
-    expect(typed(() => controls.combinations.setValue('20+35\n50+20'))).toEqual(['unusedSizes', false]);
+    expect(typed(() => controls.combinations.setValue('20+35\n50+20'))).toEqual([
+      'unusedSizes',
+      false,
+    ]);
     expect(typed(() => controls.combinations.setValue('20+20+35'))).toEqual(['tooLong', true]);
     expect(typed(() => controls.combinations.setValue('20/35'))).toEqual([undefined, true]);
     expect(controls.combinations.errors).toEqual({ unreadable: { line: 1 } });
     expect(typed(() => controls.combinations.setValue('20+35'))).toEqual([undefined, false]);
-    expect(typed(() => controls.units.at(0).controls.size.setValue(''))).toEqual(['sizeMissing', true]);
+    expect(typed(() => controls.units.at(0).controls.size.setValue(''))).toEqual([
+      'sizeMissing',
+      true,
+    ]);
     expect(typed(() => controls.combinations.setValue(''))).toEqual([undefined, false]);
     expect(typed(() => controls.maxIndoorUnits.setValue(21))).toEqual([undefined, true]);
     expect(typed(() => controls.units.clear())).toEqual(['noUnits', true]);
@@ -121,7 +157,10 @@ describe('compatible units settings', () => {
     component['startFrom'](2);
     fixture.detectChanges();
     expect(controls.combinations.value).toBe('20+35 5.2');
-    expect(controls.units.getRawValue().map((u) => [u.productId, u.size])).toEqual([[5, '20'], [6, '35']]);
+    expect(controls.units.getRawValue().map((u) => [u.productId, u.size])).toEqual([
+      [5, '20'],
+      [6, '35'],
+    ]);
     expect(submit().disabled).toBe(false);
     expect(service.update).not.toHaveBeenCalled();
 
@@ -132,7 +171,9 @@ describe('compatible units settings', () => {
 
   it('deletes it once confirmed, and says why the API refused a change', () => {
     const { component, change, submit, service, snackbar, navigate } = open(OTHERS, () =>
-      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Not an indoor unit.' } })),
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { detail: 'Not an indoor unit.' } }),
+      ),
     );
     change(() => undefined);
     submit().click();
@@ -154,7 +195,9 @@ describe('compatible units settings', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')].map((r) => r.textContent);
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')].map(
+      (r) => r.textContent,
+    );
     expect(rows.length).toBe(2);
     expect(rows[0]).toContain('Acme OUT-3');
 

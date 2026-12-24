@@ -27,7 +27,10 @@ describe('m3-theme util', () => {
 
   it('keeps the error palette fixed regardless of brand seeds', () => {
     const a = buildSysColorVars(DEFAULT_BRAND_SEEDS, false);
-    const b = buildSysColorVars({ primary: '#00ff00', tertiary: '#ff00ff', neutral: '#123456' }, false);
+    const b = buildSysColorVars(
+      { primary: '#00ff00', tertiary: '#ff00ff', neutral: '#123456' },
+      false,
+    );
 
     expect(b['--mat-sys-error']).toBe(a['--mat-sys-error']);
     expect(b['--mat-sys-primary']).not.toBe(a['--mat-sys-primary']);

@@ -28,37 +28,77 @@ import { InstallationFormComponent } from './installation-form.component';
 const PLANNED = [
   { id: 5, quoteId: 60, date: '2027-01-08T00:00:00Z', slot: 'FullDay', halfDays: 5 },
   { id: 6, quoteId: 60, date: '2027-01-20T00:00:00Z', slot: 'Morning', halfDays: null },
-].map((i) => ({ ...i, quoteNumber: '60/1', clientName: 'Rossi', storeId: 1, installers: [], status: 'Planned', statusReason: null }));
+].map((i) => ({
+  ...i,
+  quoteNumber: '60/1',
+  clientName: 'Rossi',
+  storeId: 1,
+  installers: [],
+  status: 'Planned',
+  statusReason: null,
+}));
 
 describe('InstallationFormComponent', () => {
-  function setup(id: string | null, quoteId?: string, estimate: () => Observable<InstallationEstimate> = () => of({ hours: null, halfDays: null })) {
+  function setup(
+    id: string | null,
+    quoteId?: string,
+    estimate: () => Observable<InstallationEstimate> = () => of({ hours: null, halfDays: null }),
+  ) {
     const getInstallationEstimate = vi.fn((_: number) => estimate());
     const params = new BehaviorSubject(convertToParamMap(id ? { id } : {}));
     const service = {
-      getById: (one: number) => of(PLANNED.find((i) => i.id === one) as unknown as ScheduledInstallation),
+      getById: (one: number) =>
+        of(PLANNED.find((i) => i.id === one) as unknown as ScheduledInstallation),
       list: ({ quoteId: of60 }: InstallationListQuery) =>
-        of({ items: PLANNED.filter((i) => i.quoteId === of60) as unknown as InstallationListItem[], total: 2, page: 1, size: 100 }),
-      create: vi.fn((_: UpsertScheduledInstallationRequest) => of({ id: 7 } as ScheduledInstallation)),
+        of({
+          items: PLANNED.filter((i) => i.quoteId === of60) as unknown as InstallationListItem[],
+          total: 2,
+          page: 1,
+          size: 100,
+        }),
+      create: vi.fn((_: UpsertScheduledInstallationRequest) =>
+        of({ id: 7 } as ScheduledInstallation),
+      ),
       update: vi.fn((one: number, _: UpsertScheduledInstallationRequest) => service.getById(one)),
     };
     TestBed.configureTestingModule({
       imports: [
         InstallationFormComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: params, snapshot: { queryParamMap: convertToParamMap(quoteId ? { quoteId } : {}) } },
+          useValue: {
+            paramMap: params,
+            snapshot: { queryParamMap: convertToParamMap(quoteId ? { quoteId } : {}) },
+          },
         },
         { provide: InstallationsService, useValue: service },
         { provide: ClientsService, useValue: {} },
         {
           provide: QuotesService,
-          useValue: { getById: (one: number) => of({ id: one, number: one, version: 1, revision: 0, clientName: 'Rossi', storeId: 1 }), getInstallationEstimate },
+          useValue: {
+            getById: (one: number) =>
+              of({
+                id: one,
+                number: one,
+                version: 1,
+                revision: 0,
+                clientName: 'Rossi',
+                storeId: 1,
+              }),
+            getInstallationEstimate,
+          },
         },
-        { provide: LookupsService, useValue: { getInstallers: () => of([]), getDaySlots: () => of([]) } },
+        {
+          provide: LookupsService,
+          useValue: { getInstallers: () => of([]), getDaySlots: () => of([]) },
+        },
         { provide: SnackbarService, useValue: { error: vi.fn(), success: vi.fn() } },
         { provide: CurrentUserService, useValue: { role: signal('Sales') } },
         {
@@ -78,7 +118,10 @@ describe('InstallationFormComponent', () => {
     };
     /** Where the other installations of the quote are linked. */
     const others = () =>
-      [...el.querySelectorAll('.quote-readonly a')].map((a) => [a.getAttribute('href'), a.textContent!.replace(/\s+/g, ' ').trim()]);
+      [...el.querySelectorAll('.quote-readonly a')].map((a) => [
+        a.getAttribute('href'),
+        a.textContent!.replace(/\s+/g, ' ').trim(),
+      ]);
     return { fixture, el, form, service, save, others, params, getInstallationEstimate };
   }
 
@@ -86,7 +129,10 @@ describe('InstallationFormComponent', () => {
     const { form, save, service } = setup('5');
     expect(form.value).toMatchObject({ slot: 'FullDay', halfDays: 5 });
     save();
-    expect(service.update).toHaveBeenLastCalledWith(5, expect.objectContaining({ quoteId: 60, slot: 'FullDay', halfDays: 5 }));
+    expect(service.update).toHaveBeenLastCalledWith(
+      5,
+      expect.objectContaining({ quoteId: 60, slot: 'FullDay', halfDays: 5 }),
+    );
     form.patchValue({ halfDays: null });
     save();
     expect(service.update).toHaveBeenLastCalledWith(5, expect.objectContaining({ halfDays: null }));
@@ -95,9 +141,14 @@ describe('InstallationFormComponent', () => {
   it('links the other installations of the quote, and follows the address to them', () => {
     const { fixture, el, form, others, params } = setup('6');
     expect(others()).toEqual([
-      ['/installations/5', '08/01/2027 · installations.slots.FullDay – 10/01 installations.slots.Morning'],
+      [
+        '/installations/5',
+        '08/01/2027 · installations.slots.FullDay – 10/01 installations.slots.Morning',
+      ],
     ]);
-    expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('/installations/new?quoteId=60');
+    expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain(
+      '/installations/new?quoteId=60',
+    );
 
     params.next(convertToParamMap({ id: '5' }));
     fixture.detectChanges();
@@ -108,23 +159,34 @@ describe('InstallationFormComponent', () => {
   it.each([
     ['60', true],
     ['61', false],
-  ])('plans a day for the quote it is given, one more when it has some (%s: %s)', (quoteId, another) => {
-    const { el, form, save, service, others } = setup(null, quoteId);
-    expect(el.textContent).toContain(`${quoteId}/1`);
-    expect(others()).toHaveLength(another ? 2 : 0);
-    expect(el.textContent!.includes('installations.oneMore')).toBe(another);
-    form.patchValue({ date: new Date(2027, 1, 1), slot: 'Afternoon' });
-    save();
-    expect(service.create).toHaveBeenCalledWith(
-      expect.objectContaining({ quoteId: Number(quoteId), date: '2027-02-01T00:00:00', slot: 'Afternoon', halfDays: null, another }),
-    );
-  });
+  ])(
+    'plans a day for the quote it is given, one more when it has some (%s: %s)',
+    (quoteId, another) => {
+      const { el, form, save, service, others } = setup(null, quoteId);
+      expect(el.textContent).toContain(`${quoteId}/1`);
+      expect(others()).toHaveLength(another ? 2 : 0);
+      expect(el.textContent!.includes('installations.oneMore')).toBe(another);
+      form.patchValue({ date: new Date(2027, 1, 1), slot: 'Afternoon' });
+      save();
+      expect(service.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          quoteId: Number(quoteId),
+          date: '2027-02-01T00:00:00',
+          slot: 'Afternoon',
+          halfDays: null,
+          another,
+        }),
+      );
+    },
+  );
 
   it('starts from the length its quote makes it, unless other days of it are planned', () => {
     const long = () => of({ hours: 17.5, halfDays: 5 });
     const first = setup(null, '61', long);
     first.fixture.detectChanges();
-    expect(first.el.querySelector('.installation-form__estimate')!.textContent).toContain('installations.estimate');
+    expect(first.el.querySelector('.installation-form__estimate')!.textContent).toContain(
+      'installations.estimate',
+    );
     expect(first.form.value).toMatchObject({ slot: 'FullDay', halfDays: 5 });
 
     TestBed.resetTestingModule();
@@ -146,16 +208,28 @@ describe('InstallationFormComponent', () => {
   it('keeps when and who once it is over, and lets them change again when it is not', () => {
     const { fixture, el, form, service, save } = setup('6');
     const say = (status: string, statusReason: string | null = null) => {
-      const { componentInstance } = fixture.debugElement.query(By.directive(AppointmentStatusMenuComponent));
-      (componentInstance as AppointmentStatusMenuComponent).changed.emit({ ...PLANNED[1], status, statusReason, rowVersion: 'v2' } as unknown as Appointment);
+      const { componentInstance } = fixture.debugElement.query(
+        By.directive(AppointmentStatusMenuComponent),
+      );
+      (componentInstance as AppointmentStatusMenuComponent).changed.emit({
+        ...PLANNED[1],
+        status,
+        statusReason,
+        rowVersion: 'v2',
+      } as unknown as Appointment);
       fixture.detectChanges();
     };
     form.patchValue({ date: new Date(2027, 1, 1), notes: 'Ring first' });
     say('NotDone', 'Rain');
-    expect(['date', 'slot', 'halfDays', 'installerIds', 'notes'].map((name) => form.get(name)!.enabled)).toEqual([false, false, false, false, true]);
+    expect(
+      ['date', 'slot', 'halfDays', 'installerIds', 'notes'].map((name) => form.get(name)!.enabled),
+    ).toEqual([false, false, false, false, true]);
     expect(el.querySelector('.installation-form__over')!.textContent).toContain('Rain');
     save();
-    expect(service.update.mock.lastCall![1]).toMatchObject({ date: '2027-01-20T00:00:00', notes: 'Ring first' });
+    expect(service.update.mock.lastCall![1]).toMatchObject({
+      date: '2027-01-20T00:00:00',
+      notes: 'Ring first',
+    });
 
     say('Planned');
     expect(form.get('date')!.enabled).toBe(true);

@@ -11,7 +11,12 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { TenantAdminService } from '../../../core/services/tenant-admin.service';
 import { AttentionLimitsComponent } from './attention-limits.component';
 
-const USUAL: AttentionLimits = { idleQuoteDays: 30, quoteDays: 180, appointmentDays: 60, stalledExportHours: 24 };
+const USUAL: AttentionLimits = {
+  idleQuoteDays: 30,
+  quoteDays: 180,
+  appointmentDays: 60,
+  stalledExportHours: 24,
+};
 
 describe('AttentionLimitsComponent', () => {
   function setup(save = (limits: AttentionLimits) => of(limits), modules = ['Erp']) {
@@ -20,7 +25,10 @@ describe('AttentionLimitsComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         AttentionLimitsComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
         { provide: TenantAdminService, useValue: admin },
@@ -55,14 +63,17 @@ describe('AttentionLimitsComponent', () => {
     expect(form.value).toEqual({ ...USUAL, idleQuoteDays: 14 });
   });
 
-  it.each([['idleQuoteDays', '0'], ['appointmentDays', '731'], ['stalledExportHours', '721'], ['appointmentDays', '1.5'], ['quoteDays', '']] as const)(
-    'takes whole numbers within reason (%s %s)',
-    (name, value) => {
-      const { type, button } = setup();
-      type(name, value);
-      expect(button('submit').disabled).toBe(true);
-    },
-  );
+  it.each([
+    ['idleQuoteDays', '0'],
+    ['appointmentDays', '731'],
+    ['stalledExportHours', '721'],
+    ['appointmentDays', '1.5'],
+    ['quoteDays', ''],
+  ] as const)('takes whole numbers within reason (%s %s)', (name, value) => {
+    const { type, button } = setup();
+    type(name, value);
+    expect(button('submit').disabled).toBe(true);
+  });
 
   it('says at once when a quote would stop counting before it is without news', () => {
     const { el, type, button } = setup();
@@ -82,7 +93,9 @@ describe('AttentionLimitsComponent', () => {
   });
 
   it('says why the API refused them', () => {
-    const { type, button, snackbar } = setup(() => throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Too long.' } })));
+    const { type, button, snackbar } = setup(() =>
+      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Too long.' } })),
+    );
     type('appointmentDays', '10');
     button('submit').click();
     expect(snackbar.error).toHaveBeenCalledWith('Too long.');

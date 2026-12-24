@@ -57,7 +57,12 @@ export type TimeBlockOutcome = { saved: Appointment } | { removed: number } | 'o
   providers: [provideNativeDateAdapter()],
   template: `
     <h2 mat-dialog-title>
-      {{ (data.block ? 'installations.calendar.reserved.title' : 'installations.calendar.reserved.new') | transloco }}
+      {{
+        (data.block
+          ? 'installations.calendar.reserved.title'
+          : 'installations.calendar.reserved.new'
+        ) | transloco
+      }}
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <mat-dialog-content class="block">
@@ -77,11 +82,17 @@ export type TimeBlockOutcome = { saved: Appointment } | { removed: number } | 'o
           <mat-label>{{ 'installations.slot' | transloco }}</mat-label>
           <mat-select formControlName="slot">
             @for (slot of offered(slots(), data.block?.slot); track slot.code) {
-              <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
+              <mat-option [value]="slot.code">{{
+                'installations.slots.' + slot.code | transloco
+              }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-        <hvac-until-field [date]="form.controls.date" [slot]="form.controls.slot" [halfDays]="form.controls.halfDays" />
+        <hvac-until-field
+          [date]="form.controls.date"
+          [slot]="form.controls.slot"
+          [halfDays]="form.controls.halfDays"
+        />
         <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.crew' | transloco }}</mat-label>
           <mat-select formControlName="installerIds" multiple>
@@ -94,7 +105,13 @@ export type TimeBlockOutcome = { saved: Appointment } | { removed: number } | 'o
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (data.block && data.editable) {
-          <button mat-button type="button" class="block__remove" [disabled]="saving()" (click)="remove(data.block)">
+          <button
+            mat-button
+            type="button"
+            class="block__remove"
+            [disabled]="saving()"
+            (click)="remove(data.block)"
+          >
             {{ 'installations.calendar.reserved.remove' | transloco }}
           </button>
         }
@@ -102,7 +119,9 @@ export type TimeBlockOutcome = { saved: Appointment } | { removed: number } | 'o
           {{ (data.editable ? 'common.cancel' : 'common.close') | transloco }}
         </button>
         @if (data.editable) {
-          <button mat-flat-button type="submit" [disabled]="saving()">{{ 'common.save' | transloco }}</button>
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            {{ 'common.save' | transloco }}
+          </button>
         }
       </mat-dialog-actions>
     </form>
@@ -122,7 +141,8 @@ export type TimeBlockOutcome = { saved: Appointment } | { removed: number } | 'o
 })
 export class TimeBlockDialogComponent {
   protected readonly data = inject<TimeBlockData>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<TimeBlockDialogComponent, TimeBlockOutcome>>(MatDialogRef);
+  private dialogRef =
+    inject<MatDialogRef<TimeBlockDialogComponent, TimeBlockOutcome>>(MatDialogRef);
   private appointments = inject(AppointmentsService);
   private conflicts = inject(ScheduleConflictsService);
   private snackbar = inject(SnackbarService);
@@ -139,10 +159,15 @@ export class TimeBlockDialogComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/\S/)],
     }),
-    date: new FormControl<Date | null>(fromLocalDateIso(this.data.block?.date.slice(0, 10)), [Validators.required]),
+    date: new FormControl<Date | null>(fromLocalDateIso(this.data.block?.date.slice(0, 10)), [
+      Validators.required,
+    ]),
     slot: new FormControl<DaySlot>(this.data.block?.slot ?? 'FullDay', { nonNullable: true }),
     halfDays: new FormControl<number | null>(this.data.block?.halfDays ?? null),
-    installerIds: new FormControl<number[]>(this.people, { nonNullable: true, validators: [Validators.required] }),
+    installerIds: new FormControl<number[]>(this.people, {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
   constructor() {
@@ -178,7 +203,8 @@ export class TimeBlockDialogComponent {
   }
 
   protected remove(block: Appointment): void {
-    if (!window.confirm(this.transloco.translate('installations.calendar.reserved.removePrompt'))) return;
+    if (!window.confirm(this.transloco.translate('installations.calendar.reserved.removePrompt')))
+      return;
     this.saving.set(true);
     this.appointments.deleteBlock(block.id).subscribe({
       next: () => this.dialogRef.close({ removed: block.id }),
@@ -189,7 +215,8 @@ export class TimeBlockDialogComponent {
   private failed(error: unknown, fallback: string): void {
     this.saving.set(false);
     // Changed or given back by someone else meanwhile: what this shows is no longer there to save.
-    const gone = error instanceof HttpErrorResponse && (error.status === 404 || error.status === 409);
+    const gone =
+      error instanceof HttpErrorResponse && (error.status === 404 || error.status === 409);
     if (gone && !scheduleConflicts(error)) {
       this.dialogRef.close('outdated');
       return;

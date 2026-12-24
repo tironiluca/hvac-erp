@@ -11,7 +11,11 @@ import { TenantAdminService } from '../../../core/services/tenant-admin.service'
 import { InstallationTimesComponent } from './installation-times.component';
 
 const NONE: InstallationTimes = {
-  outdoorUnitHours: 0, indoorUnitHours: 0, preparedIndoorUnitHours: null, airOutletHours: 0, hoursPerDay: 8,
+  outdoorUnitHours: 0,
+  indoorUnitHours: 0,
+  preparedIndoorUnitHours: null,
+  airOutletHours: 0,
+  hoursPerDay: 8,
 };
 
 describe('InstallationTimesComponent', () => {
@@ -22,7 +26,12 @@ describe('InstallationTimesComponent', () => {
       imports: [
         InstallationTimesComponent,
         TranslocoTestingModule.forRoot({
-          langs: { en: { admin: { installationTimes: { example: '{{hours}} h, {{length}}' } }, installations: { length: { oneAndHalf: '1½ days' } } } },
+          langs: {
+            en: {
+              admin: { installationTimes: { example: '{{hours}} h, {{length}}' } },
+              installations: { length: { oneAndHalf: '1½ days' } },
+            },
+          },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
@@ -57,7 +66,11 @@ describe('InstallationTimesComponent', () => {
     expect(button('submit').disabled).toBe(true);
     type({ outdoorUnitHours: 2, indoorUnitHours: 3.25 });
     button('submit').click();
-    expect(admin.updateInstallationTimes).toHaveBeenCalledWith({ ...NONE, outdoorUnitHours: 2, indoorUnitHours: 3.25 });
+    expect(admin.updateInstallationTimes).toHaveBeenCalledWith({
+      ...NONE,
+      outdoorUnitHours: 2,
+      indoorUnitHours: 3.25,
+    });
     expect(snackbar.success).toHaveBeenCalled();
 
     type({ outdoorUnitHours: 9 });
@@ -65,17 +78,22 @@ describe('InstallationTimesComponent', () => {
     expect(form.value).toEqual({ ...NONE, outdoorUnitHours: 2, indoorUnitHours: 3.25 });
   });
 
-  it.each([{ outdoorUnitHours: -1 }, { indoorUnitHours: 101 }, { airOutletHours: 1.255 }, { hoursPerDay: 0 }, { hoursPerDay: 25 }])(
-    'takes hours within reason (%o)',
-    (wrong) => {
-      const { type, button } = setup();
-      type(wrong);
-      expect(button('submit').disabled).toBe(true);
-    },
-  );
+  it.each([
+    { outdoorUnitHours: -1 },
+    { indoorUnitHours: 101 },
+    { airOutletHours: 1.255 },
+    { hoursPerDay: 0 },
+    { hoursPerDay: 25 },
+  ])('takes hours within reason (%o)', (wrong) => {
+    const { type, button } = setup();
+    type(wrong);
+    expect(button('submit').disabled).toBe(true);
+  });
 
   it('says why the API refused them', () => {
-    const { type, button, snackbar } = setup(() => throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Too long.' } })));
+    const { type, button, snackbar } = setup(() =>
+      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Too long.' } })),
+    );
     type({ outdoorUnitHours: 2 });
     button('submit').click();
     expect(snackbar.error).toHaveBeenCalledWith('Too long.');

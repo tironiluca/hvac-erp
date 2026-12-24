@@ -12,8 +12,14 @@ import { anInstaller } from '../../../testing/api-fixtures';
 import { DayOffDialogComponent } from './day-off-dialog.component';
 
 const LEAVE: DayOff = {
-  id: 7, installerId: 4, installerName: 'Dario', name: null, firstDay: '2027-02-10T00:00:00Z', lastDay: '2027-02-12T00:00:00Z',
-  slot: null, everyYear: false,
+  id: 7,
+  installerId: 4,
+  installerName: 'Dario',
+  name: null,
+  firstDay: '2027-02-10T00:00:00Z',
+  lastDay: '2027-02-12T00:00:00Z',
+  slot: null,
+  everyYear: false,
 };
 
 describe('DayOffDialogComponent', () => {
@@ -30,10 +36,20 @@ describe('DayOffDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         DayOffDialogComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: { entry, installers: [anInstaller({ id: 3 }), anInstaller({ id: 4 })], editable } },
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: {
+            entry,
+            installers: [anInstaller({ id: 3 }), anInstaller({ id: 4 })],
+            editable,
+          },
+        },
         { provide: MatDialogRef, useValue: { close } },
         { provide: MatDialog, useValue: { open } },
         { provide: DaysOffService, useValue: { save, delete: remove } },
@@ -43,7 +59,11 @@ describe('DayOffDialogComponent', () => {
     const fixture = TestBed.createComponent(DayOffDialogComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const dialog = fixture.componentInstance as unknown as { form: FormGroup; submit(): void; remove(entry: DayOff): void };
+    const dialog = fixture.componentInstance as unknown as {
+      form: FormGroup;
+      submit(): void;
+      remove(entry: DayOff): void;
+    };
     const submit = () => {
       dialog.submit();
       fixture.detectChanges();
@@ -52,33 +72,61 @@ describe('DayOffDialogComponent', () => {
       fixture.detectChanges();
       return [...el.querySelectorAll('mat-label, mat-checkbox')].map((l) => l.textContent!.trim());
     };
-    return { el, form: dialog.form, submit, labels, remove: (entry: DayOff) => dialog.remove(entry) };
+    return {
+      el,
+      form: dialog.form,
+      submit,
+      labels,
+      remove: (entry: DayOff) => dialog.remove(entry),
+    };
   }
-  const refused = (status: number, body: object = {}) => throwError(() => new HttpErrorResponse({ status, error: body }));
+  const refused = (status: number, body: object = {}) =>
+    throwError(() => new HttpErrorResponse({ status, error: body }));
 
   it('enters a closed day once it is said why and when', () => {
     const { form, submit, el } = setup(null);
     submit();
     expect([...el.querySelectorAll('mat-error')].map((e) => e.textContent!.trim())).toEqual([
-      'daysOff.nameRequired', 'installations.calendar.reserved.dateRequired',
+      'daysOff.nameRequired',
+      'installations.calendar.reserved.dateRequired',
     ]);
     form.patchValue({ name: ' Christmas ', firstDay: new Date(2026, 11, 25), everyYear: true });
     submit();
     expect(save).toHaveBeenCalledExactlyOnceWith(null, {
-      installerId: null, name: 'Christmas', firstDay: '2026-12-25T00:00:00', lastDay: null, slot: null, everyYear: true, acceptConflicts: false,
+      installerId: null,
+      name: 'Christmas',
+      firstDay: '2026-12-25T00:00:00',
+      lastDay: null,
+      slot: null,
+      everyYear: true,
+      acceptConflicts: false,
     });
     expect(close).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('enters the leave of someone, without what only a closed day has', () => {
     const { form, submit, labels } = setup(null);
-    form.patchValue({ name: 'Typed before', everyYear: true, kind: 'Leave', firstDay: new Date(2027, 1, 10), slot: 'Afternoon' });
-    expect(labels()).toEqual(['installations.calendar.jobs.installer', 'daysOff.firstDay', 'daysOff.lastDay', 'installations.slot']);
+    form.patchValue({
+      name: 'Typed before',
+      everyYear: true,
+      kind: 'Leave',
+      firstDay: new Date(2027, 1, 10),
+      slot: 'Afternoon',
+    });
+    expect(labels()).toEqual([
+      'installations.calendar.jobs.installer',
+      'daysOff.firstDay',
+      'daysOff.lastDay',
+      'installations.slot',
+    ]);
     submit();
     expect(save).not.toHaveBeenCalled();
     form.patchValue({ installerId: 3 });
     submit();
-    expect(save).toHaveBeenCalledWith(null, expect.objectContaining({ installerId: 3, name: null, slot: 'Afternoon', everyYear: false }));
+    expect(save).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ installerId: 3, name: null, slot: 'Afternoon', everyYear: false }),
+    );
   });
 
   it('changes what is entered; several days are off whole', () => {
@@ -86,9 +134,15 @@ describe('DayOffDialogComponent', () => {
     expect(labels()).not.toContain('installations.slot');
     form.patchValue({ slot: 'Morning' });
     submit();
-    expect(save).toHaveBeenLastCalledWith(7, expect.objectContaining({
-      installerId: 4, firstDay: '2027-02-10T00:00:00', lastDay: '2027-02-12T00:00:00', slot: null,
-    }));
+    expect(save).toHaveBeenLastCalledWith(
+      7,
+      expect.objectContaining({
+        installerId: 4,
+        firstDay: '2027-02-10T00:00:00',
+        lastDay: '2027-02-12T00:00:00',
+        slot: null,
+      }),
+    );
     form.patchValue({ lastDay: new Date(2027, 1, 10) });
     submit();
     expect(save).toHaveBeenLastCalledWith(7, expect.objectContaining({ slot: 'Morning' }));
@@ -130,6 +184,8 @@ describe('DayOffDialogComponent', () => {
   it('only shows it to who does not plan', () => {
     const { el, form } = setup(LEAVE, false);
     expect(form.disabled).toBe(true);
-    expect([...el.querySelectorAll('mat-dialog-actions button')].map((b) => b.textContent!.trim())).toEqual(['common.close']);
+    expect(
+      [...el.querySelectorAll('mat-dialog-actions button')].map((b) => b.textContent!.trim()),
+    ).toEqual(['common.close']);
   });
 });

@@ -56,7 +56,10 @@ export function reportSnapshot(data: Dashboard) {
 export type ReportSnapshot = ReturnType<typeof reportSnapshot>;
 
 /** Export only aggregate counts, with the time basis of each metric explicit. */
-export function reportRows(report: ReportSnapshot, translate: (key: string) => string): (string | number)[][] {
+export function reportRows(
+  report: ReportSnapshot,
+  translate: (key: string) => string,
+): (string | number)[][] {
   const metric = (key: string, count: number, period: string) => [translate(key), period, count];
   const snapshot = translate('statistics.snapshot');
   const recent = translate('statistics.last30Days');

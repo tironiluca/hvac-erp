@@ -3,7 +3,13 @@ import type { ApiQuery, ApiSchemas, Narrow } from '../api/api-types';
 /** What happened to the record; `Exported` is a client's data export, which changes nothing, `Merged` another client made one with it. */
 export type AuditAction = 'Created' | 'Updated' | 'Deleted' | 'Exported' | 'Merged';
 
-export const AUDIT_ACTIONS: readonly AuditAction[] = ['Created', 'Updated', 'Deleted', 'Exported', 'Merged'];
+export const AUDIT_ACTIONS: readonly AuditAction[] = [
+  'Created',
+  'Updated',
+  'Deleted',
+  'Exported',
+  'Merged',
+];
 
 /**
  * The kinds of record the API audits (`AuditedEntities`), in the order the filter offers them. The

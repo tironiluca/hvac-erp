@@ -6,13 +6,25 @@ import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Observable, catchError, debounceTime, distinctUntilChanged, firstValueFrom, merge, of, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  merge,
+  of,
+  switchMap,
+} from 'rxjs';
 import { ClientsService } from '../../../core/services/clients.service';
 import { LookupsService } from '../../../core/services/lookups.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
@@ -70,8 +82,14 @@ export class ClientFormDialogComponent {
   protected readonly surelyKnown = computed(() => this.matches().some((m) => m.strong));
 
   protected form = new FormGroup({
-    code: new FormControl(this.data.client?.code ?? '', { nonNullable: true, validators: [Validators.required] }),
-    fullName: new FormControl(this.data.client?.fullName ?? '', { nonNullable: true, validators: [Validators.required] }),
+    code: new FormControl(this.data.client?.code ?? '', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    fullName: new FormControl(this.data.client?.fullName ?? '', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     address: new FormControl(this.data.client?.address ?? ''),
     city: new FormControl(this.data.client?.city ?? ''),
     phone: new FormControl(this.data.client?.phone ?? ''),
@@ -91,7 +109,9 @@ export class ClientFormDialogComponent {
 
     const referredById = this.data.client?.referredByClientId;
     if (referredById) {
-      this.clientsService.getById(referredById).subscribe((referrer) => this.referralControl.setValue(referrer));
+      this.clientsService
+        .getById(referredById)
+        .subscribe((referrer) => this.referralControl.setValue(referrer));
     }
 
     this.referralControl.valueChanges
@@ -103,7 +123,9 @@ export class ClientFormDialogComponent {
           return term && term.length >= 2 ? this.clientsService.search(term) : of([]);
         }),
       )
-      .subscribe((results) => this.referralOptions.set(results.filter((c) => c.id !== this.data.client?.id)));
+      .subscribe((results) =>
+        this.referralOptions.set(results.filter((c) => c.id !== this.data.client?.id)),
+      );
 
     const { taxCode, phone, mobile, email } = this.form.controls;
     merge(taxCode.valueChanges, phone.valueChanges, mobile.valueChanges, email.valueChanges)
@@ -136,7 +158,12 @@ export class ClientFormDialogComponent {
     const known = this.matches().find((m) => m.strong);
     return (
       !known ||
-      window.confirm(this.transloco.translate('clients.matches.confirm', { name: known.fullName, code: known.code }))
+      window.confirm(
+        this.transloco.translate('clients.matches.confirm', {
+          name: known.fullName,
+          code: known.code,
+        }),
+      )
     );
   }
 
@@ -182,10 +209,14 @@ export class ClientFormDialogComponent {
 
     const id = this.data.client?.id;
     const save$: Observable<Client | null> = id
-      ? this.staleRecord.saving((rowVersion) => this.clientsService.update(id, { ...request, rowVersion }), this.openedVersion, {
-          link: ['/clients', id],
-          reload: () => this.showAsSaved(id),
-        })
+      ? this.staleRecord.saving(
+          (rowVersion) => this.clientsService.update(id, { ...request, rowVersion }),
+          this.openedVersion,
+          {
+            link: ['/clients', id],
+            reload: () => this.showAsSaved(id),
+          },
+        )
       : this.clientsService.create(request);
 
     save$.subscribe({
@@ -194,7 +225,9 @@ export class ClientFormDialogComponent {
           this.submitting.set(false); // someone else's edit is there: nothing was saved
           return;
         }
-        this.snackbar.success(this.transloco.translate(this.isEdit ? 'clients.updated' : 'clients.created'));
+        this.snackbar.success(
+          this.transloco.translate(this.isEdit ? 'clients.updated' : 'clients.created'),
+        );
         this.dialogRef.close(client);
       },
       error: (err: HttpErrorResponse) => {
@@ -211,7 +244,8 @@ export class ClientFormDialogComponent {
       this.openedVersion = client.rowVersion;
       this.form.reset(client);
       const referrer = client.referredByClientId;
-      if (referrer) this.clientsService.getById(referrer).subscribe((c) => this.referralControl.setValue(c));
+      if (referrer)
+        this.clientsService.getById(referrer).subscribe((c) => this.referralControl.setValue(c));
       else this.referralControl.setValue(null);
     });
   }
@@ -219,7 +253,11 @@ export class ClientFormDialogComponent {
   /** Admin-only hard delete; the API refuses (400) while the client still has quotes or repairs. */
   deleteClient(): void {
     const client = this.data.client;
-    if (!client || this.submitting() || !window.confirm(this.transloco.translate('clients.deletePrompt'))) {
+    if (
+      !client ||
+      this.submitting() ||
+      !window.confirm(this.transloco.translate('clients.deletePrompt'))
+    ) {
       return;
     }
     this.submitting.set(true);

@@ -28,7 +28,8 @@
     }
     @if (!loading() && options().length === 0) {
       <mat-option disabled>{{
-        'quotes.productPicker.' + (failed() ? 'failed' : nothingFits() ? 'nothingFits' : 'none') | transloco
+        'quotes.productPicker.' + (failed() ? 'failed' : nothingFits() ? 'nothingFits' : 'none')
+          | transloco
       }}</mat-option>
     }
     @if (hasMore()) {

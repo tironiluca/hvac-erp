@@ -83,7 +83,9 @@
               @case ('select') {
                 <mat-select
                   [formControlName]="field.key"
-                  [placeholder]="field.noneLabel ? ('referenceLists.' + field.noneLabel | transloco) : ''"
+                  [placeholder]="
+                    field.noneLabel ? ('referenceLists.' + field.noneLabel | transloco) : ''
+                  "
                 >
                   @if (!field.required) {
                     <mat-option [value]="null">{{
@@ -179,9 +181,12 @@
 
     @if (outdoorId; as id) {
       <p class="span-2">
-        <a class="reference-dialog__link" [routerLink]="['/settings/company/unit-matrices', id]" mat-dialog-close>{{
-          'admin.unitMatrices.link' | transloco
-        }}</a>
+        <a
+          class="reference-dialog__link"
+          [routerLink]="['/settings/company/unit-matrices', id]"
+          mat-dialog-close
+          >{{ 'admin.unitMatrices.link' | transloco }}</a
+        >
       </p>
     }
 

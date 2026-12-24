@@ -9,7 +9,9 @@ import { SalesBreakdownComponent } from './sales-breakdown.component';
 
 const query = { from: '2026-12-01', to: '2026-12-31', operatorId: 3 };
 const byDepartment: SalesBreakdown = {
-  by: 'Department', countsUnits: false, hasMore: false,
+  by: 'Department',
+  countsUnits: false,
+  hasMore: false,
   rows: [
     { name: 'Field', issuedCount: 4, issuedValue: 900, confirmedCount: 1, confirmedValue: 200 },
     { name: null, issuedCount: 1, issuedValue: 50, confirmedCount: 0, confirmedValue: 0 },
@@ -37,26 +39,44 @@ describe('SalesBreakdownComponent', () => {
 
   beforeEach(() => breakdown.mockReset());
 
-  it('asks for the report\'s period and filters, and names departments and what is not set', async () => {
+  it("asks for the report's period and filters, and names departments and what is not set", async () => {
     breakdown.mockReturnValue(of(byDepartment));
     const { el, ref } = await show({ by: 'Department' });
 
     expect(breakdown).toHaveBeenCalledExactlyOnceWith({ ...query, by: 'Department' });
-    const cells = [...el.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent!.trim()));
+    const cells = [...el.querySelectorAll('tbody tr')].map((tr) =>
+      [...tr.children].map((c) => c.textContent!.trim()),
+    );
     expect(cells).toEqual([
       ['In the field', '1 / 4', '25%', '€200'],
       ['en.statistics.by.none', '0 / 1', '0%', '€0'],
     ]);
     const rows = ref.instance.exportRows((key) => key);
     expect(rows).toHaveLength(8);
-    expect(rows[3]).toEqual(['statistics.by.quotes.confirmedValue', 'statistics.by.Department: In the field', 200]);
+    expect(rows[3]).toEqual([
+      'statistics.by.quotes.confirmedValue',
+      'statistics.by.Department: In the field',
+      200,
+    ]);
   });
 
   it('writes price ranges as amounts', async () => {
     const row = { issuedCount: 1, issuedValue: 1, confirmedCount: 0, confirmedValue: 0 };
-    breakdown.mockReturnValue(of({ ...byDepartment, by: 'PriceRange', rows: [{ ...row, name: '1000-2000' }, { ...row, name: '10000-' }] }));
+    breakdown.mockReturnValue(
+      of({
+        ...byDepartment,
+        by: 'PriceRange',
+        rows: [
+          { ...row, name: '1000-2000' },
+          { ...row, name: '10000-' },
+        ],
+      }),
+    );
     const { el } = await show({ by: 'PriceRange' });
-    expect([...el.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual(['€1,000 – €2,000', '€10,000 +']);
+    expect([...el.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
+      '€1,000 – €2,000',
+      '€10,000 +',
+    ]);
   });
 
   it('keeps the table while the next one loads, and says when it cannot', async () => {

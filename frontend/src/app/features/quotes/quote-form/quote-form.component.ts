@@ -13,7 +13,10 @@ import { UnitMatrixNoteComponent } from './unit-matrix-note.component';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -42,7 +45,10 @@ import {
   ServiceItem as ServiceItemLookup,
   VatOptionLookup,
 } from '../../../core/models/lookup.model';
-import { erpOrderStateChipClass, isFinalErpOrderState } from '../../../core/models/erp-export.model';
+import {
+  erpOrderStateChipClass,
+  isFinalErpOrderState,
+} from '../../../core/models/erp-export.model';
 import {
   DuctSystemType,
   DuctedUnit,
@@ -239,15 +245,23 @@ export class QuoteFormComponent {
   private pendingIncentives: QuoteIncentive[] = [];
 
   protected clientControl = new FormControl<Client | string | null>(null, {
-    validators: [(control) => (control.value && typeof control.value === 'object' ? null : { required: true })],
+    validators: [
+      (control) => (control.value && typeof control.value === 'object' ? null : { required: true }),
+    ],
   });
   protected clientOptions = signal<Client[]>([]);
 
   protected form = new FormGroup({
     operatorId: new FormControl<number | null>(null),
-    department: new FormControl<'Store' | 'Field'>('Store', { nonNullable: true, validators: [Validators.required] }),
+    department: new FormControl<'Store' | 'Field'>('Store', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     predisposed: new FormControl(false, { nonNullable: true }),
-    vat: new FormControl<VatOption>('Standard22', { nonNullable: true, validators: [Validators.required] }),
+    vat: new FormControl<VatOption>('Standard22', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     manualDiscount: new FormControl(0, { nonNullable: true }),
     installationAddress: new FormControl(''),
     installationCity: new FormControl(''),
@@ -280,7 +294,10 @@ export class QuoteFormComponent {
 
   /** Which indoor units the outdoor one chosen takes. A confirmed quote is sold: what is entered later is not about it. */
   private readonly matrixResource = rxResource({
-    params: () => (this.quote()?.currentStatus === 'Confirmed' ? undefined : (this.formValue().externalUnit.productId ?? undefined)),
+    params: () =>
+      this.quote()?.currentStatus === 'Confirmed'
+        ? undefined
+        : (this.formValue().externalUnit.productId ?? undefined),
     stream: ({ params }) => this.matrices.get(params),
   });
   protected readonly unitMatrix = computed(() => {
@@ -291,7 +308,12 @@ export class QuoteFormComponent {
   protected readonly fitting = computed(() => {
     const { externalUnit, internalUnits } = this.formValue();
     return internalUnits.map((unit, i) =>
-      unitsThatFit(this.unitMatrix(), externalUnit.quantity, internalUnits.filter((_, other) => other !== i), unit.quantity),
+      unitsThatFit(
+        this.unitMatrix(),
+        externalUnit.quantity,
+        internalUnits.filter((_, other) => other !== i),
+        unit.quantity,
+      ),
     );
   });
   /** The combination the indoor units chosen make, when its capacity is known. */
@@ -303,7 +325,11 @@ export class QuoteFormComponent {
 
   /** The invoice-discount scheme selected on the form, if any (for the VAT warning). */
   protected selectedInvoiceDiscount = computed(() => {
-    const selected = new Set(this.formValue().incentives.filter((i) => i.selected).map((i) => i.incentiveSchemeId));
+    const selected = new Set(
+      this.formValue()
+        .incentives.filter((i) => i.selected)
+        .map((i) => i.incentiveSchemeId),
+    );
     return this.quoteSchemes().find((s) => s.kind === 'InvoiceDiscount' && selected.has(s.id));
   });
 
@@ -325,14 +351,23 @@ export class QuoteFormComponent {
   protected summaryInvoiceDiscount = computed(() => {
     const saved = this.quote();
     if (saved) {
-      const discount = saved.incentives.find((i) => i.kind === 'InvoiceDiscount' && i.amount != null);
+      const discount = saved.incentives.find(
+        (i) => i.kind === 'InvoiceDiscount' && i.amount != null,
+      );
       return discount
-        ? { label: discount.label, grossedTotal: discount.amount!, customerAmount: discount.customerAmount ?? discount.amount!, confirmed: discount.confirmed as boolean | null }
+        ? {
+            label: discount.label,
+            grossedTotal: discount.amount!,
+            customerAmount: discount.customerAmount ?? discount.amount!,
+            confirmed: discount.confirmed as boolean | null,
+          }
         : null;
     }
     const estimate = this.estimate().invoiceDiscount;
     const scheme = estimate && this.quoteSchemes().find((s) => s.id === estimate.schemeId);
-    return estimate && scheme ? { label: scheme.label, ...estimate, confirmed: null as boolean | null } : null;
+    return estimate && scheme
+      ? { label: scheme.label, ...estimate, confirmed: null as boolean | null }
+      : null;
   });
 
   constructor() {
@@ -375,7 +410,9 @@ export class QuoteFormComponent {
       // "New quote" on a client's page.
       const clientId = Number(this.route.snapshot.queryParamMap.get('clientId'));
       if (clientId) {
-        this.clientsService.getById(clientId).subscribe((client) => this.clientControl.setValue(client));
+        this.clientsService
+          .getById(clientId)
+          .subscribe((client) => this.clientControl.setValue(client));
       }
     }
   }
@@ -408,7 +445,10 @@ export class QuoteFormComponent {
 
   /** Switching a quote amount between fixed € and %, starting from the scheme's default for that mode. */
   protected setAmountMode(group: IncentiveGroup, scheme: IncentiveScheme, mode: AmountMode): void {
-    group.patchValue({ mode, value: mode === 'Fixed' ? (scheme.defaultAmount ?? 0) : (scheme.percent ?? 0) });
+    group.patchValue({
+      mode,
+      value: mode === 'Fixed' ? (scheme.defaultAmount ?? 0) : (scheme.percent ?? 0),
+    });
   }
   protected addDuctedUnit(): void {
     this.form.controls.ductedUnits.push(this.createDuctedUnitGroup());
@@ -482,7 +522,9 @@ export class QuoteFormComponent {
       .map((i) => ({
         incentiveSchemeId: i.incentiveSchemeId,
         // Only QuoteAmount schemes take a mode and value; an empty value means the scheme default.
-        ...(schemeKind.get(i.incentiveSchemeId) === 'QuoteAmount' ? { mode: i.mode, value: i.value ?? undefined } : {}),
+        ...(schemeKind.get(i.incentiveSchemeId) === 'QuoteAmount'
+          ? { mode: i.mode, value: i.value ?? undefined }
+          : {}),
       }));
 
     const request: UpsertQuoteRequest = {
@@ -520,10 +562,14 @@ export class QuoteFormComponent {
 
     const id = this.quoteId();
     const save$: Observable<QuoteDetail | null> = id
-      ? this.staleRecord.saving((rowVersion) => this.quotesService.update(id, { ...request, rowVersion }), this.openedVersion, {
-          link: ['/quotes', id],
-          reload: () => this.openQuote(id),
-        })
+      ? this.staleRecord.saving(
+          (rowVersion) => this.quotesService.update(id, { ...request, rowVersion }),
+          this.openedVersion,
+          {
+            link: ['/quotes', id],
+            reload: () => this.openQuote(id),
+          },
+        )
       : this.quotesService.create(request);
     save$.subscribe({
       next: (detail) => {
@@ -544,7 +590,10 @@ export class QuoteFormComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        const message = err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate('quotes.saveError');
+        const message =
+          err.status === 400 && err.error?.detail
+            ? err.error.detail
+            : this.transloco.translate('quotes.saveError');
         this.snackbar.error(message);
       },
     });
@@ -563,20 +612,25 @@ export class QuoteFormComponent {
     const id = this.quoteId();
     if (!id) return;
     this.dialog
-      .open<FollowUpDialogComponent, FollowUpDialogData, FollowUpDialogResult>(FollowUpDialogComponent, {
-        data: { kind: 'recall' },
-        width: '480px',
-      })
+      .open<FollowUpDialogComponent, FollowUpDialogData, FollowUpDialogResult>(
+        FollowUpDialogComponent,
+        {
+          data: { kind: 'recall' },
+          width: '480px',
+        },
+      )
       .afterClosed()
       .subscribe((result) => {
         if (!result) return; // cancelled: nobody was called
-        this.quotesService.recall(id, { notes: result.note, followUpDate: result.dueDate }).subscribe({
-          next: () => {
-            this.snackbar.success(this.transloco.translate('quotes.recalled'));
-            this.reloadQuote(id);
-          },
-          error: (err: HttpErrorResponse) => this.showRefusal(err, 'quotes.saveError'),
-        });
+        this.quotesService
+          .recall(id, { notes: result.note, followUpDate: result.dueDate })
+          .subscribe({
+            next: () => {
+              this.snackbar.success(this.transloco.translate('quotes.recalled'));
+              this.reloadQuote(id);
+            },
+            error: (err: HttpErrorResponse) => this.showRefusal(err, 'quotes.saveError'),
+          });
       });
   }
 
@@ -584,11 +638,15 @@ export class QuoteFormComponent {
     const id = this.quoteId();
     if (!id || !window.confirm(this.transloco.translate('quotes.confirmPrompt'))) return;
     this.staleRecord
-      .saving((rowVersion) => this.quotesService.confirm(id, rowVersion).pipe(map(() => true)), this.openedVersion, {
-        link: ['/quotes', id],
-        reload: () => this.openQuote(id),
-        canReplace: false,
-      })
+      .saving(
+        (rowVersion) => this.quotesService.confirm(id, rowVersion).pipe(map(() => true)),
+        this.openedVersion,
+        {
+          link: ['/quotes', id],
+          reload: () => this.openQuote(id),
+          canReplace: false,
+        },
+      )
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.snackbar.success(this.transloco.translate('quotes.confirmed'));
@@ -608,7 +666,10 @@ export class QuoteFormComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.togglingIncentive.set(null);
-        const message = err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate('quotes.saveError');
+        const message =
+          err.status === 400 && err.error?.detail
+            ? err.error.detail
+            : this.transloco.translate('quotes.saveError');
         this.snackbar.error(message);
       },
     });
@@ -677,7 +738,10 @@ export class QuoteFormComponent {
     this.dialog
       .open<DuplicateQuoteDialogComponent, DuplicateQuoteDialogData, DuplicateQuoteDialogResult>(
         DuplicateQuoteDialogComponent,
-        { data: { number: quoteLabel(q), clientId: q.clientId, clientName: q.clientName }, width: '480px' },
+        {
+          data: { number: quoteLabel(q), clientId: q.clientId, clientName: q.clientName },
+          width: '480px',
+        },
       )
       .afterClosed()
       .subscribe((clientId) => {
@@ -696,7 +760,9 @@ export class QuoteFormComponent {
     create(id).subscribe({
       next: (created) => {
         this.copying.set(false);
-        this.snackbar.success(this.transloco.translate('quotes.copy.created', { number: quoteLabel(created) }));
+        this.snackbar.success(
+          this.transloco.translate('quotes.copy.created', { number: quoteLabel(created) }),
+        );
         this.router.navigate(['/quotes', created.id]);
       },
       error: (err: HttpErrorResponse) => {
@@ -709,7 +775,9 @@ export class QuoteFormComponent {
   /** The server's reason for a refusal (400), else the given message. */
   private showRefusal(err: HttpErrorResponse, fallback: string): void {
     this.snackbar.error(
-      err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate(fallback),
+      err.status === 400 && err.error?.detail
+        ? err.error.detail
+        : this.transloco.translate(fallback),
     );
   }
 
@@ -729,7 +797,10 @@ export class QuoteFormComponent {
       error: (err) => {
         this.uploadingAttachment.set(false);
         // A refused file type comes back as a 400 that says what is accepted.
-        const message = err.status === 400 && err.error?.detail ? err.error.detail : this.transloco.translate('quotes.attachmentError');
+        const message =
+          err.status === 400 && err.error?.detail
+            ? err.error.detail
+            : this.transloco.translate('quotes.attachmentError');
         this.snackbar.error(message);
         input.value = '';
       },
@@ -740,7 +811,9 @@ export class QuoteFormComponent {
     const id = this.quoteId();
     if (!id) return;
     this.quotesService.deleteAttachment(id, attachment.id).subscribe(() => {
-      this.quote.update((q) => (q ? { ...q, attachments: q.attachments.filter((a) => a.id !== attachment.id) } : q));
+      this.quote.update((q) =>
+        q ? { ...q, attachments: q.attachments.filter((a) => a.id !== attachment.id) } : q,
+      );
     });
   }
 
@@ -772,10 +845,13 @@ export class QuoteFormComponent {
         this.sendingToErp.set(false);
         this.erpExport.set(exp);
         this.snackbar[exp.status === 'Sent' ? 'success' : 'error'](
-          this.transloco.translate(exp.status === 'Sent' ? 'quotes.erp.sent' : 'quotes.erp.notSent', {
-            number: exp.erpOrderNumber ?? '',
-            error: exp.lastError ?? '',
-          }),
+          this.transloco.translate(
+            exp.status === 'Sent' ? 'quotes.erp.sent' : 'quotes.erp.notSent',
+            {
+              number: exp.erpOrderNumber ?? '',
+              error: exp.lastError ?? '',
+            },
+          ),
         );
       },
       error: (err: HttpErrorResponse) => {
@@ -817,7 +893,9 @@ export class QuoteFormComponent {
     this.form.controls.internalUnits.clear();
     this.form.controls.ductedUnits.clear();
     this.form.controls.serviceItems.clear();
-    this.clientsService.getById(detail.clientId).subscribe((client) => this.clientControl.setValue(client));
+    this.clientsService
+      .getById(detail.clientId)
+      .subscribe((client) => this.clientControl.setValue(client));
     // The server keeps a saved quote with its client; a duplicate is how to give it to another.
     this.clientControl.disable({ emitEvent: false });
 
@@ -834,21 +912,30 @@ export class QuoteFormComponent {
     });
 
     const external = detail.products.find((p) => p.role === 'ExternalUnit');
-    this.form.controls.externalUnit.patchValue({ productId: external?.productId ?? null, quantity: external?.quantity ?? 1 });
+    this.form.controls.externalUnit.patchValue({
+      productId: external?.productId ?? null,
+      quantity: external?.quantity ?? 1,
+    });
 
     for (const p of detail.products.filter((p) => p.role === 'InternalUnit')) {
       this.form.controls.internalUnits.push(this.createUnitGroup(p.productId, p.quantity));
     }
     // The pickers search the catalogue; the quote's own units are loaded by id, retired ones included.
-    const unitIds = [...new Set(detail.products.map((p) => p.productId).filter((id): id is number => id != null))];
+    const unitIds = [
+      ...new Set(detail.products.map((p) => p.productId).filter((id): id is number => id != null)),
+    ];
     if (unitIds.length > 0) {
-      this.lookupsService.getProducts({ ids: unitIds }).subscribe((units) => units.forEach((u) => this.rememberProduct(u)));
+      this.lookupsService
+        .getProducts({ ids: unitIds })
+        .subscribe((units) => units.forEach((u) => this.rememberProduct(u)));
     }
     for (const d of detail.ductedUnits) {
       this.form.controls.ductedUnits.push(this.createDuctedUnitGroup(d));
     }
     for (const s of detail.serviceItems) {
-      this.form.controls.serviceItems.push(this.createServiceItemGroup(s.serviceItemId, s.quantity));
+      this.form.controls.serviceItems.push(
+        this.createServiceItemGroup(s.serviceItemId, s.quantity),
+      );
     }
 
     this.pendingExtras = detail.extras;
@@ -881,7 +968,10 @@ export class QuoteFormComponent {
           label: new FormControl(type.label, { nonNullable: true }),
           quantityBased: new FormControl(type.quantityBased, { nonNullable: true }),
           selected: new FormControl(!type.quantityBased && line != null, { nonNullable: true }),
-          quantity: new FormControl(type.quantityBased ? (line?.quantity ?? 0) : 1, { nonNullable: true, validators: [Validators.min(0)] }),
+          quantity: new FormControl(type.quantityBased ? (line?.quantity ?? 0) : 1, {
+            nonNullable: true,
+            validators: [Validators.min(0)],
+          }),
         }),
         { emitEvent: false },
       );
@@ -904,9 +994,13 @@ export class QuoteFormComponent {
         new FormGroup({
           incentiveSchemeId: new FormControl(scheme.id, { nonNullable: true }),
           selected: new FormControl(line != null, { nonNullable: true }),
-          mode: new FormControl<AmountMode>(line?.mode ?? defaultQuoteAmount(scheme).mode, { nonNullable: true }),
+          mode: new FormControl<AmountMode>(line?.mode ?? defaultQuoteAmount(scheme).mode, {
+            nonNullable: true,
+          }),
           value: new FormControl<number | null>(
-            scheme.kind === 'QuoteAmount' ? (line?.value ?? defaultQuoteAmount(scheme).value) : null,
+            scheme.kind === 'QuoteAmount'
+              ? (line?.value ?? defaultQuoteAmount(scheme).value)
+              : null,
             { validators: [Validators.min(0)] },
           ),
         }),
@@ -927,14 +1021,20 @@ export class QuoteFormComponent {
   private createUnitGroup(productId: number | null = null, quantity = 1): UnitGroup {
     return new FormGroup({
       productId: new FormControl<number | null>(productId, { validators: [Validators.required] }),
-      quantity: new FormControl(quantity, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
+      quantity: new FormControl(quantity, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(1)],
+      }),
     });
   }
 
   private createOutletGroup(systemType: DuctSystemType = 'Standard', ventCount = 2): OutletGroup {
     return new FormGroup({
       systemType: new FormControl<DuctSystemType>(systemType, { nonNullable: true }),
-      ventCount: new FormControl(ventCount, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
+      ventCount: new FormControl(ventCount, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(1)],
+      }),
     });
   }
 
@@ -960,10 +1060,18 @@ export class QuoteFormComponent {
     });
   }
 
-  private createServiceItemGroup(serviceItemId: number | null = null, quantity = 1): ServiceItemGroup {
+  private createServiceItemGroup(
+    serviceItemId: number | null = null,
+    quantity = 1,
+  ): ServiceItemGroup {
     return new FormGroup({
-      serviceItemId: new FormControl<number | null>(serviceItemId, { validators: [Validators.required] }),
-      quantity: new FormControl(quantity, { nonNullable: true, validators: [Validators.required, Validators.min(0.01)] }),
+      serviceItemId: new FormControl<number | null>(serviceItemId, {
+        validators: [Validators.required],
+      }),
+      quantity: new FormControl(quantity, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(0.01)],
+      }),
     });
   }
 }

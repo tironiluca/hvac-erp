@@ -1,6 +1,7 @@
 <div class="breakdown__header">
   <h3 id="breakdown-heading">{{ 'statistics.by.title' | transloco }}</h3>
-  <label>{{ 'statistics.by.label' | transloco }}
+  <label
+    >{{ 'statistics.by.label' | transloco }}
     <select name="by" [ngModel]="by()" (ngModelChange)="by.set($event)">
       @for (d of dimensions(); track d) {
         <option [value]="d">{{ 'statistics.by.' + d | transloco }}</option>
@@ -12,7 +13,9 @@
 @if (found.error()) {
   <p role="alert">{{ 'statistics.by.loadError' | transloco }}</p>
 } @else if (shown(); as s) {
-  <p>{{ (s.countsUnits ? 'statistics.by.units.hint' : 'statistics.by.quotes.hint') | transloco }}</p>
+  <p>
+    {{ (s.countsUnits ? 'statistics.by.units.hint' : 'statistics.by.quotes.hint') | transloco }}
+  </p>
   @if (rows().length === 0) {
     <p>{{ 'statistics.by.empty' | transloco }}</p>
   } @else {

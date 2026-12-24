@@ -18,12 +18,22 @@
         @for (field of fields; track field.key) {
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'admin.installationTimes.' + field.key | transloco }}</mat-label>
-            <input matInput type="number" inputmode="decimal" step="any" min="0" [max]="field.max" [formControlName]="field.key" />
+            <input
+              matInput
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0"
+              [max]="field.max"
+              [formControlName]="field.key"
+            />
             <span matTextSuffix>h</span>
             @if (field.hint) {
               <mat-hint>{{ 'admin.installationTimes.' + field.hint | transloco }}</mat-hint>
             }
-            <mat-error>{{ 'admin.installationTimes.invalid' | transloco: { max: field.max } }}</mat-error>
+            <mat-error>{{
+              'admin.installationTimes.invalid' | transloco: { max: field.max }
+            }}</mat-error>
           </mat-form-field>
         }
 
@@ -43,14 +53,25 @@
         </p>
         <p class="times__note">
           {{ 'admin.installationTimes.extras' | transloco }}
-          <a routerLink="/settings/company/extra-types">{{ 'settingsTree.sections.extraTypes.title' | transloco }}</a>
+          <a routerLink="/settings/company/extra-types">{{
+            'settingsTree.sections.extraTypes.title' | transloco
+          }}</a>
         </p>
 
         <div class="times__actions">
-          <button mat-stroked-button type="button" (click)="revert()" [disabled]="saving() || form.pristine">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="revert()"
+            [disabled]="saving() || form.pristine"
+          >
             {{ 'settings.reset' | transloco }}
           </button>
-          <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving()">
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="form.invalid || form.pristine || saving()"
+          >
             @if (saving()) {
               <mat-spinner [attr.aria-label]="'common.loading' | transloco" diameter="20" />
             } @else {

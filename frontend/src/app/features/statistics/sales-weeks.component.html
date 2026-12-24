@@ -19,7 +19,13 @@
           }
           @for (week of half; track $index) {
             @if (week) {
-              <td [attr.title]="week.days" [class.none]="week.count === 0" [style.--share.%]="100 * week.share"><span>{{ week.count }}</span></td>
+              <td
+                [attr.title]="week.days"
+                [class.none]="week.count === 0"
+                [style.--share.%]="100 * week.share"
+              >
+                <span>{{ week.count }}</span>
+              </td>
             } @else {
               <td class="outside"></td>
             }

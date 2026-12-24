@@ -12,7 +12,9 @@
             type="button"
             [disabled]="saving()"
             (click)="toggleDone(f)"
-            [attr.aria-label]="(f.doneAt ? 'quotes.followUps.reopen' : 'quotes.followUps.finish') | transloco"
+            [attr.aria-label]="
+              (f.doneAt ? 'quotes.followUps.reopen' : 'quotes.followUps.finish') | transloco
+            "
           >
             <mat-icon>{{ f.doneAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
           </button>

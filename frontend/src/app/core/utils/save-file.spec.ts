@@ -16,11 +16,11 @@ describe('saveFile', () => {
     URL.createObjectURL = vi.fn(() => 'blob:test/1');
     URL.revokeObjectURL = vi.fn();
     const clicked: HTMLAnchorElement[] = [];
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        clicked.push(this);
-      });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
 
     const blob = new Blob(['{}'], { type: 'application/json' });
     saveFile(blob, 'client-C1-data.json');

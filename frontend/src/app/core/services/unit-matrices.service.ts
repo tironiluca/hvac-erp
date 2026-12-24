@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { UnitMatrix, UnitMatrixImport, UnitMatrixListItem, UpdateUnitMatrixRequest } from '../models/catalogue.model';
+import {
+  UnitMatrix,
+  UnitMatrixImport,
+  UnitMatrixListItem,
+  UpdateUnitMatrixRequest,
+} from '../models/catalogue.model';
 
 /** Which indoor units each outdoor one takes: everyone reads it, the company's Admin enters it. */
 @Injectable({ providedIn: 'root' })

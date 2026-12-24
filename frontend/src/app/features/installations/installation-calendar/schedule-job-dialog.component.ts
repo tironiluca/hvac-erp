@@ -57,7 +57,10 @@ export interface JobPlan {
         <p>
           {{ data.job.clientName }} · {{ data.job.reference }}
           @if (estimate; as length) {
-            <br />{{ 'installations.calendar.jobs.dialogEstimate' | transloco: { length: (length.key | transloco: length.params) } }}
+            <br />{{
+              'installations.calendar.jobs.dialogEstimate'
+                | transloco: { length: (length.key | transloco: length.params) }
+            }}
           }
         </p>
         <mat-form-field appearance="outline">
@@ -69,12 +72,17 @@ export interface JobPlan {
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'installations.slot' | transloco }}</mat-label>
-          <mat-select [formControl]="visit ? form.controls.visitSlot : form.controls.slot" [canSelectNullableOptions]="visit">
+          <mat-select
+            [formControl]="visit ? form.controls.visitSlot : form.controls.slot"
+            [canSelectNullableOptions]="visit"
+          >
             @if (visit) {
               <mat-option [value]="null">{{ 'installations.anyTime' | transloco }}</mat-option>
             }
             @for (slot of offered(slots()); track slot.code) {
-              <mat-option [value]="slot.code">{{ 'installations.slots.' + slot.code | transloco }}</mat-option>
+              <mat-option [value]="slot.code">{{
+                'installations.slots.' + slot.code | transloco
+              }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -82,18 +90,30 @@ export interface JobPlan {
           <mat-form-field appearance="outline">
             <mat-label>{{ 'installations.calendar.jobs.installer' | transloco }}</mat-label>
             <mat-select formControlName="installerId">
-              <mat-option [value]="null">{{ 'installations.calendar.noCrew' | transloco }}</mat-option>
-              @for (person of data.installers | selectable: null : data.job.storeId; track person.id) {
+              <mat-option [value]="null">{{
+                'installations.calendar.noCrew' | transloco
+              }}</mat-option>
+              @for (
+                person of data.installers | selectable: null : data.job.storeId;
+                track person.id
+              ) {
                 <mat-option [value]="person.id">{{ person.name }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
         } @else {
-          <hvac-until-field [date]="form.controls.date" [slot]="form.controls.slot" [halfDays]="form.controls.halfDays" />
+          <hvac-until-field
+            [date]="form.controls.date"
+            [slot]="form.controls.slot"
+            [halfDays]="form.controls.halfDays"
+          />
           <mat-form-field appearance="outline">
             <mat-label>{{ 'installations.crew' | transloco }}</mat-label>
             <mat-select formControlName="installerIds" multiple>
-              @for (person of data.installers | selectable: null : data.job.storeId; track person.id) {
+              @for (
+                person of data.installers | selectable: null : data.job.storeId;
+                track person.id
+              ) {
                 <mat-option [value]="person.id">{{ person.name }}</mat-option>
               }
             </mat-select>
@@ -102,7 +122,9 @@ export interface JobPlan {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button mat-flat-button type="submit">{{ 'installations.calendar.jobs.schedule' | transloco }}</button>
+        <button mat-flat-button type="submit">
+          {{ 'installations.calendar.jobs.schedule' | transloco }}
+        </button>
       </mat-dialog-actions>
     </form>
   `,
@@ -126,7 +148,9 @@ export class ScheduleJobDialogComponent {
   protected readonly slots = toSignal(inject(LookupsService).getDaySlots(), { initialValue: [] });
 
   /** How long its quote makes it, which the plan starts from. */
-  protected readonly estimate = this.data.job.estimatedHalfDays ? lengthInWords(this.data.job.estimatedHalfDays) : null;
+  protected readonly estimate = this.data.job.estimatedHalfDays
+    ? lengthInWords(this.data.job.estimatedHalfDays)
+    : null;
   private readonly proposed = lasting('Morning', this.data.job.estimatedHalfDays);
 
   protected readonly form = new FormGroup({

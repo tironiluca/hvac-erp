@@ -1,5 +1,7 @@
 <!-- First stop of the Tab key: past the menu and the toolbar to the page itself (WCAG 2.4.1). -->
-<a class="shell__skip" href="#main-content" (click)="skipToContent($event)">{{ 'nav.skipToContent' | transloco }}</a>
+<a class="shell__skip" href="#main-content" (click)="skipToContent($event)">{{
+  'nav.skipToContent' | transloco
+}}</a>
 
 <mat-sidenav-container class="shell">
   <mat-sidenav
@@ -106,7 +108,9 @@
             @if (currentUser.tenants().length > 1) {
               {{ currentUser.currentTenant()?.name }} ·
             }
-            {{ allStores() ? ('workspace.allStores' | transloco) : currentUser.currentStore()?.name }}
+            {{
+              allStores() ? ('workspace.allStores' | transloco) : currentUser.currentStore()?.name
+            }}
           </span>
           <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
         </button>
@@ -115,7 +119,9 @@
             <div class="shell__menu-heading">{{ 'workspace.company' | transloco }}</div>
             @for (tenant of currentUser.tenants(); track tenant.id) {
               <button mat-menu-item (click)="switchTo(tenant.id, null)">
-                <mat-icon>{{ tenant.id === currentUser.currentTenant()?.id ? 'check' : '' }}</mat-icon>
+                <mat-icon>{{
+                  tenant.id === currentUser.currentTenant()?.id ? 'check' : ''
+                }}</mat-icon>
                 <span>{{ tenant.name }}</span>
               </button>
             }
@@ -131,8 +137,15 @@
             }
             @for (store of tenant.stores; track store.id) {
               <button mat-menu-item (click)="switchTo(tenant.id, store.id)">
-                <mat-icon>{{ !allStores() && store.id === currentUser.currentStore()?.id ? 'check' : '' }}</mat-icon>
-                <span>{{ store.name }}@if (store.city) { — {{ store.city }} }</span>
+                <mat-icon>{{
+                  !allStores() && store.id === currentUser.currentStore()?.id ? 'check' : ''
+                }}</mat-icon>
+                <span
+                  >{{ store.name }}
+                  @if (store.city) {
+                    — {{ store.city }}
+                  }
+                </span>
               </button>
             }
           }
@@ -150,11 +163,20 @@
         <mat-icon>search</mat-icon>
       </button>
 
-      <button mat-icon-button [matTooltip]="'nav.toggleTheme' | transloco" [attr.aria-label]="'nav.toggleTheme' | transloco" (click)="toggleTheme()">
+      <button
+        mat-icon-button
+        [matTooltip]="'nav.toggleTheme' | transloco"
+        [attr.aria-label]="'nav.toggleTheme' | transloco"
+        (click)="toggleTheme()"
+      >
         <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
 
-      <button mat-icon-button [matMenuTriggerFor]="userMenu" [attr.aria-label]="'nav.account' | transloco">
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="userMenu"
+        [attr.aria-label]="'nav.account' | transloco"
+      >
         <mat-icon>account_circle</mat-icon>
       </button>
       <mat-menu #userMenu="matMenu">

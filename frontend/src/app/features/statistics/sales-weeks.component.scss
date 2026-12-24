@@ -1,17 +1,66 @@
-:host { display: grid; gap: 12px; }
-h3, p { margin: 0; }
-h3 { font: var(--mat-sys-title-medium); }
-p { color: var(--mat-sys-on-surface-variant); }
-table { width: 100%; max-width: 760px; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
-thead th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); text-align: start; padding: 0 0 2px 2px; vertical-align: bottom; }
-thead td { width: 62px; }
-thead td.gap { width: 8px; padding: 0; }
-tbody th { font-weight: 400; text-align: start; }
-tbody td { text-align: center; padding: 0; height: 30px; border-radius: 4px; }
+:host {
+  display: grid;
+  gap: 12px;
+}
+h3,
+p {
+  margin: 0;
+}
+h3 {
+  font: var(--mat-sys-title-medium);
+}
+p {
+  color: var(--mat-sys-on-surface-variant);
+}
+table {
+  width: 100%;
+  max-width: 760px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  text-align: start;
+  padding: 0 0 2px 2px;
+  vertical-align: bottom;
+}
+thead td {
+  width: 62px;
+}
+thead td.gap {
+  width: 8px;
+  padding: 0;
+}
+tbody th {
+  font-weight: 400;
+  text-align: start;
+}
+tbody td {
+  text-align: center;
+  padding: 0;
+  height: 30px;
+  border-radius: 4px;
+}
 /* One hue, light enough in both themes for the number to be read on it. */
-tbody td:not(.outside, .none) { background: color-mix(in srgb, var(--mat-sys-primary) calc(6% + var(--share) * 0.34), var(--mat-sys-surface-container)); }
-tbody td.none { color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); }
+tbody td:not(.outside, .none) {
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-primary) calc(6% + var(--share) * 0.34),
+    var(--mat-sys-surface-container)
+  );
+}
+tbody td.none {
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container);
+}
 @media (max-width: 599px) {
-  table { font-size: 12px; }
-  thead td:not(.gap) { width: 52px; }
+  table {
+    font-size: 12px;
+  }
+  thead td:not(.gap) {
+    width: 52px;
+  }
 }

@@ -1,4 +1,12 @@
-import { AmountMode, DiscountTier, ExtraType, IncentiveScheme, Product, ServiceItem, VatOptionLookup } from '../../core/models/lookup.model';
+import {
+  AmountMode,
+  DiscountTier,
+  ExtraType,
+  IncentiveScheme,
+  Product,
+  ServiceItem,
+  VatOptionLookup,
+} from '../../core/models/lookup.model';
 import { UnitMatrix } from '../../core/models/catalogue.model';
 import { DuctSystemType } from '../../core/models/quote.model';
 import { MatrixProblem, matrixProblem } from '../../shared/unit-matrix/unit-matrix';
@@ -96,7 +104,10 @@ export const DUCTED_ACCESSORY_ITEMS = {
  * Fallback VAT rows (the seeded legacy literals) used only until `GET /api/lookups/vat-options`
  * resolves — once loaded, the server rows drive the blend so a rate change needs no frontend deploy.
  */
-const FALLBACK_VAT: Record<string, Pick<VatOptionLookup, 'blendShape' | 'machinesMultiplier' | 'installationMultiplier'>> = {
+const FALLBACK_VAT: Record<
+  string,
+  Pick<VatOptionLookup, 'blendShape' | 'machinesMultiplier' | 'installationMultiplier'>
+> = {
   Standard22: { blendShape: 'Split', machinesMultiplier: 1.22, installationMultiplier: 2.2 },
   Reduced10: { blendShape: 'Flat', machinesMultiplier: 1.1, installationMultiplier: 1 },
   Exempt: { blendShape: 'None', machinesMultiplier: 1, installationMultiplier: 1 },
@@ -106,7 +117,10 @@ const FALLBACK_VAT: Record<string, Pick<VatOptionLookup, 'blendShape' | 'machine
  * Cascading discount ladder (mirrors `QuotePricingService.ApplyDiscountLadder`): each tier's
  * percentage comes off the running balance, applied in `tierOrder`.
  */
-export function applyDiscountLadder(listPrice: number, tiers: readonly DiscountTier[] | undefined): number {
+export function applyDiscountLadder(
+  listPrice: number,
+  tiers: readonly DiscountTier[] | undefined,
+): number {
   if (!tiers?.length) return listPrice;
   return [...tiers]
     .sort((a, b) => a.tierOrder - b.tierOrder)
@@ -138,7 +152,9 @@ export function quoteAmount(mode: AmountMode, value: number, equipmentListTotal:
 
 /** The mode and value a newly ticked scheme starts with (mirrors `QuotePricingService.DefaultQuoteAmount`). */
 export function defaultQuoteAmount(scheme: IncentiveScheme): { mode: AmountMode; value: number } {
-  return scheme.percent != null ? { mode: 'Percent', value: scheme.percent } : { mode: 'Fixed', value: scheme.defaultAmount ?? 0 };
+  return scheme.percent != null
+    ? { mode: 'Percent', value: scheme.percent }
+    : { mode: 'Fixed', value: scheme.defaultAmount ?? 0 };
 }
 
 /**
@@ -158,7 +174,9 @@ const MICRO = 1_000_000;
 
 /** The multiplier an invoice discount applies to a basis: one below the threshold, one from it up. */
 export function invoiceDiscountRate(scheme: IncentiveScheme, basis: number): number {
-  return basis < (scheme.threshold ?? 0) ? (scheme.rateBelowThreshold ?? 1) : (scheme.rateAboveThreshold ?? 1);
+  return basis < (scheme.threshold ?? 0)
+    ? (scheme.rateBelowThreshold ?? 1)
+    : (scheme.rateAboveThreshold ?? 1);
 }
 
 /** The customer's share of an invoice discount's total (mirrors `QuoteIncentive.CustomerAmount`). */
@@ -192,7 +210,10 @@ export function blendVat(
   const vat = resolveVat(vatCode, vatOptions);
   switch (vat?.blendShape) {
     case 'Split':
-      return installationPrice * vat.installationMultiplier + (machinesPrice - installationPrice) * vat.machinesMultiplier;
+      return (
+        installationPrice * vat.installationMultiplier +
+        (machinesPrice - installationPrice) * vat.machinesMultiplier
+      );
     case 'Flat':
       return (machinesPrice + installationPrice) * vat.machinesMultiplier;
     default:
@@ -200,9 +221,13 @@ export function blendVat(
   }
 }
 
-export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCatalog): PriceEstimate {
+export function estimateQuotePrice(
+  raw: EstimateFormValue,
+  catalog: EstimateCatalog,
+): PriceEstimate {
   const findProduct = (id: number | null) => catalog.products.find((p) => p.id === id);
-  const findServicePrice = (code: string) => catalog.serviceItems.find((s) => s.code === code)?.price ?? 0;
+  const findServicePrice = (code: string) =>
+    catalog.serviceItems.find((s) => s.code === code)?.price ?? 0;
   const extraTypeById = new Map(catalog.extraTypes.map((t) => [t.id, t]));
   const schemeById = new Map((catalog.incentiveSchemes ?? []).map((s) => [s.id, s]));
 
@@ -221,10 +246,18 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     .map((i) => ({ line: i, scheme: schemeById.get(i.incentiveSchemeId) }))
     .filter((i): i is { line: EstimateIncentiveLine; scheme: IncentiveScheme } => !!i.scheme);
   const incentiveAmounts: Record<number, number> = {};
-  for (const { line, scheme } of selectedIncentives.filter((i) => i.scheme.kind === 'QuoteAmount')) {
+  for (const { line, scheme } of selectedIncentives.filter(
+    (i) => i.scheme.kind === 'QuoteAmount',
+  )) {
     const fallback = defaultQuoteAmount(scheme);
     const mode = line.mode ?? fallback.mode;
-    const value = line.value ?? (mode === fallback.mode ? fallback.value : mode === 'Fixed' ? (scheme.defaultAmount ?? 0) : (scheme.percent ?? 0));
+    const value =
+      line.value ??
+      (mode === fallback.mode
+        ? fallback.value
+        : mode === 'Fixed'
+          ? (scheme.defaultAmount ?? 0)
+          : (scheme.percent ?? 0));
     incentiveAmounts[scheme.id] = quoteAmount(mode, value, equipmentListTotal);
   }
   const quoteAmounts = selectedIncentives.filter((i) => i.scheme.kind === 'QuoteAmount');
@@ -242,10 +275,12 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     machinesPrice += (d.cloudQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.cloud);
     machinesPrice += (d.remoteQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.remote);
     if (d.hasFlexibleHose) {
-      machinesPrice += (d.flexibleHoseQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.flexibleHose);
+      machinesPrice +=
+        (d.flexibleHoseQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.flexibleHose);
     }
     if (d.hasRigidHose) {
-      machinesPrice += (d.rigidHoseQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.rigidHose);
+      machinesPrice +=
+        (d.rigidHoseQuantity ?? 0) * findServicePrice(DUCTED_ACCESSORY_ITEMS.rigidHose);
     }
   }
 
@@ -284,7 +319,8 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
   }
 
   const blended = blendVat(raw.vat, machinesPrice, installationPrice, catalog.vatOptions);
-  const finalPrice = blended + extrasFlat + ductedOutletsFlat + chargedAmount(false) + (raw.manualDiscount ?? 0);
+  const finalPrice =
+    blended + extrasFlat + ductedOutletsFlat + chargedAmount(false) + (raw.manualDiscount ?? 0);
 
   // Invoice discount: basis = final price with the manual discount added back, plus the quote
   // amounts flagged into the basis (mirrors QuotePricingService.PriceInvoiceDiscounts).
@@ -295,7 +331,9 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     const basis =
       finalPrice -
       (raw.manualDiscount ?? 0) +
-      quoteAmounts.filter((i) => i.scheme.includeInInvoiceDiscountBasis).reduce((sum, i) => sum + incentiveAmounts[i.scheme.id], 0);
+      quoteAmounts
+        .filter((i) => i.scheme.includeInInvoiceDiscountBasis)
+        .reduce((sum, i) => sum + incentiveAmounts[i.scheme.id], 0);
     const grossedTotal = invoiceDiscountTotal(discount.scheme, basis);
     invoiceDiscount = {
       schemeId: discount.scheme.id,
@@ -304,7 +342,14 @@ export function estimateQuotePrice(raw: EstimateFormValue, catalog: EstimateCata
     };
   }
 
-  return { machinesPrice, installationPrice, finalPrice, incentiveAmounts, invoiceDiscount, ...compatibilityWarning(raw, findProduct, catalog.unitMatrix) };
+  return {
+    machinesPrice,
+    installationPrice,
+    finalPrice,
+    incentiveAmounts,
+    invoiceDiscount,
+    ...compatibilityWarning(raw, findProduct, catalog.unitMatrix),
+  };
 }
 
 /** Mirrors `QuotePricingService.ValidateCompatibilityAsync` as a soft warning instead of a 400. */
@@ -323,7 +368,11 @@ function compatibilityWarning(
   const problem = matrixProblem(
     matrix,
     raw.externalUnit.quantity,
-    lines.map(({ product, quantity }) => ({ productId: product.id, name: `${product.brand} ${product.model}`, quantity })),
+    lines.map(({ product, quantity }) => ({
+      productId: product.id,
+      name: `${product.brand} ${product.model}`,
+      quantity,
+    })),
   );
   if (problem) return { warning: problem.warning, warningDetail: problem.detail };
   // The matrix's list of units replaces the check on refrigerant, its combinations the one on power.
@@ -331,7 +380,11 @@ function compatibilityWarning(
 
   const internals = lines.map((l) => l.product);
   const externalGas = external.refrigerantGas?.toLowerCase();
-  if (!matrix && externalGas && internals.some((p) => p.refrigerantGas && p.refrigerantGas.toLowerCase() !== externalGas)) {
+  if (
+    !matrix &&
+    externalGas &&
+    internals.some((p) => p.refrigerantGas && p.refrigerantGas.toLowerCase() !== externalGas)
+  ) {
     return { warning: 'gasMismatch' };
   }
   if (external.maxBtu != null) {

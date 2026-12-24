@@ -141,7 +141,11 @@ describe('ReferenceEntryDialogComponent', () => {
   it('gives an address for their calendar to an installer who still works here', () => {
     const { installers, operators } = REFERENCE_LISTS;
     expect(setup({ config: installers, entry: anInstaller({ id: 4 }) }).installer?.id).toBe(4);
-    for (const data of [{ config: installers }, { config: installers, entry: anInstaller({ active: false }) }, { config: operators, entry: operator }]) {
+    for (const data of [
+      { config: installers },
+      { config: installers, entry: anInstaller({ active: false }) },
+      { config: operators, entry: operator },
+    ]) {
       TestBed.resetTestingModule();
       expect(setup(data).installer).toBeNull();
     }

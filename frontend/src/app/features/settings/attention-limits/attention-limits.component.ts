@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,11 +24,22 @@ const MAX_DAYS = 730;
 const MAX_HOURS = 720;
 
 const whole = (most: number, ...more: (typeof Validators.required)[]) =>
-  new FormControl(1, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(most), Validators.pattern(/^\d+$/), ...more] });
+  new FormControl(1, {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(most),
+      Validators.pattern(/^\d+$/),
+      ...more,
+    ],
+  });
 
 /** Otherwise a quote would stop counting before it is without news. */
 const moreThanIdle = (control: AbstractControl) =>
-  control.parent && control.value <= control.parent.get('idleQuoteDays')!.value ? { tooFew: true } : null;
+  control.parent && control.value <= control.parent.get('idleQuoteDays')!.value
+    ? { tooFew: true }
+    : null;
 
 /** From when on something counts under *Needs attention*, for the company's Admin. */
 @Component({
@@ -65,7 +82,9 @@ export class AttentionLimitsComponent {
     { key: 'idleQuoteDays', max: MAX_DAYS, unit: 'days' } as const,
     { key: 'quoteDays', max: MAX_DAYS, unit: 'days' } as const,
     { key: 'appointmentDays', max: MAX_DAYS, unit: 'days' } as const,
-    ...(this.currentUser.modules().has('Erp') ? [{ key: 'stalledExportHours', max: MAX_HOURS, unit: 'hours' } as const] : []),
+    ...(this.currentUser.modules().has('Erp')
+      ? [{ key: 'stalledExportHours', max: MAX_HOURS, unit: 'hours' } as const]
+      : []),
   ]);
 
   constructor() {

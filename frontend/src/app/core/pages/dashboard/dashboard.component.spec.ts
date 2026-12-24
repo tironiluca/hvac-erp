@@ -31,7 +31,13 @@ const NOTHING: DashboardToday = { total: 0, done: 0, notDone: 0, items: [] };
 
 const dashboard = (items: DashboardFollowUp[], overdue = 0, today = NOTHING): Dashboard => ({
   weekStart: '2026-12-21T00:00:00Z',
-  quotes: { awaitingSurvey: 0, awaitingRecall: 0, awaitingConfirmation: 0, confirmedLast30Days: 0, oldestOpen: [] },
+  quotes: {
+    awaitingSurvey: 0,
+    awaitingRecall: 0,
+    awaitingConfirmation: 0,
+    confirmedLast30Days: 0,
+    oldestOpen: [],
+  },
   openRepairsByStatus: [],
   urgentOpenRepairs: 0,
   weekInstallations: [],
@@ -42,9 +48,23 @@ const dashboard = (items: DashboardFollowUp[], overdue = 0, today = NOTHING): Da
 });
 
 const job = (id: number, values: Partial<Appointment> = {}): Appointment => ({
-  id, type: 'Installation', storeId: 1, jobId: 60, reference: '60/1', clientName: 'Rossi', city: null,
-  date: `${toLocalDateIso(new Date())}T00:00:00Z`, slot: 'Morning', halfDays: null, notes: null, rowVersion: 'v1',
-  status: 'Planned', statusReason: null, statusAt: null, installers: [], ...values,
+  id,
+  type: 'Installation',
+  storeId: 1,
+  jobId: 60,
+  reference: '60/1',
+  clientName: 'Rossi',
+  city: null,
+  date: `${toLocalDateIso(new Date())}T00:00:00Z`,
+  slot: 'Morning',
+  halfDays: null,
+  notes: null,
+  rowVersion: 'v1',
+  status: 'Planned',
+  statusReason: null,
+  statusAt: null,
+  installers: [],
+  ...values,
 });
 
 describe('DashboardComponent', () => {
@@ -66,7 +86,13 @@ describe('DashboardComponent', () => {
         { provide: AuthService, useValue: { currentUser: signal({ email: 'user@example.com' }) } },
         {
           provide: CurrentUserService,
-          useValue: { role: signal(role), isAdmin: signal(false), isPlatformAdmin: signal(false), hasAccess: signal(true), moduleOn: () => true },
+          useValue: {
+            role: signal(role),
+            isAdmin: signal(false),
+            isPlatformAdmin: signal(false),
+            hasAccess: signal(true),
+            moduleOn: () => true,
+          },
         },
         { provide: DashboardService, useValue: { get, attention } },
         { provide: QuotesService, useValue: { setFollowUpDone } },
@@ -85,25 +111,41 @@ describe('DashboardComponent', () => {
 
   it('counts what needs attention for those who can act, and again when something changed', async () => {
     get.mockReturnValue(of(dashboard([followUp(1)])));
-    expect((create('Warehouse').nativeElement as HTMLElement).querySelector('hvac-attention-panel')).toBeNull();
+    expect(
+      (create('Warehouse').nativeElement as HTMLElement).querySelector('hvac-attention-panel'),
+    ).toBeNull();
     TestBed.resetTestingModule();
     const fixture = create('Sales');
     await fixture.whenStable();
     expect(attention).toHaveBeenCalledOnce();
 
     setFollowUpDone.mockReturnValue(of({}));
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.dashboard__row button')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLElement>('.dashboard__row button')!
+      .click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(attention).toHaveBeenCalledTimes(2);
   });
 
   it('lists the follow-ups due, the late ones marked, with a call and a done button', () => {
-    get.mockReturnValue(of(dashboard([followUp(1, { dueDate: '2020-01-01T00:00:00Z' }), followUp(2, { clientPhone: null })], 1)));
+    get.mockReturnValue(
+      of(
+        dashboard(
+          [followUp(1, { dueDate: '2020-01-01T00:00:00Z' }), followUp(2, { clientPhone: null })],
+          1,
+        ),
+      ),
+    );
     const fixture = create('Sales');
-    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('.dashboard__row')];
+    const rows = () => [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('.dashboard__row'),
+    ];
     expect(rows().map((r) => !!r.querySelector('.dashboard__when--late'))).toEqual([true, false]);
-    expect(rows().map((r) => r.querySelector('a[href^="tel:"]')?.getAttribute('href'))).toEqual(['tel:555 0100', undefined]);
+    expect(rows().map((r) => r.querySelector('a[href^="tel:"]')?.getAttribute('href'))).toEqual([
+      'tel:555 0100',
+      undefined,
+    ]);
 
     setFollowUpDone.mockReturnValue(of({}));
     get.mockReturnValue(of(dashboard([followUp(2)])));
@@ -117,18 +159,34 @@ describe('DashboardComponent', () => {
     const items = [
       job(1),
       job(2, { type: 'Block', jobId: null, reference: null, clientName: null, notes: 'Course' }),
-      job(3, { type: 'Repair', jobId: 45, reference: '#45', status: 'NotDone', statusReason: 'Nobody home' }),
+      job(3, {
+        type: 'Repair',
+        jobId: 45,
+        reference: '#45',
+        status: 'NotDone',
+        statusReason: 'Nobody home',
+      }),
     ];
     get.mockReturnValue(of(dashboard([], 0, { total: 5, done: 1, notDone: 1, items })));
     const fixture = create('Sales');
     const el = fixture.nativeElement as HTMLElement;
     const rows = () => [...el.querySelectorAll('.dashboard__row')];
-    expect(rows().map((r) => r.querySelector('a')!.getAttribute('href'))).toEqual(['/installations/1', '/installations', '/repairs/45']);
-    expect(rows().map((r) => !!r.querySelector('hvac-appointment-status-menu'))).toEqual([true, false, true]);
+    expect(rows().map((r) => r.querySelector('a')!.getAttribute('href'))).toEqual([
+      '/installations/1',
+      '/installations',
+      '/repairs/45',
+    ]);
+    expect(rows().map((r) => !!r.querySelector('hvac-appointment-status-menu'))).toEqual([
+      true,
+      false,
+      true,
+    ]);
     expect(rows()[2].textContent).toContain('Nobody home');
     expect(el.querySelector('.dashboard__more')).not.toBeNull();
 
-    get.mockReturnValue(of(dashboard([], 0, { total: 1, done: 1, notDone: 0, items: [job(1, { status: 'Done' })] })));
+    get.mockReturnValue(
+      of(dashboard([], 0, { total: 1, done: 1, notDone: 0, items: [job(1, { status: 'Done' })] })),
+    );
     const [menu] = fixture.debugElement.queryAll(By.directive(AppointmentStatusMenuComponent));
     (menu.componentInstance as AppointmentStatusMenuComponent).changed.emit(items[0]);
     fixture.detectChanges();

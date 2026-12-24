@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -65,7 +72,9 @@ export class DashboardComponent {
   private readonly today = new Date();
 
   /** Follow-ups, and what needs attention, are for those who can act: Sales and Admin. */
-  protected readonly followsUp = computed(() => ['Sales', 'Admin'].includes(this.currentUser.role() ?? ''));
+  protected readonly followsUp = computed(() =>
+    ['Sales', 'Admin'].includes(this.currentUser.role() ?? ''),
+  );
   /** The follow-up being marked done, by id. */
   protected readonly finishing = signal<number | null>(null);
   private readonly attention = viewChild(AttentionPanelComponent);
@@ -180,6 +189,8 @@ export class DashboardComponent {
   }
 
   protected activityStatusLabel(item: ActivityItem): string {
-    return item.kind === 'Quote' ? `quotes.statuses.${this.quoteStatusKey(item.status)}` : `repairs.statuses.${item.status}`;
+    return item.kind === 'Quote'
+      ? `quotes.statuses.${this.quoteStatusKey(item.status)}`
+      : `repairs.statuses.${item.status}`;
   }
 }

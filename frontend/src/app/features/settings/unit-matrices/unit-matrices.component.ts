@@ -48,7 +48,9 @@ export class UnitMatricesComponent {
   protected readonly matrices = rxResource({ stream: () => this.service.list() });
   private readonly compact = injectCompactLayout();
   protected readonly columns = computed(() =>
-    this.compact() ? ['outdoor', 'units', 'combinations'] : ['outdoor', 'max', 'units', 'combinations', 'source', 'changed'],
+    this.compact()
+      ? ['outdoor', 'units', 'combinations']
+      : ['outdoor', 'max', 'units', 'combinations', 'source', 'changed'],
   );
 
   protected readonly downloading = signal(false);
@@ -68,11 +70,18 @@ export class UnitMatricesComponent {
     try {
       const matrices = await lastValueFrom(
         from(listed.map((unit, order) => ({ unit, order }))).pipe(
-          mergeMap(({ unit, order }) => this.service.get(unit.productId).pipe(map((matrix) => ({ ...unit, order, matrix }))), 4),
+          mergeMap(
+            ({ unit, order }) =>
+              this.service.get(unit.productId).pipe(map((matrix) => ({ ...unit, order, matrix }))),
+            4,
+          ),
           toArray(),
         ),
       );
-      saveFile(await exportFile(matrixFile(matrices.sort((a, b) => a.order - b.order)), 'xlsx'), 'compatible-units.xlsx');
+      saveFile(
+        await exportFile(matrixFile(matrices.sort((a, b) => a.order - b.order)), 'xlsx'),
+        'compatible-units.xlsx',
+      );
     } catch (err: unknown) {
       const message = apiErrorMessage(err, this.transloco.translate('admin.loadError'));
       if (message) this.snackbar.error(message);

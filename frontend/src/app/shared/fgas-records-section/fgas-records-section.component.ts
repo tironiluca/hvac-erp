@@ -138,7 +138,11 @@ export class FGasRecordsSectionComponent {
     effect(() => {
       const quoteId = this.quoteId();
       const repairId = this.repairId();
-      const load$ = quoteId ? this.fgasService.getForQuote(quoteId) : repairId ? this.fgasService.getForRepair(repairId) : null;
+      const load$ = quoteId
+        ? this.fgasService.getForQuote(quoteId)
+        : repairId
+          ? this.fgasService.getForRepair(repairId)
+          : null;
 
       if (!load$) {
         this.loading.set(false);

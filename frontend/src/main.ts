@@ -12,10 +12,15 @@ void initErrorReporting();
 bootstrapApplication(App, appConfig)
   .then(() => {
     // Serve online in development and the Pages demo; register on real HTTPS deployments only.
-    if (environment.production && !DEMO_INTERCEPTORS.length && location.protocol === 'https:' && 'serviceWorker' in navigator) {
-      void navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch((error) =>
-        console.warn('PWA registration failed', error),
-      );
+    if (
+      environment.production &&
+      !DEMO_INTERCEPTORS.length &&
+      location.protocol === 'https:' &&
+      'serviceWorker' in navigator
+    ) {
+      void navigator.serviceWorker
+        .register(new URL('sw.js', document.baseURI))
+        .catch((error) => console.warn('PWA registration failed', error));
     }
   })
   .catch((err) => console.error(err));

@@ -58,7 +58,10 @@ describe('ErpExportsComponent', () => {
         { provide: ErpExportsService, useValue: exports },
         { provide: SnackbarService, useValue: snackbar },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(show ? { show } : {}) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(show ? { show } : {}) } },
+        },
       ],
     });
     // The logic under test is selection, filtering and the requests sent, not the template.

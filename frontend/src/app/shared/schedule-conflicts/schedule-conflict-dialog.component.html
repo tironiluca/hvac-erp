@@ -5,7 +5,9 @@
   <ul class="conflicts">
     @for (c of conflicts; track $index) {
       <li>
-        <strong>{{ c.kind === 'Holiday' ? ('daysOff.kinds.Closure' | transloco) : c.installerName }}</strong>
+        <strong>{{
+          c.kind === 'Holiday' ? ('daysOff.kinds.Closure' | transloco) : c.installerName
+        }}</strong>
         <span>
           {{ c.date.slice(0, 10) | date: 'dd/MM/yyyy' }}
           @if (c.slot) {
@@ -15,7 +17,8 @@
           @if (c.otherStoreName) {
             {{ 'scheduleConflicts.otherStore.' + c.kind | transloco: { store: c.otherStoreName } }}
           } @else {
-            {{ 'scheduleConflicts.' + c.kind | transloco: { reference: c.reference } }}{{ c.clientName ? ', ' + c.clientName : '' }}
+            {{ 'scheduleConflicts.' + c.kind | transloco: { reference: c.reference }
+            }}{{ c.clientName ? ', ' + c.clientName : '' }}
           }
         </span>
       </li>

@@ -27,7 +27,10 @@ import {
   sortFields,
 } from '../../../shared/data-table/data-table.model';
 import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
-import { AttentionFilterComponent, onToday } from '../../../shared/data-table/attention-filter.component';
+import {
+  AttentionFilterComponent,
+  onToday,
+} from '../../../shared/data-table/attention-filter.component';
 import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';

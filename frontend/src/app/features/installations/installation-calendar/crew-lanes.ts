@@ -24,7 +24,10 @@ function worksFor(installer: CrewMember, storeId: number): boolean {
  * its own under a number has its own lane, which those of every store join; the lane of every store is
  * for the stores without one, so it is left out when each has its own.
  */
-export function crewLanes(installers: readonly CrewMember[], storeIds: readonly number[]): CrewLane[] {
+export function crewLanes(
+  installers: readonly CrewMember[],
+  storeIds: readonly number[],
+): CrewLane[] {
   const working = installers.filter((i) => i.active !== false && i.crew !== null);
   const crews = [...new Set(working.map((i) => i.crew!))].sort((a, b) => a - b);
   return crews.flatMap((crew) => {

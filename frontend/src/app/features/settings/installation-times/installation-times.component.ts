@@ -20,7 +20,9 @@ const MAX_HOURS = 100;
 const TWO_DECIMALS = Validators.pattern(/^\d+(\.\d{1,2})?$/);
 
 const hours = (least: number, most: number, ...more: (typeof Validators.required)[]) =>
-  new FormControl<number | null>(null, { validators: [Validators.min(least), Validators.max(most), TWO_DECIMALS, ...more] });
+  new FormControl<number | null>(null, {
+    validators: [Validators.min(least), Validators.max(most), TWO_DECIMALS, ...more],
+  });
 
 /**
  * How long the company's work takes, for its Admin: a crew's hours for each piece of what a quote has. An example
@@ -78,7 +80,10 @@ export class InstallationTimesComponent {
     const { outdoorUnitHours, indoorUnitHours, hoursPerDay } = this.typed() ?? {};
     const total = (outdoorUnitHours ?? 0) + 3 * (indoorUnitHours ?? 0);
     if (total <= 0 || !hoursPerDay || hoursPerDay <= 0) return null;
-    return { hours: total, length: lengthInWords(Math.min(Math.ceil((total * 2) / hoursPerDay), MAX_HALF_DAYS)) };
+    return {
+      hours: total,
+      length: lengthInWords(Math.min(Math.ceil((total * 2) / hoursPerDay), MAX_HALF_DAYS)),
+    };
   });
 
   constructor() {
@@ -98,7 +103,13 @@ export class InstallationTimesComponent {
   protected save(): void {
     if (this.form.invalid || this.form.pristine || this.saving()) return;
     this.saving.set(true);
-    const { outdoorUnitHours, indoorUnitHours, preparedIndoorUnitHours, airOutletHours, hoursPerDay } = this.form.getRawValue();
+    const {
+      outdoorUnitHours,
+      indoorUnitHours,
+      preparedIndoorUnitHours,
+      airOutletHours,
+      hoursPerDay,
+    } = this.form.getRawValue();
     this.admin
       .updateInstallationTimes({
         outdoorUnitHours: outdoorUnitHours!,

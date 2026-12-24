@@ -10,7 +10,8 @@ export const AUTH_ROUTES: Routes = [
   {
     // Where invitation and recovery e-mails land; the link itself signs the person in.
     path: 'set-password',
-    loadComponent: () => import('./set-password/set-password.component').then((m) => m.SetPasswordComponent),
+    loadComponent: () =>
+      import('./set-password/set-password.component').then((m) => m.SetPasswordComponent),
   },
   {
     path: 'forgot-password',

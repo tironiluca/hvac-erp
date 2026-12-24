@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoService } from '@jsverse/transloco';
@@ -92,7 +99,9 @@ export class DayOffNoteComponent {
   readonly compact = input(false, { transform: booleanAttribute });
 
   protected readonly people = computed(() => (this.off() ?? []).filter((o) => !o.closed));
-  protected readonly closed = computed(() => this.names((this.off() ?? []).filter((o) => o.closed)));
+  protected readonly closed = computed(() =>
+    this.names((this.off() ?? []).filter((o) => o.closed)),
+  );
   protected readonly away = computed(() => {
     const names = this.names(this.people());
     return names && this.transloco.translate('daysOff.away', { names });
@@ -101,7 +110,9 @@ export class DayOffNoteComponent {
   private names(off: OffThatDay[]): string {
     return off
       .map(({ name, slot }) =>
-        slot ? `${name} (${this.transloco.translate('installations.slots.' + slot).toLowerCase()})` : name,
+        slot
+          ? `${name} (${this.transloco.translate('installations.slots.' + slot).toLowerCase()})`
+          : name,
       )
       .join(', ');
   }

@@ -16,7 +16,10 @@ describe('authInterceptor', () => {
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { currentSession: () => (token ? { access_token: token } : null) } },
+        {
+          provide: AuthService,
+          useValue: { currentSession: () => (token ? { access_token: token } : null) },
+        },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -27,17 +30,23 @@ describe('authInterceptor', () => {
 
   it('attaches the Supabase access token to API calls', () => {
     http.get(`${environment.apiUrl}/clients`).subscribe();
-    expect(controller.expectOne(`${environment.apiUrl}/clients`).request.headers.get('Authorization')).toBe('Bearer jwt-123');
+    expect(
+      controller.expectOne(`${environment.apiUrl}/clients`).request.headers.get('Authorization'),
+    ).toBe('Bearer jwt-123');
   });
 
   it('never leaks the token to third-party hosts', () => {
     http.get('https://example.com/data').subscribe();
-    expect(controller.expectOne('https://example.com/data').request.headers.has('Authorization')).toBe(false);
+    expect(
+      controller.expectOne('https://example.com/data').request.headers.has('Authorization'),
+    ).toBe(false);
   });
 
   it('sends API calls unauthenticated when signed out', () => {
     token = undefined;
     http.get(`${environment.apiUrl}/branding`).subscribe();
-    expect(controller.expectOne(`${environment.apiUrl}/branding`).request.headers.has('Authorization')).toBe(false);
+    expect(
+      controller.expectOne(`${environment.apiUrl}/branding`).request.headers.has('Authorization'),
+    ).toBe(false);
   });
 });

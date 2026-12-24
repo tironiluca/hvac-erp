@@ -10,14 +10,17 @@
   </header>
 
   <form class="sales__filters" (ngSubmit)="load()">
-    <label>{{ 'statistics.fromDate' | transloco }}
+    <label
+      >{{ 'statistics.fromDate' | transloco }}
       <input type="date" name="from" [(ngModel)]="from" required />
     </label>
-    <label>{{ 'statistics.toDate' | transloco }}
+    <label
+      >{{ 'statistics.toDate' | transloco }}
       <input type="date" name="to" [(ngModel)]="to" required />
     </label>
     @if (stores().length > 1) {
-      <label>{{ 'workspace.store' | transloco }}
+      <label
+        >{{ 'workspace.store' | transloco }}
         <select name="store" [(ngModel)]="storeId">
           <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
           @for (store of stores(); track store.id) {
@@ -26,7 +29,8 @@
         </select>
       </label>
     }
-    <label>{{ 'statistics.operator' | transloco }}
+    <label
+      >{{ 'statistics.operator' | transloco }}
       <select name="operator" [(ngModel)]="operatorId">
         <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
         @for (operator of options().operators; track operator.id) {
@@ -34,7 +38,8 @@
         }
       </select>
     </label>
-    <label>{{ 'statistics.department' | transloco }}
+    <label
+      >{{ 'statistics.department' | transloco }}
       <select name="department" [(ngModel)]="department">
         <option value="">{{ 'table.any' | transloco }}</option>
         @for (department of options().departments; track department.code) {
@@ -42,7 +47,8 @@
         }
       </select>
     </label>
-    <label>{{ 'statistics.clientSource' | transloco }}
+    <label
+      >{{ 'statistics.clientSource' | transloco }}
       <select name="source" [(ngModel)]="sourceId">
         <option [ngValue]="null">{{ 'table.any' | transloco }}</option>
         @for (source of options().sources; track source.id) {
@@ -50,7 +56,9 @@
         }
       </select>
     </label>
-    <button mat-flat-button type="submit" [disabled]="!validRange(from, to) || loading()">{{ 'statistics.apply' | transloco }}</button>
+    <button mat-flat-button type="submit" [disabled]="!validRange(from, to) || loading()">
+      {{ 'statistics.apply' | transloco }}
+    </button>
   </form>
   @if (!validRange(from, to)) {
     <p role="alert">{{ 'statistics.invalidRange' | transloco }}</p>
@@ -79,7 +87,10 @@
       <div class="sales__tile">
         <span>{{ 'statistics.countConversion' | transloco }}</span>
         <strong>{{ countRate() === null ? '—' : (countRate() | percent: '1.0-1') }}</strong>
-        <span>{{ 'statistics.valueConversion' | transloco }}: {{ valueRate() === null ? '—' : (valueRate() | percent: '1.0-1') }}</span>
+        <span
+          >{{ 'statistics.valueConversion' | transloco }}:
+          {{ valueRate() === null ? '—' : (valueRate() | percent: '1.0-1') }}</span
+        >
       </div>
       <div class="sales__tile">
         <span>{{ 'statistics.purchases' | transloco }}</span>
@@ -88,24 +99,47 @@
       </div>
       <div class="sales__tile">
         <span>{{ 'statistics.averageOrder' | transloco }}</span>
-        <strong>{{ r.purchaseCount ? (r.purchaseValue / r.purchaseCount | currency: 'EUR' : 'symbol' : '1.0-0') : '—' }}</strong>
+        <strong>{{
+          r.purchaseCount
+            ? (r.purchaseValue / r.purchaseCount | currency: 'EUR' : 'symbol' : '1.0-0')
+            : '—'
+        }}</strong>
         @if (unitsRate() !== null) {
-          <span>{{ 'statistics.unitsAndWork' | transloco: { units: (unitsRate() | percent), work: (1 - unitsRate()! | percent) } }}</span>
+          <span>{{
+            'statistics.unitsAndWork'
+              | transloco: { units: (unitsRate() | percent), work: (1 - unitsRate()! | percent) }
+          }}</span>
         }
       </div>
     </div>
     <h3>{{ 'statistics.monthlyCohort' | transloco }}</h3>
     <div class="sales__legend">
-      <span><i class="sales__swatch sales__issued"></i>{{ 'statistics.issuedRecords' | transloco }}</span>
-      <span><i class="sales__swatch sales__confirmed"></i>{{ 'statistics.cohortConfirmed' | transloco }}</span>
+      <span
+        ><i class="sales__swatch sales__issued"></i
+        >{{ 'statistics.issuedRecords' | transloco }}</span
+      >
+      <span
+        ><i class="sales__swatch sales__confirmed"></i
+        >{{ 'statistics.cohortConfirmed' | transloco }}</span
+      >
     </div>
     <div class="sales__months">
       @for (m of r.months; track monthKey(m.year, m.month)) {
         <div class="sales__month">
           <span>{{ monthKey(m.year, m.month) }}</span>
           <div class="sales__bars">
-            <div class="sales__track"><div class="sales__issued" [style.width.%]="100 * m.issuedCount / maxIssued()"></div></div>
-            <div class="sales__track"><div class="sales__confirmed" [style.width.%]="100 * m.confirmedCount / maxIssued()"></div></div>
+            <div class="sales__track">
+              <div
+                class="sales__issued"
+                [style.width.%]="(100 * m.issuedCount) / maxIssued()"
+              ></div>
+            </div>
+            <div class="sales__track">
+              <div
+                class="sales__confirmed"
+                [style.width.%]="(100 * m.confirmedCount) / maxIssued()"
+              ></div>
+            </div>
           </div>
           <span>{{ m.issuedCount }} / {{ m.confirmedCount }}</span>
         </div>
@@ -118,18 +152,33 @@
     <div class="sales__tiles">
       <div class="sales__tile">
         <span>{{ 'statistics.cycle.medianDays' | transloco }}</span>
-        <strong>{{ r.cycle.medianDays === null ? '—' : (r.cycle.medianDays | number: '1.0-1') }}</strong>
-        <span>{{ 'statistics.cycle.within' | transloco: { won: r.cycle.closedCount, week: r.cycle.closedWithin7Days, month: r.cycle.closedWithin30Days } }}</span>
+        <strong>{{
+          r.cycle.medianDays === null ? '—' : (r.cycle.medianDays | number: '1.0-1')
+        }}</strong>
+        <span>{{
+          'statistics.cycle.within'
+            | transloco
+              : {
+                  won: r.cycle.closedCount,
+                  week: r.cycle.closedWithin7Days,
+                  month: r.cycle.closedWithin30Days,
+                }
+        }}</span>
       </div>
       <div class="sales__tile">
         <span>{{ 'statistics.cycle.remakes' | transloco }}</span>
-        <strong>{{ r.cycle.averageRemakes === null ? '—' : (r.cycle.averageRemakes | number: '1.0-1') }}</strong>
+        <strong>{{
+          r.cycle.averageRemakes === null ? '—' : (r.cycle.averageRemakes | number: '1.0-1')
+        }}</strong>
         <span>{{ 'statistics.cycle.remakesHint' | transloco }}</span>
       </div>
       <div class="sales__tile">
         <span>{{ 'statistics.cycle.recalled' | transloco }}</span>
         <strong>{{ recalledRate() === null ? '—' : (recalledRate() | percent: '1.0-1') }}</strong>
-        <span>{{ 'statistics.cycle.notRecalled' | transloco }}: {{ notRecalledRate() === null ? '—' : (notRecalledRate() | percent: '1.0-1') }}</span>
+        <span
+          >{{ 'statistics.cycle.notRecalled' | transloco }}:
+          {{ notRecalledRate() === null ? '—' : (notRecalledRate() | percent: '1.0-1') }}</span
+        >
       </div>
     </div>
 
@@ -139,14 +188,21 @@
       @for (age of r.cycle.open; track age.fromDays) {
         <div class="sales__age">
           <span>{{ 'statistics.cycle.days' | transloco: { days: ageRange(age) } }}</span>
-          <div class="sales__track"><div class="sales__issued" [style.width.%]="100 * age.count / maxOpen()"></div></div>
+          <div class="sales__track">
+            <div class="sales__issued" [style.width.%]="(100 * age.count) / maxOpen()"></div>
+          </div>
           <span>{{ age.count }} · {{ age.value | currency: 'EUR' : 'symbol' : '1.0-0' }}</span>
         </div>
       }
     </div>
 
     @if (applied(); as query) {
-      <hvac-sales-breakdown [(by)]="by" [query]="query" [stores]="stores().length > 1" [departments]="options().departments" />
+      <hvac-sales-breakdown
+        [(by)]="by"
+        [query]="query"
+        [stores]="stores().length > 1"
+        [departments]="options().departments"
+      />
       <hvac-operations-report [query]="query" />
       <hvac-fun-facts [query]="query" />
     }

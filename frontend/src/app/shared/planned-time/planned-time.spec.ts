@@ -21,9 +21,11 @@ describe('planned time', () => {
   });
 
   it('is said in days and halves', () => {
-    expect([1, 2, 3, 4, 7].map((n) => lengthInWords(n)).map(({ key, params }) => `${key.split('.')[2]} ${params.days}`)).toEqual([
-      'half 0', 'one 1', 'oneAndHalf 1', 'many 2', 'manyAndHalf 3',
-    ]);
+    expect(
+      [1, 2, 3, 4, 7]
+        .map((n) => lengthInWords(n))
+        .map(({ key, params }) => `${key.split('.')[2]} ${params.days}`),
+    ).toEqual(['half 0', 'one 1', 'oneAndHalf 1', 'many 2', 'manyAndHalf 3']);
   });
 
   // As PlannedTimeTests in the API.
@@ -36,12 +38,19 @@ describe('planned time', () => {
     ['FullDay', 4, ['08 FullDay', '09 FullDay']],
     ['FullDay', 5, ['08 FullDay', '09 FullDay', '10 Morning']],
   ])('takes the days one after the other (%s, %s)', (slot, halfDays, days) => {
-    expect(daysOf({ date: '2027-01-08T00:00:00Z', slot, halfDays }).map((d) => `${d.day.slice(8)} ${d.slot}`)).toEqual(days);
+    expect(
+      daysOf({ date: '2027-01-08T00:00:00Z', slot, halfDays }).map(
+        (d) => `${d.day.slice(8)} ${d.slot}`,
+      ),
+    ).toEqual(days);
   });
 
   it('ends on a later day only when it goes on, across months and clock changes', () => {
     expect(endOf({ date: '2027-01-08', slot: 'FullDay' })).toBeNull();
-    expect(endOf({ date: '2027-03-27', slot: 'FullDay', halfDays: 12 })).toEqual({ day: '2027-04-01', slot: 'FullDay' });
+    expect(endOf({ date: '2027-03-27', slot: 'FullDay', halfDays: 12 })).toEqual({
+      day: '2027-04-01',
+      slot: 'FullDay',
+    });
   });
 });
 
@@ -50,7 +59,10 @@ describe('UntilFieldComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         UntilFieldComponent,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
       ],
     });
     const controls = {
@@ -59,10 +71,15 @@ describe('UntilFieldComponent', () => {
       halfDays: new FormControl<number | null>(halfDays),
     };
     const fixture = TestBed.createComponent(UntilFieldComponent);
-    Object.entries(controls).forEach(([name, control]) => fixture.componentRef.setInput(name, control));
+    Object.entries(controls).forEach(([name, control]) =>
+      fixture.componentRef.setInput(name, control),
+    );
     fixture.detectChanges();
-    const field = fixture.componentInstance as unknown as { options(): { halfDays: number; end: { day: string; slot: string } }[] };
-    const ends = () => field.options().map((o) => `${o.halfDays}: ${o.end.day.slice(5)} ${o.end.slot}`);
+    const field = fixture.componentInstance as unknown as {
+      options(): { halfDays: number; end: { day: string; slot: string } }[];
+    };
+    const ends = () =>
+      field.options().map((o) => `${o.halfDays}: ${o.end.day.slice(5)} ${o.end.slot}`);
     return { ...controls, ends };
   }
 
@@ -87,9 +104,12 @@ describe('UntilFieldComponent', () => {
     ['Afternoon', 4, 'FullDay', 5],
     ['FullDay', 5, 'Morning', null],
     ['Afternoon', 4, 'Morning', null],
-  ] as const)('keeps the day it ends when it starts at another time (%s %s, then %s)', (from, length, to, kept) => {
-    const { slot, halfDays } = setup(from, length);
-    slot.setValue(to);
-    expect([slot.value, halfDays.value]).toEqual([to, kept]);
-  });
+  ] as const)(
+    'keeps the day it ends when it starts at another time (%s %s, then %s)',
+    (from, length, to, kept) => {
+      const { slot, halfDays } = setup(from, length);
+      slot.setValue(to);
+      expect([slot.value, halfDays.value]).toEqual([to, kept]);
+    },
+  );
 });

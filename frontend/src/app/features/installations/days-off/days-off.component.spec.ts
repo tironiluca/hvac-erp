@@ -14,8 +14,15 @@ import { toLocalDateIso } from '../../../core/utils/date.util';
 import { DaysOffComponent } from './days-off.component';
 
 const entry = (values: Partial<DayOff>): DayOff => ({
-  id: 1, installerId: null, installerName: null, name: null, firstDay: '2026-12-25T00:00:00Z', lastDay: '2026-12-25T00:00:00Z',
-  slot: null, everyYear: false, ...values,
+  id: 1,
+  installerId: null,
+  installerName: null,
+  name: null,
+  firstDay: '2026-12-25T00:00:00Z',
+  lastDay: '2026-12-25T00:00:00Z',
+  slot: null,
+  everyYear: false,
+  ...values,
 });
 const ROWS = [
   entry({ name: 'Christmas', everyYear: true }),
@@ -28,7 +35,12 @@ describe('DaysOffComponent', () => {
     const list = vi.fn((_: object) => of({ items: ROWS, total: 3, page: 1, size: 25 }));
     const open = vi.fn((..._: unknown[]) => ({ afterClosed: () => of(true) }));
     TestBed.configureTestingModule({
-      imports: [TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } })],
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
       providers: [
         provideRouter([{ path: '', component: DaysOffComponent }]),
         { provide: DaysOffService, useValue: { list } },
@@ -46,7 +58,9 @@ describe('DaysOffComponent', () => {
   it('says when and what, a holiday of every year without the year', async () => {
     const { el } = await setup();
     const rows = [...el.querySelectorAll('tr.mat-mdc-row')].map((r) =>
-      [...r.querySelectorAll('td')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()).filter(Boolean),
+      [...r.querySelectorAll('td')]
+        .map((c) => c.textContent!.replace(/\s+/g, ' ').trim())
+        .filter(Boolean),
     );
     expect(rows).toEqual([
       ['25/12 · daysOff.everyYear', 'Christmas', 'daysOff.kinds.Closure'],
@@ -57,7 +71,9 @@ describe('DaysOffComponent', () => {
 
   it('lists what is still to come, unless the past is asked for', async () => {
     const { list } = await setup();
-    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ from: toLocalDateIso(new Date()) }));
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: toLocalDateIso(new Date()) }),
+    );
     TestBed.resetTestingModule();
     const all = await setup('/?past=true&installerId=3');
     const asked = all.list.mock.calls.at(-1)![0];
