@@ -130,6 +130,14 @@ export const SETTINGS_ROUTES: Routes = [
               ),
           },
           {
+            path: 'attention-limits',
+            data: { crumb: 'settingsTree.sections.attentionLimits.title' },
+            loadComponent: () =>
+              import('./attention-limits/attention-limits.component').then(
+                (m) => m.AttentionLimitsComponent,
+              ),
+          },
+          {
             // Which indoor units each outdoor one takes.
             path: 'unit-matrices',
             data: { crumb: 'settingsTree.sections.unitMatrices.title' },

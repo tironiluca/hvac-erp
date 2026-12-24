@@ -24,7 +24,8 @@ public record DashboardDto(
 /// <summary>One kind of thing that needs someone to step in.</summary>
 /// <param name="Kind"><c>IdleQuotes</c>, <c>OverdueFollowUps</c>, <c>LateInstallations</c>, <c>LateVisits</c>, <c>FailedExports</c> or <c>StalledExports</c>.</param>
 /// <param name="Count">How many quotes, installations, repairs or orders there are: what the list filtered by the same kind holds.</param>
-public record AttentionDto(string Kind, int Count);
+/// <param name="Limit">How long the company lets it wait: days for <c>IdleQuotes</c>, hours for <c>StalledExports</c>, null for the others.</param>
+public record AttentionDto(string Kind, int Count, int? Limit = null);
 
 /// <summary>Today's appointments of every type, a longer job on each of its days.</summary>
 /// <param name="Total">How many there are, without reserved time.</param>

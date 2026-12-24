@@ -1,3 +1,4 @@
+import { AttentionLimits } from '../core/models/admin.model';
 import { Appointment, UnscheduledJob } from '../core/models/appointment.model';
 import { InstallationEstimate } from '../core/models/installation.model';
 import recorded from '../../../demo/data.json';
@@ -297,6 +298,17 @@ describe('DemoApi attention', () => {
     for (const [kind, path] of Object.entries(lists)) {
       expect(get<PagedResult<unknown>>(demo, `${path}?attention=${kind}&today=${today}`).total).toBe(found.find((a) => a.kind === kind)!.count);
     }
+  });
+
+  it('follows the limits its Admin sets', () => {
+    const demo = api();
+    const idle = () => get<Attention[]>(demo, '/dashboard/attention').find((a) => a.kind === 'IdleQuotes')!;
+    const before = idle();
+    const limits = get<AttentionLimits>(demo, '/admin/attention-limits');
+    expect(call(demo, 'PUT', '/admin/attention-limits', { ...limits, idleQuoteDays: limits.quoteDays }).status).toBe(400);
+    call(demo, 'PUT', '/admin/attention-limits', { ...limits, idleQuoteDays: 3 });
+    expect(idle().limit).toBe(3);
+    expect(idle().count).toBeGreaterThan(before.count);
   });
 });
 

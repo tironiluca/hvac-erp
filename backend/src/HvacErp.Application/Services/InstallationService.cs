@@ -81,7 +81,8 @@ public class InstallationService(
 
         if (!string.IsNullOrEmpty(request.Attention))
         {
-            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow));
+            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow),
+                await context.GetAttentionLimitsAsync(cancellationToken));
         }
 
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);

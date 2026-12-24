@@ -53,7 +53,7 @@ import {
   StructuralLookup,
   VatOptionLookup,
 } from '../core/models/lookup.model';
-import { CompanyDetail, InstallationTimes, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
+import { AttentionLimits, CompanyDetail, InstallationTimes, Member, StoreDetail, TenantSummary } from '../core/models/admin.model';
 import { PdfTemplate } from '../core/models/pdf-template.model';
 import {
   QuoteDetail,
@@ -667,6 +667,14 @@ export class DemoApi {
       this.responses.set('/admin/installation-times', times);
       this.log('InstallationTimes', 1, 'Updated', diff(before, times));
       return ok(times);
+    });
+    this.on('GET', '/admin/attention-limits', () => ok(this.attentionLimits()));
+    this.on('PUT', '/admin/attention-limits', (_, r) => {
+      const [before, limits] = [this.attentionLimits(), r.body as AttentionLimits];
+      if (limits.quoteDays <= limits.idleQuoteDays) return problem(400, 'A quote must count for more days than it takes to be without news.');
+      this.responses.set('/admin/attention-limits', limits);
+      this.log('AttentionLimits', 1, 'Updated', diff(before, limits));
+      return ok(limits);
     });
     this.on('GET', '/admin/erp-connection', () => ok(this.get('/admin/erp-connection')));
     this.on('PUT', '/admin/erp-connection', (_, r) => {
@@ -2091,16 +2099,21 @@ export class DemoApi {
   /** How much needs someone to step in on `today`, by kind; the rules are `Attention` in the API. */
   private attention(today: string): Attention[] {
     const exports = this.get<ErpExportList>('/erp-exports');
-    const count = (rows: QuoteDetail[] | RepairDetail[] | ScheduledInstallation[], kind: AttentionKind): Attention =>
-      ({ kind, count: this.needingAttention(new URLSearchParams({ attention: kind, today }), rows as { id: number }[]).length });
+    const limits = this.attentionLimits();
+    const count = (rows: QuoteDetail[] | RepairDetail[] | ScheduledInstallation[], kind: AttentionKind, limit: number | null = null): Attention =>
+      ({ kind, limit, count: this.needingAttention(new URLSearchParams({ attention: kind, today }), rows as { id: number }[]).length });
     return [
-      count(this.quotes, 'IdleQuotes'),
+      count(this.quotes, 'IdleQuotes', limits.idleQuoteDays),
       count(this.quotes, 'OverdueFollowUps'),
       count(this.installations, 'LateInstallations'),
       count(this.repairs, 'LateVisits'),
-      { kind: 'FailedExports', count: exports?.failed ?? 0 },
-      { kind: 'StalledExports', count: exports?.stalled ?? 0 },
+      { kind: 'FailedExports', count: exports?.failed ?? 0, limit: null },
+      { kind: 'StalledExports', count: exports?.stalled ?? 0, limit: limits.stalledExportHours },
     ];
+  }
+
+  private attentionLimits(): AttentionLimits {
+    return this.get<AttentionLimits>('/admin/attention-limits')!;
   }
 
   /** The rows of the kind a list request asks for with `attention`; all of them without it. */
@@ -2108,12 +2121,13 @@ export class DemoApi {
     const kind = params.get('attention');
     if (!kind) return rows;
     const today = day(params.get('today')) || day(new Date().toISOString());
+    const limits = this.attentionLimits();
     const late = (a: PlannedTime & { status: string }) =>
-      daysOf(a).at(-1)!.day < today && day(a.date) >= addDays(today, -60) && a.status !== 'Done' && a.status !== 'NotDone';
-    const quiet = addDays(today, -30);
+      daysOf(a).at(-1)!.day < today && day(a.date) >= addDays(today, -limits.appointmentDays) && a.status !== 'Done' && a.status !== 'NotDone';
+    const quiet = addDays(today, -limits.idleQuoteDays);
     const tests: Record<string, (row: never) => boolean> = {
       IdleQuotes: (q: QuoteDetail) =>
-        this.stillOpen(q) && day(q.createdAt) >= addDays(today, -180) && day(q.createdAt) < quiet &&
+        this.stillOpen(q) && day(q.createdAt) >= addDays(today, -limits.quoteDays) && day(q.createdAt) < quiet &&
         q.statusEvents.every((e) => day(e.occurredAt) < quiet) &&
         q.followUps.every((f) => f.doneAt && day(f.doneAt) < quiet),
       OverdueFollowUps: (q: QuoteDetail) => q.followUps.some((f) => !f.doneAt && day(f.dueDate) < today),

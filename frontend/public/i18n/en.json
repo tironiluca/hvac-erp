@@ -394,12 +394,16 @@
     "loadError": "Could not load what needs attention.",
     "clear": "Show all again",
     "kinds": {
-      "IdleQuotes": "Quotes without news for 30 days",
+      "IdleQuotes": "Quotes without news",
       "OverdueFollowUps": "Quotes with an overdue follow-up",
       "LateInstallations": "Installations past their day, without a result",
       "LateVisits": "Repairs with a visit past its day, without a result",
       "FailedExports": "Orders the ERP did not accept",
-      "StalledExports": "Orders waiting for the ERP for more than a day"
+      "StalledExports": "Orders waiting too long for the ERP"
+    },
+    "after": {
+      "IdleQuotes": "Quotes without news for {{limit}} days",
+      "StalledExports": "Orders waiting for the ERP for over {{limit}} h"
     }
   },
   "settings": {
@@ -576,6 +580,10 @@
       "installationTimes": {
         "title": "Installation times",
         "hint": "How long the work takes, to estimate an installation from its quote."
+      },
+      "attentionLimits": {
+        "title": "Needs attention",
+        "hint": "After how long a quote, a job or an order counts on the dashboard."
       },
       "backgroundJobs": {
         "title": "Background jobs",
@@ -855,6 +863,24 @@
       "none": "Without the hours of a unit there is no estimate.",
       "updated": "Installation times saved"
     },
+    "attentionLimits": {
+      "subtitle": "From when on something counts under Needs attention on the dashboard, and in the list each count opens. For every store of the company.",
+      "idleQuoteDays": "A quote is without news after",
+      "idleQuoteDaysHint": "No status, edit or call done in that time, and nobody due to call.",
+      "quoteDays": "An old quote stops counting after",
+      "quoteDaysHint": "From the day it was made.",
+      "appointmentDays": "A job without a result counts for",
+      "appointmentDaysHint": "Installations and visits whose day has passed.",
+      "stalledExportHours": "An order waits too long for the ERP after",
+      "stalledExportHoursHint": "From when the quote was confirmed.",
+      "units": {
+        "days": "days",
+        "hours": "hours"
+      },
+      "invalid": "A whole number from 1 to {{max}}",
+      "tooFew": "More days than a quote takes to be without news",
+      "updated": "Limits saved"
+    },
     "unitMatrices": {
       "subtitle": "What each outdoor unit takes, as its manufacturer publishes it. A quote for one of these is checked against it. One that is not here is checked on refrigerant and power only.",
       "choose": "Outdoor unit to enter",
@@ -935,7 +961,7 @@
     "filters": {
       "Failed": "Failed",
       "Pending": "Queued",
-      "Stalled": "Waiting over a day",
+      "Stalled": "Waiting over {{hours}} h",
       "Sent": "Sent",
       "All": "All"
     },
@@ -1033,6 +1059,7 @@
       "TenantErpConnection": "ERP connection",
       "PdfTemplate": "PDF template",
       "InstallationTimes": "Installation times",
+      "AttentionLimits": "Needs attention limits",
       "Product": "Product",
       "OutdoorUnitMatrix": "Compatible units",
       "MatrixIndoorUnit": "Compatible indoor unit",

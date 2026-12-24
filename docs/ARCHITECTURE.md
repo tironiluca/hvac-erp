@@ -40,7 +40,7 @@ or a list of them. Nothing else grants access: signing in creates a profile and 
 | Ownership | Marker | Tables |
 |---|---|---|
 | A store of a tenant | `IStoreOwned` (`tenant_id` + `store_id`) | quotes, repairs, scheduled installations, F-Gas records, ERP exports |
-| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, the indoor units an outdoor one takes, price lists, service items, extra types, installers, operators…), days off, incentive schemes, PDF templates, its own look (`tenant_brandings`), its `installation_times`, its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
+| A tenant | `ITenantOwned` (`tenant_id`) | clients, the catalogue (products, the indoor units an outdoor one takes, price lists, service items, extra types, installers, operators…), days off, incentive schemes, PDF templates, its own look (`tenant_brandings`), its `installation_times` and `attention_limits`, its ERP connection (`tenant_erp_connections`, server-only), and every line / history row of a store record |
 | Everyone | — | the structural lookups (statuses, VAT options, day slots, departments, duct types, refrigerants, F-Gas record types), the deployment's look (`portal_brandings`), `users`, `tenants` |
 
 **The request** carries `X-Tenant-Id` and `X-Store-Id` (query `tenant` / `store` for SignalR). Both

@@ -105,3 +105,36 @@ public class InstallationTimes : ITenantOwned
     /// <summary>E-mail of the Admin who last saved, when known.</summary>
     public string? UpdatedBy { get; set; }
 }
+
+/// <summary>
+/// From when on something is behind, for the company's <em>Needs attention</em>. One row per tenant at most; without it
+/// the figures below hold.
+/// </summary>
+public class AttentionLimits : ITenantOwned
+{
+    /// <summary>The most days a limit may be: two years.</summary>
+    public const int MaxDays = 730;
+
+    /// <summary>The most hours a limit may be: 30 days.</summary>
+    public const int MaxHours = 720;
+
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+
+    /// <summary>Days without news after which an open quote is idle.</summary>
+    public int IdleQuoteDays { get; set; } = 30;
+
+    /// <summary>The age in days past which an open quote is history, not work: more than <see cref="IdleQuoteDays"/>.</summary>
+    public int QuoteDays { get; set; } = 180;
+
+    /// <summary>How many days back an appointment nobody closed still counts.</summary>
+    public int AppointmentDays { get; set; } = 60;
+
+    /// <summary>Hours after which an order still waiting for the ERP is stalled.</summary>
+    public int StalledExportHours { get; set; } = 24;
+
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>E-mail of the Admin who last saved, when known.</summary>
+    public string? UpdatedBy { get; set; }
+}

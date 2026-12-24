@@ -12,8 +12,8 @@ namespace HvacErp.Application.Common;
 public static class Attention
 {
     /// <summary>
-    /// Open quotes with nothing new for <see cref="IdleQuoteDays"/> days (no status, edit or follow-up done) and nobody
-    /// due to call. Not counted: a quote older than <see cref="QuoteDays"/> days, one a later revision
+    /// Open quotes with nothing new for <see cref="AttentionLimits.IdleQuoteDays"/> days (no status, edit or follow-up done) and nobody
+    /// due to call. Not counted: a quote older than <see cref="AttentionLimits.QuoteDays"/> days, one a later revision
     /// replaces, and one whose number has a confirmed quote.
     /// </summary>
     public const string IdleQuotes = nameof(IdleQuotes);
@@ -21,35 +21,27 @@ public static class Attention
     /// <summary>Quotes with a follow-up still to do whose day has passed, whoever it is for.</summary>
     public const string OverdueFollowUps = nameof(OverdueFollowUps);
 
-    /// <summary>Installations whose last day has passed, by at most <see cref="AppointmentDays"/> days, that are neither done nor not done.</summary>
+    /// <summary>Installations whose last day has passed, by at most <see cref="AttentionLimits.AppointmentDays"/> days, that are neither done nor not done.</summary>
     public const string LateInstallations = nameof(LateInstallations);
 
-    /// <summary>Open repairs with a visit whose day has passed, by at most <see cref="AppointmentDays"/> days, that is neither done nor not done.</summary>
+    /// <summary>Open repairs with a visit whose day has passed, by at most <see cref="AttentionLimits.AppointmentDays"/> days, that is neither done nor not done.</summary>
     public const string LateVisits = nameof(LateVisits);
 
     /// <summary>Orders the ERP did not accept.</summary>
     public const string FailedExports = nameof(FailedExports);
 
-    /// <summary>Orders waiting to be sent to the ERP for more than <see cref="StalledExportHours"/> hours: a retry gives up long before.</summary>
+    /// <summary>Orders waiting to be sent to the ERP for more than <see cref="AttentionLimits.StalledExportHours"/> hours.</summary>
     public const string StalledExports = nameof(StalledExports);
 
-    /// <summary>Days without news after which an open quote is idle.</summary>
-    public const int IdleQuoteDays = 30;
-
-    /// <summary>The age in days past which an open quote is history, not work.</summary>
-    public const int QuoteDays = 180;
-
-    /// <summary>How many days back an appointment nobody closed still counts.</summary>
-    public const int AppointmentDays = 60;
-
-    /// <summary>Hours after which an order still waiting for the ERP is stalled.</summary>
-    public const int StalledExportHours = 24;
+    /// <summary>The limits of the company at work: its own, or those every company starts with.</summary>
+    public static async Task<AttentionLimits> GetAttentionLimitsAsync(this IAppDbContext context, CancellationToken cancellationToken = default) =>
+        await context.AttentionLimits.AsNoTracking().FirstOrDefaultAsync(cancellationToken) ?? new AttentionLimits();
 
     /// <summary>The quotes of one kind, on the caller's calendar day <paramref name="today"/>.</summary>
-    public static IQueryable<Quote> NeedingAttention(this IQueryable<Quote> quotes, string kind, DateTime today, IAppDbContext context)
+    public static IQueryable<Quote> NeedingAttention(this IQueryable<Quote> quotes, string kind, DateTime today, AttentionLimits limits, IAppDbContext context)
     {
-        var quiet = today.AddDays(-IdleQuoteDays);
-        var oldest = today.AddDays(-QuoteDays);
+        var quiet = today.AddDays(-limits.IdleQuoteDays);
+        var oldest = today.AddDays(-limits.QuoteDays);
         return kind switch
         {
             IdleQuotes => quotes.Where(q =>
@@ -62,16 +54,16 @@ public static class Attention
         };
     }
 
-    /// <inheritdoc cref="NeedingAttention(IQueryable{Quote}, string, DateTime, IAppDbContext)"/>
-    public static IQueryable<ScheduledInstallation> NeedingAttention(this IQueryable<ScheduledInstallation> installations, string kind, DateTime today) =>
-        kind == LateInstallations ? installations.Late(today) : throw Unknown(kind);
+    /// <inheritdoc cref="NeedingAttention(IQueryable{Quote}, string, DateTime, AttentionLimits, IAppDbContext)"/>
+    public static IQueryable<ScheduledInstallation> NeedingAttention(this IQueryable<ScheduledInstallation> installations, string kind, DateTime today, AttentionLimits limits) =>
+        kind == LateInstallations ? installations.Late(today, limits) : throw Unknown(kind);
 
-    /// <inheritdoc cref="NeedingAttention(IQueryable{Quote}, string, DateTime, IAppDbContext)"/>
-    public static IQueryable<Repair> NeedingAttention(this IQueryable<Repair> repairs, string kind, DateTime today, IAppDbContext context)
+    /// <inheritdoc cref="NeedingAttention(IQueryable{Quote}, string, DateTime, AttentionLimits, IAppDbContext)"/>
+    public static IQueryable<Repair> NeedingAttention(this IQueryable<Repair> repairs, string kind, DateTime today, AttentionLimits limits, IAppDbContext context)
     {
         if (kind != LateVisits) throw Unknown(kind);
         var over = context.RepairStatuses.Where(s => s.IsTerminal).Select(s => s.Code);
-        var late = context.RepairScheduleEntries.Late(today).Select(v => v.RepairId);
+        var late = context.RepairScheduleEntries.Late(today, limits).Select(v => v.RepairId);
         return repairs.Where(r => !over.Contains(r.Status) && late.Contains(r.Id));
     }
 
@@ -85,15 +77,15 @@ public static class Attention
                 && (o.CurrentStatus == QuoteStatusCodes.Confirmed || (o.Version == q.Version && o.Revision > q.Revision))));
 
     /// <summary>The orders waiting for the ERP for too long at <paramref name="now"/>.</summary>
-    public static IQueryable<ErpOrderExport> Stalled(this IQueryable<ErpOrderExport> exports, DateTime now)
+    public static IQueryable<ErpOrderExport> Stalled(this IQueryable<ErpOrderExport> exports, DateTime now, AttentionLimits limits)
     {
-        var since = now.AddHours(-StalledExportHours);
+        var since = now.AddHours(-limits.StalledExportHours);
         return exports.Where(e => e.Status == ErpExportStatuses.Pending && e.CreatedAt < since);
     }
 
-    private static IQueryable<T> Late<T>(this IQueryable<T> appointments, DateTime today) where T : Appointment
+    private static IQueryable<T> Late<T>(this IQueryable<T> appointments, DateTime today, AttentionLimits limits) where T : Appointment
     {
-        var oldest = today.AddDays(-AppointmentDays);
+        var oldest = today.AddDays(-limits.AppointmentDays);
         return appointments.OverBefore(today).Where(a =>
             a.Date >= oldest && a.Status != AppointmentStatusCodes.Done && a.Status != AppointmentStatusCodes.NotDone);
     }

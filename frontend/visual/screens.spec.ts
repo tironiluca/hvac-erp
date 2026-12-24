@@ -69,6 +69,11 @@ const SCREENS: Screen[] = [
     route: '/quotes?attention=IdleQuotes',
     looks: [desktop, { phone: true, dark: true, italian: true }],
   },
+  {
+    name: 'attention-limits',
+    route: '/settings/company/attention-limits',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+  },
   { name: 'client-duplicates', route: '/clients/duplicates', looks: [desktop, phone] },
   {
     name: 'client-merge',

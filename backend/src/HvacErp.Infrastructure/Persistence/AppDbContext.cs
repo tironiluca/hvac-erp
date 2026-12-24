@@ -166,6 +166,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
     public DbSet<TenantErpConnection> TenantErpConnections => Set<TenantErpConnection>();
     public DbSet<InstallationTimes> InstallationTimes => Set<InstallationTimes>();
+    public DbSet<AttentionLimits> AttentionLimits => Set<AttentionLimits>();
     public DbSet<PdfTemplate> PdfTemplates => Set<PdfTemplate>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

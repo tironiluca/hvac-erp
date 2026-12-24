@@ -611,6 +611,98 @@
         }
       }
     },
+    "/api/admin/attention-limits": {
+      "get": {
+        "tags": [
+          "AttentionLimits"
+        ],
+        "summary": "The company's limits; those every company starts with when it has set none.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AttentionLimits"
+        ],
+        "summary": "Sets the company's limits. 400 for less than one, more than 730 days or 720 hours, or a quote that would stop\ncounting before it is without news.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AttentionLimitsDto"
+                  }
+                ],
+                "description": "From when on something is behind, for what needs attention."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AttentionLimitsDto"
+                  }
+                ],
+                "description": "From when on something is behind, for what needs attention."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AttentionLimitsDto"
+                  }
+                ],
+                "description": "From when on something is behind, for what needs attention."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionLimitsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/audit-entries": {
       "get": {
         "tags": [
@@ -11326,7 +11418,8 @@
       "AttentionDto": {
         "required": [
           "kind",
-          "count"
+          "count",
+          "limit"
         ],
         "type": "object",
         "properties": {
@@ -11338,10 +11431,49 @@
             "type": "integer",
             "description": "How many quotes, installations, repairs or orders there are: what the list filtered by the same kind holds.",
             "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "How long the company lets it wait: days for `IdleQuotes`, hours for `StalledExports`, null for the others.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
         "description": "One kind of thing that needs someone to step in."
+      },
+      "AttentionLimitsDto": {
+        "required": [
+          "idleQuoteDays",
+          "quoteDays",
+          "appointmentDays",
+          "stalledExportHours"
+        ],
+        "type": "object",
+        "properties": {
+          "idleQuoteDays": {
+            "type": "integer",
+            "description": "Days without news after which an open quote counts.",
+            "format": "int32"
+          },
+          "quoteDays": {
+            "type": "integer",
+            "description": "The age in days past which an open quote counts no more.",
+            "format": "int32"
+          },
+          "appointmentDays": {
+            "type": "integer",
+            "description": "How many days back an installation or a visit without a result still counts.",
+            "format": "int32"
+          },
+          "stalledExportHours": {
+            "type": "integer",
+            "description": "Hours after which an order still waiting for the ERP counts.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "From when on something is behind, for what needs attention."
       },
       "AuditEntryDto": {
         "required": [
@@ -13478,7 +13610,8 @@
           "sent",
           "items",
           "truncated",
-          "stalled"
+          "stalled",
+          "stalledAfterHours"
         ],
         "type": "object",
         "properties": {
@@ -13514,7 +13647,12 @@
           },
           "stalled": {
             "type": "integer",
-            "description": "Those of Pending that have waited for more than a day.",
+            "description": "Those of Pending that have waited for more than StalledAfterHours hours.",
+            "format": "int32"
+          },
+          "stalledAfterHours": {
+            "type": "integer",
+            "description": "How long the company lets an order wait.",
             "format": "int32"
           }
         },
@@ -20919,6 +21057,10 @@
     {
       "name": "Appointments",
       "description": "The shared real-time calendar (`/api/appointments`): installations, repair visits and reserved time together,\nand the jobs still to plan. Here they are read, planned and moved; an installation or a visit is edited and\ncancelled on its own job, reserved time under `blocks`."
+    },
+    {
+      "name": "AttentionLimits",
+      "description": "From when on something needs attention (`/api/admin/attention-limits`). Admin of the current tenant only; what\nthey make of the company's records is `GET /api/dashboard/attention`."
     },
     {
       "name": "AuditEntries",

@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Settings → Company → Needs attention**: each company sets after how many days a quote is without news, how far back
+  jobs without a result count, and how long an order may wait for the ERP
+  ([#170](https://github.com/tironiluca/hvac-erp/issues/170), [features.md](docs/features.md#needs-attention)).
+  **Deployment**: apply the migration `AttentionThresholds` (one new table; nothing changes until a company sets limits).
 - **Fun facts** at the end of the statistics: the fastest yes, the record day, the longest streak, the most-haggled quote,
   the power installed and more ([#69](https://github.com/tironiluca/hvac-erp/issues/69),
   [features.md](docs/features.md#statistics-and-reports)). Nothing to do for a deployment.

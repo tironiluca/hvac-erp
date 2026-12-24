@@ -31,6 +31,7 @@ const list = (items: ErpExportListItem[]): ErpExportList => ({
   items,
   truncated: false,
   stalled: 1,
+  stalledAfterHours: 48,
 });
 
 describe('ErpExportsComponent', () => {

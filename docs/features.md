@@ -34,14 +34,16 @@ For Sales and Admin, the dashboard counts what someone has to step in on, in the
 
 | Counted | What it takes | Opens |
 |---|---|---|
-| Quotes without news | Open, created in the last 180 days, and for 30 days no status, edit or follow-up done, with nobody due to call. Not a quote replaced by a later revision, nor one whose number has a confirmed quote | Quotes |
+| Quotes without news | Open, created in the last 180 days\*, and for 30 days\* no status, edit or follow-up done, with nobody due to call. Not a quote replaced by a later revision, nor one whose number has a confirmed quote | Quotes |
 | Quotes with an overdue follow-up | A follow-up still to do whose day has passed, whoever it is for | Quotes |
-| Installations past their day | The last day has passed, up to 60 days ago, and they are neither done nor not done | Installations |
+| Installations past their day | The last day has passed, up to 60 days\* ago, and they are neither done nor not done | Installations |
 | Repairs with a visit past its day | The same for a visit, while the repair is open | Repairs |
 | Orders the ERP did not accept | Failed exports (Admins, with the ERP module on) | Settings → Company → ERP exports |
-| Orders waiting for the ERP | Queued for more than 24 hours, when retries have long given up, so the connection is off or the worker is not running (Admins, with the module on) | The same, under *Waiting over a day* |
+| Orders waiting for the ERP | Queued for more than 24 hours\*, when retries have long given up, so the connection is off or the worker is not running (Admins, with the module on) | The same, under *Waiting over … h* |
 
-A quote is in one of the first two rows at most: with a call planned it is not idle, and once that day has passed it is overdue. The list shows what it was narrowed to as a chip above the table; removing it shows everything again. Days are the user's own (`today`). The counts come from `GET /api/dashboard/attention?today=…`, and the same rule filters the lists: `GET /api/quotes`, `/api/repairs` and `/api/installations` with `attention=<kind>&today=…`, and `GET /api/erp-exports?status=Stalled`. The thresholds are fixed for now ([roadmap §7](ROADMAP.md#7-statistics)). Documents a job still lacks are not counted: no rule says yet which ones it needs.
+\* The usual limits. A company's Admin sets its own under **Settings → Company → Needs attention** (`GET/PUT /api/admin/attention-limits`), for all its stores: up to 730 days, or 720 hours for an order, and an old quote always counts for longer than it takes to be without news. The dashboard's counts, the texts that name a limit and the lists follow at once. Changes are in the audit log.
+
+A quote is in one of the first two rows at most: with a call planned it is not idle, and once that day has passed it is overdue. The list shows what it was narrowed to as a chip above the table; removing it shows everything again. Days are the user's own (`today`). The counts come from `GET /api/dashboard/attention?today=…`, and the same rule filters the lists: `GET /api/quotes`, `/api/repairs` and `/api/installations` with `attention=<kind>&today=…`, and `GET /api/erp-exports?status=Stalled`. Documents a job still lacks are not counted: no rule says yet which ones it needs.
 
 ## Statistics and reports
 

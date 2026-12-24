@@ -9,7 +9,13 @@ import { AttentionPanelComponent } from './attention-panel.component';
 describe('AttentionPanelComponent', () => {
   async function show(answer: Observable<Attention[]>) {
     TestBed.configureTestingModule({
-      imports: [AttentionPanelComponent, TranslocoTestingModule.forRoot({ langs: { en: {} } })],
+      imports: [
+        AttentionPanelComponent,
+        TranslocoTestingModule.forRoot({
+          langs: { en: { attention: { after: { IdleQuotes: 'quiet for {{limit}} days' } } } },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
       providers: [
         provideRouter([]),
         { provide: DashboardService, useValue: { attention: () => answer } },
@@ -25,11 +31,11 @@ describe('AttentionPanelComponent', () => {
   it('links each kind there is something of to its list', async () => {
     const el = await show(
       of([
-        { kind: 'IdleQuotes', count: 3 },
-        { kind: 'OverdueFollowUps', count: 0 },
-        { kind: 'LateInstallations', count: 2 },
-        { kind: 'LateVisits', count: 1 },
-        { kind: 'StalledExports', count: 4 },
+        { kind: 'IdleQuotes', count: 3, limit: 21 },
+        { kind: 'OverdueFollowUps', count: 0, limit: null },
+        { kind: 'LateInstallations', count: 2, limit: null },
+        { kind: 'LateVisits', count: 1, limit: null },
+        { kind: 'StalledExports', count: 4, limit: 24 },
       ]),
     );
 
@@ -44,10 +50,13 @@ describe('AttentionPanelComponent', () => {
       ['1', '/repairs?attention=LateVisits'],
       ['4', '/settings/company/erp-exports?show=Stalled'],
     ]);
+    // The company's own limit, where the kind has one.
+    expect(el.querySelector('a')!.textContent).toContain('quiet for 21 days');
+    expect(el.querySelectorAll('a')[1].textContent).toContain('attention.kinds.LateInstallations');
   });
 
   it('says so when there is nothing, while it loads, and when it cannot', async () => {
-    expect((await show(of([{ kind: 'IdleQuotes', count: 0 }]))).textContent).toContain(
+    expect((await show(of([{ kind: 'IdleQuotes', count: 0, limit: 30 }]))).textContent).toContain(
       'attention.nothing',
     );
     TestBed.resetTestingModule();

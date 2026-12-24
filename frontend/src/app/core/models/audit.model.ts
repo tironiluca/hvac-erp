@@ -18,6 +18,7 @@ export const AUDITED_ENTITIES = [
   'TenantErpConnection',
   'PdfTemplate',
   'InstallationTimes',
+  'AttentionLimits',
   'Product',
   'OutdoorUnitMatrix',
   'MatrixIndoorUnit',

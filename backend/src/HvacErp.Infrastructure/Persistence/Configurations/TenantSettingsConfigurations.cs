@@ -66,3 +66,21 @@ public class InstallationTimesConfiguration : IEntityTypeConfiguration<Installat
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+/// <summary>EF Core mapping for <see cref="AttentionLimits"/>.</summary>
+public class AttentionLimitsConfiguration : IEntityTypeConfiguration<AttentionLimits>
+{
+    public void Configure(EntityTypeBuilder<AttentionLimits> builder)
+    {
+        builder.ToTable(t => t.HasCheckConstraint("ck_attention_limits_range",
+            "idle_quote_days > 0 AND quote_days > idle_quote_days AND appointment_days > 0 AND stalled_export_hours > 0"));
+        builder.Property(l => l.UpdatedBy).HasMaxLength(256);
+
+        // One set of limits per company.
+        builder.HasIndex(l => l.TenantId).IsUnique();
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(l => l.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
