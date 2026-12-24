@@ -53,13 +53,10 @@ public static class Attention
         return kind switch
         {
             IdleQuotes => quotes.Where(q =>
-                q.CurrentStatus != QuoteStatusCodes.Confirmed
-                && q.CreatedAt >= oldest && q.CreatedAt < quiet
+                q.CreatedAt >= oldest && q.CreatedAt < quiet
                 && (q.UpdatedAt == null || q.UpdatedAt < quiet)
                 && !q.StatusEvents.Any(e => e.OccurredAt >= quiet)
-                && !q.FollowUps.Any(f => f.DoneAt == null || f.DoneAt >= quiet)
-                && !context.Quotes.Any(o => o.StoreId == q.StoreId && o.Number == q.Number
-                    && (o.CurrentStatus == QuoteStatusCodes.Confirmed || (o.Version == q.Version && o.Revision > q.Revision)))),
+                && !q.FollowUps.Any(f => f.DoneAt == null || f.DoneAt >= quiet)).Open(context),
             OverdueFollowUps => quotes.Where(q => q.FollowUps.Any(f => f.DoneAt == null && f.DueDate < today)),
             _ => throw Unknown(kind),
         };
@@ -77,6 +74,15 @@ public static class Attention
         var late = context.RepairScheduleEntries.Late(today).Select(v => v.RepairId);
         return repairs.Where(r => !over.Contains(r.Status) && late.Contains(r.Id));
     }
+
+    /// <summary>
+    /// The quotes a client can still say yes to: not confirmed, not replaced by a later revision, and with no
+    /// confirmed quote of the same number.
+    /// </summary>
+    public static IQueryable<Quote> Open(this IQueryable<Quote> quotes, IAppDbContext context) =>
+        quotes.Where(q => q.CurrentStatus != QuoteStatusCodes.Confirmed
+            && !context.Quotes.Any(o => o.StoreId == q.StoreId && o.Number == q.Number
+                && (o.CurrentStatus == QuoteStatusCodes.Confirmed || (o.Version == q.Version && o.Revision > q.Revision))));
 
     /// <summary>The orders waiting for the ERP for too long at <paramref name="now"/>.</summary>
     public static IQueryable<ErpOrderExport> Stalled(this IQueryable<ErpOrderExport> exports, DateTime now)

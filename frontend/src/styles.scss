@@ -64,6 +64,9 @@ html {
 }
 
 html.dark-theme {
+  // What the browser draws itself (date and select fields, scrollbars) goes dark as well.
+  color-scheme: dark;
+
   @include mat.all-component-colors($dark-theme);
   @include mat.system-level-colors($dark-theme);
 

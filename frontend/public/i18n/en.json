@@ -47,7 +47,26 @@
     "repairStatuses": "Open repairs by status",
     "metric": "Metric",
     "period": "Period",
-    "count": "Count"
+    "count": "Count",
+    "cycle": {
+      "title": "How quotes are won",
+      "won": "Quote numbers won",
+      "medianDays": "Days to a yes (median)",
+      "within": "{{won}} won: {{week}} within 7 days, {{month}} within 30",
+      "within7": "Won within 7 days",
+      "within30": "Won within 30 days",
+      "remakes": "Versions and revisions before a yes",
+      "remakesHint": "On average, after the first quote",
+      "recalled": "Won after calling the client back",
+      "notRecalled": "Without a call",
+      "recalledCount": "Quotes with a call back",
+      "recalledConfirmed": "Quotes with a call back, confirmed",
+      "open": "Open quotes by age",
+      "openHint": "Today, whatever the period above. A quote replaced by a revision or won with another version is not open.",
+      "openCount": "Open quotes, by age in days",
+      "openValue": "Open quotes value (EUR), by age in days",
+      "days": "{{days}} days"
+    }
   },
   "common": {
     "cancel": "Cancel",

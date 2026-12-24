@@ -79,6 +79,8 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("quotes, search", async () => (await quotes.ListAsync(new QuoteListQuery { Search = "bianchi" })).Items.Count),
                 ("dashboard, attention", async () => (await dashboard.GetAttentionAsync()).Sum(a => a.Count) + 1),
                 ("quotes, idle", async () => (await quotes.ListAsync(new QuoteListQuery { Attention = Attention.IdleQuotes })).Total + 1),
+                ("statistics, a year", async () => (await new StatisticsService(db, TimeProvider.System)
+                    .GetAsync(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-365), DateOnly.FromDateTime(DateTime.UtcNow))).IssuedCount),
                 ("repairs, first page", async () => (await repairs.ListAsync(new RepairListQuery())).Items.Count),
                 ("repairs, search", async () => (await repairs.ListAsync(new RepairListQuery { Search = "perdita" })).Items.Count),
                 ("installations, first page", async () => (await installations.ListAsync(new InstallationListQuery())).Items.Count),

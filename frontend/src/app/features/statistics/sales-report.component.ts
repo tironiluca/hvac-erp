@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, PercentPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,11 +10,11 @@ import { CurrentUserService } from '../../core/services/current-user.service';
 import { LookupsService } from '../../core/services/lookups.service';
 import type { Statistics, StatisticsQuery } from '../../core/models/statistics.model';
 import { exportFile } from '../../shared/data-table/table-export';
-import { monthKey, rate, salesRows, validSalesRange } from './sales-report';
+import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-report';
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, PercentPipe, FormsModule, MatButtonModule, TranslocoModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, TranslocoModule],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +48,7 @@ export class SalesReportComponent {
   protected failed = signal(false);
   protected readonly validRange = validSalesRange;
   protected readonly monthKey = monthKey;
+  protected readonly ageRange = ageRange;
   protected readonly countRate = computed(() => {
     const r = this.report();
     return r ? rate(r.cohortConfirmedCount, r.issuedCount) : null;
@@ -56,6 +57,16 @@ export class SalesReportComponent {
     const r = this.report();
     return r ? rate(r.cohortConfirmedValue, r.issuedValue) : null;
   });
+  protected readonly recalledRate = computed(() => {
+    const cycle = this.report()?.cycle;
+    return cycle ? rate(cycle.recalledConfirmedCount, cycle.recalledCount) : null;
+  });
+  /** The quotes of the same period nobody was called back about. */
+  protected readonly notRecalledRate = computed(() => {
+    const r = this.report();
+    return r ? rate(r.cohortConfirmedCount - r.cycle.recalledConfirmedCount, r.issuedCount - r.cycle.recalledCount) : null;
+  });
+  protected readonly maxOpen = computed(() => Math.max(1, ...(this.report()?.cycle.open ?? []).map(a => a.count)));
   protected readonly maxIssued = computed(() => Math.max(1, ...(this.report()?.months ?? []).map(m => m.issuedCount)));
 
   constructor() {

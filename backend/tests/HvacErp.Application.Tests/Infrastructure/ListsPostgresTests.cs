@@ -238,6 +238,8 @@ public class ListsPostgresTests
             Assert.Equal(Rows + 1, sales.IssuedCount);
             Assert.Equal(Rows / 4 + 1, sales.CohortConfirmedCount);
             Assert.Equal(Rows / 4 + 1, sales.PurchaseCount);
+            Assert.Equal((Rows / 4 + 1, 0), (sales.Cycle.ClosedCount, sales.Cycle.RecalledCount));
+            Assert.NotNull(sales.Cycle.MedianDays);
             Assert.Equal(1m, (await statistics.GetAsync(from, to, storeId: BranchId)).PurchaseValue);
             Assert.Equal(0, (await statistics.GetAsync(from, to, storeId: OtherStoreId)).PurchaseCount);
             Assert.Equal(0, (await new StatisticsService(db, TimeProvider.System).GetAsync(from, to, storeId: BranchId)).IssuedCount);

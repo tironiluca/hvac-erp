@@ -1,6 +1,7 @@
 using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Interfaces;
+using HvacErp.Domain.Entities;
 using HvacErp.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,6 +72,55 @@ public class StatisticsService(IAppDbContext context, TimeProvider clock) : ISta
 
         return new StatisticsDto(first, last, months.Sum(m => m.IssuedCount), months.Sum(m => m.IssuedValue),
             months.Sum(m => m.ConfirmedCount), months.Sum(m => m.ConfirmedValue),
-            purchases?.Count ?? 0, purchases?.Value ?? 0m, months);
+            purchases?.Count ?? 0, purchases?.Value ?? 0m, months,
+            await GetCycleAsync(quotes, cohort, start, end, cancellationToken));
+    }
+
+    private async Task<SalesCycleDto> GetCycleAsync(IQueryable<Quote> quotes, IQueryable<Quote> cohort, DateTime start,
+        DateTime end, CancellationToken cancellationToken)
+    {
+        // A client says yes to a number once: a confirmed quote reopened as a revision is not won again.
+        // One row per yes, with nothing of the client: the days, the median and the average are worked out here.
+        var yeses = await quotes
+            .Where(q => q.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt >= start && e.OccurredAt < end)
+                && !context.Quotes.Any(o => o.StoreId == q.StoreId && o.Number == q.Number
+                    && o.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt < start)))
+            .Select(q => new
+            {
+                q.StoreId,
+                q.Number,
+                At = q.StatusEvents.Where(e => e.Status == QuoteStatusCodes.Confirmed).Min(e => e.OccurredAt),
+                Made = context.Quotes.Where(o => o.StoreId == q.StoreId && o.Number == q.Number).Select(o => o.CreatedAt).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        var won = yeses
+            .GroupBy(y => (y.StoreId, y.Number))
+            .Select(g => g.MinBy(y => y.At)!)
+            .Select(y => (Days: Math.Max(0, (y.At - y.Made.Min()).TotalDays), Remakes: Math.Max(0, y.Made.Count(made => made <= y.At) - 1)))
+            .OrderBy(y => y.Days)
+            .ToList();
+
+        var recalled = cohort.Where(q => q.StatusEvents.Any(r => r.Status == QuoteStatusCodes.Recalled && r.OccurredAt < end
+            && !q.StatusEvents.Any(c => c.Status == QuoteStatusCodes.Confirmed && c.OccurredAt < r.OccurredAt)));
+        var recalledCount = await recalled.CountAsync(cancellationToken);
+        var recalledConfirmed = await recalled
+            .CountAsync(q => q.StatusEvents.Any(e => e.Status == QuoteStatusCodes.Confirmed && e.OccurredAt < end), cancellationToken);
+
+        var today = clock.GetUtcNow().UtcDateTime.Date;
+        var (week, month, quarter) = (today.AddDays(-7), today.AddDays(-30), today.AddDays(-90));
+        var ages = await quotes.Open(context)
+            .GroupBy(q => q.CreatedAt >= week ? 0 : q.CreatedAt >= month ? 1 : q.CreatedAt >= quarter ? 2 : 3)
+            .Select(g => new { Age = g.Key, Count = g.Count(), Value = g.Sum(q => q.FinalPrice) })
+            .ToListAsync(cancellationToken);
+        var open = new (int From, int? To)[] { (0, 7), (8, 30), (31, 90), (91, null) }
+            .Select((age, i) => (age, Found: ages.FirstOrDefault(a => a.Age == i)))
+            .Select(a => new OpenQuotesAgeDto(a.age.From, a.age.To, a.Found?.Count ?? 0, a.Found?.Value ?? 0m))
+            .ToList();
+
+        return new SalesCycleDto(won.Count,
+            won.Count == 0 ? null : Math.Round((won[(won.Count - 1) / 2].Days + won[won.Count / 2].Days) / 2, 1),
+            won.Count(y => y.Days <= 7), won.Count(y => y.Days <= 30),
+            won.Count == 0 ? null : Math.Round(won.Average(y => y.Remakes), 1),
+            recalledCount, recalledConfirmed, open);
     }
 }

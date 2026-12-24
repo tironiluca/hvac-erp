@@ -92,6 +92,15 @@ describe('DemoApi statistics', () => {
     expect(report.months.reduce((sum, month) => sum + month.issuedCount, 0)).toBe(created.length);
     expect(get<Statistics>(api(), `/statistics?from=${from}&to=${to}&storeId=987654`).issuedCount).toBe(0);
     expect(call(api(), 'GET', '/statistics?from=2026-01-01').status).toBe(400);
+
+    const { cycle } = report;
+    expect(cycle.closedCount).toBeGreaterThan(0);
+    expect(cycle.closedCount).toBeLessThanOrEqual(count);
+    expect(cycle.closedWithin7Days).toBeLessThanOrEqual(cycle.closedWithin30Days);
+    expect(cycle.recalledConfirmedCount).toBeLessThanOrEqual(Math.min(cycle.recalledCount, report.cohortConfirmedCount));
+    expect(cycle.open.map((age) => age.fromDays)).toEqual([0, 8, 31, 91]);
+    // The same whatever the period, and nothing without a quote.
+    expect(get<Statistics>(api(), '/statistics?from=2020-01-01&to=2020-01-31').cycle).toMatchObject({ closedCount: 0, medianDays: null, open: cycle.open });
   });
 });
 

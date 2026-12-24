@@ -68,6 +68,52 @@ public class StatisticsServiceTests
     }
 
     [Fact]
+    public async Task How_quotes_are_won_counts_a_number_once_from_its_first_quote_to_its_first_yes()
+    {
+        using var db = TestDb.Create();
+        var client = TestDb.AddClient(db);
+        var start = From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var today = To.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+        void Quote(int number, int version, int revision, DateTime created, params (string Status, DateTime At)[] events)
+        {
+            var quote = new Quote { Client = client, Number = number, Version = version, Revision = revision, CreatedAt = created, FinalPrice = 100m,
+                CurrentStatus = events.Any(e => e.Status == QuoteStatusCodes.Confirmed) ? QuoteStatusCodes.Confirmed : QuoteStatusCodes.Draft };
+            foreach (var (status, at) in events) quote.StatusEvents.Add(new QuoteStatusEvent { Status = status, OccurredAt = at });
+            db.Quotes.Add(quote);
+        }
+
+        const string yes = QuoteStatusCodes.Confirmed, call = QuoteStatusCodes.Recalled;
+        Quote(1, 1, 0, start, (yes, start.AddDays(2)));                                          // 2 days
+        Quote(2, 1, 0, start.AddDays(-10));                                                      // the first of its number…
+        Quote(2, 1, 1, start.AddDays(1), (call, start.AddDays(5)), (yes, start.AddDays(10)));    // …won after 20 days, one remake
+        Quote(2, 2, 0, start.AddDays(11), (yes, start.AddDays(12)));                             // no second yes, no remake before it
+        Quote(3, 1, 0, start.AddDays(-50));
+        Quote(3, 1, 1, start.AddDays(-9), (yes, start.AddDays(-8)));                             // won before the period
+        Quote(3, 1, 2, start.AddDays(3), (yes, start.AddDays(4)));                               // reopened: not won again
+        Quote(4, 1, 0, start.AddDays(-40), (yes, start.AddDays(20)), (call, start.AddDays(21))); // 60 days
+        Quote(5, 1, 0, today.AddDays(-7), (call, today.AddDays(-1)));                            // open, 7 days old
+        Quote(6, 1, 0, today.AddDays(-9));                                                       // replaced
+        Quote(6, 1, 1, today.AddDays(-8));                                                       // open, 8 days old
+        Quote(7, 1, 0, today.AddDays(-91));                                                      // open, 91 days old
+        await db.SaveChangesAsync();
+
+        var cycle = (await new StatisticsService(db, new FixedClock(today)).GetAsync(From, To)).Cycle;
+
+        Assert.Equal((3, 20d, 1, 2, 0.3), (cycle.ClosedCount, cycle.MedianDays, cycle.ClosedWithin7Days, cycle.ClosedWithin30Days, cycle.AverageRemakes));
+        Assert.Equal((2, 1), (cycle.RecalledCount, cycle.RecalledConfirmedCount));
+        Assert.Equal([(0, 7, 1), (8, 30, 1), (31, 90, 0), (91, null, 1)], cycle.Open.Select(o => (o.FromDays, o.ToDays, o.Count)));
+
+        var none = (await new StatisticsService(db, new FixedClock(today)).GetAsync(From, To, storeId: 999)).Cycle;
+        Assert.Equal((0, null, null, 0), (none.ClosedCount, none.MedianDays, none.AverageRemakes, none.Open.Sum(o => o.Count)));
+    }
+
+    private sealed class FixedClock(DateTime now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(now);
+    }
+
+    [Fact]
     public async Task Invalid_dates_are_rejected()
     {
         using var db = TestDb.Create();

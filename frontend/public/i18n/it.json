@@ -47,7 +47,26 @@
     "repairStatuses": "Riparazioni aperte per stato",
     "metric": "Indicatore",
     "period": "Periodo",
-    "count": "Conteggio"
+    "count": "Conteggio",
+    "cycle": {
+      "title": "Come si vincono i preventivi",
+      "won": "Numeri di preventivo vinti",
+      "medianDays": "Giorni per un sì (mediana)",
+      "within": "{{won}} vinti: {{week}} entro 7 giorni, {{month}} entro 30",
+      "within7": "Vinti entro 7 giorni",
+      "within30": "Vinti entro 30 giorni",
+      "remakes": "Versioni e revisioni prima di un sì",
+      "remakesHint": "In media, dopo il primo preventivo",
+      "recalled": "Vinti dopo aver richiamato il cliente",
+      "notRecalled": "Senza richiamo",
+      "recalledCount": "Preventivi con richiamo",
+      "recalledConfirmed": "Preventivi con richiamo, confermati",
+      "open": "Preventivi aperti per età",
+      "openHint": "Oggi, qualunque sia il periodo sopra. Un preventivo sostituito da una revisione o vinto con un'altra versione non è aperto.",
+      "openCount": "Preventivi aperti, per età in giorni",
+      "openValue": "Valore dei preventivi aperti (EUR), per età in giorni",
+      "days": "{{days}} giorni"
+    }
   },
   "common": {
     "cancel": "Annulla",

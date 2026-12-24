@@ -7323,7 +7323,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days. */
+        /**
+         * Sales cohort, first-confirmation purchases and how quotes are won in an inclusive UTC date range of at most 366
+         *     days, with the open quotes by age as of today.
+         */
         get: {
             parameters: {
                 query?: {
@@ -9507,6 +9510,17 @@ export interface components {
             /** @description The fields whose value comes from the one that goes; every other keeps the value it has, empty or not. */
             take?: components["schemas"]["ClientField"][] | null;
         };
+        /** @description Open quotes created between two ages in days, both included; the oldest have no ToDays. */
+        OpenQuotesAgeDto: {
+            /** Format: int32 */
+            fromDays: number;
+            /** Format: int32 */
+            toDays: number | null;
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            value: number;
+        };
         /** @description A sales operator / agent; `Active` false once retired. */
         OperatorDto: {
             /** Format: int32 */
@@ -10536,6 +10550,46 @@ export interface components {
              */
             requeued: number;
         };
+        /** @description How quotes are won, with the report's filters. */
+        SalesCycleDto: {
+            /**
+             * Format: int32
+             * @description Quote numbers whose first yes falls in the period, whichever version or revision got it.
+             */
+            closedCount: number;
+            /**
+             * Format: double
+             * @description Half of them took at most this many days from the first quote of the number to the yes; null without any.
+             */
+            medianDays: number | null;
+            /**
+             * Format: int32
+             * @description Those that took at most 7 days.
+             */
+            closedWithin7Days: number;
+            /**
+             * Format: int32
+             * @description Those that took at most 30 days.
+             */
+            closedWithin30Days: number;
+            /**
+             * Format: double
+             * @description Versions and revisions made after the first quote and before the yes, on average; null without any yes.
+             */
+            averageRemakes: number | null;
+            /**
+             * Format: int32
+             * @description Quotes created in the period whose client was called back by its end, before any yes.
+             */
+            recalledCount: number;
+            /**
+             * Format: int32
+             * @description Those of them confirmed by the period's end.
+             */
+            recalledConfirmedCount: number;
+            /** @description Quotes a client can still say yes to, by age today (UTC) whatever the period: always the four ages, youngest first. */
+            open: components["schemas"]["OpenQuotesAgeDto"][];
+        };
         /** @description Enters or changes days off. */
         SaveDayOffRequest: {
             /**
@@ -10868,6 +10922,8 @@ export interface components {
             /** Format: double */
             purchaseValue: number;
             months: components["schemas"]["StatisticsMonthDto"][];
+            /** @description How quotes are won, with the report's filters. */
+            cycle: components["schemas"]["SalesCycleDto"];
         };
         /** @description Quotes created in a UTC calendar month within the selected period, with their confirmations by the period end. */
         StatisticsMonthDto: {

@@ -11,7 +11,10 @@ namespace HvacErp.Api.Controllers;
 [Route("api/statistics")]
 public class StatisticsController(IStatisticsService statistics) : ControllerBase
 {
-    /// <summary>Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days.</summary>
+    /// <summary>
+    /// Sales cohort, first-confirmation purchases and how quotes are won in an inclusive UTC date range of at most 366
+    /// days, with the open quotes by age as of today.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<StatisticsDto>> Get([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
         [FromQuery] int? storeId, [FromQuery] int? operatorId, [FromQuery] string? department,
