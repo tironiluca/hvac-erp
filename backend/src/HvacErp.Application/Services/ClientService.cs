@@ -22,11 +22,13 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
         if (request.SearchTerm is { } search)
         {
             var term = search.ToLower();
+            var merged = await context.ClientsFormerlyAsync(term, cancellationToken);
             query = query.Where(c =>
                 c.FullName.ToLower().Contains(term) ||
                 c.Code.ToLower().Contains(term) ||
                 (c.Phone != null && c.Phone.ToLower().Contains(term)) ||
-                (c.Mobile != null && c.Mobile.ToLower().Contains(term)));
+                (c.Mobile != null && c.Mobile.ToLower().Contains(term)) ||
+                merged.Contains(c.Id));
         }
 
         if (request.SourceId is { } sourceId)
@@ -60,6 +62,8 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
         // The database narrows the clients down on the bare letters and digits; what they really share is worked out below.
         var candidates = await context.Clients
             .Where(c => c.Id != request.ExceptId)
+            .Where(c => request.ExceptId == null || !context.ClientDistinctions.Any(d =>
+                (d.FirstClientId == request.ExceptId && d.SecondClientId == c.Id) || (d.SecondClientId == request.ExceptId && d.FirstClientId == c.Id)))
             .Select(c => new
             {
                 Client = c,
@@ -97,6 +101,7 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
     {
         var client = new Client();
         await context.EnsureOfferedClientSourceAsync(request.SourceId, null, cancellationToken);
+        await EnsureNotFormerAsync(request.Code, cancellationToken);
         Apply(client, request);
         context.Clients.Add(client);
         await context.SaveChangesAsync(cancellationToken);
@@ -109,6 +114,7 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
             ?? throw new NotFoundException(nameof(Client), id);
         client.EnsureUnchangedSince(request.RowVersion);
         await context.EnsureOfferedClientSourceAsync(request.SourceId, client.SourceId, cancellationToken);
+        if (request.Code != client.Code) await EnsureNotFormerAsync(request.Code, cancellationToken);
         Apply(client, request);
         await context.SaveEditAsync(client, id, context.Clients.Where(c => c.Id == id), currentUser.Name, cancellationToken);
         return await GetByIdAsync(id, cancellationToken);
@@ -138,6 +144,19 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>A code of a merged client still leads to the one it became, in searches and imports: nobody else may have it.</summary>
+    private async Task EnsureNotFormerAsync(string code, CancellationToken cancellationToken)
+    {
+        var became = await context.ClientFormerCodes
+            .Where(c => c.Code.ToLower() == code.ToLower())
+            .Select(c => c.Client.Code + " " + c.Client.FullName)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (became is not null)
+        {
+            throw new ConflictException($"The code '{code}' belonged to a client who was merged into '{became}'. Choose another.");
+        }
+    }
+
     private static void Apply(Client client, UpsertClientRequest request)
     {
         client.Code = request.Code;
@@ -155,7 +174,7 @@ public class ClientService(IAppDbContext context, ICurrentUser currentUser) : IC
     }
 
     /// <summary>The DTO as a projection, so a read selects only the columns it returns.</summary>
-    private static readonly System.Linq.Expressions.Expression<Func<Client, ClientDto>> ToDto = c => new ClientDto(
+    internal static readonly System.Linq.Expressions.Expression<Func<Client, ClientDto>> ToDto = c => new ClientDto(
         c.Id, c.Code, c.FullName, c.Address, c.City, c.Phone, c.Mobile, c.Email, c.TaxCode,
         c.ShippingAddress, c.ShippingCity, c.SourceId, c.Source == null ? null : c.Source.Description, c.ReferredByClientId,
         c.ConcurrencyToken.ToString());

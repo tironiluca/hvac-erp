@@ -875,7 +875,7 @@
     }
   },
   "auditLog": {
-    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, repair visit, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports are recorded too.",
+    "subtitle": "Every change to the company's access, settings, catalogue and clients, and every deleted quote, repair, repair visit, installation or F-gas record. Secrets are recorded as changed, never their value. Client data exports and merges are recorded too.",
     "search": "Search by person or record key",
     "empty": "No changes recorded.",
     "at": "When",
@@ -891,7 +891,8 @@
       "Created": "Created",
       "Updated": "Updated",
       "Deleted": "Deleted",
-      "Exported": "Exported"
+      "Exported": "Exported",
+      "Merged": "Merged"
     },
     "entities": {
       "Tenant": "Company",
@@ -1278,6 +1279,35 @@
       },
       "confirm": "{{ name }} ({{ code }}) already has this tax code. Save this as a separate client?"
     },
+    "duplicates": {
+      "title": "Possible duplicates",
+      "subtitle": "Clients who share a tax code, a phone number or an e-mail. Open a pair to compare the two: nothing is merged by itself.",
+      "empty": "No possible duplicates.",
+      "first": "Entered first",
+      "second": "Entered later",
+      "same": "In common",
+      "pair": "Clients"
+    },
+    "merge": {
+      "title": "Compare two clients",
+      "hint": "Merging moves the quotes, repairs and referrals of one client to the other, in every store, and removes it. Its code still finds the client that stays.",
+      "keep": "Which one stays",
+      "quotes": "Quotes: {{ count }}",
+      "repairs": "Repairs: {{ count }}",
+      "referred": "Clients referred: {{ count }}",
+      "nothing": "empty",
+      "obstacles": {
+        "DifferentTaxCodes": "They have different tax codes, so they are not the same customer. If one is wrong, correct it first.",
+        "OrderNotSent": "An order of the client that would go has not reached the ERP yet. Send it first, or keep that client instead."
+      },
+      "distinct": "Not the same",
+      "distinctSaved": "Noted: these two are no longer proposed",
+      "action": "Merge",
+      "confirm": "Merge {{ gone }} into {{ kept }}? {{ gone }} is removed. This cannot be undone.",
+      "done": "The two clients are now one",
+      "loadError": "Could not compare the two clients",
+      "error": "Could not save this"
+    },
     "page": {
       "open": "Open the page of {{ name }}",
       "back": "All clients",
@@ -1304,7 +1334,8 @@
       "showLess": "Show fewer",
       "newestOnly": "The newest {{ count }} of {{ total }}.",
       "missing": "This client does not exist, or belongs to another company.",
-      "loadError": "Could not load the client"
+      "loadError": "Could not load the client",
+      "formerCodes": "Former codes"
     }
   },
   "quotes": {

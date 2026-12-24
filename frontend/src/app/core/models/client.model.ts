@@ -12,6 +12,20 @@ export type ClientMatchRequest = ApiSchemas['ClientMatchRequest'];
 /** A client who may be the one being entered, and what they share. */
 export type ClientMatch = ApiSchemas['ClientMatchDto'];
 
+/** Two clients who may be the same (`GET /api/clients/duplicates`). */
+export type ClientDuplicate = ApiSchemas['ClientDuplicateDto'];
+
+/** What merging one client into another would do, and what is in the way. */
+export type ClientMergePreview = ApiSchemas['ClientMergePreviewDto'];
+
+/** One of the two clients of a merge, and how much they have. */
+export type ClientMergeSide = ApiSchemas['ClientMergeSideDto'];
+
+/** A field a merge can take from either client. */
+export type ClientField = ApiSchemas['ClientField'];
+
+export type MergeClientsRequest = ApiSchemas['MergeClientsRequest'];
+
 /** A page of the client registry: `search` matches name, code, phone or mobile; sortable by `fullName`, `code`, `city`, `source`. */
 export type ClientListQuery = ApiQuery<'/api/clients'>;
 

@@ -73,6 +73,70 @@ public enum ClientMatchField
 /// <param name="Strong">Whether it is almost certainly the same customer (the same tax code).</param>
 public record ClientMatchDto(int Id, string Code, string FullName, string? City, IReadOnlyList<ClientMatchField> Same, bool Strong);
 
+/// <summary>Two clients who may be the same.</summary>
+/// <param name="First">The one entered first.</param>
+/// <param name="Second">The one entered later.</param>
+/// <param name="Same">What they have in common.</param>
+/// <param name="Strong">Whether they are almost certainly the same customer (the same tax code).</param>
+public record ClientDuplicateDto(ClientDto First, ClientDto Second, IReadOnlyList<ClientMatchField> Same, bool Strong);
+
+/// <summary>Says whether two clients are different people, so that they are no longer proposed as duplicates.</summary>
+/// <param name="FirstId">One of them; the order does not matter.</param>
+/// <param name="SecondId">The other.</param>
+/// <param name="Distinct">False takes it back.</param>
+public record SetClientsDistinctRequest(int FirstId, int SecondId, bool Distinct);
+
+/// <summary>What stops two clients from becoming one.</summary>
+public enum ClientMergeObstacle
+{
+    /// <summary>They have different tax codes, so they are different customers, or one was typed wrong.</summary>
+    DifferentTaxCodes,
+
+    /// <summary>An order that names the client who goes has not reached the ERP yet.</summary>
+    OrderNotSent,
+}
+
+/// <summary>One of the two clients of a merge.</summary>
+/// <param name="Client">The registry entry, with the version to send back.</param>
+/// <param name="ReferredByName">The name of the client who referred them, if any.</param>
+/// <param name="Quotes">How many quotes they have, in every store.</param>
+/// <param name="Repairs">How many repairs they have, in every store.</param>
+/// <param name="Referred">How many clients they referred.</param>
+public record ClientMergeSideDto(ClientDto Client, string? ReferredByName, int Quotes, int Repairs, int Referred);
+
+/// <summary>What a merge would do.</summary>
+/// <param name="Keep">The client that stays.</param>
+/// <param name="Remove">The one whose quotes, repairs and referrals move to the first, and that is then removed.</param>
+/// <param name="Obstacles">What is in the way; empty when they can be merged. Keeping the other one may have fewer.</param>
+public record ClientMergePreviewDto(ClientMergeSideDto Keep, ClientMergeSideDto Remove, IReadOnlyList<ClientMergeObstacle> Obstacles);
+
+/// <summary>A field of a client that a merge can take from either of the two.</summary>
+public enum ClientField
+{
+    FullName,
+    Address,
+    City,
+    Phone,
+    Mobile,
+    Email,
+    TaxCode,
+    ShippingAddress,
+    ShippingCity,
+    Source,
+    ReferredBy,
+}
+
+/// <summary>Merges a client into the one the address names.</summary>
+/// <param name="RemoveId">The client that goes.</param>
+/// <param name="KeepVersion">The <c>RowVersion</c> of the one that stays, as it was compared.</param>
+/// <param name="RemoveVersion">The <c>RowVersion</c> of the one that goes, as it was compared.</param>
+/// <param name="Take">The fields whose value comes from the one that goes; every other keeps the value it has, empty or not.</param>
+public record MergeClientsRequest(
+    int RemoveId,
+    string KeepVersion,
+    string RemoveVersion,
+    IReadOnlyList<ClientField>? Take = null);
+
 /// <summary>
 /// Everything held about one client, for a data-access request: their registry entry and every quote,
 /// order sent to the ERP, repair, installation and F-Gas record that names them. Documents are listed
@@ -92,6 +156,7 @@ public record ClientDataExportDto(
     string? ExportedBy,
     ClientDto Client,
     string? ReferredByClientCode,
+    IReadOnlyList<string> FormerCodes,
     IReadOnlyList<QuoteDetailDto> Quotes,
     IReadOnlyList<ClientErpOrderDto> ErpOrders,
     IReadOnlyList<RepairDetailDto> Repairs,
@@ -121,6 +186,7 @@ public record ClientErpOrderDto(
 /// </summary>
 /// <param name="Client">The registry entry.</param>
 /// <param name="ReferredByClientName">The name of the client who referred them, if any.</param>
+/// <param name="FormerCodes">The codes of clients merged into this one.</param>
 /// <param name="Quotes">Their quotes, newest first.</param>
 /// <param name="Appointments">Installations and repair visits together, latest date first (so the coming ones lead).</param>
 /// <param name="Repairs">Their repairs and revisions, newest first.</param>
@@ -129,6 +195,7 @@ public record ClientErpOrderDto(
 public record ClientOverviewDto(
     ClientDto Client,
     string? ReferredByClientName,
+    IReadOnlyList<string> FormerCodes,
     ClientRecordsDto<QuoteListItemDto> Quotes,
     ClientRecordsDto<ClientAppointmentDto> Appointments,
     ClientRecordsDto<RepairListItemDto> Repairs,

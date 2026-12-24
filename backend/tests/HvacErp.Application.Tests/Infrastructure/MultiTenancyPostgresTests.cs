@@ -233,6 +233,7 @@ public class MultiTenancyPostgresTests
                 INSERT INTO store_access (tenant_membership_id, store_id, tenant_id)
                 SELECT id, 1, 1 FROM tenant_memberships WHERE user_id = '{alfaClerk}';
                 INSERT INTO clients (tenant_id, code, full_name) VALUES (1, 'C1', 'Alfa client'), (2, 'C1', 'Beta client');
+                INSERT INTO client_former_codes (tenant_id, client_id, code, merged_at) SELECT tenant_id, id, 'OLD', now() FROM clients;
                 INSERT INTO quotes (tenant_id, store_id, number, version, revision, client_id, department, created_at, predisposed, vat,
                     manual_discount, machines_price, installation_price, rounding, final_price, current_status)
                 SELECT c.tenant_id, s.id, 1, 1, 0, c.id, 'Store', now(), false, 'Standard22', 0, 0, 0, 0, 0, 'Draft'
@@ -325,6 +326,14 @@ public class MultiTenancyPostgresTests
             await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE days_off SET tenant_id = 1 WHERE tenant_id = 2"));
             Assert.Equal(0, await ExecuteAs(db, alfaStock, "DELETE FROM days_off"));
             Assert.Equal(1, await ExecuteAs(db, alfaClerk, "DELETE FROM days_off"));
+            // A merged client's code: everyone finds the client by it, only the Admin merges, and never into another company.
+            Assert.Equal(1L, await As<long>(db, alfaStock, "SELECT count(*) FROM client_former_codes"));
+            Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM client_former_codes"));
+            Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE client_former_codes SET code = 'changed'"));
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE client_former_codes SET tenant_id = 1, code = 'theirs' WHERE tenant_id = 2"));
+            await AssertDeniedAs(db, alfaClerk, "INSERT INTO client_distinctions (tenant_id, first_client_id, second_client_id, marked_at) SELECT 1, 0, id, now() FROM clients");
+            await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO client_distinctions (tenant_id, first_client_id, second_client_id, marked_at) SELECT 1, min(id), max(id), now() FROM clients"));
             // How long the company's work takes: everyone reads theirs, its Admin alone sets it.
             Assert.Equal(1L, await As<long>(db, alfaStock, "SELECT count(*) FROM installation_times"));
             Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM installation_times"));

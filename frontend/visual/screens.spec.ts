@@ -57,6 +57,16 @@ const SCREENS: Screen[] = [
       await page.locator('.client-matches').scrollIntoViewIfNeeded();
     },
   },
+  { name: 'client-duplicates', route: '/clients/duplicates', looks: [desktop, phone] },
+  {
+    name: 'client-merge',
+    route: '/clients/duplicates',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await page.getByText('Giordano Francesca').click();
+      await page.locator('.merge__row').first().waitFor();
+    },
+  },
   {
     name: 'quote-summary',
     route: '/quotes/22',

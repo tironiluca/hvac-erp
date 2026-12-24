@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Possible duplicates**: an Admin sees which clients may be the same, compares two side by side, and says that they are
+  not, or merges them with all their quotes and repairs ([#169](https://github.com/tironiluca/hvac-erp/issues/169),
+  [features.md](docs/features.md#possible-duplicates)). **Deployment**: apply the migration `ClientMerges` before the new
+  version starts; it adds two tables and lets the audit log take merges.
 - **Already a client?** The client form names clients with the same tax code, phone number or e-mail, and asks before
   saving a second one with the same tax code ([#169](https://github.com/tironiluca/hvac-erp/issues/169),
   [features.md](docs/features.md#client-page)). Nothing to do for a deployment.

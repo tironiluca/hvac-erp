@@ -41,6 +41,10 @@
       <section class="hvac-card" [attr.aria-label]="'clients.page.details' | transloco">
         <h2 class="hvac-card__title">{{ 'clients.page.details' | transloco }}</h2>
         <dl class="client__details">
+          @if (o.formerCodes.length) {
+            <dt>{{ 'clients.page.formerCodes' | transloco }}</dt>
+            <dd>{{ o.formerCodes.join(', ') }}</dd>
+          }
           @if (o.client.mobile; as mobile) {
             <dt>{{ 'clients.mobile' | transloco }}</dt>
             <dd>

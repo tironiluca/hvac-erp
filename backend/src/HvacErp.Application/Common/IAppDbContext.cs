@@ -71,6 +71,8 @@ public interface IAppDbContext
     DbSet<TimeBlock> TimeBlocks { get; }
     DbSet<AppointmentInstaller> AppointmentInstallers { get; }
     DbSet<DayOff> DaysOff { get; }
+    DbSet<ClientFormerCode> ClientFormerCodes { get; }
+    DbSet<ClientDistinction> ClientDistinctions { get; }
 
     DbSet<PortalBranding> PortalBrandings { get; }
     DbSet<TenantBranding> TenantBrandings { get; }

@@ -29,12 +29,13 @@ import { describeChanges } from './audit-changes';
 /** How many change lines a row shows before folding the rest into "+N". */
 const SHOWN_CHANGES = 3;
 
-/** The shared status-chip colour of each action: green, blue, red, and amber for a copy taken. */
+/** The shared status-chip colour of each action: green, blue, red, and amber for a copy taken or two clients made one. */
 const ACTION_CHIPS: Record<AuditAction, string> = {
   Created: 'closed',
   Updated: 'confirmed',
   Deleted: 'urgent',
   Exported: 'recalled',
+  Merged: 'recalled',
 };
 
 function changeLines(entry: AuditEntry, t: (key: string) => string): string[] {

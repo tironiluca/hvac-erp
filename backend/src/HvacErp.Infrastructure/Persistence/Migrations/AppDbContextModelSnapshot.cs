@@ -247,7 +247,7 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
 
                     b.ToTable("audit_entries", null, t =>
                         {
-                            t.HasCheckConstraint("ck_audit_entries_action", "action IN ('Created', 'Updated', 'Deleted', 'Exported')");
+                            t.HasCheckConstraint("ck_audit_entries_action", "action IN ('Created', 'Updated', 'Deleted', 'Exported', 'Merged')");
                         });
                 });
 
@@ -353,6 +353,97 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_clients_tenant_id_full_name_id");
 
                     b.ToTable("clients", (string)null);
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ClientDistinction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FirstClientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_client_id");
+
+                    b.Property<DateTime>("MarkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marked_at");
+
+                    b.Property<string>("MarkedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("marked_by");
+
+                    b.Property<int>("SecondClientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("second_client_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_distinctions");
+
+                    b.HasIndex("SecondClientId")
+                        .HasDatabaseName("ix_client_distinctions_second_client_id");
+
+                    b.HasIndex("FirstClientId", "SecondClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_distinctions_first_client_id_second_client_id");
+
+                    b.ToTable("client_distinctions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_client_distinctions_order", "first_client_id < second_client_id");
+                        });
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ClientFormerCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("MergedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("merged_at");
+
+                    b.Property<string>("MergedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("merged_by");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_former_codes");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_client_former_codes_client_id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_former_codes_tenant_id_code");
+
+                    b.ToTable("client_former_codes", (string)null);
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.ClientSource", b =>
@@ -3447,6 +3538,39 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("ReferredByClient");
 
                     b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ClientDistinction", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Client", "FirstClient")
+                        .WithMany()
+                        .HasForeignKey("FirstClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_distinctions_clients_first_client_id");
+
+                    b.HasOne("HvacErp.Domain.Entities.Client", "SecondClient")
+                        .WithMany()
+                        .HasForeignKey("SecondClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_distinctions_clients_second_client_id");
+
+                    b.Navigation("FirstClient");
+
+                    b.Navigation("SecondClient");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.ClientFormerCode", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_former_codes_clients_client_id");
+
+                    b.Navigation("Client");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.DayOff", b =>

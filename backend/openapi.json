@@ -2576,6 +2576,264 @@
         }
       }
     },
+    "/api/clients/duplicates": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Pairs of clients who may be the same, the surest first: the same tax code (`strong`), phone number or e-mail.\nLeft out: pairs with different tax codes, those said to be different people, and a number or e-mail that more than\nfive clients share. Paged by `page` and `size`. Admin only.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based page number; a page past the last one is empty, not an error.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Free text the list matches against its searchable columns; blank: no search.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDuplicateDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDuplicateDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDuplicateDtoPagedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/duplicates/distinct": {
+      "put": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Remembers that two clients are different people, so that they are no longer proposed as duplicates, or forgets it. Admin only.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetClientsDistinctRequest"
+                  }
+                ],
+                "description": "Says whether two clients are different people, so that they are no longer proposed as duplicates."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetClientsDistinctRequest"
+                  }
+                ],
+                "description": "Says whether two clients are different people, so that they are no longer proposed as duplicates."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetClientsDistinctRequest"
+                  }
+                ],
+                "description": "Says whether two clients are different people, so that they are no longer proposed as duplicates."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/clients/{id}/merge/{otherId}": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "What merging client `otherId` into this one would do: both clients, how much each has, and what is in the way.\nChanges nothing. Admin only; the caller must work across every store (400 otherwise).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientMergePreviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientMergePreviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientMergePreviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/{id}/merge": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Merges another client into this one: its quotes, repairs and referrals move here, its code is kept as a former one,\nand it is removed, all or nothing. Recorded in the audit trail; it cannot be undone. 400 when something is in the way\n(see the preview), 409 when either client changed since it was compared. Admin only; the caller must work across every store.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MergeClientsRequest"
+                  }
+                ],
+                "description": "Merges a client into the one the address names."
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MergeClientsRequest"
+                  }
+                ],
+                "description": "Merges a client into the one the address names."
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MergeClientsRequest"
+                  }
+                ],
+                "description": "Merges a client into the one the address names."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/branding": {
       "get": {
         "tags": [
@@ -11018,6 +11276,7 @@
           "exportedBy",
           "client",
           "referredByClientCode",
+          "formerCodes",
           "quotes",
           "erpOrders",
           "repairs",
@@ -11048,6 +11307,12 @@
             "type": "string",
             "description": "The code of the client who referred them, if any.",
             "nullable": true
+          },
+          "formerCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "quotes": {
             "type": "array",
@@ -11287,6 +11552,81 @@
         "additionalProperties": false,
         "description": "One page of a list, with the number of rows matching the request across every page."
       },
+      "ClientDuplicateDto": {
+        "required": [
+          "first",
+          "second",
+          "same",
+          "strong"
+        ],
+        "type": "object",
+        "properties": {
+          "first": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDto"
+              }
+            ],
+            "description": "The one entered first."
+          },
+          "second": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDto"
+              }
+            ],
+            "description": "The one entered later."
+          },
+          "same": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientMatchField"
+            },
+            "description": "What they have in common."
+          },
+          "strong": {
+            "type": "boolean",
+            "description": "Whether they are almost certainly the same customer (the same tax code)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Two clients who may be the same."
+      },
+      "ClientDuplicateDtoPagedResult": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientDuplicateDto"
+            },
+            "description": "The rows of this page, in the requested order."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the search and filters, across every page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page returned (1-based).",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "description": "The page size used.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, with the number of rows matching the request across every page."
+      },
       "ClientErpOrderDto": {
         "required": [
           "quoteId",
@@ -11438,6 +11778,23 @@
         "additionalProperties": false,
         "description": "One kind of record on the client page."
       },
+      "ClientField": {
+        "enum": [
+          "FullName",
+          "Address",
+          "City",
+          "Phone",
+          "Mobile",
+          "Email",
+          "TaxCode",
+          "ShippingAddress",
+          "ShippingCity",
+          "Source",
+          "ReferredBy"
+        ],
+        "type": "string",
+        "description": "A field of a client that a merge can take from either of the two."
+      },
       "ClientMatchDto": {
         "required": [
           "id",
@@ -11516,10 +11873,96 @@
         "additionalProperties": false,
         "description": "What is about to be saved for a client, to look for others it may already be."
       },
+      "ClientMergeObstacle": {
+        "enum": [
+          "DifferentTaxCodes",
+          "OrderNotSent"
+        ],
+        "type": "string",
+        "description": "What stops two clients from becoming one."
+      },
+      "ClientMergePreviewDto": {
+        "required": [
+          "keep",
+          "remove",
+          "obstacles"
+        ],
+        "type": "object",
+        "properties": {
+          "keep": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientMergeSideDto"
+              }
+            ],
+            "description": "The client that stays."
+          },
+          "remove": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientMergeSideDto"
+              }
+            ],
+            "description": "The one whose quotes, repairs and referrals move to the first, and that is then removed."
+          },
+          "obstacles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientMergeObstacle"
+            },
+            "description": "What is in the way; empty when they can be merged. Keeping the other one may have fewer."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a merge would do."
+      },
+      "ClientMergeSideDto": {
+        "required": [
+          "client",
+          "referredByName",
+          "quotes",
+          "repairs",
+          "referred"
+        ],
+        "type": "object",
+        "properties": {
+          "client": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientDto"
+              }
+            ],
+            "description": "The registry entry, with the version to send back."
+          },
+          "referredByName": {
+            "type": "string",
+            "description": "The name of the client who referred them, if any.",
+            "nullable": true
+          },
+          "quotes": {
+            "type": "integer",
+            "description": "How many quotes they have, in every store.",
+            "format": "int32"
+          },
+          "repairs": {
+            "type": "integer",
+            "description": "How many repairs they have, in every store.",
+            "format": "int32"
+          },
+          "referred": {
+            "type": "integer",
+            "description": "How many clients they referred.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One of the two clients of a merge."
+      },
       "ClientOverviewDto": {
         "required": [
           "client",
           "referredByClientName",
+          "formerCodes",
           "quotes",
           "appointments",
           "repairs",
@@ -11540,6 +11983,13 @@
             "type": "string",
             "description": "The name of the client who referred them, if any.",
             "nullable": true
+          },
+          "formerCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The codes of clients merged into this one."
           },
           "quotes": {
             "allOf": [
@@ -14090,6 +14540,39 @@
         "additionalProperties": false,
         "description": "A member of the current tenant: the person, their role there and the stores they may work in."
       },
+      "MergeClientsRequest": {
+        "required": [
+          "removeId",
+          "keepVersion",
+          "removeVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "removeId": {
+            "type": "integer",
+            "description": "The client that goes.",
+            "format": "int32"
+          },
+          "keepVersion": {
+            "type": "string",
+            "description": "The `RowVersion` of the one that stays, as it was compared."
+          },
+          "removeVersion": {
+            "type": "string",
+            "description": "The `RowVersion` of the one that goes, as it was compared."
+          },
+          "take": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientField"
+            },
+            "description": "The fields whose value comes from the one that goes; every other keeps the value it has, empty or not.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Merges a client into the one the address names."
+      },
       "OperatorDto": {
         "required": [
           "id",
@@ -14793,6 +15276,40 @@
         },
         "additionalProperties": false,
         "description": "One page of a list, with the number of rows matching the request across every page."
+      },
+      "ProblemDetails": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
       },
       "ProductAdminDto": {
         "required": [
@@ -17445,6 +17962,32 @@
         },
         "additionalProperties": false,
         "description": "Records how far an appointment has come."
+      },
+      "SetClientsDistinctRequest": {
+        "required": [
+          "firstId",
+          "secondId",
+          "distinct"
+        ],
+        "type": "object",
+        "properties": {
+          "firstId": {
+            "type": "integer",
+            "description": "One of them; the order does not matter.",
+            "format": "int32"
+          },
+          "secondId": {
+            "type": "integer",
+            "description": "The other.",
+            "format": "int32"
+          },
+          "distinct": {
+            "type": "boolean",
+            "description": "False takes it back."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Says whether two clients are different people, so that they are no longer proposed as duplicates."
       },
       "SetInstallerCrewRequest": {
         "type": "object",

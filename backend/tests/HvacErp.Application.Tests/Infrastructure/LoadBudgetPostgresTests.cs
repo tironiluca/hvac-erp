@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Xunit.Abstractions;
+using HvacErp.Application.Common;
 using HvacErp.Application.Dtos;
 using HvacErp.Application.Pricing;
 using HvacErp.Application.Services;
 using HvacErp.Application.Tests.Support;
+using HvacErp.Domain.Enums;
 using HvacErp.Infrastructure.Persistence;
 using HvacErp.Infrastructure.Persistence.Seed;
 
@@ -55,6 +57,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
 
             var user = new FakeCurrentUser();
             var clients = new ClientService(db, new FakeCurrentUser());
+            var merges = new ClientMergeService(db, clients, new FakeCurrentUser(role: UserRole.Admin), TimeProvider.System);
             var quotes = new QuoteService(db, new QuoteNumberingService(db), new QuotePricingService(db), user);
             var repairs = new RepairService(db, user);
             var installations = new InstallationService(db, user, new RecordingCalendarNotifier());
@@ -68,6 +71,7 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                 ("clients, last page", async () => (await clients.ListAsync(new ClientListQuery { Page = 52 })).Items.Count),
                 ("clients, search", async () => (await clients.ListAsync(new ClientListQuery { Search = "ross" })).Items.Count),
                 ("clients, who it may already be", async () => (await clients.FindMatchesAsync(new ClientMatchRequest("RSSMRA80A01F205X", "02 5550199", "333 5550199", "no.one@example.com"))).Count + 1),
+                ("clients, possible duplicates", async () => (await merges.ListDuplicatesAsync(new PageRequest())).Total + 1),
                 ("quotes, first page", async () => (await quotes.ListAsync(new QuoteListQuery())).Items.Count),
                 ("quotes, by status", async () => (await quotes.ListAsync(new QuoteListQuery { Status = "Confirmed" })).Items.Count),
                 ("quotes, by client name", async () => (await quotes.ListAsync(new QuoteListQuery { Sort = "client" })).Items.Count),

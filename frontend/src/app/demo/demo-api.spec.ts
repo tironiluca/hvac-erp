@@ -6,7 +6,8 @@ import { DemoData, shiftDates, weeksSince } from './demo-data';
 import { UnitMatrix, UnitMatrixListItem } from '../core/models/catalogue.model';
 import { Product } from '../core/models/lookup.model';
 import type { Dashboard } from '../core/models/dashboard.model';
-import { ClientOverview } from '../core/models/client.model';
+import { AuditEntry } from '../core/models/audit.model';
+import { Client, ClientDuplicate, ClientMergePreview, ClientOverview } from '../core/models/client.model';
 import { DayOff } from '../core/models/day-off.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
@@ -204,6 +205,31 @@ describe('DemoApi screens', () => {
 });
 
 describe('DemoApi edits', () => {
+  it('proposes clients entered twice, forgets a pair said to be different, and merges one', () => {
+    const demo = api();
+    const pairs = () => get<PagedResult<ClientDuplicate>>(demo, '/clients/duplicates').items;
+    const [strong, weak] = pairs();
+    expect(pairs().map((p) => [p.first.code, p.second.code, p.same, p.strong])).toEqual([
+      ['DEMO0007', 'DEMO0122', ['TaxCode', 'Phone'], true],
+      ['DEMO0002', 'DEMO0034', ['Phone'], false],
+    ]);
+
+    call(demo, 'PUT', '/clients/duplicates/distinct', { firstId: weak.second.id, secondId: weak.first.id, distinct: true });
+    expect(pairs()).toHaveLength(1);
+
+    const { keep, remove } = get<ClientMergePreview>(demo, `/clients/${strong.second.id}/merge/${strong.first.id}`);
+    expect([keep.repairs, remove.repairs]).toEqual([0, 1]);
+    const { status } = call(demo, 'POST', `/clients/${keep.client.id}/merge`, { removeId: remove.client.id, keepVersion: '', removeVersion: '', take: ['Phone'] });
+    expect(status).toBe(200);
+
+    expect(pairs()).toEqual([]);
+    const page = get<ClientOverview>(demo, `/clients/${keep.client.id}/overview`);
+    expect([page.formerCodes, page.client.phone, page.client.fullName, page.repairs.total]).toEqual([['DEMO0007'], remove.client.phone, 'Giordano Francesca', 1]);
+    expect(call(demo, 'GET', `/clients/${remove.client.id}`).status).toBe(404);
+    expect(get<PagedResult<Client>>(demo, '/clients?search=demo0007').items.map((c) => c.code)).toEqual(['DEMO0122']);
+    expect(get<PagedResult<AuditEntry>>(demo, '/audit-entries?action=Merged').total).toBe(1);
+  });
+
   it('follows quotes up: due on the dashboard and in the list until done', () => {
     type FollowUps = { followUps: { overdue: number; today: number; items: { id: number; quoteId: number }[] } };
     const demo = api();

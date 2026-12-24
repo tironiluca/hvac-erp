@@ -462,7 +462,19 @@ public static class DemoDataSeeder
                 SourceId = Chance(0.85) ? Pick(sources).Id : null,
             });
         }
+        // Two are entered twice, as happens, for the list of possible duplicates: one with the same tax code, one with the same number.
+        EnteredAgain(list[6], list[121]);
+        EnteredAgain(list[1], list[33]);
         return list;
+    }
+
+    /// <summary>Makes <paramref name="again"/> the same person as <paramref name="first"/>, typed another way and with less.</summary>
+    private static void EnteredAgain(Client first, Client again)
+    {
+        again.FullName = string.Join(' ', first.FullName.Split(' ').Reverse());
+        (again.Address, again.City, again.Phone, again.Email) = (first.Address, first.City, null, null);
+        again.Mobile = "+39" + first.Mobile!.Replace(" ", "");
+        again.TaxCode = first.TaxCode?.ToLowerInvariant();
     }
 
     // ---------------------------------------------------------------- quotes

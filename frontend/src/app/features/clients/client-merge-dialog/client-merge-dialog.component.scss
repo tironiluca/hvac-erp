@@ -1,0 +1,59 @@
+// A field per row, its label above the two values: the same on a phone.
+.merge__row {
+  padding: 8px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.merge__label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.merge__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.merge__side {
+  min-width: 0;
+  // The circle under its label: the space around it is only there to be touched.
+  margin-left: -10px;
+  overflow-wrap: anywhere;
+}
+
+// Room for a tax code in one line, beside another.
+@media (max-width: 599px) {
+  .merge__sides {
+    gap: 0 8px;
+  }
+
+  .merge__side {
+    --mat-radio-label-text-size: 13px;
+    --mat-radio-label-text-tracking: 0;
+  }
+}
+
+.merge__detail {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.merge__obstacle {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
+.merge__distinct {
+  margin-right: auto;
+}

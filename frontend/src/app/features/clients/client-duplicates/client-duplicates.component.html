@@ -1,0 +1,60 @@
+<div class="hvac-page">
+  <header class="hvac-page__header">
+    <div class="duplicates__title">
+      <a
+        mat-icon-button
+        routerLink="/clients"
+        [matTooltip]="'clients.page.back' | transloco"
+        [attr.aria-label]="'clients.page.back' | transloco"
+      >
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      <div>
+        <h1>{{ 'clients.duplicates.title' | transloco }}</h1>
+        <p class="hvac-page__subtitle">{{ 'clients.duplicates.subtitle' | transloco }}</p>
+      </div>
+    </div>
+  </header>
+
+  <hvac-data-table
+    label="clients.duplicates.title"
+    emptyText="clients.duplicates.empty"
+    [columns]="columns"
+    [summary]="summary"
+    [query]="query"
+    [list]="pairs"
+    [trackBy]="trackPair"
+    (rowClick)="compare($event)"
+  >
+    <ng-template hvacCell="first" let-pair>
+      <span class="hvac-table__primary">{{ pair.first.fullName }}</span>
+      <span class="hvac-table__secondary">{{ joinDetails(pair.first.code, pair.first.city) }}</span>
+    </ng-template>
+    <ng-template hvacCell="second" let-pair>
+      <span class="hvac-table__primary">{{ pair.second.fullName }}</span>
+      <span class="hvac-table__secondary">{{
+        joinDetails(pair.second.code, pair.second.city)
+      }}</span>
+    </ng-template>
+    <ng-template hvacCell="same" let-pair>
+      <ng-container [ngTemplateOutlet]="same" [ngTemplateOutletContext]="{ $implicit: pair }" />
+    </ng-template>
+    <ng-template hvacSummaryCell let-pair>
+      <span class="hvac-table__primary">{{
+        joinDetails(pair.first.fullName, pair.first.code)
+      }}</span>
+      <span class="hvac-table__primary">{{
+        joinDetails(pair.second.fullName, pair.second.code)
+      }}</span>
+      <span class="hvac-table__secondary">
+        <ng-container [ngTemplateOutlet]="same" [ngTemplateOutletContext]="{ $implicit: pair }" />
+      </span>
+    </ng-template>
+  </hvac-data-table>
+
+  <ng-template #same let-pair>
+    @for (field of pair.same; track field; let last = $last) {
+      {{ 'clients.matches.same.' + field | transloco }}{{ last ? '' : ',' }}
+    }
+  </ng-template>
+</div>

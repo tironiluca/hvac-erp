@@ -56,13 +56,15 @@ public partial class SearchService(IAppDbContext context) : ISearchService
 
     private async Task<SearchGroupDto<SearchClientHitDto>> SearchClientsAsync(string term, int limit, CancellationToken cancellationToken)
     {
+        var merged = await context.ClientsFormerlyAsync(term, cancellationToken);
         var rows = await context.Clients
             .Where(c =>
                 c.FullName.ToLower().Contains(term) ||
                 c.Code.ToLower().Contains(term) ||
                 (c.Phone != null && c.Phone.ToLower().Contains(term)) ||
                 (c.Mobile != null && c.Mobile.ToLower().Contains(term)) ||
-                (c.TaxCode != null && c.TaxCode.ToLower().Contains(term)))
+                (c.TaxCode != null && c.TaxCode.ToLower().Contains(term)) ||
+                merged.Contains(c.Id))
             // The exact code first, then a name or code that starts with the term, then the rest; by name within each.
             .OrderBy(c => c.Code.ToLower() == term ? 0 : c.FullName.ToLower().StartsWith(term) || c.Code.ToLower().StartsWith(term) ? 1 : 2)
             .ThenBy(c => c.FullName)

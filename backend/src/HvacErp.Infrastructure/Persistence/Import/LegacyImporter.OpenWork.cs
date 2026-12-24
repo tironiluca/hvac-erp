@@ -146,7 +146,7 @@ public sealed partial class LegacyImporter
             return;
         }
 
-        var clients = context.Clients.Local.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var clients = ClientsByCode();
         // A number belongs to one client: its versions and revisions are that client's alternatives.
         var owners = _quotes.Values.GroupBy(q => q.Number).ToDictionary(g => g.Key, g => g.First().Client);
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -331,7 +331,7 @@ public sealed partial class LegacyImporter
             return;
         }
 
-        var clients = context.Clients.Local.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var clients = ClientsByCode();
         var closed = context.RepairStatuses.Local.Where(s => s.IsTerminal).Select(s => s.Code).ToHashSet();
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -410,7 +410,7 @@ public sealed partial class LegacyImporter
             return;
         }
 
-        var clients = context.Clients.Local.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var clients = ClientsByCode();
         var closed = context.RepairStatuses.Local.Where(s => s.IsTerminal).Select(s => s.Code).ToHashSet();
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 

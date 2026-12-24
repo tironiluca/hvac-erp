@@ -139,6 +139,10 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Theory]
+    [InlineData("GET", "/api/clients/duplicates")]
+    [InlineData("PUT", "/api/clients/duplicates/distinct")]
+    [InlineData("GET", "/api/clients/1/merge/2")]
+    [InlineData("POST", "/api/clients/1/merge")]
     [InlineData("GET", "/api/admin/company")]
     [InlineData("PUT", "/api/admin/company")]
     [InlineData("GET", "/api/admin/stores")]

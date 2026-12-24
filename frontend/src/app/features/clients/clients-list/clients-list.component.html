@@ -2,6 +2,12 @@
   <header class="hvac-page__header">
     <h1>{{ 'nav.clients' | transloco }}</h1>
     <div class="hvac-page__actions">
+      @if (isAdmin()) {
+        <a mat-stroked-button routerLink="/clients/duplicates">
+          <mat-icon>people_alt</mat-icon>
+          {{ 'clients.duplicates.title' | transloco }}
+        </a>
+      }
       <button mat-flat-button color="primary" (click)="openCreateDialog()">
         <mat-icon>add</mat-icon>
         {{ 'clients.new' | transloco }}

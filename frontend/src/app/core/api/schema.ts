@@ -1725,6 +1725,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pairs of clients who may be the same, the surest first: the same tax code (`strong`), phone number or e-mail.
+         *     Left out: pairs with different tax codes, those said to be different people, and a number or e-mail that more than
+         *     five clients share. Paged by `page` and `size`. Admin only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 1-based page number; a page past the last one is empty, not an error. */
+                    page?: number;
+                    /** @description Rows per page, 1 to HvacErp.Application.Common.PageRequest.MaxSize. */
+                    size?: number;
+                    /** @description `field`, `field:asc` or `field:desc`, the field one the list allows; empty: the list's default order. */
+                    sort?: string;
+                    /** @description Free text the list matches against its searchable columns; blank: no search. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClientDuplicateDtoPagedResult"];
+                        "application/json": components["schemas"]["ClientDuplicateDtoPagedResult"];
+                        "text/json": components["schemas"]["ClientDuplicateDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/duplicates/distinct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remembers that two clients are different people, so that they are no longer proposed as duplicates, or forgets it. Admin only. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetClientsDistinctRequest"];
+                    "text/json": components["schemas"]["SetClientsDistinctRequest"];
+                    "application/*+json": components["schemas"]["SetClientsDistinctRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/merge/{otherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What merging client `otherId` into this one would do: both clients, how much each has, and what is in the way.
+         *     Changes nothing. Admin only; the caller must work across every store (400 otherwise).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    otherId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClientMergePreviewDto"];
+                        "application/json": components["schemas"]["ClientMergePreviewDto"];
+                        "text/json": components["schemas"]["ClientMergePreviewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merges another client into this one: its quotes, repairs and referrals move here, its code is kept as a former one,
+         *     and it is removed, all or nothing. Recorded in the audit trail; it cannot be undone. 400 when something is in the way
+         *     (see the preview), 409 when either client changed since it was compared. Admin only; the caller must work across every store.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MergeClientsRequest"];
+                    "text/json": components["schemas"]["MergeClientsRequest"];
+                    "application/*+json": components["schemas"]["MergeClientsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClientDto"];
+                        "application/json": components["schemas"]["ClientDto"];
+                        "text/json": components["schemas"]["ClientDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/branding": {
         parameters: {
             query?: never;
@@ -7819,6 +8015,7 @@ export interface components {
             client: components["schemas"]["ClientDto"];
             /** @description The code of the client who referred them, if any. */
             referredByClientCode: string | null;
+            formerCodes: string[];
             /** @description Every quote, with its lines, status history and attachments. */
             quotes: components["schemas"]["QuoteDetailDto"][];
             /** @description Every order sent to the ERP for those quotes, with the payload as sent. */
@@ -7910,6 +8107,37 @@ export interface components {
              */
             size: number;
         };
+        /** @description Two clients who may be the same. */
+        ClientDuplicateDto: {
+            /** @description The one entered first. */
+            first: components["schemas"]["ClientDto"];
+            /** @description The one entered later. */
+            second: components["schemas"]["ClientDto"];
+            /** @description What they have in common. */
+            same: components["schemas"]["ClientMatchField"][];
+            /** @description Whether they are almost certainly the same customer (the same tax code). */
+            strong: boolean;
+        };
+        /** @description One page of a list, with the number of rows matching the request across every page. */
+        ClientDuplicateDtoPagedResult: {
+            /** @description The rows of this page, in the requested order. */
+            items: components["schemas"]["ClientDuplicateDto"][];
+            /**
+             * Format: int32
+             * @description Rows matching the search and filters, across every page.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description The page returned (1-based).
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description The page size used.
+             */
+            size: number;
+        };
         /** @description An order sent to the ERP for one of the client's quotes. */
         ClientErpOrderDto: {
             /**
@@ -7978,6 +8206,11 @@ export interface components {
              */
             total: number;
         };
+        /**
+         * @description A field of a client that a merge can take from either of the two.
+         * @enum {string}
+         */
+        ClientField: "FullName" | "Address" | "City" | "Phone" | "Mobile" | "Email" | "TaxCode" | "ShippingAddress" | "ShippingCity" | "Source" | "ReferredBy";
         /** @description A client who may be the one being entered. */
         ClientMatchDto: {
             /** Format: int32 */
@@ -8008,6 +8241,42 @@ export interface components {
             exceptId?: number | null;
         };
         /**
+         * @description What stops two clients from becoming one.
+         * @enum {string}
+         */
+        ClientMergeObstacle: "DifferentTaxCodes" | "OrderNotSent";
+        /** @description What a merge would do. */
+        ClientMergePreviewDto: {
+            /** @description The client that stays. */
+            keep: components["schemas"]["ClientMergeSideDto"];
+            /** @description The one whose quotes, repairs and referrals move to the first, and that is then removed. */
+            remove: components["schemas"]["ClientMergeSideDto"];
+            /** @description What is in the way; empty when they can be merged. Keeping the other one may have fewer. */
+            obstacles: components["schemas"]["ClientMergeObstacle"][];
+        };
+        /** @description One of the two clients of a merge. */
+        ClientMergeSideDto: {
+            /** @description The registry entry, with the version to send back. */
+            client: components["schemas"]["ClientDto"];
+            /** @description The name of the client who referred them, if any. */
+            referredByName: string | null;
+            /**
+             * Format: int32
+             * @description How many quotes they have, in every store.
+             */
+            quotes: number;
+            /**
+             * Format: int32
+             * @description How many repairs they have, in every store.
+             */
+            repairs: number;
+            /**
+             * Format: int32
+             * @description How many clients they referred.
+             */
+            referred: number;
+        };
+        /**
          * @description The client page: the registry entry and, of every kind of record that names the client, the newest
          *     ones. Only the records of the stores the caller is working in, as in the lists.
          */
@@ -8016,6 +8285,8 @@ export interface components {
             client: components["schemas"]["ClientDto"];
             /** @description The name of the client who referred them, if any. */
             referredByClientName: string | null;
+            /** @description The codes of clients merged into this one. */
+            formerCodes: string[];
             /** @description Their quotes, newest first. */
             quotes: components["schemas"]["QuoteListItemDtoClientRecordsDto"];
             /** @description Installations and repair visits together, latest date first (so the coming ones lead). */
@@ -9149,6 +9420,20 @@ export interface components {
             /** @description True for the caller's own membership. */
             isYou: boolean;
         };
+        /** @description Merges a client into the one the address names. */
+        MergeClientsRequest: {
+            /**
+             * Format: int32
+             * @description The client that goes.
+             */
+            removeId: number;
+            /** @description The `RowVersion` of the one that stays, as it was compared. */
+            keepVersion: string;
+            /** @description The `RowVersion` of the one that goes, as it was compared. */
+            removeVersion: string;
+            /** @description The fields whose value comes from the one that goes; every other keeps the value it has, empty or not. */
+            take?: components["schemas"]["ClientField"][] | null;
+        };
         /** @description A sales operator / agent; `Active` false once retired. */
         OperatorDto: {
             /** Format: int32 */
@@ -9441,6 +9726,16 @@ export interface components {
              * @description The page size used.
              */
             size: number;
+        };
+        ProblemDetails: {
+            type: string | null;
+            title: string | null;
+            /** Format: int32 */
+            status: number | null;
+            detail: string | null;
+            instance: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** @description A product for its Admin: every field of the catalogue entry. */
         ProductAdminDto: {
@@ -10447,6 +10742,21 @@ export interface components {
             rowVersion?: string | null;
             /** @description Takes back `NotDone` although someone was booked at that time since (409 otherwise). */
             acceptConflicts?: boolean;
+        };
+        /** @description Says whether two clients are different people, so that they are no longer proposed as duplicates. */
+        SetClientsDistinctRequest: {
+            /**
+             * Format: int32
+             * @description One of them; the order does not matter.
+             */
+            firstId: number;
+            /**
+             * Format: int32
+             * @description The other.
+             */
+            secondId: number;
+            /** @description False takes it back. */
+            distinct: boolean;
         };
         /** @description Assigns an installer to a crew, or clears the assignment when Crew is null. */
         SetInstallerCrewRequest: {

@@ -11,7 +11,7 @@ namespace HvacErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/clients")]
-public class ClientsController(IClientService clients, IClientDataService clientData, IClientOverviewService overviews) : ControllerBase
+public class ClientsController(IClientService clients, IClientDataService clientData, IClientOverviewService overviews, IClientMergeService merges) : ControllerBase
 {
     /// <summary>
     /// One page of clients: <c>page</c> (from 1), <c>size</c> (1–100, default 25), <c>sort</c>
@@ -58,6 +58,47 @@ public class ClientsController(IClientService clients, IClientDataService client
     [Authorize(Policy = Policies.SalesOrAdmin)]
     public async Task<ActionResult<IReadOnlyList<ClientMatchDto>>> FindMatches(ClientMatchRequest request, CancellationToken cancellationToken) =>
         Ok(await clients.FindMatchesAsync(request, cancellationToken));
+
+    /// <summary>
+    /// Pairs of clients who may be the same, the surest first: the same tax code (<c>strong</c>), phone number or e-mail.
+    /// Left out: pairs with different tax codes, those said to be different people, and a number or e-mail that more than
+    /// five clients share. Paged by <c>page</c> and <c>size</c>. Admin only.
+    /// </summary>
+    [HttpGet("duplicates")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<ActionResult<PagedResult<ClientDuplicateDto>>> ListDuplicates([FromQuery] PageRequest query, CancellationToken cancellationToken) =>
+        Ok(await merges.ListDuplicatesAsync(query, cancellationToken));
+
+    /// <summary>Remembers that two clients are different people, so that they are no longer proposed as duplicates, or forgets it. Admin only.</summary>
+    [HttpPut("duplicates/distinct")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetDistinct(SetClientsDistinctRequest request, CancellationToken cancellationToken)
+    {
+        await merges.SetDistinctAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// What merging client <c>otherId</c> into this one would do: both clients, how much each has, and what is in the way.
+    /// Changes nothing. Admin only; the caller must work across every store (400 otherwise).
+    /// </summary>
+    [HttpGet("{id:int}/merge/{otherId:int}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<ActionResult<ClientMergePreviewDto>> PreviewMerge(int id, int otherId, CancellationToken cancellationToken) =>
+        Ok(await merges.PreviewAsync(id, otherId, cancellationToken));
+
+    /// <summary>
+    /// Merges another client into this one: its quotes, repairs and referrals move here, its code is kept as a former one,
+    /// and it is removed, all or nothing. Recorded in the audit trail; it cannot be undone. 400 when something is in the way
+    /// (see the preview), 409 when either client changed since it was compared. Admin only; the caller must work across every store.
+    /// </summary>
+    [HttpPost("{id:int}/merge")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    [ProducesResponseType<ClientDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ClientDto>> Merge(int id, MergeClientsRequest request, CancellationToken cancellationToken) =>
+        Ok(await merges.MergeAsync(id, request, cancellationToken));
 
     /// <summary>Creates a client. 409 when the client code is already taken.</summary>
     [HttpPost]

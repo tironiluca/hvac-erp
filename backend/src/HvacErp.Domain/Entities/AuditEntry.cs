@@ -57,6 +57,9 @@ public static class AuditActions
     /// <summary>Everything held about the record was exported (a client's data-access request); nothing changed.</summary>
     public const string Exported = "Exported";
 
+    /// <summary>Another client was merged into this one; <see cref="AuditEntry.Changes"/> says which, and what moved.</summary>
+    public const string Merged = "Merged";
+
     /// <summary>Every action, for validating a filter.</summary>
-    public static readonly IReadOnlyList<string> All = [Created, Updated, Deleted, Exported];
+    public static readonly IReadOnlyList<string> All = [Created, Updated, Deleted, Exported, Merged];
 }
