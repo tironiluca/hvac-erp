@@ -13,6 +13,8 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Branch names** are checked on every pull request: `type/short-description`, such as `fix/42-pdf-fonts`
+  ([CONTRIBUTING.md](CONTRIBUTING.md#making-a-change)). Nothing to do for a deployment.
 - **How the work goes** on the statistics page: days from a yes to the installation, days to close repairs and
   revisions, and jobs done; *Who and what sells* also by incentive and price range
   ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).

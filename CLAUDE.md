@@ -75,6 +75,9 @@ npm run build              # production build (needs the HVAC_* variables)
 
 ## Pull requests
 
+- Name a branch `type/short-description` for what it does ([CONTRIBUTING.md](CONTRIBUTING.md#making-a-change)),
+  also in place of a generated name such as `claude/…`, and before the pull request is opened: renaming the
+  branch later closes it.
 - Open them against `main` with the body laid out as
   [`.github/pull_request_template.md`](.github/pull_request_template.md) (GitHub pre-fills it in
   the browser; through the API, start the body from that file). Keep its headings, fill every

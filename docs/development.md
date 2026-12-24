@@ -223,6 +223,7 @@ frontend/                        Angular 22 app (see frontend/README.md)
 .github/workflows/security.yml   NuGet / npm advisories and a gitleaks secret scan (also weekly)
 .github/workflows/release.yml    after CI on main: the newest dated CHANGELOG section becomes a GitHub release
 .github/workflows/codeql.yml     CodeQL static analysis of the C#, the TypeScript and the workflows (also weekly)
+.github/workflows/branch-name.yml  a pull request's branch is named type/short-description (CONTRIBUTING.md)
 .github/workflows/labeler.yml    path labels on pull requests (rules in .github/labeler.yml)
 .github/workflows/welcome.yml    a welcome comment on someone's first issue or pull request
 .github/workflows/pr-intake.yml  starts labeler.yml and welcome.yml for a pull request (no permissions, passes no files)

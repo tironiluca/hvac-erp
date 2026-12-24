@@ -38,7 +38,11 @@ cd frontend && npm install && npx ng test --watch=false
 
 ## Making a change
 
-- **Branch** from `main`. Keep one concern per pull request; a change touching both the API and the SPA
+- **Branch** from `main`, named `type/short-description` for what it does, such as `fix/42-pdf-fonts`. The
+  type is `feature`, `fix`, `docs`, `ci`, `chore`, `refactor`, `test`, `perf` or `security`, or `preview` for one
+  that Vercel should build. The *Branch name* check refuses anything else. Choose the name before you open
+  the pull request, because renaming its branch closes it.
+- **One concern** per pull request; a change touching both the API and the SPA
   is fine when it is one feature.
 - **Follow the rules of thumb** in [CLAUDE.md](CLAUDE.md#rules-of-thumb):
   - a new table: decide its owner, then add its RLS policies and coverage entries;
