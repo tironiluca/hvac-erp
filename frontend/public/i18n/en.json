@@ -254,7 +254,6 @@
     "call": "Call {{name}}, {{phone}}",
     "finish": "Mark the follow-up of {{name}} as done",
     "urgentRepairs": "Urgent open repairs",
-    "erpExportsFailed": "Orders not sent to the ERP",
     "today": "Today",
     "todayCount": "{{done}} of {{total}} done",
     "todayNotDone": "{{count}} not done",
@@ -272,6 +271,20 @@
     "noActivity": "No recent activity.",
     "loadError": "Could not load the dashboard.",
     "shortcuts": "Sections"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "nothing": "Nothing needs attention.",
+    "loadError": "Could not load what needs attention.",
+    "clear": "Show all again",
+    "kinds": {
+      "IdleQuotes": "Quotes without news for 30 days",
+      "OverdueFollowUps": "Quotes with an overdue follow-up",
+      "LateInstallations": "Installations past their day, without a result",
+      "LateVisits": "Repairs with a visit past its day, without a result",
+      "FailedExports": "Orders the ERP did not accept",
+      "StalledExports": "Orders waiting for the ERP for more than a day"
+    }
   },
   "settings": {
     "brandingTitle": "Portal branding",
@@ -806,6 +819,7 @@
     "filters": {
       "Failed": "Failed",
       "Pending": "Queued",
+      "Stalled": "Waiting over a day",
       "Sent": "Sent",
       "All": "All"
     },

@@ -66,6 +66,13 @@ public class QuoteFollowUpsApiTests : IClassFixture<ApiFactory>
         var due = Assert.Single((await Due("2027-01-08")).Items);
         Assert.Equal(("Chased Srl", "After the holidays", new DateTime(2027, 1, 8)), (due.ClientName, due.Note, due.DueDate));
 
+        // The day after, it is overdue: for the count of what needs attention and for its list, whoever asks.
+        async Task<(int, int)> Overdue(string today) => (
+            (await sales.GetFromJsonAsync<List<AttentionDto>>($"/api/dashboard/attention?today={today}"))!.Single(a => a.Kind == "OverdueFollowUps").Count,
+            (await sales.GetFromJsonAsync<PagedResult<QuoteListItemDto>>($"/api/quotes?attention=OverdueFollowUps&today={today}", Json))!.Total);
+        Assert.Equal((0, 0), await Overdue("2027-01-08"));
+        Assert.Equal((1, 1), await Overdue("2027-01-09"));
+
         var owner = Assert.Single((await sales.GetFromJsonAsync<List<FollowUpOwnerDto>>($"{followUps}/owners"))!);
         var moved = await sales.PutAsJsonAsync($"{followUps}/{due.Id}", new { dueDate = "2027-01-15", note = "Moved", ownerId = owner.Id });
         Assert.Equal(new DateTime(2027, 1, 15), (await moved.Content.ReadFromJsonAsync<QuoteFollowUpDto>(Json))!.DueDate);

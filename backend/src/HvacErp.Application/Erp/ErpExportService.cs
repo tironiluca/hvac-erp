@@ -71,13 +71,15 @@ public sealed record ErpExportListItemDto(
 /// <param name="Sent">Exports the ERP accepted.</param>
 /// <param name="Items">The requested state's exports (or all), most recently queued first.</param>
 /// <param name="Truncated">True when more exports match than the list carries.</param>
+/// <param name="Stalled">Those of <paramref name="Pending"/> that have waited for more than a day.</param>
 public sealed record ErpExportListDto(
     bool Enabled,
     int Failed,
     int Pending,
     int Sent,
     List<ErpExportListItemDto> Items,
-    bool Truncated);
+    bool Truncated,
+    int Stalled);
 
 /// <summary>Failed exports to put back in the queue, by quote.</summary>
 /// <param name="QuoteIds">At most <see cref="ErpExportService.ListLimit"/> quotes.</param>
@@ -130,7 +132,7 @@ public interface IErpExportService
     Task<ErpExportDto> RefreshStatusAsync(int quoteId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The exports of the caller's stores in <paramref name="status"/> (every state when null), most
+    /// The exports of the caller's stores in <paramref name="status"/> (every state when null; <c>Stalled</c>: pending for more than a day), most
     /// recently queued first, with the count per state. Admin only.
     /// </summary>
     Task<ErpExportListDto> GetListAsync(string? status, CancellationToken cancellationToken = default);
@@ -159,6 +161,7 @@ public class ErpExportService(
     /// <summary>The most exports the admin list carries, and the most a retry takes at once.</summary>
     public const int ListLimit = 200;
 
+    private const string StalledFilter = "Stalled";
     private const string ReviewOperation = "review the exports to the ERP";
     private const string NotInErpMessage = "This quote's order is not in the ERP yet.";
     private const int ErpStateLabelMaxLength = 100;
@@ -302,7 +305,7 @@ public class ErpExportService(
     public async Task<ErpExportListDto> GetListAsync(string? status, CancellationToken cancellationToken = default)
     {
         currentUser.EnsureInRole(ReviewOperation, UserRole.Admin);
-        if (status is not null && status is not (ErpExportStatuses.Pending or ErpExportStatuses.Sent or ErpExportStatuses.Failed))
+        if (status is not null && status is not (ErpExportStatuses.Pending or ErpExportStatuses.Sent or ErpExportStatuses.Failed or StalledFilter))
         {
             throw new BusinessRuleException($"Unknown export status '{status}'.");
         }
@@ -313,7 +316,12 @@ public class ErpExportService(
             .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
 
         var query = context.ErpOrderExports.AsNoTracking();
-        if (status is not null)
+        var stalled = query.Stalled(clock.GetUtcNow().UtcDateTime);
+        if (status == StalledFilter)
+        {
+            query = stalled;
+        }
+        else if (status is not null)
         {
             query = query.Where(e => e.Status == status);
         }
@@ -364,7 +372,8 @@ public class ErpExportService(
             counts.GetValueOrDefault(ErpExportStatuses.Pending),
             counts.GetValueOrDefault(ErpExportStatuses.Sent),
             items,
-            rows.Count > ListLimit);
+            rows.Count > ListLimit,
+            await stalled.CountAsync(cancellationToken));
     }
 
     public async Task<RetryErpExportsResultDto> RetryAsync(IReadOnlyCollection<int> quoteIds, CancellationToken cancellationToken = default)

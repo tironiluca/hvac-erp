@@ -16,8 +16,8 @@ export class ErpExportsService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/erp-exports`;
 
-  /** The exports in one state, or every state when `status` is null. */
-  getList(status: ErpExportStatus | null): Observable<ErpExportList> {
+  /** The exports in one state, those pending for more than a day (`Stalled`), or all when `status` is null. */
+  getList(status: ErpExportStatus | 'Stalled' | null): Observable<ErpExportList> {
     const params = status ? new HttpParams().set('status', status) : undefined;
     return this.http.get<ErpExportList>(this.baseUrl, { params });
   }

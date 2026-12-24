@@ -19,4 +19,16 @@ export type DashboardFollowUps = ApiSchemas['DashboardFollowUpsDto'];
 
 export type DashboardFollowUp = ApiSchemas['DashboardFollowUpDto'];
 
+/** A kind of thing that needs someone to step in (backend `Attention`). */
+export type AttentionKind =
+  | 'IdleQuotes'
+  | 'OverdueFollowUps'
+  | 'LateInstallations'
+  | 'LateVisits'
+  | 'FailedExports'
+  | 'StalledExports';
+
+/** How many there are of one kind. */
+export type Attention = Narrow<ApiSchemas['AttentionDto'], { kind: AttentionKind }>;
+
 export type ActivityItem = ApiSchemas['ActivityItemDto'];

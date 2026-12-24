@@ -254,7 +254,6 @@
     "call": "Chiama {{name}}, {{phone}}",
     "finish": "Segna come fatto il promemoria di {{name}}",
     "urgentRepairs": "Riparazioni urgenti aperte",
-    "erpExportsFailed": "Ordini non arrivati all'ERP",
     "today": "Oggi",
     "todayCount": "{{done}} di {{total}} completati",
     "todayNotDone": "{{count}} non eseguiti",
@@ -272,6 +271,20 @@
     "noActivity": "Nessuna attività recente.",
     "loadError": "Impossibile caricare la bacheca.",
     "shortcuts": "Sezioni"
+  },
+  "attention": {
+    "title": "Da sistemare",
+    "nothing": "Niente da sistemare.",
+    "loadError": "Impossibile caricare cosa c'è da sistemare.",
+    "clear": "Mostra di nuovo tutto",
+    "kinds": {
+      "IdleQuotes": "Preventivi senza novità da 30 giorni",
+      "OverdueFollowUps": "Preventivi con un promemoria scaduto",
+      "LateInstallations": "Installazioni di giorni passati senza un esito",
+      "LateVisits": "Riparazioni con una visita passata senza un esito",
+      "FailedExports": "Ordini non accettati dall'ERP",
+      "StalledExports": "Ordini in attesa dell'ERP da più di un giorno"
+    }
   },
   "settings": {
     "brandingTitle": "Aspetto del portale",
@@ -806,6 +819,7 @@
     "filters": {
       "Failed": "Falliti",
       "Pending": "In coda",
+      "Stalled": "In attesa da oltre un giorno",
       "Sent": "Inviati",
       "All": "Tutti"
     },

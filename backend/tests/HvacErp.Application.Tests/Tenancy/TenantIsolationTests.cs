@@ -138,6 +138,14 @@ public class TenantIsolationTests
         Assert.Equal(1, secondStore.Quotes.ConfirmedLast30Days);
         var both = Open(FixedTenantContext.For(TenantA, [1, 2]));
         Assert.Equal(1, (await new DashboardService(both, TimeProvider.System).GetAsync(null)).Quotes.ConfirmedLast30Days);
+
+        // So is what needs attention: an old open quote in the second store.
+        var idle = await _a2.Quotes.SingleAsync(q => q.Id == otherStore.Id);
+        (idle.CurrentStatus, idle.CreatedAt, idle.UpdatedAt) = (QuoteStatusCodes.Draft, DateTime.UtcNow.AddDays(-60), null);
+        _a2.QuoteStatusEvents.RemoveRange(_a2.QuoteStatusEvents.Where(e => e.QuoteId == idle.Id));
+        await _a2.SaveChangesAsync();
+        async Task<int> Idle(AppDbContext db) => (await new DashboardService(db, TimeProvider.System).GetAttentionAsync())[0].Count;
+        Assert.Equal((0, 1, 1, 0), (await Idle(_a1), await Idle(_a2), await Idle(both), await Idle(_b)));
     }
 
     [Fact]

@@ -42,11 +42,11 @@
     (change)="setFilter($event.value)"
     [attr.aria-label]="'erpExports.filter' | transloco"
   >
-    @for (f of filters; track f) {
+    @for (f of filters(); track f) {
       <mat-button-toggle [value]="f">
         {{ 'erpExports.filters.' + f | transloco }}
         @if (count(f); as n) {
-          <span class="erp-exports__count" [class.erp-exports__count--alert]="f === 'Failed'">{{
+          <span class="erp-exports__count" [class.erp-exports__count--alert]="f === 'Failed' || f === 'Stalled'">{{
             n
           }}</span>
         }

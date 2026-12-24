@@ -3,6 +3,7 @@
 What each part of HVAC ERP does, screen by screen. Configuration is in [configuration.md](configuration.md); the ERP connection has its own page, [erp-integration.md](erp-integration.md); companies, stores, roles and sign-in are in [tenancy-and-access.md](tenancy-and-access.md).
 
 - [Screenshots](#screenshots)
+- [Needs attention](#needs-attention)
 - [Statistics and reports](#statistics-and-reports)
 - [Installable app](#installable-app)
 - [Client page](#client-page): [possible duplicates](#possible-duplicates)
@@ -26,6 +27,21 @@ What each part of HVAC ERP does, screen by screen. Configuration is in [configur
 | **Dark mode** | **On a phone** |
 
 The screenshots use invented demo data; `frontend/scripts/screenshots.mjs` takes them again.
+
+## Needs attention
+
+For Sales and Admin, the dashboard counts what someone has to step in on, in the stores in view, and each count opens the list of exactly those records:
+
+| Counted | What it takes | Opens |
+|---|---|---|
+| Quotes without news | Open, created in the last 180 days, and for 30 days no status, edit or follow-up done, with nobody due to call. Not a quote replaced by a later revision, nor one whose number has a confirmed quote | Quotes |
+| Quotes with an overdue follow-up | A follow-up still to do whose day has passed, whoever it is for | Quotes |
+| Installations past their day | The last day has passed, up to 60 days ago, and they are neither done nor not done | Installations |
+| Repairs with a visit past its day | The same for a visit, while the repair is open | Repairs |
+| Orders the ERP did not accept | Failed exports (Admins, with the ERP module on) | Settings → Company → ERP exports |
+| Orders waiting for the ERP | Queued for more than 24 hours, when retries have long given up, so the connection is off or the worker is not running (Admins, with the module on) | The same, under *Waiting over a day* |
+
+A quote is in one of the first two rows at most: with a call planned it is not idle, and once that day has passed it is overdue. The list shows what it was narrowed to as a chip above the table; removing it shows everything again. Days are the user's own (`today`). The counts come from `GET /api/dashboard/attention?today=…`, and the same rule filters the lists: `GET /api/quotes`, `/api/repairs` and `/api/installations` with `attention=<kind>&today=…`, and `GET /api/erp-exports?status=Stalled`. The thresholds are fixed for now ([roadmap §7](ROADMAP.md#7-statistics)). Documents a job still lacks are not counted: no rule says yet which ones it needs.
 
 ## Statistics and reports
 
@@ -270,9 +286,9 @@ A list endpoint returns one page at a time: `page` (from 1), `size` (1–100, de
 | Endpoint | Sort (default first) | Filters | Search |
 | --- | --- | --- | --- |
 | `GET /api/clients` | `fullName`, `code`, `city`, `source` | `sourceId`, `city` | name, code, phone, mobile |
-| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine` | number, client name or code |
-| `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId` | number, client, brand, description |
-| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `status`, `hasReportPdf`, `storeId`, `quoteId` | quote number, client name or code |
+| `GET /api/quotes` | `createdAt` (newest first), `number`, `client`, `department`, `status`, `finalPrice`, `store` | `clientId`, `status`, `department`, `storeId`, `followUpBy` (day), `followUpMine`, `attention` (`IdleQuotes`, `OverdueFollowUps`), `today` | number, client name or code |
+| `GET /api/repairs` | `insertedAt` (newest first), `type`, `client`, `brand`, `status`, `total`, `store` | `clientId`, `status`, `type`, `urgent`, `storeId`, `attention` (`LateVisits`), `today` | number, client, brand, description |
+| `GET /api/installations` | `date` (latest first), `client`, `store` | `from`, `to` (inclusive days, `yyyy-MM-dd`; a longer job counts until its last), `status`, `hasReportPdf`, `storeId`, `quoteId`, `attention` (`LateInstallations`), `today` | quote number, client name or code |
 | `GET /api/appointments/unscheduled` | `priority` (urgent, then waiting longest), `since`, `client`, `city` | `type` (`Installation`, `Repair`) | client name or code, city, quote or repair number |
 | `GET /api/days-off` | `firstDay`, `lastDay` | `from` (not over before that day; what comes back every year never is), `installerId` | holiday, installer |
 | `GET /api/fgas-records/register` | `recordedAt` (newest first), `client`, `gas`, `kilograms`, `co2`, `store` | `from` (inclusive), `to` (exclusive) moments, `gasType`, `type`, `technicianId`, `voided`, `storeId` | client name or code, gas, quote or repair number |
@@ -372,7 +388,7 @@ What the server does on its own, for every company, is a **background job**; tod
 
 ### Module switches
 
-A deployment whose companies do not use a part of the product switches it off with `Modules:Disabled` (e.g. `Erp,FGas`); the core — clients, quotes, repairs, installations — is always on. The switchable modules today are **`Erp`** (the ERP connection and exports screens, the ERP panel on a confirmed quote, the export job and the dashboard's failed-orders tile; confirming a quote queues no order while it is off) and **`FGas`** (the F-Gas records on quotes, repairs and the client page, and the [F-Gas register](#f-gas-register)). A switched-off module's endpoints answer 404 with `"module": "<name>"` in the problem body, after sign-in and the role check (`RequiresModuleAttribute`, `ModuleSwitchFilter`); `GET /api/me` lists the modules that are on (`modules`), and the SPA hides the navigation entries, settings screens and form sections of the others and sends old links to the dashboard. Orders already queued wait while `Erp` is off and are sent when it comes back. The switch is per deployment; per company comes with plans (roadmap §6). The warehouse and field app will be switchable when they are built.
+A deployment whose companies do not use a part of the product switches it off with `Modules:Disabled` (e.g. `Erp,FGas`); the core — clients, quotes, repairs, installations — is always on. The switchable modules today are **`Erp`** (the ERP connection and exports screens, the ERP panel on a confirmed quote, the export job and the orders counted under [Needs attention](#needs-attention); confirming a quote queues no order while it is off) and **`FGas`** (the F-Gas records on quotes, repairs and the client page, and the [F-Gas register](#f-gas-register)). A switched-off module's endpoints answer 404 with `"module": "<name>"` in the problem body, after sign-in and the role check (`RequiresModuleAttribute`, `ModuleSwitchFilter`); `GET /api/me` lists the modules that are on (`modules`), and the SPA hides the navigation entries, settings screens and form sections of the others and sends old links to the dashboard. Orders already queued wait while `Erp` is off and are sent when it comes back. The switch is per deployment; per company comes with plans (roadmap §6). The warehouse and field app will be switchable when they are built.
 
 ## Records and privacy
 

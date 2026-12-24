@@ -27,6 +27,7 @@ import {
   sortFields,
 } from '../../../shared/data-table/data-table.model';
 import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
+import { AttentionFilterComponent, onToday } from '../../../shared/data-table/attention-filter.component';
 import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
@@ -42,6 +43,9 @@ export const QUOTE_STATUSES: readonly QuoteStatus[] = [
 ];
 const DEPARTMENTS: readonly QuoteDepartment[] = ['Store', 'Field'];
 /** Whose follow-ups, due today or overdue, a quote must have. */
+/** What the dashboard can narrow the list to. */
+const ATTENTION = ['IdleQuotes', 'OverdueFollowUps'] as const;
+
 const FOLLOW_UPS = ['mine', 'all'] as const;
 
 const COLUMNS: DataTableColumn<QuoteListItem>[] = [
@@ -90,6 +94,7 @@ const SUMMARY: DataTableSummary<QuoteListItem> = { header: 'quotes.client', sort
 @Component({
   selector: 'hvac-quotes-list',
   imports: [
+    AttentionFilterComponent,
     DatePipe,
     DecimalPipe,
     DataTableComponent,
@@ -130,12 +135,13 @@ export class QuotesListComponent {
       status: QUOTE_STATUSES,
       department: DEPARTMENTS,
       followUp: FOLLOW_UPS,
+      attention: ATTENTION,
       storeId: 'int',
     },
   });
   /** The URL says whose follow-ups; the API also takes the day they are due by: today, here. */
   private readonly request = computed<QuoteListQuery>(() => {
-    const { followUp, ...rest } = this.query.request();
+    const { followUp, ...rest } = onToday(this.query.request());
     return {
       ...rest,
       ...(followUp && {

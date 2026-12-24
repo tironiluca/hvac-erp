@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -19,6 +19,7 @@ import { Appointment } from '../../models/appointment.model';
 import { ActivityItem, Dashboard, DashboardFollowUp } from '../../models/dashboard.model';
 import { RepairStatus } from '../../models/repair.model';
 import { repairStatusColorClass } from '../../../features/repairs/repair-status';
+import { AttentionPanelComponent } from './attention-panel.component';
 import { visibleNavItems } from '../../shell/nav-items';
 import { AppointmentStatusComponent } from '../../../shared/appointment-status/appointment-status.component';
 import { AppointmentStatusMenuComponent } from '../../../shared/appointment-status/appointment-status-menu.component';
@@ -38,6 +39,7 @@ const QUOTE_STATUS_KEY: Record<string, string> = {
   imports: [
     AppointmentStatusComponent,
     AppointmentStatusMenuComponent,
+    AttentionPanelComponent,
     RouterLink,
     DatePipe,
     MatButtonModule,
@@ -62,11 +64,11 @@ export class DashboardComponent {
   private transloco = inject(TranslocoService);
   private readonly today = new Date();
 
-  protected readonly isAdmin = this.currentUser.isAdmin;
-  /** Follow-ups belong to those who work on quotes: Sales and Admin. */
+  /** Follow-ups, and what needs attention, are for those who can act: Sales and Admin. */
   protected readonly followsUp = computed(() => ['Sales', 'Admin'].includes(this.currentUser.role() ?? ''));
   /** The follow-up being marked done, by id. */
   protected readonly finishing = signal<number | null>(null);
+  private readonly attention = viewChild(AttentionPanelComponent);
   protected loading = signal(true);
   protected failed = signal(false);
   protected data = signal<Dashboard | null>(null);
@@ -138,6 +140,7 @@ export class DashboardComponent {
 
   /** Reads the dashboard again with the old one in view: something on it changed. */
   protected reload(): void {
+    this.attention()?.reload();
     this.load().subscribe({
       next: (d) => this.data.set(d),
       error: () => this.snackbar.error(this.transloco.translate('dashboard.loadError')),

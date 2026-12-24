@@ -27,6 +27,7 @@ import {
   sortFields,
 } from '../../../shared/data-table/data-table.model';
 import { storeColumn, withStoreColumn } from '../../../shared/data-table/store-column';
+import { AttentionFilterComponent, onToday } from '../../../shared/data-table/attention-filter.component';
 import { StoreFilterComponent } from '../../../shared/data-table/store-filter.component';
 import { injectListQuery } from '../../../shared/data-table/list-query';
 import { injectPagedList } from '../../../shared/data-table/paged-list';
@@ -83,6 +84,7 @@ const SUMMARY: DataTableSummary<InstallationListItem> = {
 @Component({
   selector: 'hvac-installations-list',
   imports: [
+    AttentionFilterComponent,
     AppointmentStatusComponent,
     DatePipe,
     NgTemplateOutlet,
@@ -121,10 +123,17 @@ export class InstallationsListComponent {
     viewId: 'installations',
     sort: 'date:desc',
     sortable: sortFields([...COLUMNS, storeColumn<InstallationListItem>()], SUMMARY),
-    filters: { from: 'date', to: 'date', status: APPOINTMENT_STATUSES, hasReportPdf: 'bool', storeId: 'int' },
+    filters: {
+      from: 'date',
+      to: 'date',
+      status: APPOINTMENT_STATUSES,
+      hasReportPdf: 'bool',
+      attention: ['LateInstallations'] as const,
+      storeId: 'int',
+    },
   });
   protected readonly installations = injectPagedList(this.query.request, (request) =>
-    this.installationsService.list(request),
+    this.installationsService.list(onToday(request)),
   );
   /** Ticked rows, for "Export selected". */
   protected readonly selection = new TableSelection<InstallationListItem, number>(

@@ -31,6 +31,12 @@ public class InstallationListQuery : PageRequest
     /// outside the caller's stores matches nothing.
     /// </summary>
     public int? StoreId { get; set; }
+
+    /// <summary>Only those that need someone to step in, by the kind <c>LateInstallations</c> of <c>GET /api/dashboard/attention</c>.</summary>
+    public string? Attention { get; set; }
+
+    /// <summary>With <see cref="Attention"/>: the caller's calendar day (a date-only value); today in UTC when left out.</summary>
+    public DateTime? Today { get; set; }
 }
 
 /// <summary>A scheduled installation as a row of the list: who, when, which crew, whether the work order exists, which store.</summary>

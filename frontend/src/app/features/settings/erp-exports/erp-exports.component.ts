@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,7 +22,9 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { injectCompactLayout } from '../../../core/layout/compact-layout';
 
 /** The list's filter: one state, or every state. */
-export type ErpExportFilter = ErpExportStatus | 'All';
+export type ErpExportFilter = ErpExportStatus | 'Stalled' | 'All';
+
+const FILTERS: ErpExportFilter[] = ['Failed', 'Pending', 'Stalled', 'Sent', 'All'];
 
 /**
  * The orders sent to the main ERP, for an Admin: the failed ones first (they need someone), the ones
@@ -52,8 +54,12 @@ export class ErpExportsComponent {
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
   private router = inject(Router);
+  private readonly asked = inject(ActivatedRoute).snapshot.queryParamMap.get('show');
 
-  protected readonly filters: ErpExportFilter[] = ['Failed', 'Pending', 'Sent', 'All'];
+  /** The stalled ones have a button while there are any, or they were asked for. */
+  protected readonly filters = computed(() =>
+    FILTERS.filter((f) => f !== 'Stalled' || f === this.filter() || !!this.list()?.stalled),
+  );
   protected readonly compact = injectCompactLayout();
   protected readonly displayedColumns = computed(() =>
     this.compact()
@@ -61,7 +67,8 @@ export class ErpExportsComponent {
       : ['select', 'quote', 'client', 'status', 'detail', 'when'],
   );
 
-  protected filter = signal<ErpExportFilter>('Failed');
+  /** From the address (`?show=`), so that the dashboard can open one state. */
+  protected filter = signal<ErpExportFilter>(FILTERS.find((f) => f === this.asked) ?? 'Failed');
   protected loading = signal(true);
   protected retrying = signal(false);
   protected list = signal<ErpExportList | null>(null);
@@ -84,12 +91,13 @@ export class ErpExportsComponent {
   count(filter: ErpExportFilter): number | null {
     const list = this.list();
     if (!list || filter === 'All') return null;
-    return { Failed: list.failed, Pending: list.pending, Sent: list.sent }[filter];
+    return { Failed: list.failed, Pending: list.pending, Stalled: list.stalled, Sent: list.sent }[filter];
   }
 
   setFilter(filter: ErpExportFilter): void {
     if (filter === this.filter()) return;
     this.filter.set(filter);
+    void this.router.navigate([], { queryParams: { show: filter }, replaceUrl: true });
     this.reload();
   }
 

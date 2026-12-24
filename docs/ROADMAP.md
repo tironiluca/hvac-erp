@@ -424,6 +424,10 @@ the tenant / store context of §6. "Purchase" = confirmed quote; external ERP ac
   quotes and overdue follow-ups, overdue appointments (§14), missing required documents (§18), and
   failed or stalled ERP exports (§5). Configurable thresholds; add categories as their data becomes
   available, with role and store access enforced. ([#170](https://github.com/tironiluca/hvac-erp/issues/170))
+  *In place: [Needs attention](features.md#needs-attention) on the dashboard, with quotes without news, overdue
+  follow-ups, installations and visits past their day, and failed or stalled orders; count and list share
+  one rule (`Attention`, `AttentionTests`, also on Postgres). Open: thresholds a company sets itself (today
+  30 days for a quote, 24 hours for an order); missing documents, once a rule says which are required (§18).*
 
 ## 8. Proper data tables for every list
 

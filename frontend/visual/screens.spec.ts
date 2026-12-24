@@ -57,6 +57,11 @@ const SCREENS: Screen[] = [
       await page.locator('.client-matches').scrollIntoViewIfNeeded();
     },
   },
+  {
+    name: 'quotes-idle',
+    route: '/quotes?attention=IdleQuotes',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+  },
   { name: 'client-duplicates', route: '/clients/duplicates', looks: [desktop, phone] },
   {
     name: 'client-merge',

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, of } from 'rxjs';
+import { toLocalDateIso } from '../../../core/utils/date.util';
 import { vi } from 'vitest';
 import { InstallationListItem } from '../../../core/models/installation.model';
 import { CurrentUserService } from '../../../core/services/current-user.service';
@@ -130,5 +131,12 @@ describe('InstallationsListComponent', () => {
 
     (el.querySelector('.hvac-page__actions button') as HTMLElement).click();
     expect(navigate).toHaveBeenLastCalledWith(['/installations']);
+  });
+
+  it('narrows to what the dashboard says needs attention, as of today', () => {
+    const { el } = setup({ attention: 'LateInstallations' });
+
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ attention: 'LateInstallations', today: toLocalDateIso(new Date()) }));
+    expect(el.querySelector('hvac-attention-filter mat-chip')!.textContent).toContain('attention.kinds.LateInstallations');
   });
 });
