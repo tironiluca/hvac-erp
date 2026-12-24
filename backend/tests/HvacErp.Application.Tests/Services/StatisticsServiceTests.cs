@@ -21,7 +21,7 @@ public class StatisticsServiceTests
 
         void Quote(int number, DateTime created, decimal value, params DateTime[] confirmations)
         {
-            var quote = new Quote { Client = client, Number = number, CreatedAt = created, FinalPrice = value };
+            var quote = new Quote { Client = client, Number = number, CreatedAt = created, FinalPrice = value, MachinesPrice = value - 30m, InstallationPrice = 30m };
             foreach (var date in confirmations)
             {
                 quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Confirmed, OccurredAt = date });
@@ -43,6 +43,12 @@ public class StatisticsServiceTests
 
         Assert.Equal((3, 600m, 1, 100m), (result.IssuedCount, result.IssuedValue, result.CohortConfirmedCount, result.CohortConfirmedValue));
         Assert.Equal((2, 500m), (result.PurchaseCount, result.PurchaseValue));
+        Assert.Equal((440m, 60m), (result.PurchaseUnitsValue, result.PurchaseInstallationValue));
+        // Whole weeks from Monday, though only the days of the period count.
+        Assert.All(result.Weeks, w => Assert.Equal(DayOfWeek.Monday, w.Monday.DayOfWeek));
+        Assert.True(result.Weeks[0].Monday <= From && result.Weeks[^1].Monday.AddDays(6) >= To);
+        Assert.Equal((result.IssuedCount, result.PurchaseCount), (result.Weeks.Sum(w => w.IssuedCount), result.Weeks.Sum(w => w.PurchaseCount)));
+        Assert.Equal((1, 1), (result.Weeks[^1].IssuedCount, result.Weeks[^1].PurchaseCount));
         Assert.Equal([(2026, 12, 2, 1), (2027, 1, 1, 0)],
             result.Months.Select(m => (m.Year, m.Month, m.IssuedCount, m.ConfirmedCount)));
     }

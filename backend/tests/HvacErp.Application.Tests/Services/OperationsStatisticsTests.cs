@@ -50,6 +50,33 @@ public class OperationsStatisticsTests
         }
     }
 
+    [Fact]
+    public async Task A_crew_of_every_store_is_as_busy_in_a_store_nobody_here_sees()
+    {
+        const int otherStore = 2;
+        var database = $"operations-{Guid.NewGuid():N}";
+        await using (var both = TestDb.Create(FixedTenantContext.For(Tenant.DefaultId, [Store.DefaultId, otherStore], otherStore), database))
+        {
+            var shared = new Installer { Name = "Shared", Crew = 1 };
+            both.Installers.AddRange(shared, new Installer { Name = "Theirs", Crew = 1, StoreId = otherStore });
+            both.Appointments.Add(new ScheduledInstallation
+            {
+                Quote = new Quote { Client = new Client { Code = "O3", FullName = "Elsewhere Srl" }, Number = 1 },
+                Date = Day(9), Slot = DaySlotCodes.FullDay, Installers = [new AppointmentInstaller { Installer = shared }],
+            });
+            await both.SaveChangesAsync();
+        }
+
+        async Task<OperationsDto> In(ITenantContext tenant) => await new OperationsStatisticsService(TestDb.Create(tenant, database), TimeProvider.System).GetAsync(From, To);
+        var here = await In(TestDb.DefaultTenant);
+        Assert.Equal(0, here.Jobs.Open); // the job itself stays theirs
+        var crew = Assert.Single(here.Crews);
+        Assert.Equal((1, null, 1, 2), (crew.Crew, crew.StoreId, crew.Installers, crew.BookedHalfDays));
+
+        // Another company has neither the crew nor its work.
+        Assert.Empty((await In(FixedTenantContext.For(2, 3))).Crews);
+    }
+
     private static async Task CheckAsync(AppDbContext db)
     {
         var client = new Client { Code = "O1", FullName = "Operated Srl" };
@@ -102,9 +129,57 @@ public class OperationsStatisticsTests
             found.Repairs.OrderBy(r => r.Type == RepairType.Revision));
         Assert.Equal(new JobResultsDto(6, 1, 1), found.Jobs);
 
+
         var elsewhere = await sut.GetAsync(From, To, storeId: 987654);
         Assert.Equal((new LeadTimeDto(0, null, 0), new JobResultsDto(0, 0, 0)), (elsewhere.Installations, elsewhere.Jobs));
         Assert.All(elsewhere.Repairs, r => Assert.Equal((0, 0), (r.OpenedCount, r.ClosedCount)));
         await Assert.ThrowsAsync<BusinessRuleException>(() => sut.GetAsync(From, null));
+        await CheckCrewsAsync(db);
+    }
+
+    /// <summary>The first two weeks of March 2027: Monday the 1st to Sunday the 14th, 20 half-days from Monday to Friday.</summary>
+    private static async Task CheckCrewsAsync(AppDbContext db)
+    {
+        static DateTime March(int day) => new(2027, 3, day, 0, 0, 0, DateTimeKind.Utc);
+        foreach (var seeded in await db.Installers.ToListAsync()) seeded.Active = false;
+        var ann = new Installer { Name = "Ann", Crew = 1 };
+        var bob = new Installer { Name = "Bob", Crew = 1 };
+        var cat = new Installer { Name = "Cat", Crew = 2, StoreId = Store.DefaultId };
+        var dan = new Installer { Name = "Dan" };
+        db.Installers.AddRange(ann, bob, cat, dan, new Installer { Name = "Gone", Crew = 2, Active = false });
+        db.DaysOff.AddRange(
+            new DayOff { Name = "Patron saint", FirstDay = March(3), LastDay = March(3) },                  // everyone: 18 left
+            new DayOff { Installer = bob, FirstDay = March(11), LastDay = March(20) },                      // Bob: 14
+            new DayOff { Installer = cat, FirstDay = March(4), LastDay = March(4), Slot = DaySlotCodes.Morning }); // Cat: 17
+        var repair = new Repair { Client = new Client { Code = "O2", FullName = "Visited Srl" }, Description = "Noise" };
+        var quote = new Quote { Client = repair.Client, Number = 900, CreatedAt = March(1) };
+        void Book(Appointment appointment, DateTime date, string? slot, int? halfDays, params Installer[] who)
+        {
+            (appointment.Date, appointment.Slot, appointment.HalfDays) = (date, slot, halfDays);
+            foreach (var installer in who) appointment.Installers.Add(new AppointmentInstaller { Installer = installer });
+            db.Appointments.Add(appointment);
+        }
+        Book(new ScheduledInstallation { Quote = quote }, new DateTime(2027, 2, 28, 0, 0, 0, DateTimeKind.Utc), DaySlotCodes.FullDay, 5, ann, bob); // on Monday 2, on Tuesday 1
+        Book(new ScheduledInstallation { Quote = quote }, March(12), DaySlotCodes.FullDay, 4, ann);         // Friday 2, and a Saturday
+        Book(new RepairScheduleEntry { Repair = repair }, March(5), null, null, cat);                       // three visits in a day: 2
+        Book(new RepairScheduleEntry { Repair = repair }, March(5), null, null, cat);
+        Book(new RepairScheduleEntry { Repair = repair }, March(5), DaySlotCodes.Morning, null, cat);
+        Book(new RepairScheduleEntry { Repair = repair }, March(4), null, null, cat);                       // the afternoon, when Cat is in
+        Book(new RepairScheduleEntry { Repair = repair }, March(3), DaySlotCodes.Morning, null, cat);       // on the closed day
+        Book(new TimeBlock { Notes = "Course" }, March(8), DaySlotCodes.FullDay, 4, dan);                   // Dan: 14
+        var missed = new ScheduledInstallation { Quote = quote };
+        Book(missed, March(10), DaySlotCodes.FullDay, null, dan);
+        missed.Reach(AppointmentStatusCodes.NotDone, "Rain", March(10));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sut = new OperationsStatisticsService(db, TimeProvider.System);
+        var (from, to) = (new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 14));
+        async Task<IEnumerable<(int?, int?, int, int, int, int)>> Crews(int? storeId = null) => (await sut.GetAsync(from, to, storeId)).Crews
+            .Select(c => (c.Crew, c.StoreId, c.Installers, c.AvailableHalfDays, c.BookedHalfDays, c.ExtraHalfDays));
+        (int?, int?, int, int, int, int)[] all = [(1, null, 2, 32, 8, 2), (2, Store.DefaultId, 1, 17, 3, 1), (null, null, 1, 14, 0, 0)];
+        Assert.Equal(all, await Crews());
+        Assert.Equal(all, await Crews(Store.DefaultId));
+        Assert.Empty(await Crews(987654));
     }
 }

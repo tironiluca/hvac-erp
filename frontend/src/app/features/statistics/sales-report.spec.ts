@@ -19,6 +19,8 @@ describe('period sales report', () => {
     const rows = salesRows({
       from: '2026-12-01', to: '2026-12-31', issuedCount: 4, issuedValue: 400,
       cohortConfirmedCount: 1, cohortConfirmedValue: 100, purchaseCount: 2, purchaseValue: 600,
+      purchaseUnitsValue: 450, purchaseInstallationValue: 150,
+      weeks: [{ monday: '2026-11-30', issuedCount: 4, purchaseCount: 2 }],
       months: [{ year: 2026, month: 12, issuedCount: 4, issuedValue: 400, confirmedCount: 1, confirmedValue: 100 }],
       cycle: {
         closedCount: 0, medianDays: null, closedWithin7Days: 0, closedWithin30Days: 0, averageRemakes: null,
@@ -28,6 +30,8 @@ describe('period sales report', () => {
     }, key => key);
     expect(rows).toContainEqual(['statistics.countConversionPercent', '2026-12-01 – 2026-12-31', 25]);
     expect(rows).toContainEqual(['statistics.purchases', '2026-12-01 – 2026-12-31', 2]);
+    expect(rows).toContainEqual(['statistics.averageOrder', '2026-12-01 – 2026-12-31', 300]);
+    expect(rows).toContainEqual(['statistics.weeks.purchases', '2026-11-30', 2]);
     expect(rows).toContainEqual(['statistics.cycle.medianDays', '2026-12-01 – 2026-12-31', '']);
     expect(rows).toContainEqual(['statistics.cycle.openCount', '0–7', 3]);
     expect(rows).toContainEqual(['statistics.cycle.openValue', '91+', 50]);

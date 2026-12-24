@@ -1,4 +1,4 @@
-import type { OpenQuotesAge, Statistics } from '../../core/models/statistics.model';
+import type { OpenQuotesAge, Statistics, StatisticsWeek } from '../../core/models/statistics.model';
 
 export function rate(numerator: number, denominator: number): number | null {
   return denominator > 0 ? numerator / denominator : null;
@@ -11,6 +11,22 @@ export function monthKey(year: number, month: number): string {
 /** `8–30`, or `91+` for the oldest. */
 export function ageRange(age: OpenQuotesAge): string {
   return age.toDays === null ? age.fromDays + '+' : age.fromDays + '–' + age.toDays;
+}
+
+/**
+ * The weeks in rows of a month, five places each, null for a week that is not in the report. A week goes with the month
+ * of its Thursday, where most of it falls.
+ */
+export function weeksByMonth(weeks: StatisticsWeek[]): { year: number; month: number; weeks: (StatisticsWeek | null)[] }[] {
+  const months: ReturnType<typeof weeksByMonth> = [];
+  for (const week of weeks) {
+    const thursday = new Date(Date.parse(week.monday) + 3 * 86_400_000);
+    const [year, month] = [thursday.getUTCFullYear(), thursday.getUTCMonth() + 1];
+    let row = months.at(-1);
+    if (row?.year !== year || row.month !== month) months.push((row = { year, month, weeks: Array(5).fill(null) }));
+    row.weeks[Math.floor((thursday.getUTCDate() - 1) / 7)] = week;
+  }
+  return months;
 }
 
 /** A date range of at most 366 inclusive UTC calendar dates. */
@@ -41,6 +57,9 @@ export function salesRows(report: Statistics, translate: (key: string) => string
     row('statistics.valueConversionPercent', percentage(report.cohortConfirmedValue, report.issuedValue)),
     row('statistics.purchases', report.purchaseCount),
     row('statistics.purchaseValue', report.purchaseValue),
+    row('statistics.averageOrder', report.purchaseCount ? Math.round((100 * report.purchaseValue) / report.purchaseCount) / 100 : ''),
+    row('statistics.purchaseUnitsValue', report.purchaseUnitsValue),
+    row('statistics.purchaseInstallationValue', report.purchaseInstallationValue),
     row('statistics.cycle.won', report.cycle.closedCount),
     row('statistics.cycle.medianDays', report.cycle.medianDays ?? ''),
     row('statistics.cycle.within7', report.cycle.closedWithin7Days),
@@ -61,5 +80,9 @@ export function salesRows(report: Statistics, translate: (key: string) => string
         row('statistics.cohortConfirmedValue', m.confirmedValue, month),
       ];
     }),
+    ...report.weeks.flatMap((w) => [
+      row('statistics.weeks.issued', w.issuedCount, w.monday),
+      row('statistics.weeks.purchases', w.purchaseCount, w.monday),
+    ]),
   ];
 }

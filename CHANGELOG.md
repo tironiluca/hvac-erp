@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **Crew use**, **Week by week** and the average order on the statistics page: the half-days each crew spends on jobs, and
+  the quotes created and confirmed in every week, also in the CSV
+  ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).
+  Nothing to do for a deployment; the figures leave out closed days and leave only if they are entered under *Days off*.
 - **How the work goes** on the statistics page: days from a yes to the installation, days to close repairs and
   revisions, and jobs done; *Who and what sells* also by incentive and price range
   ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).

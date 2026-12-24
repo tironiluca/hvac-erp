@@ -1,6 +1,9 @@
 namespace HvacErp.Application.Dtos;
 
 /// <summary>Period sales metrics for the caller's stores.</summary>
+/// <param name="PurchaseUnitsValue">The units on the quotes of <paramref name="PurchaseValue"/>, before rounding.</param>
+/// <param name="PurchaseInstallationValue">The work on them, before rounding.</param>
+/// <param name="Weeks">Every week with a day in the period, the empty ones too.</param>
 public record StatisticsDto(
     DateOnly From,
     DateOnly To,
@@ -10,8 +13,17 @@ public record StatisticsDto(
     decimal CohortConfirmedValue,
     int PurchaseCount,
     decimal PurchaseValue,
+    decimal PurchaseUnitsValue,
+    decimal PurchaseInstallationValue,
     List<StatisticsMonthDto> Months,
+    List<StatisticsWeekDto> Weeks,
     SalesCycleDto Cycle);
+
+/// <summary>What happened on the days of a week that are in the selected period.</summary>
+/// <param name="Monday">Its first day, which may be before the period.</param>
+/// <param name="IssuedCount">Quotes created.</param>
+/// <param name="PurchaseCount">Quotes confirmed for the first time, whenever they were created.</param>
+public record StatisticsWeekDto(DateOnly Monday, int IssuedCount, int PurchaseCount);
 
 /// <summary>How quotes are won, with the report's filters.</summary>
 /// <param name="ClosedCount">Quote numbers whose first yes falls in the period, whichever version or revision got it.</param>

@@ -238,6 +238,7 @@ public class ListsPostgresTests
             Assert.Equal(Rows + 1, sales.IssuedCount);
             Assert.Equal(Rows / 4 + 1, sales.CohortConfirmedCount);
             Assert.Equal(Rows / 4 + 1, sales.PurchaseCount);
+            Assert.Equal((Rows + 1, Rows / 4 + 1), (sales.Weeks.Sum(w => w.IssuedCount), sales.Weeks.Sum(w => w.PurchaseCount)));
             Assert.Equal((Rows / 4 + 1, 0), (sales.Cycle.ClosedCount, sales.Cycle.RecalledCount));
             Assert.NotNull(sales.Cycle.MedianDays);
             foreach (var by in Enum.GetValues<SalesDimension>())

@@ -12536,6 +12536,58 @@
         "additionalProperties": false,
         "description": "Creates a company: the tenant, its first store, the defaults its quotes need, and its first\nAdmin — invited by e-mail when they have no account yet."
       },
+      "CrewUseDto": {
+        "required": [
+          "crew",
+          "storeId",
+          "storeName",
+          "installers",
+          "availableHalfDays",
+          "bookedHalfDays",
+          "extraHalfDays"
+        ],
+        "type": "object",
+        "properties": {
+          "crew": {
+            "type": "integer",
+            "description": "Its number; null for the installers without a crew.",
+            "format": "int32",
+            "nullable": true
+          },
+          "storeId": {
+            "type": "integer",
+            "description": "The store it works for; null for every store.",
+            "format": "int32",
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "installers": {
+            "type": "integer",
+            "description": "How many they are.",
+            "format": "int32"
+          },
+          "availableHalfDays": {
+            "type": "integer",
+            "description": "Mondays to Fridays, without closed days, their leave and time reserved without a job.",
+            "format": "int32"
+          },
+          "bookedHalfDays": {
+            "type": "integer",
+            "description": "Those of them with an installation or a repair visit, in any store, unless it was not done.",
+            "format": "int32"
+          },
+          "extraHalfDays": {
+            "type": "integer",
+            "description": "Half-days worked beside the available ones: on a weekend, a closed day or leave.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How much of a crew's time went to jobs, in half-days of each of its installers."
+      },
       "CurrentUserDto": {
         "required": [
           "email",
@@ -14935,7 +14987,8 @@
           "to",
           "installations",
           "repairs",
-          "jobs"
+          "jobs",
+          "crews"
         ],
         "type": "object",
         "properties": {
@@ -14969,6 +15022,13 @@
               }
             ],
             "description": "Installations and repair visits whose last day falls in the period, by how they went."
+          },
+          "crews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewUseDto"
+            },
+            "description": "By number, the installers without one last. Only those still working."
           }
         },
         "additionalProperties": false,
@@ -18645,7 +18705,10 @@
           "cohortConfirmedValue",
           "purchaseCount",
           "purchaseValue",
+          "purchaseUnitsValue",
+          "purchaseInstallationValue",
           "months",
+          "weeks",
           "cycle"
         ],
         "type": "object",
@@ -18682,11 +18745,28 @@
             "type": "number",
             "format": "double"
           },
+          "purchaseUnitsValue": {
+            "type": "number",
+            "description": "The units on the quotes of PurchaseValue, before rounding.",
+            "format": "double"
+          },
+          "purchaseInstallationValue": {
+            "type": "number",
+            "description": "The work on them, before rounding.",
+            "format": "double"
+          },
           "months": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StatisticsMonthDto"
             }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsWeekDto"
+            },
+            "description": "Every week with a day in the period, the empty ones too."
           },
           "cycle": {
             "allOf": [
@@ -18738,6 +18818,33 @@
         },
         "additionalProperties": false,
         "description": "Quotes created in a UTC calendar month within the selected period, with their confirmations by the period end."
+      },
+      "StatisticsWeekDto": {
+        "required": [
+          "monday",
+          "issuedCount",
+          "purchaseCount"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "string",
+            "description": "Its first day, which may be before the period.",
+            "format": "date"
+          },
+          "issuedCount": {
+            "type": "integer",
+            "description": "Quotes created.",
+            "format": "int32"
+          },
+          "purchaseCount": {
+            "type": "integer",
+            "description": "Quotes confirmed for the first time, whenever they were created.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What happened on the days of a week that are in the selected period."
       },
       "StatusCountDto": {
         "required": [

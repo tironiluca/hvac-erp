@@ -23,6 +23,19 @@
       <span>{{ 'statistics.work.results' | transloco: r.jobs }}</span>
     </div>
   </div>
+  @if (crews().length) {
+    <h4 id="crews-heading">{{ 'statistics.work.crews' | transloco }}</h4>
+    <p>{{ 'statistics.work.crewsHint' | transloco }}</p>
+    <ul class="work__crews" aria-labelledby="crews-heading">
+      @for (crew of crews(); track $index) {
+        <li>
+          <span>{{ (crew.crew === null ? 'statistics.work.noCrew' : 'statistics.work.crew') | transloco: { n: crew.crew } }}{{ crew.storeName ? ' · ' + crew.storeName : '' }}</span>
+          <span class="work__track"><span [style.width.%]="100 * (crew.rate ?? 0)"></span></span>
+          <span>{{ crew.rate === null ? '—' : (crew.rate | percent) }} · {{ crew.bookedHalfDays }} / {{ crew.availableHalfDays }}@if (crew.extraHalfDays) { + {{ crew.extraHalfDays }}}</span>
+        </li>
+      }
+    </ul>
+  }
 } @else {
   <p role="status">{{ 'common.loading' | transloco }}</p>
 }

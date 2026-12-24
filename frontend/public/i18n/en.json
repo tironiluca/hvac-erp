@@ -24,6 +24,10 @@
     "valueConversionPercent": "Value conversion (%)",
     "purchases": "First confirmations / purchases",
     "purchaseValue": "Confirmed purchase value",
+    "averageOrder": "Average order",
+    "unitsAndWork": "Units {{units}}, installation {{work}}",
+    "purchaseUnitsValue": "Units on the confirmed quotes (EUR)",
+    "purchaseInstallationValue": "Installation on the confirmed quotes (EUR)",
     "monthlyCohort": "Monthly created-quote cohort",
     "value": "Value",
     "title": "Statistics & reports",
@@ -66,6 +70,12 @@
       "openCount": "Open quotes, by age in days",
       "openValue": "Open quotes value (EUR), by age in days",
       "days": "{{days}} days"
+    },
+    "weeks": {
+      "title": "Week by week",
+      "hint": "Each cell is a week from Monday, in the month most of it falls in. The stronger the colour, the more.",
+      "issued": "Quotes created in the week from",
+      "purchases": "Quotes confirmed in the week from"
     },
     "by": {
       "title": "Who and what sells",
@@ -122,7 +132,14 @@
       "results": "{{done}} done, {{notDone}} not done, {{open}} without a result",
       "jobsDone": "Jobs done",
       "jobsNotDone": "Jobs not done",
-      "jobsOpen": "Jobs without a result"
+      "jobsOpen": "Jobs without a result",
+      "crews": "Crew use",
+      "crewsHint": "Half-days on jobs out of those worked from Monday to Friday, without closed days, leave and reserved time. After the + are the half-days beside those, such as a Saturday.",
+      "crew": "Crew {{n}}",
+      "noCrew": "No crew",
+      "crewAvailable": "Half-days available",
+      "crewBooked": "Half-days on jobs",
+      "crewExtra": "Half-days on jobs beside those"
     }
   },
   "common": {

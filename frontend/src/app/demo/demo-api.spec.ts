@@ -110,6 +110,11 @@ describe('DemoApi statistics', () => {
     expect(incentives.reduce((sum, r) => sum + r.issuedCount, 0)).toBeGreaterThanOrEqual(report.issuedCount);
     expect(call(api(), 'GET', '/statistics/breakdown?by=Brand&from=2026-01-01').status).toBe(400);
 
+    expect(report.weeks.reduce((sum, w) => sum + w.issuedCount, 0)).toBe(report.issuedCount);
+    expect(report.weeks.reduce((sum, w) => sum + w.purchaseCount, 0)).toBe(report.purchaseCount);
+    expect(report.weeks.every((w) => new Date(w.monday).getUTCDay() === 1)).toBe(true);
+    expect(report.purchaseUnitsValue).toBeGreaterThan(report.purchaseInstallationValue);
+
     const { cycle } = report;
     expect(cycle.closedCount).toBeGreaterThan(0);
     expect(cycle.closedCount).toBeLessThanOrEqual(count);
@@ -131,6 +136,16 @@ describe('DemoApi operations', () => {
     expect(repairs[0].closedCount).toBeGreaterThan(0);
     expect(repairs[0].medianDays).toBeGreaterThan(0);
     expect(Math.min(jobs.done, jobs.notDone, jobs.open)).toBeGreaterThan(0);
+
+    // As every crew of the demo has two people and works for every store.
+    const { crews } = get<Operations>(api(), '/statistics/operations?from=2026-12-07&to=2026-12-13');
+    expect(crews.map((c) => c.crew)).toEqual([...crews.map((c) => c.crew)].sort());
+    for (const crew of crews) {
+      expect(crew.installers).toBe(2);
+      expect(crew.availableHalfDays).toBeLessThanOrEqual(20);
+      expect(crew.bookedHalfDays).toBeLessThanOrEqual(crew.availableHalfDays);
+    }
+    expect(Math.max(...crews.map((c) => c.bookedHalfDays))).toBeGreaterThan(0);
 
     const nowhere = get<Operations>(api(), `/statistics/operations?from=${from}&to=${to}&storeId=404`);
     expect(nowhere).toMatchObject({ installations: { count: 0, medianDays: null }, jobs: { done: 0, notDone: 0, open: 0 } });

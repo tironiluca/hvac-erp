@@ -12,11 +12,12 @@ import type { SalesDimension, Statistics, StatisticsQuery } from '../../core/mod
 import { exportFile } from '../../shared/data-table/table-export';
 import { OperationsReportComponent } from './operations-report.component';
 import { SalesBreakdownComponent } from './sales-breakdown.component';
+import { SalesWeeksComponent } from './sales-weeks.component';
 import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-report';
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, TranslocoModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, SalesWeeksComponent, TranslocoModule],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,11 @@ export class SalesReportComponent {
   protected readonly valueRate = computed(() => {
     const r = this.report();
     return r ? rate(r.cohortConfirmedValue, r.issuedValue) : null;
+  });
+  /** The units' part of what was bought; the rest is work. */
+  protected readonly unitsRate = computed(() => {
+    const r = this.report();
+    return r ? rate(r.purchaseUnitsValue, r.purchaseUnitsValue + r.purchaseInstallationValue) : null;
   });
   protected readonly recalledRate = computed(() => {
     const cycle = this.report()?.cycle;
