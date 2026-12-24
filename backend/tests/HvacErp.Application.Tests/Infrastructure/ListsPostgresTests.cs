@@ -241,6 +241,9 @@ public class ListsPostgresTests
             Assert.Equal((Rows + 1, Rows / 4 + 1), (sales.Weeks.Sum(w => w.IssuedCount), sales.Weeks.Sum(w => w.PurchaseCount)));
             Assert.Equal((Rows / 4 + 1, 0), (sales.Cycle.ClosedCount, sales.Cycle.RecalledCount));
             Assert.NotNull(sales.Cycle.MedianDays);
+            var facts = await statistics.GetFunFactsAsync(from, to);
+            Assert.Equal(Rows / 4 + 1, facts.FavouriteWeekday?.Total);
+            Assert.NotNull(facts.RecordDay);
             foreach (var by in Enum.GetValues<SalesDimension>())
             {
                 var breakdown = await statistics.GetBreakdownAsync(by, from, to);

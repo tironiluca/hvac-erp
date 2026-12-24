@@ -10,6 +10,7 @@ import { CurrentUserService } from '../../core/services/current-user.service';
 import { LookupsService } from '../../core/services/lookups.service';
 import type { SalesDimension, Statistics, StatisticsQuery } from '../../core/models/statistics.model';
 import { exportFile } from '../../shared/data-table/table-export';
+import { FunFactsComponent } from './fun-facts.component';
 import { OperationsReportComponent } from './operations-report.component';
 import { SalesBreakdownComponent } from './sales-breakdown.component';
 import { SalesWeeksComponent } from './sales-weeks.component';
@@ -17,7 +18,7 @@ import { ageRange, monthKey, rate, salesRows, validSalesRange } from './sales-re
 
 @Component({
   selector: 'hvac-sales-report',
-  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, SalesWeeksComponent, TranslocoModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, FunFactsComponent, MatButtonModule, OperationsReportComponent, SalesBreakdownComponent, SalesWeeksComponent, TranslocoModule],
   templateUrl: './sales-report.component.html',
   styleUrl: './sales-report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

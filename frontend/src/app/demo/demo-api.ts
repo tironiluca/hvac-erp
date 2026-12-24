@@ -18,7 +18,7 @@ import {
   MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
-import type { CrewUse, Operations, SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth, StatisticsWeek } from '../core/models/statistics.model';
+import type { CrewUse, FunFacts, Operations, SalesBreakdown, SalesCycle, SalesDimension, Statistics, StatisticsMonth, StatisticsWeek } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
@@ -132,6 +132,13 @@ const OVER = 'This appointment is over. To change when or who, set it back to pl
 /** Up to the next one, the last without an end; as `SalesDimension.PriceRange` in the API. */
 const PRICE_RANGES = ['0-1000', '1000-2000', '2000-3000', '3000-5000', '5000-10000', '10000-'];
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+/** When a quote was confirmed for the first time; Infinity when it never was. */
+function firstYes(q: QuoteDetail): number {
+  return Math.min(...q.statusEvents.filter((e) => e.status === 'Confirmed').map((e) => Date.parse(e.occurredAt)));
+}
+
 /** The middle of some durations, to one decimal; null without any. */
 function median(values: number[]): number | null {
   const sorted = [...values].sort((a, b) => a - b);
@@ -239,6 +246,7 @@ export class DemoApi {
     this.on('GET', '/dashboard/attention', (_, r) => ok(this.attention(day(r.params.get('today')))));
     this.on('GET', '/statistics/breakdown', (_, r) => this.salesBreakdown(r.params));
     this.on('GET', '/statistics/operations', (_, r) => this.operations(r.params));
+    this.on('GET', '/statistics/fun-facts', (_, r) => this.funFacts(r.params));
     this.on('GET', '/statistics', (_, r) => this.statistics(r.params));
     this.on('GET', '/search', (_, r) => ok(this.search(r.params.get('q') ?? '', Number(r.params.get('limit') ?? 5))));
 
@@ -1224,18 +1232,9 @@ export class DemoApi {
   /** How quotes are won; the rules are `StatisticsService` in the API. */
   private salesCycle(quotes: QuoteDetail[], start: number, end: number): SalesCycle {
     const at = (q: QuoteDetail, status: string) => q.statusEvents.filter((e) => e.status === status).map((e) => Date.parse(e.occurredAt));
-    const firstYes = (q: QuoteDetail) => Math.min(...at(q, 'Confirmed'));
     const created = (q: QuoteDetail) => Date.parse(q.createdAt);
     const within = (time: number) => time >= start && time < end;
-
-    const numbers = new Map(quotes.filter((q) => within(firstYes(q))).map((q) => [`${q.storeId}/${q.number}`, q]));
-    const won = [...numbers.values()].flatMap((q) => {
-      const same = this.quotes.filter((o) => o.number === q.number && this.sameStore(o, q));
-      const yes = Math.min(...same.filter((o) => quotes.includes(o)).map(firstYes));
-      if (Math.min(...same.map(firstYes)) < start) return [];
-      const made = same.map(created);
-      return [{ days: Math.max(0, (yes - Math.min(...made)) / 86_400_000), remakes: Math.max(0, made.filter((m) => m <= yes).length - 1) }];
-    });
+    const won = this.yeses(quotes, start, end);
     const round = (value: number) => Math.round(value * 10) / 10;
 
     const recalled = quotes.filter((q) => within(created(q)) && at(q, 'Recalled').some((r) => r < end && firstYes(q) >= r));
@@ -1256,6 +1255,78 @@ export class DemoApi {
         return { fromDays, toDays, count: found.length, value: found.reduce((sum, q) => sum + q.finalPrice, 0) };
       }),
     };
+  }
+
+  /** The first yes of each quote number in the period: which quote got it, when, how long after the first one. */
+  private yeses(quotes: QuoteDetail[], start: number, end: number) {
+    const numbers = new Map(quotes.filter((q) => firstYes(q) >= start && firstYes(q) < end).map((q) => [`${q.storeId}/${q.number}`, q]));
+    return [...numbers.values()].flatMap((q) => {
+      const same = this.quotes.filter((o) => o.number === q.number && this.sameStore(o, q));
+      const quote = same.filter((o) => quotes.includes(o)).reduce((a, b) => (firstYes(b) < firstYes(a) ? b : a));
+      const at = firstYes(quote);
+      if (Math.min(...same.map(firstYes)) < start) return [];
+      const made = same.map((o) => Date.parse(o.createdAt));
+      return [{ quote, at, days: Math.max(0, (at - Math.min(...made)) / 86_400_000), remakes: Math.max(0, made.filter((m) => m <= at).length - 1) }];
+    });
+  }
+
+  /** The records of a period; the rules are `StatisticsService.GetFunFactsAsync` in the API. */
+  private funFacts(params: URLSearchParams): DemoResponse {
+    const scope = this.salesScope(params);
+    if (!scope) return problem(400, 'Specify both dates, in order, for a period of at most 366 days.');
+    const { from, to, start, end, quotes } = scope;
+    const yeses = this.yeses(quotes, start, end).sort((a, b) => a.at - b.at);
+    const best = <T>(all: T[], value: (item: T) => number) => (all.length ? all.reduce((a, b) => (value(b) > value(a) ? b : a)) : null);
+
+    const byDay = new Map<string, { date: string; count: number; value: number }>();
+    for (const { at, quote } of yeses) {
+      const date = new Date(at).toISOString().slice(0, 10);
+      const found = byDay.get(date) ?? { date, count: 0, value: 0 };
+      byDay.set(date, { date, count: found.count + 1, value: found.value + quote.finalPrice });
+    }
+    const days = [...byDay.values()];
+    const weekdayOf = (date: string) => new Date(date).getUTCDay();
+    const weekdays = [...new Set(days.map((d) => weekdayOf(d.date)))].map((weekday) => ({
+      day: WEEKDAYS[weekday], count: days.filter((d) => weekdayOf(d.date) === weekday).reduce((sum, d) => sum + d.count, 0), total: yeses.length,
+    }));
+
+    // A weekend without a yes does not end a streak.
+    const next = (date: string): string => {
+      const after = addDays(date, 1);
+      return byDay.has(after) || (weekdayOf(after) !== 0 && weekdayOf(after) !== 6) ? after : next(after);
+    };
+    const streaks: { from: string; to: string; days: number }[] = [];
+    for (const { date } of days) {
+      const last = streaks.at(-1);
+      if (last && next(last.to) === date) streaks[streaks.length - 1] = { ...last, to: date, days: last.days + 1 };
+      else streaks.push({ from: date, to: date, days: 1 });
+    }
+
+    const outdoor = (of: QuoteDetail[]) => of.flatMap((q) => q.products.filter((p) => p.role === 'ExternalUnit').map((p) => ({
+      quantity: p.quantity, product: this.products.find((x) => x.id === p.productId),
+    })));
+    const pieces = (units: { quantity: number }[]) => units.reduce((sum, u) => sum + u.quantity, 0);
+    const until = Math.min(end, Date.parse(addDays(this.now().toISOString().slice(0, 10), 1)));
+    const installed = outdoor(quotes.filter((q) => {
+      const first = Math.min(...this.installations.filter((i) => i.quoteId === q.id && i.status !== 'NotDone').map((i) => Date.parse(i.date.slice(0, 10))));
+      return first >= start && first < until;
+    })).filter((u) => u.product?.maxBtu);
+    const gwp = new Map((this.get<Refrigerant[]>('/lookups/refrigerants') ?? []).map((r) => [r.code, r.gwp]));
+    const sold = outdoor(yeses.map((y) => y.quote)).filter((u) => gwp.has(u.product?.refrigerantGas ?? ''));
+
+    const streak = best(streaks, (s) => s.days);
+    const fastest = best(yeses.filter((y) => y.days > 0), (y) => -y.days);
+    const remade = best(yeses, (y) => y.remakes);
+    return ok({
+      from, to,
+      installed: installed.length ? { btu: installed.reduce((sum, u) => sum + u.product!.maxBtu! * u.quantity, 0), units: pieces(installed) } : null,
+      favouriteWeekday: yeses.length < 5 ? null : best(weekdays, (d) => d.count),
+      recordDay: best(days, (d) => d.value),
+      longestStreak: streak && streak.days > 1 ? streak : null,
+      fastestYes: fastest && { quoteId: fastest.quote.id, reference: displayNumber(fastest.quote), hours: Math.round(fastest.days * 240) / 10 },
+      mostRemade: remade && remade.remakes > 1 ? { quoteId: remade.quote.id, reference: displayNumber(remade.quote), remakes: remade.remakes } : null,
+      lowGwpShare: sold.length ? pieces(sold.filter((u) => gwp.get(u.product!.refrigerantGas!)! < 750)) / pieces(sold) : null,
+    } satisfies FunFacts);
   }
 
   /** Whether a client can still say yes to it: not confirmed, not replaced, nor won with another of its number. */

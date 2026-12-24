@@ -11,7 +11,7 @@ import { Client, ClientDuplicate, ClientMergePreview, ClientOverview } from '../
 import { DayOff } from '../core/models/day-off.model';
 import { FGasRegisterItem, FGasTotal } from '../core/models/fgas-record.model';
 import { QuoteDetail, UpsertQuoteRequest } from '../core/models/quote.model';
-import type { Operations, SalesBreakdown, SalesDimension, Statistics } from '../core/models/statistics.model';
+import type { FunFacts, Operations, SalesBreakdown, SalesDimension, Statistics } from '../core/models/statistics.model';
 import { PagedResult } from '../core/models/paging.model';
 import { toLocalDateIso } from '../core/utils/date.util';
 
@@ -123,6 +123,29 @@ describe('DemoApi statistics', () => {
     expect(cycle.open.map((age) => age.fromDays)).toEqual([0, 8, 31, 91]);
     // The same whatever the period, and nothing without a quote.
     expect(get<Statistics>(api(), '/statistics?from=2020-01-01&to=2020-01-31').cycle).toMatchObject({ closedCount: 0, medianDays: null, open: cycle.open });
+  });
+});
+
+describe('DemoApi fun facts', () => {
+  it('finds the records of the period, each with its quote', () => {
+    const [from, to] = ['2026-01-01', '2026-12-23'];
+    const facts = get<FunFacts>(api(), `/statistics/fun-facts?from=${from}&to=${to}`);
+    const { cycle } = get<Statistics>(api(), `/statistics?from=${from}&to=${to}`);
+    expect(facts.favouriteWeekday!.total).toBe(cycle.closedCount);
+    expect(facts.favouriteWeekday!.count).toBeGreaterThanOrEqual(cycle.closedCount / 7);
+    expect(facts.recordDay!.count).toBeLessThanOrEqual(cycle.closedCount);
+    expect(facts.fastestYes!.hours).toBeLessThanOrEqual(cycle.medianDays! * 24);
+    const quote = data.quotes.find((q) => q.id === facts.fastestYes!.quoteId)!;
+    expect(facts.fastestYes!.reference.startsWith(`${quote.number}/`)).toBe(true);
+    expect(facts.installed!.btu / facts.installed!.units).toBeGreaterThanOrEqual(7000);
+    expect(facts.lowGwpShare).toBe(1); // every unit of the demo has R32
+    const { from: first, to: last, days } = facts.longestStreak!;
+    expect((Date.parse(last) - Date.parse(first)) / 86_400_000).toBeGreaterThanOrEqual(days - 1);
+
+    expect(get<FunFacts>(api(), `/statistics/fun-facts?from=${from}&to=${to}&storeId=404`)).toEqual({
+      from, to, installed: null, favouriteWeekday: null, recordDay: null, longestStreak: null, fastestYes: null, mostRemade: null, lowGwpShare: null,
+    });
+    expect(call(api(), 'GET', '/statistics/fun-facts?from=2026-01-01').status).toBe(400);
   });
 });
 

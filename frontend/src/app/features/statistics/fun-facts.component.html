@@ -1,0 +1,19 @@
+@if (found.error()) {
+  <p role="alert">{{ 'statistics.fun.loadError' | transloco }}</p>
+} @else if (facts().length) {
+  <h3 id="fun-heading">{{ 'statistics.fun.title' | transloco }}</h3>
+  <ul aria-labelledby="fun-heading">
+    @for (fact of facts(); track fact.key) {
+      <li>
+        <mat-icon aria-hidden="true">{{ fact.icon }}</mat-icon>
+        <span>{{ 'statistics.fun.' + fact.key | transloco }}</span>
+        <strong>{{ fact.value }}@if (fact.unit) {&ngsp;<small>{{ 'statistics.fun.units.' + fact.unit | transloco }}</small>}</strong>
+        @if (fact.quote; as quote) {
+          <a [routerLink]="['/quotes', quote.id]">{{ 'statistics.fun.quote' | transloco: { number: quote.reference } }}</a>
+        } @else {
+          <span>{{ 'statistics.fun.' + fact.key + 'Detail' | transloco: fact.detail }}</span>
+        }
+      </li>
+    }
+  </ul>
+}

@@ -10333,6 +10333,85 @@
         }
       }
     },
+    "/api/statistics/fun-facts": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Records and curiosities of the same period and filters: the fastest yes, the best day, the power installed.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "operatorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunFactsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunFactsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunFactsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/statistics/operations": {
       "get": {
         "tags": [
@@ -12889,6 +12968,18 @@
         "additionalProperties": false,
         "description": "Today's appointments of every type, a longer job on each of its days."
       },
+      "DayOfWeek": {
+        "enum": [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ],
+        "type": "string"
+      },
       "DayOffDto": {
         "required": [
           "id",
@@ -13973,6 +14064,58 @@
         "additionalProperties": false,
         "description": "Why an F-Gas record does not count: it was made in error."
       },
+      "FastestYesDto": {
+        "required": [
+          "quoteId",
+          "reference",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote that got it, as `12/1`."
+          },
+          "hours": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The yes that came soonest after the first quote of its number."
+      },
+      "FavouriteWeekdayDto": {
+        "required": [
+          "day",
+          "count",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayOfWeek"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "Those on that day, of Total.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The day of the week with the most yeses."
+      },
       "FollowUpOwnerDto": {
         "required": [
           "id",
@@ -13990,6 +14133,92 @@
         },
         "additionalProperties": false,
         "description": "Someone a quote's follow-up can be given to."
+      },
+      "FunFactsDto": {
+        "required": [
+          "from",
+          "to",
+          "installed",
+          "favouriteWeekday",
+          "recordDay",
+          "longestStreak",
+          "fastestYes",
+          "mostRemade",
+          "lowGwpShare"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "installed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InstalledPowerDto"
+              }
+            ],
+            "description": "Null without a unit whose power is known.",
+            "nullable": true
+          },
+          "favouriteWeekday": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FavouriteWeekdayDto"
+              }
+            ],
+            "description": "Null with fewer than five yeses, which say nothing of a habit.",
+            "nullable": true
+          },
+          "recordDay": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordDayDto"
+              }
+            ],
+            "description": "The day whose yeses are worth the most, at their final price.",
+            "nullable": true
+          },
+          "longestStreak": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WinningStreakDto"
+              }
+            ],
+            "description": "Null when no two working days in a row had a yes.",
+            "nullable": true
+          },
+          "fastestYes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FastestYesDto"
+              }
+            ],
+            "description": "The yes that came soonest after the first quote of its number.",
+            "nullable": true
+          },
+          "mostRemade": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MostRemadeQuoteDto"
+              }
+            ],
+            "description": "Null when no quote was made over more than once.",
+            "nullable": true
+          },
+          "lowGwpShare": {
+            "type": "number",
+            "description": "Of the outdoor units sold with a known gas, those under a GWP of 750, from 0 to 1.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "The light-hearted side of a period: null for what there is nothing to tell about. A yes is the first confirmation of a\nquote number, whichever of its versions and revisions got it."
       },
       "GlobalSearchDto": {
         "required": [
@@ -14506,6 +14735,26 @@
         "additionalProperties": false,
         "description": "How long the company's crews take to install what a quote has. All zero until its Admin enters them, and then\nthere is no estimate."
       },
+      "InstalledPowerDto": {
+        "required": [
+          "btu",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "btu": {
+            "type": "number",
+            "description": "Their rated power together, in BTU/h.",
+            "format": "double"
+          },
+          "units": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The outdoor units of the quotes first installed in the period, up to today."
+      },
       "InstallerDto": {
         "required": [
           "id",
@@ -14950,6 +15199,30 @@
         },
         "additionalProperties": false,
         "description": "Merges a client into the one the address names."
+      },
+      "MostRemadeQuoteDto": {
+        "required": [
+          "quoteId",
+          "reference",
+          "remakes"
+        ],
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The quote that got it, as `12/2.1`."
+          },
+          "remakes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The quote with the most versions and revisions between the first one and its yes."
       },
       "OpenQuotesAgeDto": {
         "required": [
@@ -17101,6 +17374,30 @@
         },
         "additionalProperties": false,
         "description": "The last edit of a record, as told to someone whose own save came after it."
+      },
+      "RecordDayDto": {
+        "required": [
+          "date",
+          "count",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The day whose yeses are worth the most, at their final price."
       },
       "RefrigerantDto": {
         "required": [
@@ -20591,6 +20888,30 @@
         },
         "additionalProperties": false,
         "description": "Voids an F-Gas record made in error."
+      },
+      "WinningStreakDto": {
+        "required": [
+          "from",
+          "to",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Days in a row with a yes. A weekend without one does not end it, and only days with one count."
       }
     }
   },

@@ -85,6 +85,8 @@ public class LoadBudgetPostgresTests(ITestOutputHelper output)
                     .GetBreakdownAsync(SalesDimension.Unit, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-365), DateOnly.FromDateTime(DateTime.UtcNow))).Rows.Count),
                 ("statistics, by incentive", async () => (await new StatisticsService(db, TimeProvider.System)
                     .GetBreakdownAsync(SalesDimension.Incentive, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-365), DateOnly.FromDateTime(DateTime.UtcNow))).Rows.Count),
+                ("statistics, fun facts", async () => (await new StatisticsService(db, TimeProvider.System)
+                    .GetFunFactsAsync(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-365), DateOnly.FromDateTime(DateTime.UtcNow))).RecordDay?.Count ?? 0),
                 ("statistics, how the work goes", async () => (await new OperationsStatisticsService(db, TimeProvider.System)
                     .GetAsync(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-365), DateOnly.FromDateTime(DateTime.UtcNow))).Installations.Count),
                 ("repairs, first page", async () => (await repairs.ListAsync(new RepairListQuery())).Items.Count),

@@ -174,6 +174,68 @@ public class StatisticsServiceTests
         Assert.Equal([("0-1000", 2, 1300m, 0, 0m), ("1000-2000", 1, 1000m, 1, 1000m)], await By(SalesDimension.PriceRange));
     }
 
+    [Fact]
+    public async Task Fun_facts_tell_the_records_of_a_period_and_nothing_where_there_is_none()
+    {
+        using var db = TestDb.Create();
+        TestDb.SeedFGasLookups(db);
+        var client = TestDb.AddClient(db);
+        var list = new ProductPriceList { Description = "List" };
+        Product Unit(string model, string? gas, decimal? btu) => new() { PriceList = list, Brand = "Acme", Model = model, RefrigerantGas = gas, MaxBtu = btu };
+        var (light, heavy, unknown, indoor) = (Unit("Light", "r32 ", 9000m), Unit("Heavy", "R410A", 18000m), Unit("Unknown", "R999", null), Unit("In", "R410A", 9000m));
+        const string yes = QuoteStatusCodes.Confirmed;
+
+        Quote Quote(int number, int revision, DateTime created, decimal value, DateTime? confirmed, params (Product Product, ProductRole Role, int Quantity)[] units)
+        {
+            var quote = new Quote { Client = client, Number = number, Revision = revision, CreatedAt = created, FinalPrice = value };
+            if (confirmed is { } at) quote.StatusEvents.Add(new QuoteStatusEvent { Status = yes, OccurredAt = at });
+            foreach (var (product, role, quantity) in units) quote.Products.Add(new QuoteProduct { Product = product, Role = role, Quantity = quantity });
+            db.Quotes.Add(quote);
+            return quote;
+        }
+
+        // 2026-12-03 is a Thursday: yeses on Thursday, Friday and, over the weekend, Monday; then on a Wednesday and a Tuesday.
+        var thursday = new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc);
+        const ProductRole outside = ProductRole.ExternalUnit, inside = ProductRole.InternalUnit;
+        var first = Quote(1, 0, thursday.AddHours(-30), 100m, thursday, (light, outside, 2), (indoor, inside, 5));
+        var quick = Quote(2, 0, thursday.AddDays(1).AddHours(-1.5), 200m, thursday.AddDays(1), (heavy, outside, 1));
+        Quote(3, 0, thursday.AddDays(-9), 50m, null);
+        Quote(3, 1, thursday.AddDays(-8), 50m, null);
+        var haggled = Quote(3, 2, thursday.AddDays(-7), 250m, thursday.AddDays(4), (unknown, outside, 1));
+        Quote(4, 0, thursday.AddDays(-9), 180m, thursday.AddDays(4).AddHours(1));
+        Quote(5, 0, thursday.AddDays(6), 300m, thursday.AddDays(6));   // brought in with its yes: no record of speed
+        Quote(6, 0, thursday.AddDays(-20), 90m, thursday.AddDays(12));
+        void Install(Quote quote, DateTime day, string status = AppointmentStatusCodes.Done)
+        {
+            var installation = new ScheduledInstallation { Date = day.Date, Slot = DaySlotCodes.FullDay };
+            installation.Reach(status, status == AppointmentStatusCodes.NotDone ? "Rain" : null, day);
+            quote.ScheduledInstallations.Add(installation);
+        }
+
+        Install(first, thursday.AddDays(2));
+        Install(first, thursday.AddDays(3)); // a second day of the same work
+        Install(quick, thursday.AddDays(5), AppointmentStatusCodes.NotDone);
+        Install(haggled, thursday.AddDays(6)); // its unit has no known power
+        await db.SaveChangesAsync();
+
+        var today = thursday.AddDays(20);
+        var facts = await new StatisticsService(db, new FixedClock(today)).GetFunFactsAsync(From, To);
+
+        Assert.Equal((From, To), (facts.From, facts.To));
+        Assert.Equal(new InstalledPowerDto(18000m, 2), facts.Installed);
+        Assert.Equal(new FavouriteWeekdayDto(DayOfWeek.Monday, 2, 6), facts.FavouriteWeekday);
+        Assert.Equal(new RecordDayDto(new DateOnly(2026, 12, 7), 2, 430m), facts.RecordDay);
+        Assert.Equal(new WinningStreakDto(new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 7), 3), facts.LongestStreak);
+        Assert.Equal(new FastestYesDto(quick.Id, quick.DisplayNumber(), 1.5), facts.FastestYes);
+        Assert.Equal(new MostRemadeQuoteDto(haggled.Id, haggled.DisplayNumber(), 2), facts.MostRemade);
+        Assert.Equal(2 / 3d, facts.LowGwpShare); // two of three with a known gas
+
+        // An installation still to come is no power installed yet.
+        Assert.Null((await new StatisticsService(db, new FixedClock(thursday)).GetFunFactsAsync(From, To)).Installed);
+        var none = await new StatisticsService(db, new FixedClock(today)).GetFunFactsAsync(From, To, storeId: 999);
+        Assert.Equal(new FunFactsDto(From, To, null, null, null, null, null, null, null), none);
+    }
+
     private sealed class FixedClock(DateTime now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(now);

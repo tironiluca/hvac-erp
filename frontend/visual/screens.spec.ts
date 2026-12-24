@@ -30,6 +30,13 @@ const phoneDark: Look = { phone: true, dark: true };
 const italian: Look = { italian: true };
 const phoneItalian: Look = { phone: true, italian: true };
 
+/** Asks the sales report for another first day, and waits for it: for a moment after the click the old one is still there. */
+async function reportFrom(page: Page, from: string): Promise<void> {
+  await page.locator('input[name=from]').fill(from);
+  await page.locator('.sales__filters button[type=submit]').click();
+  await page.getByText(`${from} – `).waitFor();
+}
+
 const SCREENS: Screen[] = [
   { name: 'dashboard', route: '/', looks: [desktop, dark, italian, phone, phoneDark] },
   { name: 'clients', route: '/clients', looks: [desktop, phone] },
@@ -97,8 +104,7 @@ const SCREENS: Screen[] = [
     route: '/statistics',
     looks: [desktop, { phone: true, dark: true, italian: true }],
     open: async (page) => {
-      await page.locator('input[name=from]').fill('2026-01-01');
-      await page.locator('.sales__filters button[type=submit]').click();
+      await reportFrom(page, '2026-01-01');
       await page.locator('hvac-sales-weeks tbody tr').nth(11).waitFor();
       await page.locator('hvac-sales-weeks').evaluate((section) => section.scrollIntoView({ block: 'start' }));
     },
@@ -114,8 +120,7 @@ const SCREENS: Screen[] = [
     route: '/statistics',
     looks: [desktop, { phone: true, dark: true, italian: true }],
     open: async (page) => {
-      await page.locator('input[name=from]').fill('2026-07-01');
-      await page.locator('.sales__filters button[type=submit]').click();
+      await reportFrom(page, '2026-07-01');
       await page.locator('hvac-sales-breakdown select').selectOption('Brand');
       // Not the table of the agents, which stays until this one is there.
       await page.locator('hvac-sales-breakdown table[aria-busy=false] th', { hasText: 'Daikin' }).waitFor();
@@ -128,11 +133,23 @@ const SCREENS: Screen[] = [
     route: '/statistics',
     looks: [desktop, { phone: true, dark: true, italian: true }],
     open: async (page) => {
-      await page.locator('input[name=from]').fill('2026-07-01');
-      await page.locator('.sales__filters button[type=submit]').click();
+      await reportFrom(page, '2026-07-01');
       await page.locator('hvac-sales-breakdown table[aria-busy=false]').waitFor();
       await page.locator('hvac-operations-report strong').first().waitFor();
+      await page.locator('hvac-fun-facts li').first().waitFor();
       await page.locator('hvac-operations-report').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
+  {
+    name: 'statistics-fun',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => {
+      await reportFrom(page, '2026-01-01');
+      await page.locator('hvac-sales-breakdown table[aria-busy=false]').waitFor();
+      await page.locator('hvac-operations-report strong').first().waitFor();
+      await page.locator('hvac-fun-facts li').first().waitFor();
+      await page.locator('hvac-fun-facts').evaluate((section) => section.scrollIntoView({ block: 'start' }));
     },
   },
   { name: 'fgas', route: '/fgas', looks: [desktop] },

@@ -101,6 +101,20 @@ filters): created in the period, and confirmed by its end, with the value of the
 An installer who works for several stores counts with the work of all of them, also in a store the reader does not see: only the
 number of half-days is shown. The figures are by crew, never by person.
 
+**Fun facts** (`GET /api/statistics/fun-facts`) are the records of the same period and filters, a card each. They are not in the
+CSV. A *yes* is the first confirmation of a quote number, as in *How quotes are won*; days are UTC. A card with nothing to
+tell is left out.
+
+| Card | What it tells |
+|---|---|
+| Fastest yes | The shortest time from the first quote of a number to its yes, with a link to the quote. One created and confirmed at the same moment, as an import may leave it, does not count |
+| Record day | The day whose yeses are worth the most |
+| Longest streak of yeses | Days in a row with a yes, from two up. A Saturday or Sunday without one neither ends it nor counts |
+| Day of the most yeses | The weekday, from five yeses up |
+| Most-haggled quote | The most versions and revisions made before a yes, from two up, with a link to the quote |
+| Power installed | The rated BTU/h of the outdoor units on the quotes whose first installation was in the period, up to today, and was not *not done* |
+| Low-impact gas | Of the outdoor units on the quotes that got a yes, those whose refrigerant has a GWP under 750; a unit without a gas of the *Refrigerants* list is left out |
+
 ## Installable app
 
 On an HTTPS deployment, a supported browser can install HVAC ERP from its browser menu (on

@@ -416,12 +416,13 @@ the tenant / store context of §6. "Purchase" = confirmed quote; external ERP ac
   revisions and versions) created within the UTC days compose the cohort; confirmations by period end.
   Values are the current recorded final prices, not historical issued values or payments. ([#68](https://github.com/tironiluca/hvac-erp/issues/68))
 - [x] Sales report with period, store, agent, department and client source filters, monthly count chart and CSV.
-- [ ] Additional metrics: time to close, recall and revision effectiveness, ageing, incentives, product and operations breakdowns, and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
-  *In place: [How quotes are won](features.md#statistics-and-reports), with time to close, versions and revisions
+- [x] Additional metrics: time to close, recall and revision effectiveness, ageing, incentives, product and operations breakdowns, and fun facts. ([#69](https://github.com/tironiluca/hvac-erp/issues/69))
+  *Done: [How quotes are won](features.md#statistics-and-reports), with time to close, versions and revisions
   before a yes, conversion with and without a recall, and open quotes by age; *Who and what sells*, by agent, store,
   department, source, incentive, price range, brand, unit and refrigerant; *How the work goes*, with the wait for an
   installation, the days to close a repair, the jobs done and crew use; the average order; quotes and confirmations
-  week by week. Open: the fun facts.*
+  week by week; the fun facts, as cards that all stay in view: ones that rotate would have to be waited for, and need a
+  way to stop them.*
 - [ ] Once their data exists: lost reasons and win rate by reason (§13), margin and discount depth
   (§13), cash collected vs. outstanding (§13), first-time-fix rate and time on site (§15),
   maintenance renewal rate and contract revenue (§16), stock turns (§19). ([#70](https://github.com/tironiluca/hvac-erp/issues/70))

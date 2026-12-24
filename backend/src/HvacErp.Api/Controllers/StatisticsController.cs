@@ -31,6 +31,13 @@ public class StatisticsController(IStatisticsService statistics, IOperationsStat
         [FromQuery] int? sourceId, CancellationToken cancellationToken) =>
         Ok(await statistics.GetBreakdownAsync(by, from, to, storeId, operatorId, department, sourceId, cancellationToken));
 
+    /// <summary>Records and curiosities of the same period and filters: the fastest yes, the best day, the power installed.</summary>
+    [HttpGet("fun-facts")]
+    public async Task<ActionResult<FunFactsDto>> GetFunFacts([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] int? storeId, [FromQuery] int? operatorId, [FromQuery] string? department, [FromQuery] int? sourceId,
+        CancellationToken cancellationToken) =>
+        Ok(await statistics.GetFunFactsAsync(from, to, storeId, operatorId, department, sourceId, cancellationToken));
+
     /// <summary>
     /// How the work goes in an inclusive UTC date range of at most 366 days: days from a yes to the installation, repairs
     /// opened and closed with the days they took, and the jobs done and not done.
