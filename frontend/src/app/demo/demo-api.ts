@@ -18,7 +18,7 @@ import {
   MergeClientsRequest,
 } from '../core/models/client.model';
 import { ActivityItem, Attention, AttentionKind, Dashboard } from '../core/models/dashboard.model';
-import type { Statistics, StatisticsMonth } from '../core/models/statistics.model';
+import type { SalesCycle, Statistics, StatisticsMonth } from '../core/models/statistics.model';
 import { validSalesRange } from '../features/statistics/sales-report';
 import { ErpConnection, ErpExportList } from '../core/models/erp-export.model';
 import { FGasRecord, FGasRegisterItem, FGasTotal, UpsertFGasRecordRequest } from '../core/models/fgas-record.model';
@@ -1032,7 +1032,7 @@ export class DemoApi {
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
     const result: Statistics = { from, to, issuedCount: 0, issuedValue: 0, cohortConfirmedCount: 0,
-      cohortConfirmedValue: 0, purchaseCount: 0, purchaseValue: 0, months };
+      cohortConfirmedValue: 0, purchaseCount: 0, purchaseValue: 0, months, cycle: this.salesCycle(quotes, start, end) };
     for (const q of quotes) {
       const firstConfirm = Math.min(...q.statusEvents.filter(e => e.status === 'Confirmed').map(e => Date.parse(e.occurredAt)));
       if (firstConfirm >= start && firstConfirm < end) {
@@ -1055,6 +1055,50 @@ export class DemoApi {
       }
     }
     return ok(result);
+  }
+
+  /** How quotes are won; the rules are `StatisticsService` in the API. */
+  private salesCycle(quotes: QuoteDetail[], start: number, end: number): SalesCycle {
+    const at = (q: QuoteDetail, status: string) => q.statusEvents.filter((e) => e.status === status).map((e) => Date.parse(e.occurredAt));
+    const firstYes = (q: QuoteDetail) => Math.min(...at(q, 'Confirmed'));
+    const created = (q: QuoteDetail) => Date.parse(q.createdAt);
+    const within = (time: number) => time >= start && time < end;
+
+    const numbers = new Map(quotes.filter((q) => within(firstYes(q))).map((q) => [`${q.storeId}/${q.number}`, q]));
+    const won = [...numbers.values()].flatMap((q) => {
+      const same = this.quotes.filter((o) => o.number === q.number && this.sameStore(o, q));
+      const yes = Math.min(...same.filter((o) => quotes.includes(o)).map(firstYes));
+      if (Math.min(...same.map(firstYes)) < start) return [];
+      const made = same.map(created);
+      return [{ days: Math.max(0, (yes - Math.min(...made)) / 86_400_000), remakes: Math.max(0, made.filter((m) => m <= yes).length - 1) }];
+    }).sort((a, b) => a.days - b.days);
+    const round = (value: number) => Math.round(value * 10) / 10;
+
+    const recalled = quotes.filter((q) => within(created(q)) && at(q, 'Recalled').some((r) => r < end && firstYes(q) >= r));
+    const open = quotes.filter((q) => this.stillOpen(q));
+    const today = Date.parse(day(this.now().toISOString()));
+    const ages = [[0, 7], [8, 30], [31, 90], [91, null]] as const;
+    const ageOf = (q: QuoteDetail) => ages.findIndex(([, to]) => to === null || created(q) >= today - to * 86_400_000);
+    return {
+      closedCount: won.length,
+      medianDays: won.length ? round((won[(won.length - 1) >> 1].days + won[won.length >> 1].days) / 2) : null,
+      closedWithin7Days: won.filter((w) => w.days <= 7).length,
+      closedWithin30Days: won.filter((w) => w.days <= 30).length,
+      averageRemakes: won.length ? round(won.reduce((sum, w) => sum + w.remakes, 0) / won.length) : null,
+      recalledCount: recalled.length,
+      recalledConfirmedCount: recalled.filter((q) => firstYes(q) < end).length,
+      open: ages.map(([fromDays, toDays], i) => {
+        const found = open.filter((q) => ageOf(q) === i);
+        return { fromDays, toDays, count: found.length, value: found.reduce((sum, q) => sum + q.finalPrice, 0) };
+      }),
+    };
+  }
+
+  /** Whether a client can still say yes to it: not confirmed, not replaced, nor won with another of its number. */
+  private stillOpen(q: QuoteDetail): boolean {
+    return q.currentStatus !== 'Confirmed' && !this.quotes.some((o) =>
+      o.number === q.number && this.sameStore(o, q) &&
+      (o.currentStatus === 'Confirmed' || (o.version === q.version && o.revision > q.revision)));
   }
 
   private dashboard(weekStart: string | null, today: string | null): Dashboard {
@@ -1832,15 +1876,11 @@ export class DemoApi {
     const late = (a: PlannedTime & { status: string }) =>
       daysOf(a).at(-1)!.day < today && day(a.date) >= addDays(today, -60) && a.status !== 'Done' && a.status !== 'NotDone';
     const quiet = addDays(today, -30);
-    const replaces = (o: QuoteDetail, q: QuoteDetail) =>
-      o.number === q.number && this.sameStore(o, q) &&
-      (o.currentStatus === 'Confirmed' || (o.version === q.version && o.revision > q.revision));
     const tests: Record<string, (row: never) => boolean> = {
       IdleQuotes: (q: QuoteDetail) =>
-        q.currentStatus !== 'Confirmed' && day(q.createdAt) >= addDays(today, -180) && day(q.createdAt) < quiet &&
+        this.stillOpen(q) && day(q.createdAt) >= addDays(today, -180) && day(q.createdAt) < quiet &&
         q.statusEvents.every((e) => day(e.occurredAt) < quiet) &&
-        q.followUps.every((f) => f.doneAt && day(f.doneAt) < quiet) &&
-        !this.quotes.some((o) => replaces(o, q)),
+        q.followUps.every((f) => f.doneAt && day(f.doneAt) < quiet),
       OverdueFollowUps: (q: QuoteDetail) => q.followUps.some((f) => !f.doneAt && day(f.dueDate) < today),
       LateInstallations: (i: ScheduledInstallation) => late(i),
       LateVisits: (r: RepairDetail) => !this.closedRepairStatuses().includes(r.status) && r.scheduleEntries.some(late),

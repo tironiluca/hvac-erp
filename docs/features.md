@@ -64,6 +64,15 @@ the current stored final price in EUR, not historical issued amounts, payments o
 acceptance. A zero denominator has no conversion rate. Sales CSV includes the applied period and
 filter IDs, totals and monthly aggregates. Remaining metrics are tracked in [roadmap §7](ROADMAP.md#7-statistics).
 
+**How quotes are won** follows the same filters (`cycle` in the same answer, and in the CSV):
+
+| Shown | How it is counted |
+|---|---|
+| Days to a yes | The median, and how many took at most 7 and 30 days, over the quote numbers whose first yes falls in the period: from the first quote of the number to the first confirmation of any of its versions and revisions. A confirmed quote reopened as a revision is not won again |
+| Versions and revisions before a yes | How many were made after the first quote and before the yes, on average over the same numbers |
+| Won after calling the client back | Of the quotes created in the period with a recall before any yes, the share confirmed by its end, next to the share of those without one. It compares, it does not prove: who says yes at once is never called |
+| Open quotes by age | Quotes a client can still say yes to, by days since they were created, with their value: as of today (UTC) whatever the period. Not one replaced by a later revision, nor one whose number is won; two open versions of a number both count. The *Open quotes* tile of the snapshot counts every quote not confirmed, so it can be higher |
+
 ## Installable app
 
 On an HTTPS deployment, a supported browser can install HVAC ERP from its browser menu (on

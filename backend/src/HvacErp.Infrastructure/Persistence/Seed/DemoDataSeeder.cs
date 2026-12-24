@@ -670,7 +670,13 @@ public static class DemoDataSeeder
         }
         if (status is QuoteStatusCodes.Recalled or QuoteStatusCodes.Confirmed)
         {
-            t = t.AddDays(Rng.Next(3, 30));
+            var last = t.AddDays(Rng.Next(3, 30));
+            if (status == QuoteStatusCodes.Confirmed && number % 3 == 0)
+            {
+                // Called back half-way: some of the clients who say yes needed it.
+                quote.StatusEvents.Add(new QuoteStatusEvent { Status = QuoteStatusCodes.Recalled, OccurredAt = t + (last - t) / 2, ChangedBy = changedBy });
+            }
+            t = last;
             quote.StatusEvents.Add(new QuoteStatusEvent
             {
                 Status = status, OccurredAt = t, ChangedBy = changedBy, Notes = Pick(StatusNotes),

@@ -104,5 +104,36 @@
         </div>
       }
     </div>
+
+    <h3>{{ 'statistics.cycle.title' | transloco }}</h3>
+    <div class="sales__tiles">
+      <div class="sales__tile">
+        <span>{{ 'statistics.cycle.medianDays' | transloco }}</span>
+        <strong>{{ r.cycle.medianDays === null ? '—' : (r.cycle.medianDays | number: '1.0-1') }}</strong>
+        <span>{{ 'statistics.cycle.within' | transloco: { won: r.cycle.closedCount, week: r.cycle.closedWithin7Days, month: r.cycle.closedWithin30Days } }}</span>
+      </div>
+      <div class="sales__tile">
+        <span>{{ 'statistics.cycle.remakes' | transloco }}</span>
+        <strong>{{ r.cycle.averageRemakes === null ? '—' : (r.cycle.averageRemakes | number: '1.0-1') }}</strong>
+        <span>{{ 'statistics.cycle.remakesHint' | transloco }}</span>
+      </div>
+      <div class="sales__tile">
+        <span>{{ 'statistics.cycle.recalled' | transloco }}</span>
+        <strong>{{ recalledRate() === null ? '—' : (recalledRate() | percent: '1.0-1') }}</strong>
+        <span>{{ 'statistics.cycle.notRecalled' | transloco }}: {{ notRecalledRate() === null ? '—' : (notRecalledRate() | percent: '1.0-1') }}</span>
+      </div>
+    </div>
+
+    <h3>{{ 'statistics.cycle.open' | transloco }}</h3>
+    <p>{{ 'statistics.cycle.openHint' | transloco }}</p>
+    <div class="sales__months">
+      @for (age of r.cycle.open; track age.fromDays) {
+        <div class="sales__age">
+          <span>{{ 'statistics.cycle.days' | transloco: { days: ageRange(age) } }}</span>
+          <div class="sales__track"><div class="sales__issued" [style.width.%]="100 * age.count / maxOpen()"></div></div>
+          <span>{{ age.count }} · {{ age.value | currency: 'EUR' : 'symbol' : '1.0-0' }}</span>
+        </div>
+      }
+    </div>
   }
 </section>

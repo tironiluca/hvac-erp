@@ -13,6 +13,10 @@ same pull request as the change; cutting a release moves those lines under the d
 ## Unreleased
 
 ### Added
+- **How quotes are won** on the statistics page: days to a yes, versions and revisions before it, whether calling the
+  client back helps, and the open quotes by age, also in the CSV
+  ([#69](https://github.com/tironiluca/hvac-erp/issues/69), [features.md](docs/features.md#statistics-and-reports)).
+  Nothing to do for a deployment.
 - **Needs attention** on the dashboard, for Sales and Admins: quotes nobody has touched for 30 days, overdue follow-ups,
   installations and visits past their day without a result, and orders that did not reach the ERP, each count with its
   list ([#170](https://github.com/tironiluca/hvac-erp/issues/170), [features.md](docs/features.md#needs-attention)).
@@ -298,6 +302,8 @@ same pull request as the change; cutting a release moves those lines under the d
   ([#42](https://github.com/tironiluca/hvac-erp/issues/42)). No migration or new setting.
 
 ### Fixed
+- In the dark theme, what the browser draws itself is dark too: the calendar icon of the date fields on the Statistics page
+  was black on black.
 - On a phone, a long status in a list no longer squeezes the client's column until dates and words break in the middle;
   the Statistics page has the margins of every other page; the quote wizard shows the names of its steps in full.
 - `node scripts/a11y-audit.mjs --dark` checked the light theme: it set the browser's colour scheme, and the app keeps

@@ -10167,7 +10167,7 @@
         "tags": [
           "Statistics"
         ],
-        "summary": "Sales cohort and first-confirmation purchases in an inclusive UTC date range of at most 366 days.",
+        "summary": "Sales cohort, first-confirmation purchases and how quotes are won in an inclusive UTC date range of at most 366\ndays, with the open quotes by age as of today.",
         "parameters": [
           {
             "name": "from",
@@ -14699,6 +14699,36 @@
         "additionalProperties": false,
         "description": "Merges a client into the one the address names."
       },
+      "OpenQuotesAgeDto": {
+        "required": [
+          "fromDays",
+          "toDays",
+          "count",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "fromDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Open quotes created between two ages in days, both included; the oldest have no ToDays."
+      },
       "OperatorDto": {
         "required": [
           "id",
@@ -17391,6 +17421,67 @@
         "additionalProperties": false,
         "description": "How many failed exports went back in the queue."
       },
+      "SalesCycleDto": {
+        "required": [
+          "closedCount",
+          "medianDays",
+          "closedWithin7Days",
+          "closedWithin30Days",
+          "averageRemakes",
+          "recalledCount",
+          "recalledConfirmedCount",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "closedCount": {
+            "type": "integer",
+            "description": "Quote numbers whose first yes falls in the period, whichever version or revision got it.",
+            "format": "int32"
+          },
+          "medianDays": {
+            "type": "number",
+            "description": "Half of them took at most this many days from the first quote of the number to the yes; null without any.",
+            "format": "double",
+            "nullable": true
+          },
+          "closedWithin7Days": {
+            "type": "integer",
+            "description": "Those that took at most 7 days.",
+            "format": "int32"
+          },
+          "closedWithin30Days": {
+            "type": "integer",
+            "description": "Those that took at most 30 days.",
+            "format": "int32"
+          },
+          "averageRemakes": {
+            "type": "number",
+            "description": "Versions and revisions made after the first quote and before the yes, on average; null without any yes.",
+            "format": "double",
+            "nullable": true
+          },
+          "recalledCount": {
+            "type": "integer",
+            "description": "Quotes created in the period whose client was called back by its end, before any yes.",
+            "format": "int32"
+          },
+          "recalledConfirmedCount": {
+            "type": "integer",
+            "description": "Those of them confirmed by the period's end.",
+            "format": "int32"
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenQuotesAgeDto"
+            },
+            "description": "Quotes a client can still say yes to, by age today (UTC) whatever the period: always the four ages, youngest first."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How quotes are won, with the report's filters."
+      },
       "SaveDayOffRequest": {
         "required": [
           "firstDay"
@@ -18181,7 +18272,8 @@
           "cohortConfirmedValue",
           "purchaseCount",
           "purchaseValue",
-          "months"
+          "months",
+          "cycle"
         ],
         "type": "object",
         "properties": {
@@ -18222,6 +18314,14 @@
             "items": {
               "$ref": "#/components/schemas/StatisticsMonthDto"
             }
+          },
+          "cycle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesCycleDto"
+              }
+            ],
+            "description": "How quotes are won, with the report's filters."
           }
         },
         "additionalProperties": false,

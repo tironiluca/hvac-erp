@@ -1,4 +1,4 @@
-import type { Statistics } from '../../core/models/statistics.model';
+import type { OpenQuotesAge, Statistics } from '../../core/models/statistics.model';
 
 export function rate(numerator: number, denominator: number): number | null {
   return denominator > 0 ? numerator / denominator : null;
@@ -6,6 +6,11 @@ export function rate(numerator: number, denominator: number): number | null {
 
 export function monthKey(year: number, month: number): string {
   return year + '-' + String(month).padStart(2, '0');
+}
+
+/** `8–30`, or `91+` for the oldest. */
+export function ageRange(age: OpenQuotesAge): string {
+  return age.toDays === null ? age.fromDays + '+' : age.fromDays + '–' + age.toDays;
 }
 
 /** A date range of at most 366 inclusive UTC calendar dates. */
@@ -36,6 +41,17 @@ export function salesRows(report: Statistics, translate: (key: string) => string
     row('statistics.valueConversionPercent', percentage(report.cohortConfirmedValue, report.issuedValue)),
     row('statistics.purchases', report.purchaseCount),
     row('statistics.purchaseValue', report.purchaseValue),
+    row('statistics.cycle.won', report.cycle.closedCount),
+    row('statistics.cycle.medianDays', report.cycle.medianDays ?? ''),
+    row('statistics.cycle.within7', report.cycle.closedWithin7Days),
+    row('statistics.cycle.within30', report.cycle.closedWithin30Days),
+    row('statistics.cycle.remakes', report.cycle.averageRemakes ?? ''),
+    row('statistics.cycle.recalledCount', report.cycle.recalledCount),
+    row('statistics.cycle.recalledConfirmed', report.cycle.recalledConfirmedCount),
+    ...report.cycle.open.flatMap((age) => [
+      row('statistics.cycle.openCount', age.count, ageRange(age)),
+      row('statistics.cycle.openValue', age.value, ageRange(age)),
+    ]),
     ...report.months.flatMap((m) => {
       const month = monthKey(m.year, m.month);
       return [

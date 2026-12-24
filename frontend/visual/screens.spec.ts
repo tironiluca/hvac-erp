@@ -92,6 +92,12 @@ const SCREENS: Screen[] = [
   { name: 'repair-form', route: '/repairs/new', looks: [desktop, phoneDark] },
   { name: 'calendar-week', route: '/installations', looks: [desktop, dark, italian, phone] },
   { name: 'statistics', route: '/statistics', looks: [desktop, dark, phone] },
+  {
+    name: 'statistics-won',
+    route: '/statistics',
+    looks: [desktop, { phone: true, dark: true, italian: true }],
+    open: async (page) => page.locator('.sales__age').last().scrollIntoViewIfNeeded(),
+  },
   { name: 'fgas', route: '/fgas', looks: [desktop] },
   { name: 'settings', route: '/settings', looks: [desktop, phone] },
 ];

@@ -15,7 +15,8 @@ input, select { font: inherit; color: var(--mat-sys-on-surface); background: var
 .sales__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .sales__months { display: grid; gap: 10px; }
 .sales__month { display: grid; grid-template-columns: 66px minmax(0, 1fr) 64px; align-items: center; gap: 10px; }
-.sales__month > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.sales__age { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(110px, auto); align-items: center; gap: 10px; }
+.sales__month > span:last-child, .sales__age > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .sales__bars { display: grid; gap: 3px; }
 .sales__track { height: 8px; background: var(--mat-sys-surface-container-highest); border-radius: 6px; overflow: hidden; }
 .sales__track > div { height: 100%; border-radius: 6px; }
