@@ -37,6 +37,7 @@ internal static class AuditedEntities
         [typeof(TenantErpConnection)] = new(Hidden: nameof(TenantErpConnection.ApiKeyProtected)),
         [typeof(PdfTemplate)] = Full,
         [typeof(InstallationTimes)] = Full,
+        [typeof(AttentionLimits)] = Full,
         // Catalogue, prices and reference data.
         [typeof(Product)] = Full,
         // Not the matrix's combinations: a unit can have hundreds, and one file replaces them all.

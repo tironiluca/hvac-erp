@@ -160,6 +160,21 @@ public class AttentionTests
         var repairs = new RepairService(db, Admin);
         Assert.Equal([visited.Id], (await repairs.ListAsync(new RepairListQuery { Attention = Attention.LateVisits, Today = Today })).Items.Select(r => r.Id));
 
+        // The company's own limits: the counts and their lists follow.
+        var limits = new AttentionLimitsService(db, Admin);
+        Assert.Equal(new AttentionLimitsDto(30, 180, 60, 24), await limits.GetAsync());
+        await limits.UpdateAsync(new AttentionLimitsDto(IdleQuoteDays: 29, QuoteDays: 100, AppointmentDays: 4, StalledExportHours: 23));
+        db.ChangeTracker.Clear();
+        var own = (await Dashboard(db, Admin).GetAttentionAsync(Today)).ToDictionary(a => a.Kind, a => (a.Count, a.Limit));
+        Assert.Equal(new Dictionary<string, (int, int?)>
+        {
+            // 5 joins and 2 is too old; of the installations the one yesterday and the long one; the order of 24 hours joins.
+            [Attention.IdleQuotes] = (6, 29), [Attention.OverdueFollowUps] = (1, null), [Attention.LateInstallations] = (2, null),
+            [Attention.LateVisits] = (1, null), [Attention.FailedExports] = (1, null), [Attention.StalledExports] = (2, 23),
+        }, own);
+        counts[Attention.IdleQuotes] = 6;
+        Assert.Equal(["1/1.0", "3/1.0", "4/1.0", "5/1.0", "8/1.0", "12/1.1"], await Quotes(Attention.IdleQuotes));
+
         // A kind of another list is a mistake, not an empty list.
         await Assert.ThrowsAsync<BusinessRuleException>(() => repairs.ListAsync(new RepairListQuery { Attention = Attention.IdleQuotes }));
         await Assert.ThrowsAsync<BusinessRuleException>(() => quotes.ListAsync(new QuoteListQuery { Attention = "Everything" }));
@@ -175,6 +190,21 @@ public class AttentionTests
         Assert.Equal((6, 4), (await Kinds(UserRole.Admin), await Kinds(UserRole.Sales)));
         Assert.Equal(4, await Kinds(UserRole.Admin, new Off()));
         await Assert.ThrowsAsync<ForbiddenException>(() => Kinds(UserRole.Warehouse));
+    }
+
+    [Theory]
+    [InlineData(0, 180, 60, 24)]
+    [InlineData(30, 30, 60, 24)]
+    [InlineData(30, 731, 60, 24)]
+    [InlineData(30, 180, 0, 24)]
+    [InlineData(30, 180, 60, 721)]
+    public async Task Limits_stay_within_reason(int idle, int old, int appointment, int stalled)
+    {
+        var db = TestDb.Create();
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            new AttentionLimitsService(db, Admin).UpdateAsync(new AttentionLimitsDto(idle, old, appointment, stalled)));
+        db.ChangeTracker.Clear();
+        Assert.Equal(new AttentionLimitsDto(30, 180, 60, 24), await new AttentionLimitsService(db, Admin).GetAsync());
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

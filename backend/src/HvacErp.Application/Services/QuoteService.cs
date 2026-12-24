@@ -82,7 +82,8 @@ public class QuoteService(
 
         if (!string.IsNullOrEmpty(request.Attention))
         {
-            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow), context);
+            query = query.NeedingAttention(request.Attention, QuoteFollowUpService.Day(request.Today ?? DateTime.UtcNow),
+                await context.GetAttentionLimitsAsync(cancellationToken), context);
         }
 
         return await query.ToPageAsync(request, listSort, ToListItem, cancellationToken);

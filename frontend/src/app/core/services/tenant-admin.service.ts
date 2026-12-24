@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   AddMemberRequest,
   CompanyDetail,
+  AttentionLimits,
   InstallationTimes,
   Member,
   StoreDetail,
@@ -40,6 +41,16 @@ export class TenantAdminService {
   /** Sets how long the company's work takes: new estimates follow, planned installations stay. */
   updateInstallationTimes(request: InstallationTimes): Observable<InstallationTimes> {
     return this.http.put<InstallationTimes>(`${this.baseUrl}/installation-times`, request);
+  }
+
+  /** From when on something needs attention; the usual limits when the company has set none. */
+  getAttentionLimits(): Observable<AttentionLimits> {
+    return this.http.get<AttentionLimits>(`${this.baseUrl}/attention-limits`);
+  }
+
+  /** Sets from when on something needs attention: the dashboard's counts and their lists follow. */
+  updateAttentionLimits(request: AttentionLimits): Observable<AttentionLimits> {
+    return this.http.put<AttentionLimits>(`${this.baseUrl}/attention-limits`, request);
   }
 
   /** Every store, inactive ones included. */

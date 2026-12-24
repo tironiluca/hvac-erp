@@ -170,6 +170,8 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     [InlineData("DELETE", "/api/admin/branding/assets/logo")]
     [InlineData("GET", "/api/admin/installation-times")]
     [InlineData("PUT", "/api/admin/installation-times")]
+    [InlineData("GET", "/api/admin/attention-limits")]
+    [InlineData("PUT", "/api/admin/attention-limits")]
     [InlineData("POST", "/api/admin/installers/1/calendar-feed")]
     [InlineData("DELETE", "/api/admin/installers/1/calendar-feed")]
     [InlineData("GET", "/api/admin/unit-matrices")]

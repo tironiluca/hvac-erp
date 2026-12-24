@@ -180,6 +180,24 @@ public class CatalogueApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task An_admin_sets_from_when_on_something_needs_attention()
+    {
+        const string url = "/api/admin/attention-limits";
+        var admin = factory.ClientAs("Admin", tenantId: 60);
+        var usual = new AttentionLimitsDto(30, 180, 60, 24);
+        Assert.Equal(usual, await admin.GetFromJsonAsync<AttentionLimitsDto>(url, JsonSerializerOptions.Web));
+
+        var own = new AttentionLimitsDto(14, 90, 10, 48);
+        Assert.Equal(own, await ReadAsync<AttentionLimitsDto>(await admin.PutAsJsonAsync(url, own)));
+        Assert.Equal(own, await admin.GetFromJsonAsync<AttentionLimitsDto>(url, JsonSerializerOptions.Web));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, own with { QuoteDays = 14 })).StatusCode);
+
+        var counts = await admin.GetFromJsonAsync<List<AttentionDto>>("/api/dashboard/attention?today=2026-12-24", JsonSerializerOptions.Web);
+        Assert.Equal(14, counts!.Single(a => a.Kind == "IdleQuotes").Limit);
+        Assert.Equal(usual, await factory.ClientAs("Admin", tenantId: 61).GetFromJsonAsync<AttentionLimitsDto>(url, JsonSerializerOptions.Web));
+    }
+
+    [Fact]
     public async Task An_admin_enters_which_units_go_together_and_the_wizard_reads_it()
     {
         var admin = factory.ClientAs("Admin", tenantId: 59);

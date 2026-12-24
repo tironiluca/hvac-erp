@@ -186,6 +186,57 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.ToTable("appointment_installers", (string)null);
                 });
 
+            modelBuilder.Entity("HvacErp.Domain.Entities.AttentionLimits", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("appointment_days");
+
+                    b.Property<int>("IdleQuoteDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("idle_quote_days");
+
+                    b.Property<int>("QuoteDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("quote_days");
+
+                    b.Property<int>("StalledExportHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("stalled_export_hours");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attention_limits");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attention_limits_tenant_id");
+
+                    b.ToTable("attention_limits", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attention_limits_range", "idle_quote_days > 0 AND quote_days > idle_quote_days AND appointment_days > 0 AND stalled_export_hours > 0");
+                        });
+                });
+
             modelBuilder.Entity("HvacErp.Domain.Entities.AuditEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -3509,6 +3560,16 @@ namespace HvacErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Appointment");
 
                     b.Navigation("Installer");
+                });
+
+            modelBuilder.Entity("HvacErp.Domain.Entities.AttentionLimits", b =>
+                {
+                    b.HasOne("HvacErp.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attention_limits_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("HvacErp.Domain.Entities.AuditEntry", b =>

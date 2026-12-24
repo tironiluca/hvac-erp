@@ -407,6 +407,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/attention-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's limits; those every company starts with when it has set none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AttentionLimitsDto"];
+                        "application/json": components["schemas"]["AttentionLimitsDto"];
+                        "text/json": components["schemas"]["AttentionLimitsDto"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sets the company's limits. 400 for less than one, more than 730 days or 720 hours, or a quote that would stop
+         *     counting before it is without news.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AttentionLimitsDto"];
+                    "text/json": components["schemas"]["AttentionLimitsDto"];
+                    "application/*+json": components["schemas"]["AttentionLimitsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AttentionLimitsDto"];
+                        "application/json": components["schemas"]["AttentionLimitsDto"];
+                        "text/json": components["schemas"]["AttentionLimitsDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit-entries": {
         parameters: {
             query?: never;
@@ -8080,6 +8149,34 @@ export interface components {
              * @description How many quotes, installations, repairs or orders there are: what the list filtered by the same kind holds.
              */
             count: number;
+            /**
+             * Format: int32
+             * @description How long the company lets it wait: days for `IdleQuotes`, hours for `StalledExports`, null for the others.
+             */
+            limit: number | null;
+        };
+        /** @description From when on something is behind, for what needs attention. */
+        AttentionLimitsDto: {
+            /**
+             * Format: int32
+             * @description Days without news after which an open quote counts.
+             */
+            idleQuoteDays: number;
+            /**
+             * Format: int32
+             * @description The age in days past which an open quote counts no more.
+             */
+            quoteDays: number;
+            /**
+             * Format: int32
+             * @description How many days back an installation or a visit without a result still counts.
+             */
+            appointmentDays: number;
+            /**
+             * Format: int32
+             * @description Hours after which an order still waiting for the ERP counts.
+             */
+            stalledExportHours: number;
         };
         /** @description One entry of the audit log. */
         AuditEntryDto: {
@@ -9017,9 +9114,14 @@ export interface components {
             truncated: boolean;
             /**
              * Format: int32
-             * @description Those of Pending that have waited for more than a day.
+             * @description Those of Pending that have waited for more than StalledAfterHours hours.
              */
             stalled: number;
+            /**
+             * Format: int32
+             * @description How long the company lets an order wait.
+             */
+            stalledAfterHours: number;
         };
         /** @description One export in the admin list. */
         ErpExportListItemDto: {

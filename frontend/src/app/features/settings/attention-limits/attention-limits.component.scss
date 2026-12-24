@@ -1,0 +1,12 @@
+.limits {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.limits__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

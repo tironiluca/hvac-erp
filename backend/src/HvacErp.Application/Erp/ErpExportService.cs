@@ -71,7 +71,8 @@ public sealed record ErpExportListItemDto(
 /// <param name="Sent">Exports the ERP accepted.</param>
 /// <param name="Items">The requested state's exports (or all), most recently queued first.</param>
 /// <param name="Truncated">True when more exports match than the list carries.</param>
-/// <param name="Stalled">Those of <paramref name="Pending"/> that have waited for more than a day.</param>
+/// <param name="Stalled">Those of <paramref name="Pending"/> that have waited for more than <paramref name="StalledAfterHours"/> hours.</param>
+/// <param name="StalledAfterHours">How long the company lets an order wait.</param>
 public sealed record ErpExportListDto(
     bool Enabled,
     int Failed,
@@ -79,7 +80,8 @@ public sealed record ErpExportListDto(
     int Sent,
     List<ErpExportListItemDto> Items,
     bool Truncated,
-    int Stalled);
+    int Stalled,
+    int StalledAfterHours);
 
 /// <summary>Failed exports to put back in the queue, by quote.</summary>
 /// <param name="QuoteIds">At most <see cref="ErpExportService.ListLimit"/> quotes.</param>
@@ -132,7 +134,7 @@ public interface IErpExportService
     Task<ErpExportDto> RefreshStatusAsync(int quoteId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The exports of the caller's stores in <paramref name="status"/> (every state when null; <c>Stalled</c>: pending for more than a day), most
+    /// The exports of the caller's stores in <paramref name="status"/> (every state when null; <c>Stalled</c>: pending for longer than the company lets an order wait), most
     /// recently queued first, with the count per state. Admin only.
     /// </summary>
     Task<ErpExportListDto> GetListAsync(string? status, CancellationToken cancellationToken = default);
@@ -315,8 +317,9 @@ public class ErpExportService(
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
 
+        var limits = await context.GetAttentionLimitsAsync(cancellationToken);
         var query = context.ErpOrderExports.AsNoTracking();
-        var stalled = query.Stalled(clock.GetUtcNow().UtcDateTime);
+        var stalled = query.Stalled(clock.GetUtcNow().UtcDateTime, limits);
         if (status == StalledFilter)
         {
             query = stalled;
@@ -373,7 +376,8 @@ public class ErpExportService(
             counts.GetValueOrDefault(ErpExportStatuses.Sent),
             items,
             rows.Count > ListLimit,
-            await stalled.CountAsync(cancellationToken));
+            await stalled.CountAsync(cancellationToken),
+            limits.StalledExportHours);
     }
 
     public async Task<RetryErpExportsResultDto> RetryAsync(IReadOnlyCollection<int> quoteIds, CancellationToken cancellationToken = default)

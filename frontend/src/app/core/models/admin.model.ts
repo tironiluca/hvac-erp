@@ -17,6 +17,9 @@ export const COMPANY_FIELD_LIMITS = {
 /** How long the company's work takes, in a crew's hours (`/api/admin/installation-times`). */
 export type InstallationTimes = ApiSchemas['InstallationTimesDto'];
 
+/** From when on something needs attention (`/api/admin/attention-limits`). */
+export type AttentionLimits = ApiSchemas['AttentionLimitsDto'];
+
 /** A store of the current company, as its Admin manages it (`/api/admin/stores`). */
 export type StoreDetail = ApiSchemas['StoreDto'];
 

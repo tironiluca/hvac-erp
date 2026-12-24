@@ -19,6 +19,11 @@
 .data-table__toolbar ::ng-deep > .mat-mdc-form-field:not(.data-table__search) {
   flex: 1 1 140px;
   max-width: 240px;
+
+  // Room for the whole label, where there is any.
+  @media (min-width: 960px) {
+    flex-basis: 180px;
+  }
 }
 
 .data-table__search {

@@ -394,12 +394,16 @@
     "loadError": "Impossibile caricare cosa c'è da sistemare.",
     "clear": "Mostra di nuovo tutto",
     "kinds": {
-      "IdleQuotes": "Preventivi senza novità da 30 giorni",
+      "IdleQuotes": "Preventivi senza novità",
       "OverdueFollowUps": "Preventivi con un promemoria scaduto",
       "LateInstallations": "Installazioni di giorni passati senza un esito",
       "LateVisits": "Riparazioni con una visita passata senza un esito",
       "FailedExports": "Ordini non accettati dall'ERP",
-      "StalledExports": "Ordini in attesa dell'ERP da più di un giorno"
+      "StalledExports": "Ordini in attesa dell'ERP da troppo tempo"
+    },
+    "after": {
+      "IdleQuotes": "Preventivi senza novità da {{limit}} giorni",
+      "StalledExports": "Ordini in attesa dell'ERP da oltre {{limit}} h"
     }
   },
   "settings": {
@@ -576,6 +580,10 @@
       "installationTimes": {
         "title": "Tempi di installazione",
         "hint": "Quanto dura il lavoro, per stimare un’installazione dal suo preventivo."
+      },
+      "attentionLimits": {
+        "title": "Da sistemare",
+        "hint": "Dopo quanto tempo un preventivo, un lavoro o un ordine conta nella dashboard."
       },
       "backgroundJobs": {
         "title": "Attività in background",
@@ -855,6 +863,24 @@
       "none": "Senza le ore di un’unità non c’è alcuna stima.",
       "updated": "Tempi di installazione salvati"
     },
+    "attentionLimits": {
+      "subtitle": "Da quando qualcosa conta in Da sistemare, nella dashboard, e nell'elenco che ogni conteggio apre. Per tutti i negozi dell'azienda.",
+      "idleQuoteDays": "Un preventivo è senza novità dopo",
+      "idleQuoteDaysHint": "Nessuno stato, modifica o richiamo fatto in quel tempo, e nessuno che deve chiamare.",
+      "quoteDays": "Un vecchio preventivo non conta più dopo",
+      "quoteDaysHint": "Dal giorno in cui è stato fatto.",
+      "appointmentDays": "Un lavoro senza esito conta per",
+      "appointmentDaysHint": "Installazioni e visite il cui giorno è passato.",
+      "stalledExportHours": "Un ordine aspetta troppo l'ERP dopo",
+      "stalledExportHoursHint": "Da quando il preventivo è stato confermato.",
+      "units": {
+        "days": "giorni",
+        "hours": "ore"
+      },
+      "invalid": "Un numero intero da 1 a {{max}}",
+      "tooFew": "Più giorni di quelli per restare senza novità",
+      "updated": "Limiti salvati"
+    },
     "unitMatrices": {
       "subtitle": "Cosa accetta ogni unità esterna, come lo pubblica il costruttore. Un preventivo con una di queste viene controllato in base all’elenco. Per quelle che non ci sono si controllano solo refrigerante e potenza.",
       "choose": "Unità esterna da inserire",
@@ -935,7 +961,7 @@
     "filters": {
       "Failed": "Falliti",
       "Pending": "In coda",
-      "Stalled": "In attesa da oltre un giorno",
+      "Stalled": "In attesa da oltre {{hours}} h",
       "Sent": "Inviati",
       "All": "Tutti"
     },
@@ -1033,6 +1059,7 @@
       "TenantErpConnection": "Collegamento ERP",
       "PdfTemplate": "Modello PDF",
       "InstallationTimes": "Tempi di installazione",
+      "AttentionLimits": "Limiti di Da sistemare",
       "Product": "Prodotto",
       "OutdoorUnitMatrix": "Unità compatibili",
       "MatrixIndoorUnit": "Unità interna compatibile",

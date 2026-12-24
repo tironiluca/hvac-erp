@@ -245,6 +245,8 @@ public class MultiTenancyPostgresTests
                 SELECT tenant_id, id, now(), now(), false, now() FROM installers;
                 INSERT INTO installation_times (tenant_id, outdoor_unit_hours, indoor_unit_hours, air_outlet_hours, hours_per_day, updated_at)
                 SELECT id, 2, 3, 1, 8, now() FROM tenants;
+                INSERT INTO attention_limits (tenant_id, idle_quote_days, quote_days, appointment_days, stalled_export_hours, updated_at)
+                SELECT id, 30, 180, 60, 24, now() FROM tenants;
                 INSERT INTO appointments (tenant_id, store_id, type, quote_id, date, slot, concurrency_token)
                 SELECT tenant_id, store_id, 'Installation', id, now(), 'Morning', gen_random_uuid() FROM quotes;
                 INSERT INTO appointment_installers (tenant_id, appointment_id, installer_id)
@@ -339,6 +341,11 @@ public class MultiTenancyPostgresTests
             Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM installation_times"));
             Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE installation_times SET hours_per_day = 7"));
             Assert.Equal(1, await ExecuteAs(db, alfaAdmin, "UPDATE installation_times SET hours_per_day = 7"));
+            // From when on something needs attention: the same.
+            Assert.Equal(1L, await As<long>(db, alfaStock, "SELECT count(*) FROM attention_limits"));
+            Assert.Equal(0L, await As<long>(db, stranger, "SELECT count(*) FROM attention_limits"));
+            Assert.Equal(0, await ExecuteAs(db, alfaClerk, "UPDATE attention_limits SET idle_quote_days = 7"));
+            Assert.Equal(1, await ExecuteAs(db, alfaAdmin, "UPDATE attention_limits SET idle_quote_days = 7"));
             // Which units go together: the same, and never with another company's.
             foreach (var table in new[] { "outdoor_unit_matrices", "matrix_indoor_units", "matrix_combinations" })
             {
